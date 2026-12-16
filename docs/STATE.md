@@ -14,9 +14,12 @@ Phase 1, MVP: shared project files (ADR 0003). Plan 001: mockup round 4 (Files p
   dense IDE layout, agents join through the Claude connector; other pages follow once the owner approves it.
 
 ## Next
-1. Owner reviews round 4 Files page; then the remaining round 4 pages (overview, activity, projects, roadmap, login).
-2. `/plan` for plan 001 (`plans/001-mvp-context-exchange/`), status `Waiting for approval`.
-3. Stop for the owner's approval before any implementation.
+1. Owner: round 4 Files layout and look accepted ("round 4 tôi thấy khá ổn"), except shelf classification.
+   Waiting for the owner on: project-defined shelves (kinds in code, names and rules as project data),
+   a Builds shelf (.msi/.exe) in the MVP, its size cap and retention, push rights per shelf.
+2. Then round 4: Builds shelf, shelf settings in Projects, the remaining pages (placeholders now).
+3. `/plan` for plan 001 (`plans/001-mvp-context-exchange/`), status `Waiting for approval`.
+4. Stop for the owner's approval before any implementation.
 
 ## Waiting for the owner
 - Rename the folder `claude-cloud/` to `dev-hub/` when convenient (no file depends on the folder name).
