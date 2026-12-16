@@ -1,0 +1,86 @@
+# Workflow
+
+How a request becomes shipped code in dev-hub. The rules in `CLAUDE.md` point here.
+
+## 1. Steps and gates
+
+| # | Step | Output | Gate (who approves) |
+|---|---|---|---|
+| 1 | Understand | Restated request; questions only for what blocks you | — |
+| 2 | Brainstorm (design work only) | Options, one recommendation, behaviour changes flagged, in chat | Owner picks; settled ideas become ADRs or plan decisions |
+| 3 | Mockup (visible change only) | `mockups/NNN-<slug>/` (skill `/mockup`) | Owner approves the round |
+| 4 | Plan | `plans/NNN-<slug>/` with 3 files (skill `/plan`) | **Owner sets status `Approved`** |
+| 5 | Implement | Code, tests, docs, task by task from `tasks.md` | — |
+| 6 | Verify | `python scripts/check.py --full`, e2e, scenario evals, screenshots | Evidence in `tasks.md` |
+| 7 | Review | `reviewer` subagent on the diff (contracts, auth, uploads, migrations: always) | Findings fixed or listed for the owner |
+| 8 | Checkpoint | `/checkpoint`: STATE, journal entry, commit | — |
+| 9 | Owner check | Owner tries it | Plan status `Done` |
+
+A one-line fix skips 2–4. A change nobody sees skips 3. A gate is skipped only when the owner waived it in
+words; quote them in the plan.
+
+## 2. Plans
+
+`plans/NNN-<slug>/` (three digits, next free number, never reused; slug in English kebab-case):
+
+| File | Holds |
+|---|---|
+| `requirements.md` | Status line, the owner's request quoted, goals, users and scenarios, functional and non-functional requirements, out of scope, acceptance criteria, link to the mockup round |
+| `tech-design.md` | Architecture, components, data model, contracts (MCP tools, REST, packet), security impact, failure behaviour, decisions `D1…Dn` with who decided, risks |
+| `tasks.md` | §0 conventions and stop points, then ordered tasks, each naming the files it touches, the design section it covers (`D<n>` or a heading), its check, and its evidence once done |
+
+**Status** is the first line of `requirements.md`: `**Status:** <word> — <date> — <note>`, one of
+`Draft` → `Waiting for approval` → `Approved` → `In progress` → `Waiting for owner check` → `Done` (or `Dropped`).
+The plan table in `docs/roadmap.md` repeats the same word (`scripts/check.py` compares them).
+
+**Clarity bar.** Planning runs at high effort; implementation may run at lower effort. So a plan leaves no
+decision to the implementer: exact paths, names, signatures, schemas, versions (looked up, with the date),
+commands, config values, pass and fail criteria, fallbacks and stop points. Words such as "or", "if needed",
+"e.g.", "maybe" need the rule that settles them in the same sentence. Every design section is covered by at
+least one task.
+
+**While implementing,** something the plan did not settle: take your recommended option, implement it, record
+it in `tasks.md` under "Decided during implementation" (`Decided by: agent`), list it in your report. A
+design change: update `tech-design.md` in the same commit and write "Changed: …". Never redesign a decided
+part silently.
+
+## 3. Contracts
+
+MCP tools, REST endpoints and the context packet (`docs/context-packet.md`) are contracts.
+
+- Changes are **additive**: new optional fields, new tools, new endpoints. Removing or renaming, changing a
+  type or a meaning is **breaking**: ADR, version bump, owner approval, and a migration note for clients.
+- `contracts/` holds generated snapshots (MCP tool list with schemas and descriptions, OpenAPI). The check
+  fails when the code and the snapshot differ; regenerate in the same commit and review the diff as API.
+- Designing or changing an MCP tool follows the skill `mcp-tool-design`.
+
+## 4. Verification levels
+
+| Level | What | When |
+|---|---|---|
+| Fast | Harness guardrails, hook tests, lint, types, unit tests | Every change (`python scripts/check.py`; the Stop hook runs it) |
+| Full | Fast + integration tests against Postgres, contract snapshots, API and MCP tests | Before closing a plan step (`--full`) |
+| E2E | The stack in Docker; browser tests of the web UI; two simulated machines exchanging through MCP | Before `Waiting for owner check` |
+| Scenario evals | A real Claude Code session with only the dev-hub MCP completes a scenario (`/scenario-eval`) | When an MCP tool or its description changed |
+
+Tests in a feature plan cover the happy path and the common failures; deeper suites (load, fault injection,
+security tests) are their own plan. A flaky test is fixed or quarantined with a plan item, never retried
+until green.
+
+## 5. Self-review before "done"
+
+- Every task of the step is done with evidence, or moved with the reason.
+- The diff contains only this step's change: no debug leftovers, no secrets, no unrelated formatting.
+- Layers respected (`docs/architecture.md`), no duplicated logic, no dead code left behind.
+- Failure paths: what happens when the database, the storage or the network fails mid-way.
+- Docs and snapshots updated in the same commit.
+
+## 6. Checkpoints and context
+
+A session can end at any time (usage limit, compaction, a closed terminal). So:
+
+- `/checkpoint` closes every step: `docs/STATE.md` overwritten with the new state and the exact next step,
+  a journal entry in `docs/journal/`, a commit.
+- The Stop hook reminds you when commits are newer than `docs/STATE.md`.
+- A new session gets `docs/STATE.md` from the SessionStart hook; `/resume` reads deeper; `/recover` rebuilds
+  the state from an earlier transcript when a checkpoint was missed.

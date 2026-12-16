@@ -1,0 +1,37 @@
+# Decisions (ADRs)
+
+One file per decision that shapes the architecture, a contract, security or the way of working:
+`NNNN-<slug>.md` (four digits, next free number, never reused). Smaller decisions stay in the plan that made
+them (`tech-design.md` D-sections, `tasks.md` "Decided during implementation").
+
+A decision is never edited to say something else: a new ADR supersedes it, and the old one gets
+`Status: Superseded by NNNN`. Create one with the skill `/adr`.
+
+## Format
+
+```markdown
+# NNNN. Title in the imperative
+
+- Status: Proposed | Accepted | Superseded by NNNN | Rejected
+- Date: YYYY-MM-DD
+- Decided by: owner | agent (reviewed by owner on YYYY-MM-DD)
+
+## Context
+What forces the decision; facts with sources.
+
+## Decision
+What we do, precisely.
+
+## Consequences
+What gets easier, what gets harder, what we must now do, how we would undo it.
+
+## Alternatives considered
+Each with the reason it lost.
+```
+
+## Index
+
+| # | Title | Status |
+|---|---|---|
+| 0001 | [Build the harness for Claude Code only](0001-claude-code-only-harness.md) | Accepted |
+| 0002 | [Stack: FastAPI + PostgreSQL + React/Vite, Docker on a VPS](0002-tech-stack.md) | Accepted |

@@ -1,0 +1,99 @@
+"""Tests of the guard decisions (guard_rules.check). Run: python scripts/check.py"""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from guard_rules import check  # noqa: E402
+
+
+def kind(tool: str, **tool_input) -> str | None:
+    decision = check(tool, tool_input)
+    return decision.kind if decision else None
+
+
+class SecretFiles(unittest.TestCase):
+    def test_env_files_are_denied_for_file_tools(self):
+        for path in (".env", "server/.env", "C:\\repo\\.env.local", ".env.production", "secrets/db.txt",
+                     "deploy/tls.key", "certs/site.pem", "~/.ssh/id_ed25519"):
+            with self.subTest(path=path):
+                self.assertEqual(kind("Read", file_path=path), "deny")
+                self.assertEqual(kind("Write", file_path=path), "deny")
+
+    def test_env_example_and_normal_files_are_allowed(self):
+        for path in (".env.example", "server/.env.example", "docs/security.md", "server/app/keys.py",
+                     "environment.md"):
+            with self.subTest(path=path):
+                self.assertIsNone(kind("Read", file_path=path))
+
+    def test_grep_on_secret_path_is_denied(self):
+        self.assertEqual(kind("Grep", pattern="PASSWORD", path=".env"), "deny")
+
+    def test_shell_reading_a_secret_is_denied(self):
+        for cmd in ("cat .env", "type server\\.env.local", "Get-Content .env", "cp .env /tmp/x",
+                    "grep TOKEN secrets/prod.txt", 'cat ".env"', "openssl x509 -in site.pem"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "deny")
+
+    def test_shell_mentioning_env_in_prose_is_allowed(self):
+        for cmd in ('git commit -m "ignore .env files"', "cat .env.example", "ls docs/", "python -m venv .venv"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(kind("Bash", command=cmd))
+
+
+class GitRules(unittest.TestCase):
+    def test_every_form_of_push_is_denied(self):
+        for cmd in ("git push", "git push origin main", "git -C . push", "git -c a.b=c push --force",
+                    "cd x && git push", "/usr/bin/git push", "git.exe push", "FOO=1 git push"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "deny")
+        self.assertEqual(kind("PowerShell", command="git push; echo done"), "deny")
+
+    def test_push_in_a_commit_message_is_allowed(self):
+        self.assertIsNone(kind("Bash", command='git commit -m "feat: push notifications"'))
+
+    def test_history_rewrites_ask(self):
+        for cmd in ("git reset --hard HEAD~1", "git rebase main", "git commit --amend", "git clean -fd"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "ask")
+
+    def test_normal_git_is_allowed(self):
+        for cmd in ("git status", "git add docs/STATE.md", "git commit -m x", "git log --oneline -5",
+                    "git diff --staged", "git checkout -b plan/001-mvp", "git reset HEAD file"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(kind("Bash", command=cmd))
+
+
+class ProductionAndData(unittest.TestCase):
+    def test_remote_access_asks(self):
+        for cmd in ("ssh deploy@203.0.113.5", "scp a.tar host:/tmp", "rsync -a dist/ host:/srv",
+                    "docker -H ssh://host ps", "docker context use vps", "DOCKER_HOST=ssh://h docker ps",
+                    "docker compose -f deploy/compose.prod.yaml up -d"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "ask")
+
+    def test_destructive_data_commands_ask(self):
+        for cmd in ("docker compose down -v", "docker volume rm devhub_pg", "docker system prune -a",
+                    "rm -rf data/", "Remove-Item -Recurse data", 'psql -c "DROP TABLE entries"',
+                    "psql -c 'truncate artifacts'"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "ask")
+
+    def test_local_docker_work_is_allowed(self):
+        for cmd in ("docker compose up -d", "docker compose down", "docker compose logs server",
+                    "docker ps", "rm -rf web/dist"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(kind("Bash", command=cmd))
+
+
+class OtherTools(unittest.TestCase):
+    def test_unknown_tools_pass(self):
+        self.assertIsNone(kind("WebSearch", query="x"))
+        self.assertIsNone(kind("Edit", file_path="docs/STATE.md"))
+
+
+if __name__ == "__main__":
+    unittest.main()

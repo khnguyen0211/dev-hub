@@ -1,0 +1,43 @@
+# Conventions
+
+Rules for code and tests. Stack-specific tool versions and commands are completed by plan 001 when the code
+exists; a section marked "set by plan 001" is not yet binding.
+
+## All code
+
+- English names, comments and messages. A comment says why, not what.
+- Files under 300 lines; one responsibility per file. A file header comment says what the file is for.
+- No dead code: what your change makes unused is removed in the same commit.
+- No duplicated logic: the second use moves the code to the shared place.
+- No secrets, real emails, real names or real customer data in code, tests, fixtures or screenshots.
+- Fail loudly and safely: a corrupt input is an error, never treated as empty.
+- Validate every input at the boundary (HTTP, MCP, files, environment).
+
+## Python (server, scripts, hooks)
+
+- Python 3.13, full type hints, `from __future__ import annotations` not needed.
+- Module and file names `snake_case`; classes `PascalCase`; constants `UPPER_SNAKE`.
+- Hooks and harness scripts use the standard library only, so they run before any environment exists.
+- Server: async I/O end to end; no blocking call on the event loop. Set by plan 001: lint (ruff), types,
+  test runner (pytest), formatting, exact versions.
+
+## TypeScript (web)
+
+- Strict mode, no `any` without a comment saying why.
+- Files `kebab-case.ts(x)`; components `PascalCase`.
+- Server state only through TanStack Query with the generated API client; no hand-written fetch to the API.
+- Set by plan 001: lint, formatting, test runners, exact versions.
+
+## Tests
+
+- A test name says the behaviour: `test_upload_rejects_file_over_limit`.
+- Unit tests have no I/O; integration tests run against a real Postgres (in Docker), never a mock database.
+- Every test is independent and leaves no state behind.
+- A bug fix starts with a failing test.
+
+## Commits
+
+- Conventional Commits in English: `feat(server): add artifact upload`. Scopes: `server`, `web`, `plugin`,
+  `deploy`, `harness`, `docs`, `plans`.
+- Changes in `.claude/` use `feat(harness)` or `fix(harness)`, never `chore` or `docs`.
+- One step per commit; the body lists what changed when it is more than one thing.
