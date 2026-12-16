@@ -1,10 +1,24 @@
 # Mockups — plan 001, MVP context exchange
 
-Status: **Waiting for review** (round 3). Round 1: **Rejected**. Round 2: **Rejected** (off target).
+Status: **Waiting for review** (round 4, Files page only, to settle layout and look). Round 1: **Rejected**. Round 2: **Rejected** (off target). Round 3: **Rejected** (look and layout).
 
 Open `round-3/index.html` over http (for example `python -m http.server` in this folder). Every page has
 theme (light / dark / system) and language (EN / VI) switches at the bottom of the rail, tooltips on hover,
 details on click, and a "Mockup state" bar where states exist. Sample data only.
+
+## Round 4: round 2 look, round 3 content, dense layout (2026-12-17)
+
+One page first (`round-4/files.html`) so the owner can settle layout and look before the other pages.
+
+| Owner feedback on round 3 | Round 4 answer |
+|---|---|
+| Too much empty space, space not used | Full-height IDE layout: explorer (all 3 shelves as tree roots) · viewer (file tabs) · inspector always visible (details, versions, agent access, outline, MCP call); status bar; no page header block |
+| Why a Machines page? Claude joins through the connector | No Machines page. Agents connect through the Claude connector (OAuth, `/mcp`), appear by themselves; a rail chip "Agents · 2 connected" opens the list with Disconnect. To verify in plan 001: Claude Code OAuth for remote MCP servers |
+| Round 2 vibe looked solid and sharp; round 3 too soft, childish | Round 2 tokens back: IBM Plex Sans / Mono / Condensed labels, paper and graphite, 2 px radius, hairlines, ink buttons; tooltip, popover and drawer restyled square |
+
+Kept from round 3: light / dark / system, EN / VI, tooltip on hover, details on click, diagrams.
+Browser check: 1280 / 1440 / 1920 × light / dark × EN / VI, no page overflow (the page never scrolls; panes
+scroll), no console error; agents and not-pulled popovers, empty-project state looked at.
 
 ## Round 3: the MVP as the owner defined it (2026-12-17)
 
@@ -124,4 +138,5 @@ rail search label wrapping, a login animation square parked at the origin. Kept 
 |---|---|---|
 | 1 | "tôi reject bản mockup hiện tại của bạn, nó quá chung chung, ko có gì đặt biệt, nhìn cực kì AI … dùng ui-ux-pro-max hoặc taste skills … mockup của bạn, tôi expect có thể nhìn thấy toàn bộ MVP và thấy được cả vision … ít nhất là menu, hoặc mention đến trong mockup MVP này" | Round 2: new concept (relay, lanes, relay strip, agent view, next move), new design system, overview and vision screens added, roadmap in the rail with blueprint previews for phases 2–5. The `mockup` skill now requires a design direction and a signature element before any page. |
 | 2 | "tôi thấy hơi phức tạp quá rồi, nó ko cần detail sâu hơn từng ticket như vậy … server chỉ là nơi chuyển tiếp các file thôi … có vẻ như mockup v2 đã hoàn toàn lệch hướng? tạo một mockup v3 … bắt buộc có: dark-light-system themes, support EN/VI, luôn dùng skills … tool-tip, khi click vào show detail … diagram, mô hình, animation" | Round 3: MVP re-scoped to project file sharing (push / read / pull), no threads; diagram-first, tooltips and click details, 3 themes, EN/VI |
-| 3 | — | — |
+| 3 | "bạn thực sự nghĩ ui-ux như vậy là ổn à? tôi thì đang nhìn thấy cực kì nhiều khoảng trống, chưa tận dụng và tối ưu được … tại sao lại có machines ở đây? … claude connect đến hub thông qua connector, thì việc add machines thủ công vậy có nghĩa gì? … vibe, theme, font tôi thích của round-2 hơn, nhìn nó cứng cáp, và sắc sảo, tin cậy cao hơn. round 3 … soft quá, nhìn hơi trẻ con" | Round 4: dense IDE layout, Machines page removed (connector), round 2 look |
+| 4 | — | — |

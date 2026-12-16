@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files · sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="ide-page" data-states="normal,empty project">
+<div class="app">
+  <aside class="rail" data-active="files"></aside>
+  <main class="main">
+    <div class="top">
+      <div class="crumbs"><span>sample-project</span><span class="sep">/</span><b data-vi="Tệp">Files</b></div>
+      <span class="grow"></span>
+      <div class="with-icon gsearch"><svg class="icon s"><use href="#i-search"/></svg><input class="input" placeholder="Search inside every file of the project" data-ph-vi="Tìm trong nội dung mọi file của project"><kbd>Ctrl K</kbd></div>
+      <button class="chip test sq" data-pop="tpl-notpulled" data-tip="New logs dev-pc has not pulled yet" data-tip-vi="Log mới mà dev-pc chưa kéo về"><span data-vi="3 log chưa kéo">3 not pulled</span></button>
+    </div>
+
+    <!-- ============ NORMAL ============ -->
+    <div class="ide" data-state="normal">
+      <!-- Explorer -->
+      <section class="explorer">
+        <div class="flt"><div class="with-icon grow"><svg class="icon s"><use href="#i-filter"/></svg><input class="input" placeholder="Filter by name" data-ph-vi="Lọc theo tên"></div>
+          <button class="btn sm icon-only" data-tip="Only new since my last pull" data-tip-vi="Chỉ file mới từ lần kéo trước"><svg class="icon s"><use href="#i-dot"/></svg></button></div>
+        <div class="scroll">
+          <div class="shelf">
+            <div class="shelf-h" data-pop="tpl-shelf-k"><svg class="icon s"><use href="#i-book"/></svg><span class="lbl" data-vi="Tri thức">Knowledge</span><span class="meta" data-tip="24 files · version 3 · pushed by dev-pc" data-tip-vi="24 file · phiên bản 3 · dev-pc push">24 · v3</span></div>
+            <ul class="tree">
+              <li><div class="f"><svg class="icon"><use href="#i-file"/></svg>architecture.md<span class="sz">14 KB</span></div></li>
+              <li><div class="f click on" data-file="md"><svg class="icon"><use href="#i-file"/></svg>firmware-update-flow.md<span class="vb">v3</span><span class="sz">9 KB</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-file"/></svg>installer.md<span class="sz">7 KB</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-file"/></svg>known-issues.md<span class="vb">v3</span><span class="sz">11 KB</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-file"/></svg>log-format.md<span class="sz">5 KB</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>devices/<span class="sz">12</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>services/<span class="sz">7</span></div></li>
+            </ul>
+          </div>
+          <div class="shelf">
+            <div class="shelf-h" data-pop="tpl-shelf-h"><svg class="icon s"><use href="#i-layers"/></svg><span class="lbl">Harness</span><span class="meta">31 · v5</span></div>
+            <ul class="tree">
+              <li><div class="f"><svg class="icon"><use href="#i-file"/></svg>CLAUDE.md<span class="sz">6 KB</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>.claude/rules/</div></li>
+              <li><div class="f click" data-file="rule" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>updater.md<span class="vb">v5</span><span class="sz">3 KB</span></div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>logging.md<span class="sz">2 KB</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>.claude/skills/<span class="sz">9</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>.claude/agents/<span class="sz">3</span></div></li>
+            </ul>
+          </div>
+          <div class="shelf">
+            <div class="shelf-h test" data-pop="tpl-shelf-l"><svg class="icon s"><use href="#i-terminal"/></svg><span class="lbl" data-vi="Log">Logs</span><span class="meta">31 · 412 MB</span></div>
+            <ul class="tree">
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>2026-12-16/</div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-folder"/></svg>rc4-bench-run/</div></li>
+              <li><div class="f click" data-file="log" style="--d:2"><span class="nw" data-tip="Not pulled by dev-pc yet" data-tip-vi="dev-pc chưa kéo về"></span>service.log<span class="sz">6.1 MB</span></div></li>
+              <li><div class="f" style="--d:2"><span class="nw"></span>installer.log<span class="sz">880 KB</span></div></li>
+              <li><div class="f" style="--d:2"><span class="nw"></span>env.json<span class="sz">2 KB</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>2026-12-14/<span class="sz">4</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>2026-12-12/<span class="sz">11</span></div></li>
+              <li><div class="f"><svg class="icon"><use href="#i-folder"/></svg>2026-12-10/<span class="sz">13</span></div></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Viewer -->
+      <section class="viewer">
+        <div class="ftabs">
+          <button data-file="md" class="on"><i></i>firmware-update-flow.md</button>
+          <button data-file="rule"><i></i>updater.md</button>
+          <button data-file="log"><i class="t"></i>service.log</button>
+        </div>
+
+        <!-- Knowledge: markdown -->
+        <div class="vbar" data-fpane="md"><span class="path">knowledge/<b>firmware-update-flow.md</b></span><span class="chip dev mono">v3</span><span class="m dev" data-tip="Pushed by dev-pc, Dec 16 19:42" data-tip-vi="dev-pc push, 16/12 19:42">dev-pc · 2h</span><span class="grow"></span>
+          <div class="seg mini"><button class="on" data-vi="Xem">Rendered</button><button>Raw</button><button data-tip="Changes since v2" data-tip-vi="Thay đổi so với v2"><svg class="icon s"><use href="#i-diff"/></svg>v2</button></div>
+          <button class="btn sm icon-only" data-tip="Download" data-tip-vi="Tải về"><svg class="icon s"><use href="#i-download"/></svg></button></div>
+        <div class="scroll" data-fpane="md"><article class="doc">
+          <h1 id="h-flow">Firmware update flow</h1>
+          <p>The service updates the base firmware through <code>BaseUpdater.exe</code>, started from the service's own install folder. The wheel display must be cleared before the base reboots.</p>
+          <div class="fig"><div class="fig-h"><span class="lbl">Sequence</span><span class="grow"></span><span class="xs muted mono">rc4</span></div>
+            <svg viewBox="0 0 600 196" width="100%" role="img" aria-label="Service sends DISPLAY_CLEAR to the wheel, waits for the ack, launches the updater, which flashes the base">
+              <g font-family="IBM Plex Mono, monospace" font-size="12.5" fill="var(--ink)">
+                <g stroke="var(--line-strong)" stroke-dasharray="3 4"><path d="M70 38V190M230 38V190M390 38V190M540 38V190"/></g>
+                <g fill="var(--surface)" stroke="var(--ink)"><rect x="20" y="8" width="100" height="28"/><rect x="180" y="8" width="100" height="28"/><rect x="340" y="8" width="100" height="28"/><rect x="490" y="8" width="100" height="28"/></g>
+                <text x="70" y="27" text-anchor="middle">Service</text><text x="230" y="27" text-anchor="middle">Updater</text><text x="390" y="27" text-anchor="middle">Wheel</text><text x="540" y="27" text-anchor="middle">Base</text>
+                <path d="M70 66H384" stroke="var(--dev)" stroke-width="1.6"/><path d="m384 62 6 4-6 4z" fill="var(--dev)"/><text x="228" y="59" text-anchor="middle">1 DISPLAY_CLEAR</text>
+                <path d="M390 100H76" stroke="var(--dev)" stroke-width="1.6" stroke-dasharray="5 4"/><path d="m76 96-6 4 6 4z" fill="var(--dev)"/><text x="228" y="93" text-anchor="middle">2 ack · timeout 2 s</text>
+                <path d="M70 134H224" stroke="var(--ink)" stroke-width="1.6"/><path d="m224 130 6 4-6 4z" fill="var(--ink)"/><text x="150" y="127" text-anchor="middle">3 launch</text>
+                <path d="M230 168H534" stroke="var(--ink)" stroke-width="1.6"/><path d="m534 164 6 4-6 4z" fill="var(--ink)"/><text x="382" y="161" text-anchor="middle">4 flash 3.2.0 · reboot</text>
+                <rect x="385" y="92" width="10" height="16" fill="var(--fail-soft)" stroke="var(--fail)"/><text x="402" y="104" fill="var(--fail)" font-size="11.5">no ack → last frame stays</text>
+              </g></svg></div>
+          <h2 id="h-rules">Rules</h2>
+          <table class="tbl"><tbody>
+            <tr><td class="mono" style="width:46px">R1</td><td>Send <code>DISPLAY_CLEAR</code> and wait for the ack before the updater starts.</td></tr>
+            <tr><td class="mono">R2</td><td>No ack within 2 s: log a warning and retry once; never flash with the display still on.</td></tr>
+            <tr><td class="mono">R3</td><td>The updater runs from the install folder, never from a temp copy.</td></tr>
+          </tbody></table>
+          <h2 id="h-logs">What the logs show</h2>
+          <ul><li><code>BaseUpdate::ClearDisplay ack received</code> means R1 held.</li><li><code>Inventory: wheel display still cleared</code> after the reboot is normal and restores within 1 s.</li></ul>
+          <h2 id="h-history">History</h2>
+          <p>v3 added R2 after the rc3 bench run (Dec 14).</p>
+        </article></div>
+
+        <!-- Harness rule -->
+        <div class="vbar hidden" data-fpane="rule"><span class="path">harness/.claude/rules/<b>updater.md</b></span><span class="chip dev mono">v5</span><span class="m dev">dev-pc · 2h</span><span class="grow"></span>
+          <div class="seg mini"><button class="on" data-vi="Xem">Rendered</button><button>Raw</button></div></div>
+        <div class="scroll hidden" data-fpane="rule"><article class="doc">
+          <p class="xs muted mono">paths: src/updater/**, src/service/update/**</p>
+          <h1>Updater</h1>
+          <ul><li>Read <code>knowledge/firmware-update-flow.md</code> before changing the update order.</li><li>Every step logs <code>BaseUpdate::&lt;Step&gt;</code> so the test machine's logs can be matched to the flow.</li><li>A change to the timeout values needs a bench run on test-pc; push its logs.</li></ul>
+        </article></div>
+
+        <!-- Log -->
+        <div class="vbar hidden" data-fpane="log"><span class="path">logs/2026-12-16/rc4-bench-run/<b>service.log</b></span><span class="m test">test-pc · 1h</span><span class="grow"></span>
+          <div class="with-icon" style="width:200px"><svg class="icon s"><use href="#i-search"/></svg><input class="input" style="height:26px" value="BaseUpdate"></div>
+          <div class="lvl"><button class="on">ALL</button><button>WARN 14</button><button>ERROR 2</button></div>
+          <button class="btn sm icon-only" data-tip="Download" data-tip-vi="Tải về"><svg class="icon s"><use href="#i-download"/></svg></button></div>
+        <div class="scroll hidden" data-fpane="log"><div class="logv">
+          <div><span class="ln">41200</span><span class="ts">21:40:02.114</span><span class="lv">INFO</span>FirmwareManager::Start version 1.4.2-rc4 (x64)</div>
+          <div><span class="ln">41201</span><span class="ts">21:40:02.140</span><span class="lv">INFO</span>Devices: base B-200 fw 3.1.0, wheel W-30 fw 1.2.4</div>
+          <div><span class="ln">41202</span><span class="ts">21:40:05.503</span><span class="lv">INFO</span><mark>BaseUpdate</mark>::Begin target 3.2.0, payload 412 KB</div>
+          <div><span class="ln">41203</span><span class="ts">21:40:05.511</span><span class="lv">INFO</span><mark>BaseUpdate</mark>::ClearDisplay sent, waiting for ack</div>
+          <div class="warn"><span class="ln">41204</span><span class="ts">21:40:07.512</span><span class="lv">WARN</span><mark>BaseUpdate</mark>::ClearDisplay no ack after 2000 ms, retry 1</div>
+          <div class="warn"><span class="ln">41205</span><span class="ts">21:40:09.513</span><span class="lv">WARN</span><mark>BaseUpdate</mark>::ClearDisplay no ack after 2000 ms, giving up</div>
+          <div><span class="ln">41206</span><span class="ts">21:40:09.520</span><span class="lv">INFO</span><mark>BaseUpdate</mark>::Launch updater 1.4.2.0 x64</div>
+          <div><span class="ln">41207</span><span class="ts">21:40:10.031</span><span class="lv">INFO</span><mark>BaseUpdater</mark>: entering bootloader</div>
+          <div><span class="ln">41208</span><span class="ts">21:40:33.812</span><span class="lv">INFO</span><mark>BaseUpdater</mark>: flash 100 %, verifying</div>
+          <div><span class="ln">41209</span><span class="ts">21:40:35.050</span><span class="lv">INFO</span><mark>BaseUpdater</mark>: verify ok, rebooting base</div>
+          <div><span class="ln">41210</span><span class="ts">21:40:52.120</span><span class="lv">INFO</span><mark>BaseUpdate</mark>::Done base fw 3.2.0 in 46.6 s</div>
+          <div class="err"><span class="ln">41211</span><span class="ts">21:40:52.402</span><span class="lv">ERROR</span>Inventory: wheel display not cleared, last frame still shown</div>
+          <div><span class="ln">41212</span><span class="ts">21:40:53.015</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div class="sep"><span>· · · 1,842 lines hidden · · ·</span></div>
+          <div class="err"><span class="ln">43055</span><span class="ts">21:41:12.554</span><span class="lv">ERROR</span>Telemetry: LED frame dropped (queue full)</div>
+          <div><span class="ln">43056</span><span class="ts">21:41:12.600</span><span class="lv">INFO</span>Telemetry: queue drained</div>
+          <div><span class="ln">43057</span><span class="ts">21:41:12.868</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43058</span><span class="ts">21:41:13.522</span><span class="lv">INFO</span>Telemetry: LED frame 60 fps</div>
+          <div><span class="ln">43059</span><span class="ts">21:41:13.679</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43060</span><span class="ts">21:41:13.716</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43061</span><span class="ts">21:41:14.544</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43062</span><span class="ts">21:41:14.759</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43063</span><span class="ts">21:41:15.096</span><span class="lv">INFO</span>Inventory: wheel W-30 present, fw 1.2.4</div>
+          <div><span class="ln">43064</span><span class="ts">21:41:15.844</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43065</span><span class="ts">21:41:16.053</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43066</span><span class="ts">21:41:16.802</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43067</span><span class="ts">21:41:17.526</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43068</span><span class="ts">21:41:17.692</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43069</span><span class="ts">21:41:18.263</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43070</span><span class="ts">21:41:18.360</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43071</span><span class="ts">21:41:18.971</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43072</span><span class="ts">21:41:19.210</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43073</span><span class="ts">21:41:19.646</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43074</span><span class="ts">21:41:20.498</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43075</span><span class="ts">21:41:21.257</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43076</span><span class="ts">21:41:22.077</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43077</span><span class="ts">21:41:22.843</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43078</span><span class="ts">21:41:23.035</span><span class="lv">INFO</span>Service: settings saved (profile 3)</div>
+          <div><span class="ln">43079</span><span class="ts">21:41:23.582</span><span class="lv">INFO</span>Service: settings saved (profile 3)</div>
+          <div><span class="ln">43080</span><span class="ts">21:41:23.999</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43081</span><span class="ts">21:41:24.288</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43082</span><span class="ts">21:41:24.379</span><span class="lv">INFO</span>Telemetry: LED frame 60 fps</div>
+          <div><span class="ln">43083</span><span class="ts">21:41:24.950</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43084</span><span class="ts">21:41:25.427</span><span class="lv">INFO</span>Telemetry: LED frame 60 fps</div>
+          <div><span class="ln">43085</span><span class="ts">21:41:26.064</span><span class="lv">INFO</span>Inventory: wheel W-30 present, fw 1.2.4</div>
+          <div><span class="ln">43086</span><span class="ts">21:41:26.961</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43087</span><span class="ts">21:41:27.040</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43088</span><span class="ts">21:41:27.619</span><span class="lv">INFO</span>Telemetry: LED frame 60 fps</div>
+          <div><span class="ln">43089</span><span class="ts">21:41:27.882</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43090</span><span class="ts">21:41:28.285</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43091</span><span class="ts">21:41:28.864</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43092</span><span class="ts">21:41:29.679</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43093</span><span class="ts">21:41:30.438</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43094</span><span class="ts">21:41:30.702</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43095</span><span class="ts">21:41:30.830</span><span class="lv">INFO</span>Inventory: wheel W-30 present, fw 1.2.4</div>
+          <div><span class="ln">43096</span><span class="ts">21:41:31.106</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43097</span><span class="ts">21:41:31.164</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43098</span><span class="ts">21:41:31.972</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43099</span><span class="ts">21:41:32.639</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43100</span><span class="ts">21:41:32.675</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43101</span><span class="ts">21:41:32.978</span><span class="lv">INFO</span>Inventory: wheel W-30 present, fw 1.2.4</div>
+          <div><span class="ln">43102</span><span class="ts">21:41:33.680</span><span class="lv">INFO</span>Service: settings saved (profile 3)</div>
+        </div></div>
+      </section>
+
+      <!-- Inspector -->
+      <section class="inspector">
+        <div class="pane-h"><span class="lbl" data-vi="Chi tiết file">File details</span></div>
+        <div class="scroll">
+          <!-- md -->
+          <div data-fpane="md">
+            <div class="isec"><dl class="kv tight">
+              <dt data-vi="Kệ">Shelf</dt><dd><span class="chip dev" data-vi="Tri thức">Knowledge</span></dd>
+              <dt data-vi="Push bởi">Pushed by</dt><dd><span class="m dev">dev-pc</span></dd>
+              <dt data-vi="Lúc">At</dt><dd class="mono" data-tip="Dec 16, 2026 19:42:08 (UTC+7)">Dec 16 19:42</dd>
+              <dt data-vi="Dung lượng">Size</dt><dd class="mono">9.1 KB · 142 lines</dd>
+              <dt>SHA-256</dt><dd class="mono" data-tip="Same hash = same content; pushes of unchanged files are skipped" data-tip-vi="Cùng hash = cùng nội dung; file không đổi sẽ không push lại">4be1…9c20</dd>
+            </dl></div>
+            <div class="isec"><div class="lbl" data-vi="Phiên bản">Versions<a href="#" data-pop="tpl-versions" data-vi="Cách hoạt động">How it works</a></div>
+              <div class="vrow cur"><b>v3</b><span>dev-pc · Dec 16</span><span class="d"><span class="p">+12</span> <span class="m2">−3</span></span></div>
+              <div class="vrow"><b>v2</b><span class="muted">dev-pc · Dec 14</span><span class="d"><span class="p">+40</span> <span class="m2">−8</span></span></div>
+              <div class="vrow"><b>v1</b><span class="muted">dev-pc · Dec 10</span><span class="d muted">new</span></div>
+            </div>
+            <div class="isec"><div class="lbl" data-vi="Agent đã dùng">Agent access</div>
+              <div class="acc"><span class="k t"></span><span><span class="m test">test-pc</span> <span data-vi="đọc">read</span><code>read_file</code></span><time>21:52</time></div>
+              <div class="acc"><span class="k t"></span><span><span class="m test">test-pc</span> <span data-vi="tìm thấy qua">found via</span><code>search_files "ClearDisplay"</code></span><time>21:51</time></div>
+              <div class="acc"><span class="k f"></span><span><span class="m dev">dev-pc</span> <span data-vi="push v3">pushed v3</span><code>push_files</code></span><time>19:42</time></div>
+            </div>
+            <div class="isec outline"><div class="lbl" data-vi="Mục lục">Outline</div>
+              <a href="#h-flow" class="on">Firmware update flow</a><a href="#h-rules" style="--d:1">Rules</a><a href="#h-logs" style="--d:1">What the logs show</a><a href="#h-history" style="--d:1">History</a></div>
+            <div class="isec"><div class="lbl" data-vi="Agent gọi file này">For an agent</div>
+              <div class="cp"><span>read_file("knowledge/firmware-update-flow.md")</span><button class="btn ghost sm icon-only" data-tip="Copy" data-tip-vi="Copy"><svg class="icon s"><use href="#i-copy"/></svg></button></div></div>
+          </div>
+          <!-- rule -->
+          <div data-fpane="rule" class="hidden">
+            <div class="isec"><dl class="kv tight">
+              <dt data-vi="Kệ">Shelf</dt><dd><span class="chip dev">Harness</span></dd>
+              <dt data-vi="Push bởi">Pushed by</dt><dd><span class="m dev">dev-pc</span></dd>
+              <dt data-vi="Lúc">At</dt><dd class="mono">Dec 16 19:42</dd>
+              <dt data-vi="Áp dụng cho">Applies to</dt><dd class="mono xs">src/updater/**</dd>
+            </dl></div>
+            <div class="isec"><div class="lbl" data-vi="Phiên bản">Versions</div>
+              <div class="vrow cur"><b>v5</b><span>dev-pc · Dec 16</span><span class="d"><span class="p">+3</span></span></div>
+              <div class="vrow"><b>v4</b><span class="muted">dev-pc · Dec 14</span><span class="d"><span class="p">+1</span> <span class="m2">−1</span></span></div></div>
+            <div class="isec"><div class="lbl" data-vi="Agent gọi file này">For an agent</div>
+              <div class="cp"><span>read_file("harness/.claude/rules/updater.md")</span><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-copy"/></svg></button></div></div>
+          </div>
+          <!-- log -->
+          <div data-fpane="log" class="hidden">
+            <div class="isec"><dl class="kv tight">
+              <dt data-vi="Kệ">Shelf</dt><dd><span class="chip test" data-vi="Log">Logs</span></dd>
+              <dt data-vi="Push bởi">Pushed by</dt><dd><span class="m test">test-pc</span></dd>
+              <dt data-vi="Lúc">At</dt><dd class="mono">Dec 16 21:48</dd>
+              <dt data-vi="Dung lượng">Size</dt><dd class="mono">6.1 MB · 70,112 lines</dd>
+              <dt data-vi="Lần test">Session</dt><dd class="mono">rc4-bench-run</dd>
+              <dt data-vi="Kéo về">Pulled</dt><dd><span class="chip wait sq" data-vi="dev-pc chưa kéo">dev-pc: not yet</span></dd>
+            </dl></div>
+            <div class="isec hits"><div class="lbl" data-vi="Lỗi và cảnh báo">Errors and warnings<a href="#">16</a></div>
+              <a href="#" class="e"><span>41211</span><span class="ellip">Inventory: wheel display not cleared</span></a>
+              <a href="#" class="e"><span>43055</span><span class="ellip">Telemetry: LED frame dropped</span></a>
+              <a href="#" class="w"><span>41204</span><span class="ellip">ClearDisplay no ack, retry 1</span></a>
+              <a href="#" class="w"><span>41205</span><span class="ellip">ClearDisplay no ack, giving up</span></a>
+            </div>
+            <div class="isec"><div class="lbl" data-vi="Agent đã dùng">Agent access</div>
+              <div class="acc"><span class="k t"></span><span><span class="m test">test-pc</span> <span data-vi="đọc dòng 41190–41215">read lines 41190–41215</span><code>read_file</code></span><time>21:52</time></div>
+              <div class="acc"><span class="k t f"></span><span><span class="m test">test-pc</span> <span data-vi="push lần test">pushed the session</span><code>push_files</code></span><time>21:48</time></div>
+            </div>
+            <div class="isec"><div class="lbl" data-vi="Cùng lần test">Same session</div>
+              <div class="hits"><a href="#"><span class="muted">log</span><span>installer.log · 880 KB</span></a><a href="#"><span class="muted">json</span><span>env.json · 2 KB</span></a></div></div>
+            <div class="isec"><div class="lbl" data-vi="Agent gọi file này">For an agent</div>
+              <div class="cp"><span>pull_files(shelf="logs", since="last pull")</span><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-copy"/></svg></button></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ EMPTY PROJECT ============ -->
+    <div class="ide" data-state="empty project" style="grid-template-columns:288px minmax(0,1fr)">
+      <section class="explorer"><div class="scroll">
+        <div class="shelf"><div class="shelf-h"><svg class="icon s"><use href="#i-book"/></svg><span class="lbl" data-vi="Tri thức">Knowledge</span><span class="meta">0</span></div></div>
+        <div class="shelf"><div class="shelf-h"><svg class="icon s"><use href="#i-layers"/></svg><span class="lbl">Harness</span><span class="meta">0</span></div></div>
+        <div class="shelf"><div class="shelf-h test"><svg class="icon s"><use href="#i-terminal"/></svg><span class="lbl" data-vi="Log">Logs</span><span class="meta">0</span></div></div>
+      </div></section>
+      <section class="viewer"><div class="scroll dotgrid" style="display:grid;place-items:center">
+        <div class="panel" style="width:min(640px,90%)">
+          <div class="panel-h"><span class="lbl" data-vi="Kệ đang trống, nói với agent">Empty shelves: tell an agent</span></div>
+          <table class="tbl"><tbody>
+            <tr><td><span class="m dev">dev-pc</span></td><td class="small">“<span data-vi="Rút tri thức và harness của project này thành file rồi push lên dev-hub.">Extract this project's knowledge and harness into files and push them to dev-hub.</span>”</td></tr>
+            <tr><td><span class="m test">test-pc</span></td><td class="small">“<span data-vi="Push log của lần test hôm nay lên dev-hub.">Push today's test logs to dev-hub.</span>”</td></tr>
+          </tbody></table>
+        </div></div></section>
+    </div>
+
+    <div class="sbar">
+      <span class="live-tag">live</span>
+      <span data-tip="Agents connected through the Claude connector" data-tip-vi="Agent đang kết nối qua connector"><span class="m dev">dev-pc</span> &nbsp;<span class="m test">test-pc</span></span>
+      <span>project <b>sample-project</b></span>
+      <span><b>86</b> files · <b>446 MB</b></span>
+      <span data-vi="push gần nhất <b>test-pc</b> · 1h">last push <b>test-pc</b> · 1h</span>
+      <span class="grow"></span>
+      <span>hub.example.com</span><span>MCP 0.1</span>
+    </div>
+  </main>
+</div>
+
+<template id="tpl-notpulled"><b data-vi="3 log dev-pc chưa kéo về">3 logs dev-pc has not pulled</b>
+  <div class="hits" style="margin-top:8px"><a href="?file=log"><span class="muted">6.1M</span><span>rc4-bench-run/service.log</span></a><a href="#"><span class="muted">880K</span><span>rc4-bench-run/installer.log</span></a><a href="#"><span class="muted">2K</span><span>rc4-bench-run/env.json</span></a></div>
+  <p class="xs muted" style="margin-top:8px" data-vi="Trên dev-pc nói: “kéo log mới về”. Agent gọi pull_files và chỉ lấy 3 file này.">On dev-pc say “pull the new logs”. The agent calls pull_files and gets only these 3.</p></template>
+<template id="tpl-shelf-k"><b data-vi="Kệ tri thức">Knowledge shelf</b><p class="small muted" style="margin-top:6px" data-vi="Agent trên dev-pc rút hiểu biết về project thành file markdown và push lên. Mỗi lần push là một phiên bản.">The dev-pc agent turns what it knows about the project into markdown files and pushes them. Each push is a version.</p></template>
+<template id="tpl-shelf-h"><b data-vi="Kệ harness">Harness shelf</b><p class="small muted" style="margin-top:6px" data-vi="CLAUDE.md, rules, skills, agents của project. Agent trên test-pc đọc để hiểu luật làm việc của project.">The project's CLAUDE.md, rules, skills and agents. The test-pc agent reads them to know the project's rules.</p></template>
+<template id="tpl-shelf-l"><b data-vi="Kệ log">Logs shelf</b><p class="small muted" style="margin-top:6px" data-vi="test-pc push log sau mỗi lần test, xếp theo ngày / lần test. dev-pc kéo về những gì mới.">test-pc pushes logs after each test, by date and session. dev-pc pulls what is new.</p></template>
+<template id="tpl-versions"><b data-vi="Phiên bản">Versions</b>
+  <svg viewBox="0 0 340 60" width="100%" style="margin-top:8px" aria-hidden="true"><g font-family="IBM Plex Mono" font-size="11"><path d="M20 30H320" stroke="var(--line-strong)"/>
+    <rect x="14" y="24" width="12" height="12" fill="var(--surface)" stroke="var(--dev)" stroke-width="2"/><text x="20" y="54" text-anchor="middle" fill="var(--muted)">v1</text>
+    <rect x="164" y="24" width="12" height="12" fill="var(--surface)" stroke="var(--dev)" stroke-width="2"/><text x="170" y="54" text-anchor="middle" fill="var(--muted)">v2</text>
+    <rect x="312" y="22" width="16" height="16" fill="var(--dev)"/><text x="320" y="54" text-anchor="middle" fill="var(--ink)">v3</text><text x="320" y="14" text-anchor="middle" fill="var(--dev)">read_file</text></g></svg>
+  <p class="small muted" data-vi="Mỗi lần push tạo phiên bản mới. Agent luôn đọc bản mới nhất; bản cũ giữ lại để so sánh.">Each push makes a new version. Agents always read the newest; old ones stay for comparison.</p></template>
+
+<script src="assets/app.js"></script>
+<script>
+  /* Open a sample file: tree rows and file tabs switch the viewer and the inspector. */
+  const openFile = k => {
+    document.querySelectorAll('[data-file]').forEach(el => el.classList.toggle('on', el.dataset.file === k));
+    document.querySelectorAll('[data-fpane]').forEach(el => el.classList.toggle('hidden', el.dataset.fpane !== k));
+  };
+  document.addEventListener('click', e => { const f = e.target.closest('[data-file]'); if (f) openFile(f.dataset.file); });
+  openFile(new URLSearchParams(location.search).get('file') || 'md');
+</script>
+</body>
+</html>
