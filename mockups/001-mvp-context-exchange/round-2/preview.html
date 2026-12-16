@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap preview · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .pv { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+  .sketch { padding: 22px; display: flex; flex-direction: column; gap: 14px; min-height: 420px; }
+  .sketch .bp-box { display: flex; flex-direction: column; gap: 8px; }
+  .sk-row { display: grid; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line-strong); font-size: 13px; color: var(--ink-2); }
+  .sk-row:last-child { border-bottom: 0; }
+  .side .panel-b { font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+  .side ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+  .tpl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><a href="vision.html">Roadmap</a><span class="sep">/</span><b id="crumb"></b></div><span class="grow"></span><span class="stamp" id="stamp"></span></div>
+    <div class="page">
+      <div class="page-head"><div class="grow"><span class="lbl" id="ph"></span><h1 id="title" style="margin-top:6px"></h1><p class="sub" id="sub" style="max-width:760px"></p></div><a class="btn" href="vision.html"><svg class="icon s"><use href="#i-map"/></svg>Whole vision</a></div>
+      <div class="pv">
+        <div class="bp sketch" id="sketch" aria-label="Blueprint sketch, not built"></div>
+        <div class="col side" style="gap:16px">
+          <div class="panel"><div class="panel-h"><h2>What it will do</h2></div><div class="panel-b"><ul id="does"></ul></div></div>
+          <div class="panel"><div class="panel-h"><h2>Already in the MVP</h2></div><div class="panel-b"><ul id="has"></ul></div></div>
+          <div class="note"><svg class="icon"><use href="#i-check"/></svg><p id="exit"></p></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+<script>
+  // Blueprint previews of later phases. Dashed = not built. Content follows docs/vision.md.
+  const bar = w => `<span class="bp-bar" style="width:${w}"></span>`;
+  const P = {
+    team: { n: 2, title: 'Team & access', sub: 'Teammates join a workspace with a role. Every action, by a person or a machine, lands in one audit log.',
+      does: ['Invite by email, roles owner · member · viewer', 'Access per workspace and per project', 'Audit log of entries, uploads, token use, sign-ins', 'Admin screens for people and machines'],
+      has: ['Workspace members table, one owner today', 'Every write carries an actor: person or machine', 'Events table already records every action'],
+      exit: 'Done when a teammate joins and works on a shared thread with only the rights given.',
+      sketch: `<div class="row"><b>Members</b><span class="grow"></span><span class="btn sm" style="border-style:dashed">Invite</span></div>
+        <div class="bp-box">
+          <div class="sk-row" style="grid-template-columns:1.4fr 1fr .8fr .8fr"><span class="lbl">Person</span><span class="lbl">Role</span><span class="lbl">Workspaces</span><span class="lbl">Last active</span></div>
+          <div class="sk-row" style="grid-template-columns:1.4fr 1fr .8fr .8fr"><span>Owner</span><span class="chip xs ink">owner</span><span>all</span><span>now</span></div>
+          <div class="sk-row" style="grid-template-columns:1.4fr 1fr .8fr .8fr"><span>teammate-a@example.com</span><span class="chip xs plain">member</span><span>sample-project</span><span>2 h</span></div>
+          <div class="sk-row" style="grid-template-columns:1.4fr 1fr .8fr .8fr"><span>qa-b@example.com</span><span class="chip xs wait sq">invited</span><span>sample-project</span><span>—</span></div>
+        </div>
+        <div class="row"><b>Audit log</b></div>
+        <div class="bp-box mono small">
+          <div class="sk-row" style="grid-template-columns:70px 140px 1fr"><span>21:48</span><span class="m test">test-rig-1</span><span>entry.created e7 in DEMO-142</span></div>
+          <div class="sk-row" style="grid-template-columns:70px 140px 1fr"><span>09:12</span><span class="m owner">Owner</span><span>token.created for test-rig-1</span></div>
+          <div class="sk-row" style="grid-template-columns:70px 140px 1fr"><span>08:55</span><span class="m owner">teammate-a</span><span>session.signed_in</span></div>
+        </div>` },
+    apps: { n: 3, title: 'Apps & API', sub: 'Other apps read dev-hub through a public API with their own keys. cad-app is the first: it shows ticket summaries next to its own data.',
+      does: ['API keys for apps, with scopes (read summaries, read threads, write notes)', 'Webhooks: dev-hub calls an app when a thread changes', 'Short thread summaries built for apps'],
+      has: ['Scoped tokens with expiry and revoke', 'REST /api/v1 with an OpenAPI contract', 'Events cursor that webhooks will read', 'Server-rendered thread summary (Agent view)'],
+      exit: 'Done when cad-app shows dev-hub data through the public API.',
+      sketch: `<div class="row"><b>Apps</b><span class="grow"></span><span class="btn sm" style="border-style:dashed">New API key</span></div>
+        <div class="bp-box">
+          <div class="sk-row" style="grid-template-columns:1fr 1.6fr .8fr"><span class="lbl">App</span><span class="lbl">Scopes</span><span class="lbl">Last call</span></div>
+          <div class="sk-row" style="grid-template-columns:1fr 1.6fr .8fr"><span class="mono">cad-app</span><span class="row wrap"><span class="chip xs plain mono">summaries:read</span><span class="chip xs plain mono">threads:read</span></span><span>3 min</span></div>
+        </div>
+        <div class="row"><b>Webhooks</b></div>
+        <div class="bp-box">
+          <div class="sk-row" style="grid-template-columns:1.6fr 1fr .6fr"><span class="mono">https://cad.example.com/hooks/dev-hub</span><span class="mono small">thread.updated</span><span class="chip xs pass sq">200</span></div>
+        </div>
+        <div class="row"><b>Inside cad-app</b><span class="muted small">a separate app, any language</span></div>
+        <div class="bp-box" style="max-width:420px"><div class="row"><span class="mono small">DEMO-142</span><span class="chip xs pass sq">run passed</span></div><span class="small">rc4 passed 3/3 on test-rig-1. Waiting for the owner.</span>${bar('70%')}${bar('45%')}</div>` },
+    knowledge: { n: 4, title: 'Knowledge', sub: 'The knowledge in each project harness (rules, decisions, guides) indexed from git, so an agent in one project can find and cite what another project learned.',
+      does: ['Index harness files from git, per project, on push', 'Search across projects: full text first, then semantic', 'Answers cite the file and commit they come from'],
+      has: ['Text index of uploaded files behind a search port', 'Context packet format for entries', 'Workspaces that will hold more than one project'],
+      exit: 'Done when an agent in project A finds and cites a fact from project B’s harness.',
+      sketch: `<div class="with-icon"><svg class="icon s"><use href="#i-search"/></svg><input class="input" value="how does the updater choose which binary to start" aria-label="Knowledge search (sketch)" style="border-style:dashed"></div>
+        <div class="bp-box"><div class="row"><span class="mono small">project-a / .claude/rules/updater.md</span><span class="grow"></span><span class="chip xs plain mono">a41f9e2</span></div><span class="small">The service starts the updater from its own install folder, never from PATH; versions must match the service.</span></div>
+        <div class="bp-box"><div class="row"><span class="mono small">project-b / docs/decisions/0007-installer.md</span><span class="grow"></span><span class="chip xs plain mono">77c02d1</span></div><span class="small">Upgrades remove files of the previous architecture (x86 → x64).</span></div>
+        <div class="bp-box"><div class="row"><span class="mono small">sample-project / thread DEMO-142 e4</span><span class="grow"></span><span class="chip xs dev">thread</span></div><span class="small">Stale 1.4.1.0 x86 updater left in Program Files (x86).</span></div>` },
+    harness: { n: 5, title: 'Harness registry', sub: 'Harnesses you like (rules, skills, hooks, agents) kept as templates, and forked into a new project with the parts adapted to it.',
+      does: ['Catalog of harness templates with what each contains', 'Fork into a project repository, adapt names, paths and stack', 'See which projects run which template version'],
+      has: ['Claude Code plugin and marketplace: the channel templates will ship through', 'One workspace per project'],
+      exit: 'Done when a new project starts from a template in minutes.',
+      sketch: `<div class="row"><b>Templates</b><span class="grow"></span><span class="btn sm" style="border-style:dashed">Publish a harness</span></div>
+        <div class="tpl">
+          <div class="bp-box"><b class="mono small">python-service</b><span class="muted xs">FastAPI, Postgres, guard hook, plan workflow</span>${bar('80%')}<span class="btn sm" style="border-style:dashed;align-self:flex-start"><svg class="icon s"><use href="#i-fork"/></svg>Fork</span></div>
+          <div class="bp-box"><b class="mono small">desktop-qa</b><span class="muted xs">Ticket workflow, test machine skills, log rules</span>${bar('65%')}<span class="btn sm" style="border-style:dashed;align-self:flex-start"><svg class="icon s"><use href="#i-fork"/></svg>Fork</span></div>
+          <div class="bp-box"><b class="mono small">dev-hub</b><span class="muted xs">This project's own harness</span>${bar('55%')}<span class="btn sm" style="border-style:dashed;align-self:flex-start"><svg class="icon s"><use href="#i-fork"/></svg>Fork</span></div>
+        </div>
+        <div class="bp-box mono small"><span>fork python-service → new-project</span><span class="muted">adapt: project name, folders, check commands · keep: guard, checkpoint, ADR skills</span></div>` },
+  };
+  const key = P[location.hash.slice(1)] ? location.hash.slice(1) : 'team';
+  const d = P[key];
+  document.title = `${d.title} (phase ${d.n}) · dev-hub`;
+  document.getElementById('crumb').textContent = d.title;
+  document.getElementById('stamp').textContent = `Phase ${d.n} · not in the MVP`;
+  document.getElementById('ph').textContent = `Roadmap · phase ${d.n} · blueprint`;
+  document.getElementById('title').textContent = d.title;
+  document.getElementById('sub').textContent = d.sub;
+  document.getElementById('does').innerHTML = d.does.map(x => `<li>${x}</li>`).join('');
+  document.getElementById('has').innerHTML = d.has.map(x => `<li>${x}</li>`).join('');
+  document.getElementById('exit').textContent = d.exit;
+  document.getElementById('sketch').innerHTML = d.sketch;
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log search · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .result .card-head { padding: 10px 14px; }
+  .ctx { font: 12.5px/20px var(--mono); background: hsl(var(--code-bg)); }
+  .ctx .ln { display: grid; grid-template-columns: 76px 1fr; }
+  .ctx .no { text-align: right; padding-right: 12px; color: hsl(var(--muted-foreground)); border-right: 1px solid hsl(var(--border)); }
+  .ctx .tx { padding: 0 14px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .ctx .hit { background: hsl(var(--hl) / .45); }
+  .ctx .sep { height: 1px; background: hsl(var(--border)); }
+  mark { background: hsl(var(--hl)); color: inherit; border-radius: 2px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body data-states="normal,no results">
+<div class="app">
+  <aside class="sidebar" data-active="search"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>sample-project</span><span>/</span><b>Log search</b></div>
+      <div class="grow"></div>
+      <button class="btn icon-only" data-theme-toggle></button>
+    </div>
+    <div class="content" style="max-width:1180px">
+      <div class="page-head"><div class="grow"><h1>Log search</h1><p class="muted sub">Search every indexed log in this workspace. Agents use the same search through MCP.</p></div></div>
+
+      <div class="card card-body stack" style="gap:12px;margin-bottom:16px">
+        <div class="row">
+          <div class="input-icon grow"><svg class="icon"><use href="#i-search"/></svg><input class="input mono" style="height:36px" value="exit code 2" aria-label="Search logs"></div>
+          <div class="seg"><button class="on">Text</button><button>Regex</button></div>
+          <button class="btn primary" style="height:36px">Search</button>
+        </div>
+        <div class="filters">
+          <span class="muted small">Filter</span>
+          <select class="input" style="width:auto"><option>All threads</option><option>DEMO-142</option><option>DEMO-151</option></select>
+          <select class="input" style="width:auto"><option>Any machine</option><option>test-rig-1</option><option>test-rig-2</option></select>
+          <select class="input" style="width:auto"><option>Last 30 days</option><option>Last 7 days</option><option>Any time</option></select>
+          <span class="grow"></span>
+          <span class="muted small tnum" data-state="normal">14 matches in 3 files · 0.21 s</span>
+        </div>
+      </div>
+
+      <div class="stack" data-state="normal">
+        <div class="card result">
+          <div class="card-head"><svg class="icon"><use href="#i-log"/></svg><a class="mono" href="artifact.html">service.log</a><span class="muted small">in <a class="mono" href="thread.html">DEMO-142</a> · test-rig-1 · Dec 14</span><span class="grow"></span><span class="badge outline">12 matches</span></div>
+          <div class="ctx">
+            <div class="ln"><span class="no">48,212</span><span class="tx">2026-12-14 18:36:08.004 ERROR BaseUpdater: could not open device</span></div>
+            <div class="ln hit"><span class="no">48,213</span><span class="tx">2026-12-14 18:36:08.006 ERROR BaseUpdate::Launch updater ended with <mark>exit code 2</mark></span></div>
+            <div class="ln"><span class="no">48,214</span><span class="tx">2026-12-14 18:36:08.010 INFO  BaseUpdate::Rollback base stays in bootloader, manual recovery needed</span></div>
+            <div class="sep"></div>
+            <div class="ln"><span class="no">52,870</span><span class="tx">2026-12-14 18:41:19.301 INFO  BaseUpdate::Retry requested by user</span></div>
+            <div class="ln hit"><span class="no">52,871</span><span class="tx">2026-12-14 18:41:21.884 ERROR BaseUpdate::Launch updater ended with <mark>exit code 2</mark></span></div>
+            <div class="ln"><span class="no">52,872</span><span class="tx">2026-12-14 18:41:21.890 INFO  BaseUpdate::Rollback base stays in bootloader, manual recovery needed</span></div>
+          </div>
+          <div class="card-body small" style="padding:8px 14px"><a href="artifact.html">Show all 12 matches in the file</a></div>
+        </div>
+
+        <div class="card result">
+          <div class="card-head"><svg class="icon"><use href="#i-log"/></svg><a class="mono" href="artifact.html">installer-repair.log</a><span class="muted small">in <span class="mono">DEMO-151</span> · test-rig-2 · Dec 16</span><span class="grow"></span><span class="badge outline">1 match</span></div>
+          <div class="ctx">
+            <div class="ln"><span class="no">1,904</span><span class="tx">MSI (s) (A4:18) [10:22:41:902]: Executing op: ServiceControl(Name=SampleService,Action=2)</span></div>
+            <div class="ln hit"><span class="no">1,905</span><span class="tx">MSI (s) (A4:18) [10:22:43:117]: Custom action StopHelper returned actual error <mark>exit code 2</mark></span></div>
+            <div class="ln"><span class="no">1,906</span><span class="tx">MSI (s) (A4:18) [10:22:43:120]: Product: SampleApp -- Repair continued with warnings</span></div>
+          </div>
+        </div>
+
+        <div class="card result">
+          <div class="card-head"><svg class="icon"><use href="#i-log"/></svg><span class="mono">updater-console.txt</span><span class="muted small">in <span class="mono">DEMO-148</span> · test-rig-1 · Dec 15</span><span class="grow"></span><span class="badge outline">1 match</span></div>
+          <div class="ctx">
+            <div class="ln hit"><span class="no">88</span><span class="tx">[updater] bootloader 2.0.7 rejected image, <mark>exit code 2</mark> (signature)</span></div>
+          </div>
+        </div>
+        <p class="muted small" style="text-align:center">End of results · 14 of 14 matches</p>
+      </div>
+
+      <div class="card" data-state="no results">
+        <div class="empty">
+          <svg class="icon icon-lg"><use href="#i-search"/></svg>
+          <h2>No matches for "exit code 2"</h2>
+          <p class="muted" style="max-width:520px;margin:6px auto 0">Searched 37 indexed files from the last 30 days. Try "Any time", Regex mode, or a shorter text. Files still indexing (1) are not searched yet.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

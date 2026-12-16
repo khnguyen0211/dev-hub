@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dev-hub mockups — round 1</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div style="max-width:880px;margin:0 auto;padding:40px 24px">
+  <div class="row" style="margin-bottom:6px">
+    <div class="brand" style="padding:0"><div class="logo">dh</div>dev-hub</div>
+    <div class="grow"></div>
+    <button class="btn icon-only" data-theme-toggle></button>
+  </div>
+  <h1 style="margin:18px 0 6px">Plan 001 — MVP context exchange · mockup round 1</h1>
+  <p class="muted">Static mockups on sample data. Each page has a theme switch; pages with several states have a "Mockup state" bar at the bottom right.</p>
+
+  <div class="card" style="margin-top:22px">
+    <table class="table">
+      <thead><tr><th>#</th><th>Screen</th><th>What to review</th><th>States</th></tr></thead>
+      <tbody>
+        <tr><td class="tnum">1</td><td><a href="login.html">Sign in</a></td><td>Owner sign-in to the web UI</td><td class="muted small">normal, wrong password</td></tr>
+        <tr><td class="tnum">2</td><td><a href="threads.html">Threads</a></td><td>Workspace inbox, needs-attention filters, status tabs</td><td class="muted small">normal, empty, loading, error</td></tr>
+        <tr><td class="tnum">3</td><td><a href="thread.html">Thread DEMO-142</a></td><td>Timeline: brief → failed run → question → answer → passing run; artifacts; owner reply</td><td class="muted small">normal</td></tr>
+        <tr><td class="tnum">4</td><td><a href="artifact.html">Artifact viewer</a></td><td>Log with line numbers, in-file search, jump to line; indexing states</td><td class="muted small">normal, indexing, index failed</td></tr>
+        <tr><td class="tnum">5</td><td><a href="search.html">Log search</a></td><td>Search every log of the workspace, grouped results with context</td><td class="muted small">normal, no results</td></tr>
+        <tr><td class="tnum">6</td><td><a href="machines.html">Machines</a></td><td>Machines and tokens; token created once with plugin setup steps</td><td class="muted small">normal, token created</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="margin:28px 0 10px">The flow these screens serve</h2>
+  <div class="card card-body">
+    <ol style="margin:0;padding-left:18px;line-height:1.9">
+      <li>The owner creates the machines <code>dev-pc</code> and <code>test-rig-1</code> and installs the dev-hub plugin on each with its token (screen 6).</li>
+      <li>The agent on <code>dev-pc</code> publishes a <b>brief</b> for ticket <code>DEMO-142</code>: build, what changed, test checklist, expected log lines.</li>
+      <li>The agent on <code>test-rig-1</code> gets it, tests, and submits a <b>test run</b> with results per checklist item, environment and logs.</li>
+      <li>The dev agent searches the uploaded log, asks a <b>question</b>; the test agent <b>answers</b>; a new build passes.</li>
+      <li>The owner follows and reviews all of it in the web UI (screens 2–5), and can answer or add notes.</li>
+    </ol>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

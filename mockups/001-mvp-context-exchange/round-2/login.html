@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr); min-height: 100vh; }
+  .art { background: #0E0F11; color: #ECEAE3; padding: 40px 48px; display: flex; flex-direction: column; justify-content: space-between; background-image: radial-gradient(rgba(236,234,227,.08) 1px, transparent 1px); background-size: 16px 16px; }
+  .art svg text { font-family: var(--mono); fill: #ECEAE3; }
+  .art .sub { color: #8E8C85; }
+  .form { display: grid; place-items: center; padding: 40px; }
+  .form .box { width: min(360px, 100%); display: flex; flex-direction: column; gap: 16px; }
+</style>
+</head>
+<body data-states="normal,wrong password">
+<div class="split">
+  <section class="art" aria-hidden="true">
+    <div class="row"><span id="g" style="--ink:#ECEAE3;display:flex"></span><b class="mono" style="font-size:15px">dev-hub</b></div>
+    <svg viewBox="0 0 560 260" style="width:100%;max-width:640px">
+      <rect x="10" y="95" width="150" height="70" fill="none" stroke="#45C7C3"/><rect x="26" y="114" width="9" height="9" fill="#45C7C3"/><text x="42" y="123" font-size="14">dev-pc</text><text x="26" y="148" font-size="11" style="fill:#8E8C85">source · harness</text>
+      <rect x="210" y="100" width="140" height="60" fill="#ECEAE3"/><text x="280" y="135" text-anchor="middle" font-size="14" font-weight="600" style="fill:#0E0F11">dev-hub</text>
+      <rect x="400" y="95" width="150" height="70" fill="none" stroke="#FF8048"/><rect x="416" y="114" width="9" height="9" fill="#FF8048"/><text x="432" y="123" font-size="14">test-rig-1</text><text x="416" y="148" font-size="11" style="fill:#8E8C85">devices · builds</text>
+      <path id="a" d="M160 130 H210" stroke="#45C7C3" stroke-width="1.5"/><path id="b" d="M350 130 H400" stroke="#FF8048" stroke-width="1.5"/>
+      <text x="40" y="70" font-size="11" style="fill:#45C7C3">brief · what changed, what to test →</text>
+      <text x="300" y="205" font-size="11" style="fill:#FF8048">← test run · logs · screenshots</text>
+      <path id="loop" d="M160 130 H400 M400 130 H160" fill="none"/>
+      <rect width="9" height="9" x="-4.5" y="-4.5" fill="#45C7C3"><animateMotion dur="3s" repeatCount="indefinite" path="M160 130 H400"/></rect>
+      <rect width="9" height="9" x="-4.5" y="-4.5" fill="#FF8048"><animateMotion dur="3s" repeatCount="indefinite" path="M400 130 H160"/></rect>
+    </svg>
+    <div><p style="font-size:22px;font-weight:600;max-width:460px;line-height:1.3">Your machines hand tickets to each other here.</p><p class="sub" style="margin-top:8px;max-width:460px">The dev machine says what a build changed; the test machine sends back results, logs and screenshots. You review both sides in one place.</p></div>
+  </section>
+  <section class="form">
+    <form class="box" onsubmit="return false">
+      <div><h1>Sign in</h1><p class="muted small" style="margin-top:4px">hub.example.com · self-hosted</p></div>
+      <div class="note fail" data-state="wrong password"><svg class="icon"><use href="#i-alert"/></svg><p>Email or password is wrong. After 5 tries sign-in pauses for 15 minutes.</p></div>
+      <div class="field"><label for="e">Email</label><input id="e" class="input" style="height:36px" value="owner@example.com" autocomplete="username"></div>
+      <div class="field"><label for="p">Password</label><input id="p" class="input" style="height:36px" type="password" value="••••••••••••" autocomplete="current-password"></div>
+      <button class="btn ink" style="height:38px" onclick="location.href='overview.html'">Sign in</button>
+      <p class="muted xs">Machines do not sign in here: they use a token from Machines, through the Claude Code plugin.</p>
+      <div class="row"><span class="grow"></span><button type="button" class="btn ghost icon-only" data-theme-toggle></button></div>
+    </form>
+  </section>
+</div>
+<script src="assets/app.js"></script>
+<script>document.getElementById('g').innerHTML = glyph(22);</script>
+</body>
+</html>

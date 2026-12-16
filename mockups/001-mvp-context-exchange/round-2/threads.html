@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threads · sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tt { table-layout: fixed; }
+  .tt td { height: 58px; }
+  .tt tr.grp td { height: 34px; background: var(--sunken); font-size: 12.5px; }
+  .tt tr.grp:hover td { background: var(--sunken); }
+  .tt .t1 { font-weight: 500; }
+  .tt .t2 { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tt a.rowlink { text-decoration: none; display: block; }
+  .checks { display: inline-flex; gap: 2px; }
+  .checks i { width: 9px; height: 14px; display: block; }
+  .checks .p { background: var(--pass); } .checks .f { background: var(--fail); } .checks .n { outline: 1px solid var(--line-strong); outline-offset: -1px; }
+</style>
+</head>
+<body data-states="normal,empty,loading,error">
+<div class="app">
+  <aside class="rail" data-active="threads"></aside>
+  <main class="main">
+    <div class="top">
+      <div class="crumbs"><span>sample-project</span><span class="sep">/</span><b>Threads</b></div>
+      <span class="grow"></span><span class="live-tag">live</span>
+    </div>
+    <div class="page">
+      <div class="page-head">
+        <div class="grow"><h1>Threads</h1><p class="sub">One thread per ticket or topic. Agents open them with a brief; you can too.</p></div>
+        <button class="btn ink" data-open="new-thread"><svg class="icon s"><use href="#i-plus"/></svg>New thread</button>
+      </div>
+
+      <div class="bar">
+        <div class="seg" aria-label="Status"><button class="on">Open <span class="n">7</span></button><button>Resolved <span class="n">14</span></button><button>Archived</button></div>
+        <div class="seg" aria-label="Next move"><button class="on">Any move</button><button>Yours <span class="n">2</span></button><button>dev-pc <span class="n">2</span></button><button>Test <span class="n">3</span></button></div>
+        <span class="grow"></span>
+        <div class="with-icon" style="width:280px"><svg class="icon s"><use href="#i-search"/></svg><input class="input" placeholder="Key, title or build" aria-label="Filter threads"></div>
+      </div>
+
+      <div class="panel" data-state="normal">
+        <table class="tbl tt">
+          <colgroup><col style="width:132px"><col><col style="width:132px"><col style="width:96px"><col style="width:150px"><col style="width:92px"></colgroup>
+          <thead><tr><th>Key</th><th>Title and latest entry</th><th>Relay</th><th>Checks</th><th>Machines</th><th style="text-align:right">Updated</th></tr></thead>
+          <tbody>
+            <tr class="grp"><td colspan="6"><span class="m owner">Your move</span> <span class="muted">· 2</span></td></tr>
+            <tr><td class="mono"><a href="thread.html">DEMO-142</a></td><td><a class="rowlink" href="thread.html"><div class="t1 ellip">Display stays on while the base firmware reloads</div><div class="t2 ellip"><span class="chip pass sq xs">run passed</span> test-rig-1 · rc4, 3 of 3 checks</div></a></td><td><span data-relay="d t d t o d t" data-last="pass" data-next="o"></span></td><td><span class="checks" title="3 pass"><i class="p"></i><i class="p"></i><i class="p"></i></span></td><td><span class="m dev xs">dev-pc</span> <span class="m test xs">rig-1</span></td><td class="muted small tnum" style="text-align:right">12 min</td></tr>
+            <tr><td class="mono"><a href="thread.html">release-1.4.2</a></td><td><a class="rowlink" href="thread.html"><div class="t1 ellip">Release 1.4.2 smoke test on all rigs</div><div class="t2 ellip"><span class="chip wait sq xs">question</span> test-rig-1: does rig-2 run the full checklist too?</div></a></td><td><span data-relay="o d t t" data-next="o"></span></td><td><span class="checks" title="12 pass, 2 not run"><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="n"></i><i class="n"></i></span></td><td><span class="m dev xs">dev-pc</span> <span class="m test xs">rig-1</span></td><td class="muted small tnum" style="text-align:right">2 h</td></tr>
+
+            <tr class="grp"><td colspan="6"><span class="m dev">dev-pc's move</span> <span class="muted">· 2</span></td></tr>
+            <tr><td class="mono"><a href="thread.html">DEMO-151</a></td><td><a class="rowlink" href="thread.html"><div class="t1 ellip">Installer repair keeps the old service binary</div><div class="t2 ellip"><span class="chip fail sq xs">run failed</span> test-rig-2 · C2 failed: service version unchanged after repair</div></a></td><td><span data-relay="d t" data-last="fail" data-next="d"></span></td><td><span class="checks" title="1 pass, 1 fail, 1 not run"><i class="p"></i><i class="f"></i><i class="n"></i></span></td><td><span class="m dev xs">dev-pc</span> <span class="m test xs">rig-2</span></td><td class="muted small tnum" style="text-align:right">2 h</td></tr>
+            <tr><td class="mono"><a href="thread.html">DEMO-148</a></td><td><a class="rowlink" href="thread.html"><div class="t1 ellip">Firmware manager shows "up to date" for a device in bootloader</div><div class="t2 ellip"><span class="chip wait sq xs">question</span> test-rig-1: which bootloader version should the B-200 report?</div></a></td><td><span data-relay="d t d t" data-next="d"></span></td><td><span class="checks"><i class="p"></i><i class="n"></i></span></td><td><span class="m dev xs">dev-pc</span> <span class="m test xs">rig-1</span></td><td class="muted small tnum" style="text-align:right">5 h</td></tr>
+
+            <tr class="grp"><td colspan="6"><span class="m test">Test machines' move</span> <span class="muted">· 3</span></td></tr>
+            <tr><td class="mono"><a href="thread.html">DEMO-155</a></td><td><a class="rowlink" href="thread.html"><div class="t1 ellip">Profile import fails for names with non-ASCII characters</div><div class="t2 ellip"><span class="chip dev xs">brief</span> 1.4.3-dev7 · 4 checks · for test machines</div></a></td><td><span data-relay="d" data-next="t"></span></td><td><span class="checks"><i class="n"></i><i class="n"></i><i class="n"></i><i class="n"></i></span></td><td><span class="m dev xs">dev-pc</span></td><td class="muted small tnum" style="text-align:right">1 min</td></tr>
+            <tr><td class="mono"><a href="thread.html">DEMO-139</a></td><td><a class="rowlink" href="thread.html"><div class="t1 ellip">Pedal calibration resets after sleep and resume</div><div class="t2 ellip"><span class="chip wait sq xs">question</span> dev-pc: was the USB hub powered during sleep?</div></a></td><td><span data-relay="d t d" data-next="t"></span></td><td><span class="checks"><i class="f"></i><i class="p"></i></span></td><td><span class="m dev xs">dev-pc</span> <span class="m test xs">rig-2</span></td><td class="muted small tnum" style="text-align:right">48 min</td></tr>
+            <tr><td class="mono"><a href="thread.html">DEMO-133</a></td><td><a class="rowlink" href="thread.html"><div class="t1 ellip">Telemetry LEDs lag behind the game by about one second</div><div class="t2 ellip"><span class="chip dev xs">brief</span> 1.4.2-rc2 · 2 checks · waiting since yesterday</div></a></td><td><span data-relay="d" data-next="t"></span></td><td><span class="checks"><i class="n"></i><i class="n"></i></span></td><td><span class="m dev xs">dev-pc</span></td><td class="muted small tnum" style="text-align:right">1 day</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel" data-state="empty"><div class="empty">
+        <span data-relay="d t" data-next="d" data-label="Example relay"></span>
+        <h2>No threads yet</h2>
+        <p class="muted" style="max-width:520px;margin:0 auto 16px">A thread starts when an agent publishes a brief, for example after you ask Claude Code on dev-pc: <span class="mono">"publish a brief for DEMO-142 to the test machines"</span>. You can also open one here.</p>
+        <button class="btn ink" data-open="new-thread">New thread</button>
+      </div></div>
+
+      <div class="panel" data-state="loading" aria-busy="true">
+        <div class="col" style="padding:18px 14px;gap:22px">
+          <div class="row" style="gap:20px"><div class="skel" style="width:90px"></div><div class="skel grow"></div><div class="skel" style="width:110px"></div></div>
+          <div class="row" style="gap:20px"><div class="skel" style="width:90px"></div><div class="skel grow"></div><div class="skel" style="width:110px"></div></div>
+          <div class="row" style="gap:20px"><div class="skel" style="width:90px"></div><div class="skel grow"></div><div class="skel" style="width:110px"></div></div>
+        </div>
+      </div>
+
+      <div class="note fail" data-state="error"><svg class="icon"><use href="#i-alert"/></svg><div class="grow"><b>Threads could not be loaded.</b> The server answered 503 (database not ready). Agents get the same error and retry. <span class="mono xs muted">request 7f3a9c</span></div><button class="btn sm">Retry</button></div>
+    </div>
+  </main>
+</div>
+
+<div class="overlay hidden" id="new-thread">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="nt-title">
+    <div class="panel-h"><h2 id="nt-title" class="grow">New thread</h2><button class="btn ghost icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="panel-b col" style="gap:14px">
+      <div class="field"><label for="nt-key">Key</label><input id="nt-key" class="input mono" placeholder="DEMO-160"><span class="muted xs">The ticket key or a short topic name. Agents find the thread by it.</span></div>
+      <div class="field"><label for="nt-title-in">Title</label><input id="nt-title-in" class="input" placeholder="What the ticket is about"></div>
+      <div class="field"><label for="nt-body">First note</label><textarea id="nt-body" class="input" rows="3" placeholder="Optional. Context for the agents, in Markdown."></textarea></div>
+    </div>
+    <div class="foot"><button class="btn" data-close>Cancel</button><button class="btn ink" data-close>Create thread</button></div>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

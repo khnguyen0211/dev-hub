@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup round 2 · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 32px 80px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+  .hero h1 { font-size: 34px; letter-spacing: -.02em; line-height: 1.15; }
+  .sec { margin-top: 36px; }
+  .sec > .lbl { display: block; margin-bottom: 12px; }
+  .sig { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .sig .panel-b { display: flex; flex-direction: column; gap: 8px; font-size: 13px; height: 100%; }
+  .sig .vis { height: 70px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--sunken); border-radius: var(--r); }
+  .screens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .scr { display: flex; flex-direction: column; gap: 4px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; }
+  .scr:hover { border-color: var(--ink); }
+  .scr b { display: flex; align-items: center; gap: 8px; }
+  .scr.future { border-style: dashed; }
+  .sw { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .sw div { font-size: 12px; }
+  .sw i { display: block; height: 44px; border-radius: var(--r); margin-bottom: 6px; border: 1px solid var(--line); }
+  .type { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row" style="margin-bottom:28px"><span id="g" style="display:flex"></span><b class="mono">dev-hub</b><span class="muted small">· plan 001 · mockup round 2</span><span class="grow"></span><button class="btn ghost icon-only" data-theme-toggle></button></div>
+  <div class="hero">
+    <div><span class="lbl">Concept</span><h1 style="margin-top:8px">The relay: two machines hand a ticket back and forth, and you watch every hand-off.</h1>
+      <p class="muted" style="margin-top:12px;max-width:640px">Round 1 was a generic admin dashboard. Round 2 draws the product's real job on every screen: who sent what to whom, and whose move it is now. The left rail also shows the whole vision, so the MVP is seen in its place.</p></div>
+    <div class="panel"><div class="panel-b col" style="gap:10px">
+      <span class="lbl">Start here</span>
+      <a class="btn ink" href="overview.html">Open the app (Overview)</a>
+      <a class="btn" href="thread.html">The signature screen: thread DEMO-142</a>
+      <a class="btn" href="vision.html">The vision line</a>
+      <span class="muted xs">Each page: theme switch at the bottom of the rail; a "Mockup state" bar where states exist.</span>
+    </div></div>
+  </div>
+
+  <div class="sec"><span class="lbl">Signature elements</span>
+    <div class="sig">
+      <div class="panel"><div class="panel-b"><div class="vis"><svg width="150" height="50" viewBox="0 0 150 50"><rect x="4" y="6" width="56" height="16" fill="var(--surface)" stroke="var(--dev)"/><rect x="90" y="28" width="56" height="16" fill="var(--surface)" stroke="var(--test)"/><line x1="75" y1="0" x2="75" y2="50" stroke="var(--line-strong)" stroke-dasharray="3 3"/><path d="M60 14 H86" stroke="var(--dev)"/><path d="M90 36 H64" stroke="var(--test)"/></svg></div><b>Lanes</b><span class="muted">A thread drawn as a sequence diagram: dev lane, owner in the middle, test lane.</span><a class="small" href="thread.html">thread.html</a></div></div>
+      <div class="panel"><div class="panel-b"><div class="vis"><span data-relay="d t d t o d t" data-last="pass" data-next="o"></span></div><b>Relay strip</b><span class="muted">Each thread's hand-off history in one glyph; the hollow dot is whose move it is.</span><a class="small" href="threads.html">threads.html</a></div></div>
+      <div class="panel"><div class="panel-b"><div class="vis mono small" style="color:var(--muted)">get_thread("DEMO-142")</div><b>Agent view</b><span class="muted">The exact packet an agent receives, with its size. You see what the agent sees.</span><a class="small" href="thread.html?tab=agent">thread.html · Agent view</a></div></div>
+      <div class="panel"><div class="panel-b"><div class="vis"><span class="row"><span class="m dev">dev-pc</span><span class="m test">test</span><span class="m owner">you</span></span></div><b>Next move</b><span class="muted">Work grouped by whose turn it is, computed by the server.</span><a class="small" href="overview.html">overview.html</a></div></div>
+    </div>
+  </div>
+
+  <div class="sec"><span class="lbl">Screens · Phase 1, MVP</span>
+    <div class="screens">
+      <a class="scr" href="login.html"><b>Sign in</b><span class="muted small">Owner sign-in · wrong password</span></a>
+      <a class="scr" href="overview.html"><b>Overview</b><span class="muted small">Machine map, work by next move, today · first run</span></a>
+      <a class="scr" href="threads.html"><b>Threads</b><span class="muted small">Inbox grouped by next move · empty, loading, error</span></a>
+      <a class="scr" href="thread.html"><b>Thread</b><span class="muted small">Checklist matrix, lanes, agent view, files, composer</span></a>
+      <a class="scr" href="artifact.html"><b>Log file</b><span class="muted small">Viewer, find, minimap, cited lines · indexing, failed</span></a>
+      <a class="scr" href="search.html"><b>Log search</b><span class="muted small">All logs, facets, agent equivalent · no results</span></a>
+      <a class="scr" href="machines.html"><b>Machines</b><span class="muted small">Role, capabilities, live session, tokens · token created</span></a>
+    </div>
+  </div>
+
+  <div class="sec"><span class="lbl">Screens · the vision (later phases, blueprint previews)</span>
+    <div class="screens">
+      <a class="scr" href="vision.html"><b>Vision</b><span class="muted small">Five phases on one line, MVP marked, what the MVP lays down for each</span></a>
+      <a class="scr future" href="preview.html#team"><b><span class="chip xs plain mono">2</span>Team & access</b><span class="muted small">Members, roles, audit log</span></a>
+      <a class="scr future" href="preview.html#apps"><b><span class="chip xs plain mono">3</span>Apps & API</b><span class="muted small">API keys, webhooks, cad-app</span></a>
+      <a class="scr future" href="preview.html#knowledge"><b><span class="chip xs plain mono">4</span>Knowledge</b><span class="muted small">Harness knowledge, cross-project search</span></a>
+      <a class="scr future" href="preview.html#harness"><b><span class="chip xs plain mono">5</span>Harness registry</b><span class="muted small">Templates to fork into a project</span></a>
+    </div>
+  </div>
+
+  <div class="sec"><span class="lbl">Colour carries meaning, nothing else</span>
+    <div class="sw">
+      <div><i style="background:var(--dev)"></i><b>Dev role</b><br><span class="muted">teal</span></div>
+      <div><i style="background:var(--test)"></i><b>Test role</b><br><span class="muted">signal orange</span></div>
+      <div><i style="background:var(--ink)"></i><b>Owner, actions</b><br><span class="muted">ink</span></div>
+      <div><i style="background:var(--pass)"></i><b>Pass</b></div>
+      <div><i style="background:var(--fail)"></i><b>Fail</b></div>
+      <div><i class="hatch" style="border-color:var(--wait)"></i><b>Waiting</b><br><span class="muted">amber hatch</span></div>
+      <div><i style="background:var(--bg)"></i><b>Paper</b><br><span class="muted">warm / graphite</span></div>
+    </div>
+  </div>
+
+  <div class="sec"><span class="lbl">Type</span>
+    <div class="type">
+      <div class="panel"><div class="panel-b"><span class="lbl">IBM Plex Sans · UI</span><p style="font-size:22px;font-weight:600;margin-top:6px">Display stays on while the base reloads</p></div></div>
+      <div class="panel"><div class="panel-b"><span class="lbl">IBM Plex Mono · what agents type back</span><p class="mono" style="font-size:16px;margin-top:8px">DEMO-142 · service.log#L48213 · test-rig-1</p></div></div>
+      <div class="panel"><div class="panel-b"><span class="lbl">Plex Sans Condensed · labels</span><p class="lbl" style="font-size:16px;margin-top:8px;color:var(--ink)">Next move · Test run · Brief</p></div></div>
+    </div>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+<script>document.getElementById('g').innerHTML = glyph(22);</script>
+</body>
+</html>

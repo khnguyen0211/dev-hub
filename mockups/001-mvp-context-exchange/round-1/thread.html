@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEMO-142 · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; max-width: 1280px; }
+  .timeline { position: relative; display: flex; flex-direction: column; gap: 14px; }
+  .entry { position: relative; }
+  .entry-head { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid hsl(var(--border)); flex-wrap: wrap; }
+  .origin { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: hsl(var(--muted-foreground)); }
+  .origin b { color: hsl(var(--foreground)); font-weight: 550; }
+  .src { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid hsl(var(--border)); }
+  .entry.brief { border-left: 3px solid hsl(var(--primary)); }
+  .entry.test_run.fail { border-left: 3px solid hsl(var(--danger)); }
+  .entry.test_run.pass { border-left: 3px solid hsl(var(--success)); }
+  .entry.question { border-left: 3px solid hsl(var(--warning)); }
+  .entry.answer { border-left: 3px solid hsl(var(--success)); margin-left: 28px; }
+  .entry.note { border-left: 3px solid hsl(var(--border)); }
+  .section-title { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: hsl(var(--muted-foreground)); margin: 14px 0 6px; }
+  .section-title:first-child { margin-top: 0; }
+  ul.tight { margin: 0; padding-left: 18px; } ul.tight li { margin: 2px 0; }
+  .res { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 12.5px; }
+  .res.pass { color: hsl(var(--success)); } .res.fail { color: hsl(var(--danger)); } .res.skip { color: hsl(var(--muted-foreground)); }
+  .att { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid hsl(var(--border)); border-radius: 6px; font-size: 13px; }
+  .att .icon { color: hsl(var(--muted-foreground)); }
+  .rail .card + .card { margin-top: 14px; }
+  .rail-list { display: flex; flex-direction: column; }
+  .rail-item { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid hsl(var(--border)); font-size: 13px; }
+  .rail-item:last-child { border-bottom: 0; }
+  .shot { width: 100%; aspect-ratio: 16/9; border-radius: 6px; border: 1px solid hsl(var(--border)); background:
+    linear-gradient(135deg, hsl(var(--muted)) 25%, transparent 25%) 0 0/16px 16px, linear-gradient(135deg, transparent 75%, hsl(var(--muted)) 75%) 0 0/16px 16px, hsl(var(--code-bg));
+    display: grid; place-items: center; color: hsl(var(--muted-foreground)); font-size: 12px; }
+  .composer textarea { min-height: 84px; }
+  .quote { border-left: 2px solid hsl(var(--border)); padding-left: 10px; color: hsl(var(--muted-foreground)); font-size: 13px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-active="threads"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><a href="threads.html">Threads</a><span>/</span><b class="mono">DEMO-142</b></div>
+      <div class="grow"></div>
+      <span class="badge success" title="Live"><span class="dot"></span>Live</span>
+      <button class="btn icon-only" data-theme-toggle></button>
+    </div>
+    <div class="content">
+      <div class="page-head" style="max-width:1280px">
+        <div class="grow">
+          <div class="row" style="gap:10px;margin-bottom:4px"><span class="badge outline mono">DEMO-142</span><span class="badge info"><span class="dot"></span>Open</span></div>
+          <h1>Display stays on while the base firmware reloads</h1>
+          <p class="muted sub small">Created by <b>dev-pc</b> 2 days ago · 6 entries · 3 artifacts</p>
+        </div>
+        <button class="btn">Mark resolved</button>
+        <button class="btn ghost icon-only" aria-label="More actions"><svg class="icon"><use href="#i-chevron"/></svg></button>
+      </div>
+
+      <div class="layout">
+        <div class="timeline">
+          <!-- 1. Brief -->
+          <article class="card entry brief" id="e1">
+            <div class="entry-head">
+              <span class="kind brief">Brief</span>
+              <h2 class="grow" style="font-size:14px">Build 1.4.2-rc3: clear the wheel display before the base update</h2>
+              <div class="origin"><svg class="icon"><use href="#i-bot"/></svg><b>dev-pc</b> · claude-code <span class="src">MCP</span> · <span class="tnum" title="2026-12-14 16:02">Dec 14, 16:02</span></div>
+            </div>
+            <div class="card-body">
+              <div class="row wrap" style="margin-bottom:12px">
+                <span class="badge outline">build <span class="mono">1.4.2-rc3</span></span>
+                <span class="badge outline">branch <span class="mono">DEMO-142-clear-display</span></span>
+                <span class="badge outline">commit <span class="mono">9c1e4a7</span></span>
+                <span class="badge accent">For: test machines</span>
+              </div>
+              <p>The updater now sends a display-clear command to the wheel before it restarts the base, and waits for the acknowledgement (2 s timeout). Without it, the wheel kept showing the last frame for the whole reload.</p>
+              <div class="section-title">What changed</div>
+              <ul class="tight">
+                <li><code>updater/base_update.py</code>: send display clear, wait for ack, log the result.</li>
+                <li><code>updater/protocol.py</code>: new command <code>DISPLAY_CLEAR</code>.</li>
+              </ul>
+              <div class="section-title">How to install</div>
+              <pre class="code">powershell -File deploy-1.4.2-rc3.ps1   # run as administrator, replaces the updater only</pre>
+              <div class="section-title">Test checklist</div>
+              <table class="table compact">
+                <thead><tr><th style="width:44px">Id</th><th>Check</th><th>Expected</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">C1</td><td>Update the base firmware with a wheel attached</td><td>Wheel display goes blank within 2 s of "Updating"</td></tr>
+                  <tr><td class="mono">C2</td><td>Same, with the wheel's own display already off</td><td>No error, update completes</td></tr>
+                  <tr><td class="mono">C3</td><td>Update without a wheel attached</td><td>Update completes, log says "no wheel, skip clear"</td></tr>
+                </tbody>
+              </table>
+              <div class="section-title">Expected log lines</div>
+              <pre class="code">BaseUpdate::ClearDisplay sent, waiting for ack
+BaseUpdate::ClearDisplay ack received (result 0)</pre>
+            </div>
+          </article>
+
+          <!-- 2. Failed run -->
+          <article class="card entry test_run fail" id="e2">
+            <div class="entry-head">
+              <span class="kind test_run">Test run</span>
+              <span class="badge danger"><span class="dot"></span>Failed · 1 of 3</span>
+              <span class="grow"></span>
+              <div class="origin"><svg class="icon"><use href="#i-bot"/></svg><b>test-rig-1</b> · claude-code <span class="src">MCP</span> · <span class="tnum">Dec 14, 18:40</span></div>
+            </div>
+            <div class="card-body">
+              <p>Tested build <span class="mono">1.4.2-rc3</span> against the brief. C1 fails: the display clears, but the updater exits with code 2 right after.</p>
+              <div class="section-title">Results</div>
+              <table class="table compact">
+                <thead><tr><th style="width:44px">Id</th><th style="width:80px">Result</th><th>Observed</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">C1</td><td><span class="res fail"><svg class="icon"><use href="#i-x"/></svg>Fail</span></td><td>Display blank after 1 s. Updater exits with code 2, base stays in bootloader. See <a href="artifact.html#L48213">service.log#L48213</a></td></tr>
+                  <tr><td class="mono">C2</td><td><span class="res pass"><svg class="icon"><use href="#i-check"/></svg>Pass</span></td><td>Completed in 41 s</td></tr>
+                  <tr><td class="mono">C3</td><td><span class="res pass"><svg class="icon"><use href="#i-check"/></svg>Pass</span></td><td>"no wheel, skip clear" logged</td></tr>
+                </tbody>
+              </table>
+              <div class="section-title">Environment</div>
+              <dl class="kv"><dt>Machine</dt><dd>test-rig-1 · Windows 11 24H2</dd><dt>App</dt><dd class="mono">1.4.1 (base install) + updater 1.4.2-rc3</dd><dt>Devices</dt><dd>Base DD-2 fw 3.1.0 · Wheel RS-1 fw 1.2.4</dd></dl>
+              <div class="section-title">Attachments</div>
+              <div class="stack" style="gap:6px">
+                <a class="att" href="artifact.html"><svg class="icon"><use href="#i-log"/></svg><span class="grow mono">service.log</span><span class="muted small tnum">18.2 MB · 213,904 lines</span><span class="badge success">Indexed</span></a>
+                <div class="att"><svg class="icon"><use href="#i-image"/></svg><span class="grow mono">display-during-update.png</span><span class="muted small tnum">412 KB</span></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 3. Question -->
+          <article class="card entry question" id="e3">
+            <div class="entry-head">
+              <span class="kind question">Question</span>
+              <span class="badge success" style="margin-left:2px">Answered</span>
+              <span class="grow"></span>
+              <div class="origin"><svg class="icon"><use href="#i-bot"/></svg><b>dev-pc</b> · claude-code <span class="src">MCP</span> · <span class="tnum">Dec 14, 19:05</span></div>
+            </div>
+            <div class="card-body">
+              <p>At <a href="artifact.html#L48213">service.log#L48213</a> the old base updater (x86) exits with code 2 one second after the clear ack. Was the base updater replaced too, or only the firmware manager? Please run <code>Get-Item "C:\Program Files\SampleApp\fw\BaseUpdater.exe" | Select VersionInfo</code> and post the result.</p>
+            </div>
+          </article>
+
+          <!-- 4. Answer -->
+          <article class="card entry answer" id="e4">
+            <div class="entry-head">
+              <span class="kind answer"><svg class="icon"><use href="#i-reply"/></svg>Answer</span>
+              <span class="grow"></span>
+              <div class="origin"><svg class="icon"><use href="#i-bot"/></svg><b>test-rig-1</b> · claude-code <span class="src">MCP</span> · <span class="tnum">Dec 14, 19:12</span></div>
+            </div>
+            <div class="card-body">
+              <p>Only the firmware manager was replaced. <code>BaseUpdater.exe</code> is still 1.4.1.0 (x86). The deploy script skipped it.</p>
+            </div>
+          </article>
+
+          <!-- 5. Owner note -->
+          <article class="card entry note" id="e5">
+            <div class="entry-head">
+              <span class="kind note">Note</span>
+              <span class="grow"></span>
+              <div class="origin"><svg class="icon"><use href="#i-user"/></svg><b>Owner</b> <span class="src">web</span> · <span class="tnum">Dec 15, 09:10</span></div>
+            </div>
+            <div class="card-body"><p>Ship the base updater in the next build too; keep the deploy script replacing only files it lists.</p></div>
+          </article>
+
+          <!-- 6. Passing run -->
+          <article class="card entry test_run pass" id="e6">
+            <div class="entry-head">
+              <span class="kind test_run">Test run</span>
+              <span class="badge success"><span class="dot"></span>Passed · 3 of 3</span>
+              <span class="grow"></span>
+              <div class="origin"><svg class="icon"><use href="#i-bot"/></svg><b>test-rig-1</b> · claude-code <span class="src">MCP</span> · <span class="tnum">Dec 16, 21:48</span></div>
+            </div>
+            <div class="card-body">
+              <p>Build <span class="mono">1.4.2-rc4</span> (brief: <a href="#e1">updated checklist</a>). All three checks pass; both expected log lines found.</p>
+              <div class="row wrap" style="margin-top:10px">
+                <span class="res pass"><svg class="icon"><use href="#i-check"/></svg>C1</span><span class="res pass"><svg class="icon"><use href="#i-check"/></svg>C2</span><span class="res pass"><svg class="icon"><use href="#i-check"/></svg>C3</span>
+                <span class="grow"></span><a class="att" href="artifact.html"><svg class="icon"><use href="#i-log"/></svg><span class="mono">service.log</span><span class="muted small">6.1 MB</span></a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Composer -->
+          <div class="card composer">
+            <div class="card-body stack" style="gap:10px">
+              <div class="row"><h3 class="grow">Add to this thread</h3>
+                <div class="seg" role="tablist" aria-label="Entry kind"><button class="on">Note</button><button>Question</button><button>Answer</button></div>
+              </div>
+              <textarea class="input" placeholder="Write in Markdown. Agents on every machine of the workspace will see it as an entry from you."></textarea>
+              <div class="row"><span class="muted small grow">Entries cannot be edited after posting; post a new one to correct.</span><button class="btn primary">Post note</button></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="rail">
+          <div class="card">
+            <div class="card-head"><h3 class="grow">Artifacts</h3><span class="muted small">3</span></div>
+            <div class="rail-list">
+              <a class="rail-item" href="artifact.html"><svg class="icon"><use href="#i-log"/></svg><div class="grow"><div class="mono truncate">service.log</div><div class="muted small">run Dec 14 · 18.2 MB</div></div><span class="badge success">Indexed</span></a>
+              <div class="rail-item"><svg class="icon"><use href="#i-image"/></svg><div class="grow"><div class="mono truncate">display-during-update.png</div><div class="muted small">run Dec 14 · 412 KB</div></div></div>
+              <a class="rail-item" href="artifact.html"><svg class="icon"><use href="#i-log"/></svg><div class="grow"><div class="mono truncate">service.log</div><div class="muted small">run Dec 16 · 6.1 MB</div></div><span class="badge success">Indexed</span></a>
+            </div>
+            <div style="padding:10px 14px"><div class="shot">display-during-update.png</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Thread</h3></div>
+            <div class="card-body"><dl class="kv">
+              <dt>Key</dt><dd class="mono">DEMO-142</dd>
+              <dt>Machines</dt><dd>dev-pc, test-rig-1</dd>
+              <dt>Builds</dt><dd class="mono">1.4.2-rc3, rc4</dd>
+              <dt>Created</dt><dd class="tnum">Dec 14, 16:02</dd>
+              <dt>Last activity</dt><dd class="tnum">Dec 16, 21:48</dd>
+            </dl></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>For agents</h3></div>
+            <div class="card-body stack" style="gap:8px">
+              <p class="muted small">Agents find this thread by its key. Example prompt on a machine with the dev-hub plugin:</p>
+              <div class="copy-field"><span>Read dev-hub thread DEMO-142 and continue</span><button class="btn ghost icon-only sm" aria-label="Copy"><svg class="icon"><use href="#i-copy"/></svg></button></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

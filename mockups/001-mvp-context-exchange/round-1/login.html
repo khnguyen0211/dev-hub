@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; background:
+    radial-gradient(800px 400px at 50% -10%, hsl(var(--accent)) 0%, transparent 70%), hsl(var(--background)); }
+  .auth .card { width: 380px; }
+</style>
+</head>
+<body data-states="normal,wrong password">
+<div class="auth">
+  <div style="position:fixed;top:14px;right:14px"><button class="btn icon-only" data-theme-toggle></button></div>
+  <div class="stack" style="gap:18px;align-items:center">
+    <div class="brand" style="padding:0;font-size:18px"><div class="logo" style="width:30px;height:30px">dh</div>dev-hub</div>
+    <div class="card">
+      <div class="card-body stack" style="padding:24px;gap:16px">
+        <div>
+          <h1 style="font-size:18px">Sign in</h1>
+          <p class="muted small" style="margin-top:4px">Shared context for your machines and agents.</p>
+        </div>
+        <div class="alert danger" data-state="wrong password">
+          <svg class="icon"><use href="#i-alert"/></svg>
+          <p>Email or password is not correct. After 5 failed attempts, sign-in is paused for 15 minutes.</p>
+        </div>
+        <div class="field"><label for="email">Email</label><input id="email" class="input" type="email" value="owner@example.com" autocomplete="username"></div>
+        <div class="field"><label for="pw">Password</label><input id="pw" class="input" type="password" value="••••••••••••" autocomplete="current-password"></div>
+        <a class="btn primary" href="threads.html" style="height:36px">Sign in</a>
+      </div>
+    </div>
+    <p class="muted small">Agents never sign in here: they use a machine token through MCP.</p>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

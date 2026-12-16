@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threads · sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .latest { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .who { display: inline-flex; }
+  .who .avatar { width: 24px; height: 24px; font-size: 9.5px; border: 2px solid hsl(var(--card)); margin-left: -4px; }
+  .who .avatar:first-child { margin-left: 0; }
+  .av-dev { background: hsl(var(--accent)) !important; color: hsl(var(--accent-foreground)); }
+  .av-test { background: hsl(var(--info-bg)) !important; color: hsl(var(--info)); }
+  .tt { table-layout: fixed; }
+  .tt td, .tt th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tt td > div, .tt td > a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .tt td > .latest, .tt td > .who { display: flex; }
+  .tt .latest .badge { flex: none; }
+  .tt .latest .muted { overflow: hidden; text-overflow: ellipsis; }
+  td a.rowlink { color: inherit; }
+</style>
+</head>
+<body data-states="normal,empty,loading,error">
+<div class="app">
+  <aside class="sidebar" data-active="threads"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>sample-project</span><span>/</span><b>Threads</b></div>
+      <div class="grow"></div>
+      <span class="badge success" title="Live: updates arrive without reload"><span class="dot"></span>Live</span>
+      <button class="btn icon-only" data-theme-toggle></button>
+    </div>
+    <div class="content">
+      <div class="page-head">
+        <div class="grow">
+          <h1>Threads</h1>
+          <p class="muted sub">Every ticket or topic your machines exchange context about.</p>
+        </div>
+        <div class="input-icon" style="width:280px"><svg class="icon"><use href="#i-search"/></svg><input class="input" placeholder="Filter by key or title" aria-label="Filter threads"></div>
+        <button class="btn primary" data-open="new-thread"><svg class="icon"><use href="#i-plus"/></svg>New thread</button>
+      </div>
+
+      <div data-state="normal loading error">
+        <div class="row wrap" style="margin-bottom:14px;gap:10px">
+          <div class="seg" role="tablist" aria-label="Status">
+            <button class="on">Open <span class="muted">9</span></button><button>Resolved <span class="muted">3</span></button><button>Archived</button><button>All</button>
+          </div>
+          <span class="muted small" style="margin-left:6px">Needs attention</span>
+          <button class="chip" data-toggle><span class="n">2</span> unanswered questions</button>
+          <button class="chip" data-toggle><span class="n">1</span> failed runs</button>
+          <button class="chip" data-toggle><span class="n">3</span> briefs waiting for a run</button>
+        </div>
+      </div>
+
+      <div class="card" data-state="normal">
+        <table class="table tt">
+          <colgroup><col style="width:118px"><col><col style="width:32%"><col style="width:96px"><col style="width:92px"><col style="width:104px"></colgroup>
+          <thead><tr><th>Key</th><th>Title</th><th>Latest</th><th>Entries</th><th>Machines</th><th>Last activity</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="key"><a class="rowlink" href="thread.html">DEMO-142</a></td>
+              <td ><a class="rowlink truncate" style="display:block" href="thread.html">Display stays on while the base firmware reloads</a></td>
+              <td><div class="latest"><span class="badge success"><span class="dot"></span>Run passed</span><span class="muted small truncate">test-rig-1 · build 1.4.2-rc4</span></div></td>
+              <td class="tnum">6 <span class="muted small">· 3 files</span></td>
+              <td><span class="who"><span class="avatar av-dev" title="dev-pc">DP</span><span class="avatar av-test" title="test-rig-1">T1</span></span></td>
+              <td class="muted small tnum" title="2026-12-16 21:48">12 min ago</td>
+            </tr>
+            <tr>
+              <td class="key"><a class="rowlink" href="thread.html">DEMO-139</a></td>
+              <td ><div>Pedal calibration resets after a sleep and resume cycle</div></td>
+              <td><div class="latest"><span class="badge warning"><span class="dot"></span>Question</span><span class="muted small truncate">dev-pc asks: was the USB hub powered?</span></div></td>
+              <td class="tnum">4 <span class="muted small">· 2 files</span></td>
+              <td><span class="who"><span class="avatar av-dev">DP</span><span class="avatar av-test">T1</span></span></td>
+              <td class="muted small tnum">48 min ago</td>
+            </tr>
+            <tr>
+              <td class="key">DEMO-151</td>
+              <td ><div>Installer repair keeps the old service binary</div></td>
+              <td><div class="latest"><span class="badge danger"><span class="dot"></span>Run failed</span><span class="muted small truncate">test-rig-2 · C2 failed: service version unchanged</span></div></td>
+              <td class="tnum">3 <span class="muted small">· 4 files</span></td>
+              <td><span class="who"><span class="avatar av-dev">DP</span><span class="avatar av-test">T2</span></span></td>
+              <td class="muted small tnum">2 h ago</td>
+            </tr>
+            <tr>
+              <td class="key">DEMO-155</td>
+              <td ><div>Profile import fails for names with non-ASCII characters</div></td>
+              <td><div class="latest"><span class="badge accent"><span class="dot"></span>Brief</span><span class="muted small truncate">Waiting for a test run · build 1.4.3-dev7</span></div></td>
+              <td class="tnum">1</td>
+              <td><span class="who"><span class="avatar av-dev">DP</span></span></td>
+              <td class="muted small tnum">3 h ago</td>
+            </tr>
+            <tr>
+              <td class="key">DEMO-148</td>
+              <td ><div>Firmware manager shows "up to date" for a device in bootloader</div></td>
+              <td><div class="latest"><span class="badge warning"><span class="dot"></span>Question</span><span class="muted small truncate">test-rig-1 asks: which bootloader version is expected?</span></div></td>
+              <td class="tnum">5 <span class="muted small">· 1 file</span></td>
+              <td><span class="who"><span class="avatar av-dev">DP</span><span class="avatar av-test">T1</span></span></td>
+              <td class="muted small tnum">Yesterday</td>
+            </tr>
+            <tr>
+              <td class="key">DEMO-133</td>
+              <td ><div>Telemetry LEDs lag behind the game by about one second</div></td>
+              <td><div class="latest"><span class="badge accent"><span class="dot"></span>Brief</span><span class="muted small truncate">Waiting for a test run · build 1.4.2-rc2</span></div></td>
+              <td class="tnum">2</td>
+              <td><span class="who"><span class="avatar av-dev">DP</span></span></td>
+              <td class="muted small tnum">Yesterday</td>
+            </tr>
+            <tr>
+              <td class="key">release-1.4.2</td>
+              <td ><div>Release 1.4.2 smoke test on all rigs</div></td>
+              <td><div class="latest"><span class="badge"><span class="dot"></span>Note</span><span class="muted small truncate">Owner: run the full checklist on test-rig-2 too</span></div></td>
+              <td class="tnum">8 <span class="muted small">· 9 files</span></td>
+              <td><span class="who"><span class="avatar av-dev">DP</span><span class="avatar av-test">T1</span><span class="avatar av-test">T2</span></span></td>
+              <td class="muted small tnum">2 days ago</td>
+            </tr>
+            <tr>
+              <td class="key">DEMO-121</td>
+              <td ><div>Service crash on resume when two wheels are connected through one hub</div></td>
+              <td><div class="latest"><span class="badge accent"><span class="dot"></span>Brief</span><span class="muted small truncate">Waiting for a test run · build 1.4.1-hotfix2</span></div></td>
+              <td class="tnum">1</td>
+              <td><span class="who"><span class="avatar av-dev">DP</span></span></td>
+              <td class="muted small tnum">4 days ago</td>
+            </tr>
+            <tr>
+              <td class="key">DEMO-117</td>
+              <td ><div>Scroll bar hidden on the tuning page in portrait mode</div></td>
+              <td><div class="latest"><span class="badge info"><span class="dot"></span>Answer</span><span class="muted small truncate">test-rig-1: reproduced at 125 % Windows scaling</span></div></td>
+              <td class="tnum">3 <span class="muted small">· 2 files</span></td>
+              <td><span class="who"><span class="avatar av-dev">DP</span><span class="avatar av-test">T1</span></span></td>
+              <td class="muted small tnum">6 days ago</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" data-state="loading">
+        <table class="table"><tbody>
+          <tr><td style="width:110px"><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60%"></div></td><td><div class="skeleton" style="width:50%"></div></td><td style="width:120px"><div class="skeleton" style="width:60px"></div></td></tr>
+          <tr><td><div class="skeleton" style="width:64px"></div></td><td><div class="skeleton" style="width:72%"></div></td><td><div class="skeleton" style="width:40%"></div></td><td><div class="skeleton" style="width:52px"></div></td></tr>
+          <tr><td><div class="skeleton" style="width:76px"></div></td><td><div class="skeleton" style="width:48%"></div></td><td><div class="skeleton" style="width:56%"></div></td><td><div class="skeleton" style="width:66px"></div></td></tr>
+          <tr><td><div class="skeleton" style="width:60px"></div></td><td><div class="skeleton" style="width:66%"></div></td><td><div class="skeleton" style="width:44%"></div></td><td><div class="skeleton" style="width:48px"></div></td></tr>
+        </tbody></table>
+      </div>
+
+      <div data-state="error">
+        <div class="alert danger"><svg class="icon"><use href="#i-alert"/></svg>
+          <div class="grow"><p><b>Threads could not be loaded.</b> The server did not answer (request id <code>req_7f3a9c</code>). Your machines can still publish; this page retries every 30 s.</p></div>
+          <button class="btn sm"><svg class="icon"><use href="#i-refresh"/></svg>Retry now</button>
+        </div>
+      </div>
+
+      <div class="card" data-state="empty">
+        <div class="empty">
+          <svg class="icon icon-lg"><use href="#i-inbox"/></svg>
+          <h2>No threads yet</h2>
+          <p class="muted" style="max-width:520px;margin:6px auto 18px">A thread appears when an agent publishes a brief or a test run for a ticket, or when you create one here. Connect a machine first, then ask its agent to publish to dev-hub.</p>
+          <div class="row" style="justify-content:center"><a class="btn primary" href="machines.html"><svg class="icon"><use href="#i-machines"/></svg>Connect a machine</a><button class="btn" data-open="new-thread">Create a thread</button></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="overlay hidden" id="new-thread">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="nt-title">
+    <div class="card-head"><h2 id="nt-title" class="grow">New thread</h2><button class="btn ghost icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="card-body stack">
+      <div class="field"><label for="nt-key">Key</label><input id="nt-key" class="input mono" placeholder="DEMO-160 or release-1.4.3"><span class="muted small">A ticket key or a short slug. Agents refer to the thread by this key. Unique in the workspace.</span></div>
+      <div class="field"><label for="nt-title-in">Title</label><input id="nt-title-in" class="input" placeholder="What the ticket or topic is about"></div>
+    </div>
+    <div class="dialog-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Create thread</button></div>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>
