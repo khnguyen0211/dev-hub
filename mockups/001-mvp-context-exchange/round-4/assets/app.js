@@ -81,7 +81,14 @@
         <span class="mark">SP</span><span class="grow"><b>sample-project</b><span>${T('2 folders bound', '2 thư mục đã gắn')}</span></span>${icon('chev', 's')}</button>
       <nav class="nav nav-group" aria-label="MVP">
         ${item('home.html', 'home', 'home', 'Overview', 'Tổng quan')}
-        ${item('files.html', 'files', 'files', 'Files', 'Tệp')}
+        </nav>
+      <nav class="nav nav-group" aria-label="Records">
+        <div class="head"><span class="lbl">${T('Records', 'Dữ liệu')}</span><button class="help" data-pop="tpl-kinds" data-tip="How an agent decides where a file goes" data-tip-vi="Agent quyết định file vào đâu thế nào">${icon('help', 's')}</button></div>
+        ${item('context.html', 'context', 'book', 'Context', 'Context', 'v4')}
+        ${item('builds.html', 'builds', 'box', 'Builds', 'Build', '4')}
+        ${item('runs.html', 'runs', 'terminal', 'Runs', 'Run', '12')}
+      </nav>
+      <nav class="nav nav-group" aria-label="Project">
         ${item('activity.html', 'activity', 'history', 'Activity', 'Hoạt động')}
         ${item('projects.html', 'projects', 'box', 'Projects', 'Dự án', '1')}
       </nav>
@@ -108,9 +115,18 @@
   }
   document.body.insertAdjacentHTML('beforeend', `<template id="tpl-projects">
     <div class="lbl" style="margin-bottom:8px">${T('View project', 'Xem project')}</div>
-    <a href="files.html" class="pick on"><span class="mark">SP</span><b class="grow">sample-project</b>${icon('check', 's')}</a>
+    <a href="home.html" class="pick on"><span class="mark">SP</span><b class="grow">sample-project</b>${icon('check', 's')}</a>
     <a href="projects.html?state=new" class="pick muted">${icon('plus', 's')}${T('New project', 'Tạo project')}</a>
     <p class="xs muted" style="margin-top:10px">${T('This only changes what you see. Each agent works on the project its folder is bound to.', 'Nút này chỉ đổi thứ bạn xem. Mỗi agent làm việc trên project mà thư mục của nó đã gắn.')}</p></template>
+  <template id="tpl-kinds">
+    <b>${T('Where does a file go?', 'File vào mục nào?')}</b>
+    <p class="xs muted" style="margin:6px 0 8px">${T('Decided by what the person means, not by the file type. The agent proposes, you confirm, the server checks.', 'Quyết định theo ý người nói, không theo đuôi file. Agent đề xuất, bạn xác nhận, server kiểm tra.')}</p>
+    <table class="tbl mini"><tbody>
+      <tr><td class="xs">${T('Clear intent', 'Ý rõ ràng')}</td><td class="xs muted">“${T('push the logs of this test', 'push log của lần test này')}”</td><td class="mono xs">push_run</td></tr>
+      <tr><td class="xs">${T('Mixed folder', 'Thư mục lẫn lộn')}</td><td class="xs muted">${T('agent splits it and shows the plan', 'agent tách ra và hiện kế hoạch')}</td><td class="mono xs">dry_run</td></tr>
+      <tr><td class="xs">${T('Unclear', 'Không rõ')}</td><td class="xs muted">${T('agent asks you; never guesses', 'agent hỏi bạn; không đoán')}</td><td class="mono xs">—</td></tr>
+      <tr><td class="xs">${T('Wrong kind', 'Sai loại')}</td><td class="xs muted">${T('server refuses, says which tool fits', 'server từ chối, chỉ tool đúng')}</td><td class="mono xs">409</td></tr>
+    </tbody></table></template>
   <template id="tpl-agents">
     <div class="lbl" style="margin-bottom:8px">${T('Connected agents', 'Agent đang kết nối')}</div>
     <table class="tbl mini"><tbody>

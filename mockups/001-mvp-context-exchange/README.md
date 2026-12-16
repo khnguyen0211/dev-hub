@@ -1,10 +1,27 @@
 # Mockups — plan 001, MVP context exchange
 
-Status: **Waiting for review** (round 4: Overview, Files, Projects on the ADR 0004 model). Round 1: **Rejected**. Round 2: **Rejected** (off target). Round 3: **Rejected** (look and layout).
+Status: **Waiting for review** (round 4c: every page drawn on the ADR 0004 model). Round 1: **Rejected**. Round 2: **Rejected** (off target). Round 3: **Rejected** (look and layout).
 
 Open `round-3/index.html` over http (for example `python -m http.server` in this folder). Every page has
 theme (light / dark / system) and language (EN / VI) switches at the bottom of the rail, tooltips on hover,
 details on click, and a "Mockup state" bar where states exist. Sample data only.
+
+## Round 4c: one page per kind, all pages drawn (2026-12-17)
+
+Owner: machines and projects are fine; showing context, builds and runs in one Files tree "chưa ổn"; asked how
+a mixed folder (md, html, xlsx) is classified; asked for a one-word name for "test run" → **Run**.
+
+| Page | Layout |
+|---|---|
+| `context.html` | Explorer (snapshot picker) · document viewer · inspector |
+| `builds.html` | Build list (version, context, runs, errors) · build chain and files · inspector |
+| `runs.html` | Runs by date with filters (all, with errors, not pulled) · log viewer · inspector |
+| `activity.html` | Every agent call, filters by machine and kind, refused calls in red |
+| `roadmap.html` | Phases 1–5 and what later phases build on from the MVP |
+
+The rail groups the kinds under "Records" so a new kind is a new item; its help popover shows how an agent
+decides where a file goes (clear intent → tool; mixed folder → split with a dry-run plan; unclear → ask;
+wrong kind → server refuses with the right tool). `files.html` redirects to `context.html`.
 
 ## Round 4b: the project model of ADR 0004 (2026-12-17)
 
@@ -155,4 +172,5 @@ rail search label wrapping, a login animation square parked at the origin. Kept 
 | 2 | "tôi thấy hơi phức tạp quá rồi, nó ko cần detail sâu hơn từng ticket như vậy … server chỉ là nơi chuyển tiếp các file thôi … có vẻ như mockup v2 đã hoàn toàn lệch hướng? tạo một mockup v3 … bắt buộc có: dark-light-system themes, support EN/VI, luôn dùng skills … tool-tip, khi click vào show detail … diagram, mô hình, animation" | Round 3: MVP re-scoped to project file sharing (push / read / pull), no threads; diagram-first, tooltips and click details, 3 themes, EN/VI |
 | 3 | "bạn thực sự nghĩ ui-ux như vậy là ổn à? tôi thì đang nhìn thấy cực kì nhiều khoảng trống, chưa tận dụng và tối ưu được … tại sao lại có machines ở đây? … claude connect đến hub thông qua connector, thì việc add machines thủ công vậy có nghĩa gì? … vibe, theme, font tôi thích của round-2 hơn, nhìn nó cứng cáp, và sắc sảo, tin cậy cao hơn. round 3 … soft quá, nhìn hơi trẻ con" | Round 4: dense IDE layout, Machines page removed (connector), round 2 look |
 | 4 | "round 4 tôi thấy khá ổn, trừ phần này … dựa vào đâu bạn phân biệt đc cái nào là knowledge, cái nào là harness, và cái nào là logs? … build 1 bảng (.msi, .exe) … đây cũng là một use case" then "hãy đưa ra quan điểm của bạn để cùng tranh luận" then "bạn nói rất hay và hoàn toàn hợp lý … update lại round 4" | Round 4b on ADR 0004 |
-| 4b | — | — |
+| 4b | "ở machine và project tôi thấy tương đối ổn rồi … mở files, show luôn cả builds và test-run thì thấy chưa ổn … folder test gồm markdown, html, excel … làm sao phân loại?" and "thay vì dùng từ test run, dùng từ nào 1 từ thôi" | Round 4c: one page per kind, Run, classification by intent with dry run |
+| 4c | — | — |

@@ -53,14 +53,14 @@
               <dl class="kv tight">
                 <dt><span class="m dev">Context</span></dt><dd class="mono">4 snapshots · 3 MB</dd>
                 <dt><span class="m">Builds</span></dt><dd class="mono">4 · 612 MB</dd>
-                <dt><span class="m test" data-vi="Lần test">Test runs</span></dt><dd class="mono">12 · 412 MB</dd>
+                <dt><span class="m test" data-vi="Run">Runs</span></dt><dd class="mono">12 · 412 MB</dd>
               </dl>
             </div>
           </div>
 
           <div class="panel c12">
             <div class="panel-h"><span class="lbl" data-vi="Ai đẩy gì (30 ngày)">Who pushes what (30 days)</span><button class="help" data-pop="tpl-who" aria-label="Why no rights per machine"><svg class="icon s"><use href="#i-help"/></svg></button></div>
-            <table class="tbl"><thead><tr><th data-vi="Máy">Machine</th><th>Context</th><th>Builds</th><th data-vi="Lần test">Test runs</th><th data-vi="Đọc / tìm">Reads / searches</th><th data-vi="Kéo về">Pulls</th></tr></thead><tbody>
+            <table class="tbl"><thead><tr><th data-vi="Máy">Machine</th><th>Context</th><th>Builds</th><th data-vi="Run">Runs</th><th data-vi="Đọc / tìm">Reads / searches</th><th data-vi="Kéo về">Pulls</th></tr></thead><tbody>
               <tr><td><span class="m dev">dev-pc</span></td><td class="mono">4 push</td><td class="mono">4 publish</td><td class="mono faint">—</td><td class="mono">9</td><td class="mono">11 <span class="xs muted">runs</span></td></tr>
               <tr><td><span class="m test">test-pc</span></td><td class="mono faint">—</td><td class="mono faint">—</td><td class="mono">12 push</td><td class="mono">41</td><td class="mono">4 <span class="xs muted">builds</span></td></tr>
             </tbody></table>
@@ -71,7 +71,7 @@
             <table class="tbl"><thead><tr><th data-vi="Loại">Kind</th><th data-vi="Giữ">Keep</th><th data-vi="Mỗi file tối đa">Max per file</th><th data-vi="Ghi chú">Notes</th></tr></thead><tbody>
               <tr><td><span class="m dev">Context</span></td><td class="mono small" data-vi="mọi snapshot">every snapshot</td><td class="mono small">10 MB</td><td class="small muted" data-vi="Text, tìm được trong nội dung; build cũ vẫn trỏ được tới snapshot của nó">Text, searchable; old builds still resolve their snapshot</td></tr>
               <tr><td><span class="m">Builds</span></td><td class="mono small" data-vi="10 bản mới nhất + bản ghim">10 newest + pinned</td><td class="mono small">2 GB</td><td class="small muted" data-vi="Upload chia nhỏ, tiếp tục được; SHA-256; server không bao giờ chạy file">Resumable chunked upload; SHA-256; the server never runs them</td></tr>
-              <tr><td><span class="m test" data-vi="Lần test">Test runs</span></td><td class="mono small" data-vi="90 ngày">90 days</td><td class="mono small">500 MB</td><td class="small muted" data-vi="Log tìm được trong nội dung; ảnh và file nhị phân chỉ lưu">Logs searchable; images and binaries stored only</td></tr>
+              <tr><td><span class="m test" data-vi="Run">Runs</span></td><td class="mono small" data-vi="90 ngày">90 days</td><td class="mono small">500 MB</td><td class="small muted" data-vi="Log tìm được trong nội dung; ảnh và file nhị phân chỉ lưu">Logs searchable; images and binaries stored only</td></tr>
             </tbody></table>
           </div>
         </div>
@@ -93,7 +93,7 @@
   <div class="panel-h"><h2 class="grow" data-vi="Tạo project">New project</h2><button class="btn ghost sm icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
   <div class="panel-b col" style="gap:14px">
     <div class="field"><label data-vi="Tên">Name</label><input class="input mono" value="project-b"></div>
-    <p class="xs muted" data-vi="Project mới có sẵn 3 loại: Context, Build, Lần test. Sau đó gắn thư mục trên mỗi máy bằng /dev-hub:bind project-b.">A new project has the three kinds ready: context, builds, test runs. Then bind a folder on each machine with /dev-hub:bind project-b.</p>
+    <p class="xs muted" data-vi="Project mới có sẵn 3 loại: Context, Build, Lần test. Sau đó gắn thư mục trên mỗi máy bằng /dev-hub:bind project-b.">A new project has the three kinds ready: context, builds, runs. Then bind a folder on each machine with /dev-hub:bind project-b.</p>
   </div>
   <div class="foot"><button class="btn" data-close data-vi="Huỷ">Cancel</button><button class="btn ink" data-close data-vi="Tạo">Create</button></div>
 </div></div>

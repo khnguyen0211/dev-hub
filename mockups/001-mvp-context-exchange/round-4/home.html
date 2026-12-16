@@ -14,11 +14,11 @@
 
     <div class="dash" data-state="normal">
       <div class="panel c12">
-        <div class="panel-h"><span class="lbl" data-vi="Phả hệ: context → build → lần test">Lineage: context → build → test run</span>
+        <div class="panel-h"><span class="lbl" data-vi="Phả hệ: context → build → lần test">Lineage: context → build → run</span>
           <button class="help" data-pop="tpl-lineage" aria-label="How to read this"><svg class="icon s"><use href="#i-help"/></svg></button><span class="grow"></span>
           <span class="xs muted" data-vi="Rê chuột để xem, click để mở">Hover for details, click to open</span>
           <div class="seg mini"><button class="on">7d</button><button>30d</button><button data-vi="Tất cả">All</button></div></div>
-        <div class="panel-b" style="padding:10px 14px 6px"><svg class="lin" viewBox="0 0 1000 236" width="100%" role="img" aria-label="Context snapshots, builds and test runs over time, each build linked to its context and each run to its build">
+        <div class="panel-b" style="padding:10px 14px 6px"><svg class="lin" viewBox="0 0 1000 236" width="100%" role="img" aria-label="Context snapshots, builds and runs over time, each build linked to its context and each run to its build">
 <path d="M110 22V222" stroke="var(--line)" stroke-dasharray="2 4"/><text class="day" x="110" y="14" text-anchor="middle">Dec 10</text>
 <path d="M231 22V222" stroke="var(--line)" stroke-dasharray="2 4"/><text class="day" x="231" y="14" text-anchor="middle">Dec 11</text>
 <path d="M353 22V222" stroke="var(--line)" stroke-dasharray="2 4"/><text class="day" x="353" y="14" text-anchor="middle">Dec 12</text>
@@ -29,7 +29,7 @@
 <path d="M960 22V222" stroke="var(--line)" stroke-dasharray="2 4"/><text class="day" x="960" y="14" text-anchor="middle">Dec 17</text>
 <path d="M96 56H990" stroke="var(--line-strong)"/><text class="lane" x="0" y="60">CONTEXT</text>
 <path d="M96 126H990" stroke="var(--line-strong)"/><text class="lane" x="0" y="130" data-vi="BẢN BUILD">BUILDS</text>
-<path d="M96 196H990" stroke="var(--line-strong)"/><text class="lane" x="0" y="200" data-vi="LẦN TEST">TEST RUNS</text>
+<path d="M96 196H990" stroke="var(--line-strong)"/><text class="lane" x="0" y="200" data-vi="LẦN TEST">RUNS</text>
 <path d="M140 117L110 64" stroke="var(--dev)" stroke-width="1.2" stroke-dasharray="4 3"/>
 <path d="M250 117L110 64" stroke="var(--dev)" stroke-width="1.2" stroke-dasharray="4 3"/>
 <path d="M620 117L596 64" stroke="var(--dev)" stroke-width="1.2" stroke-dasharray="4 3"/>
@@ -39,20 +39,20 @@
 <path d="M717 188L620 135" stroke="var(--test)" stroke-width="1.2"/>
 <path d="M872 188L850 135" stroke="var(--test)" stroke-width="1.2"/>
 <path d="M905 188L850 135" stroke="var(--test)" stroke-width="2.2"/>
-<g class="it" data-href="files.html?file=md" data-tip="Context v1 · 0c3a9d1 · Dec 10"><rect x="95" y="47" width="30" height="18" fill="var(--dev-soft)" stroke="var(--dev)" stroke-width="1.5"/><text x="110" y="60" text-anchor="middle" style="fill:var(--dev)">v1</text></g>
-<g class="it" data-href="files.html?file=md" data-tip="Context v2 · 4410be7 · Dec 14"><rect x="581" y="47" width="30" height="18" fill="var(--dev-soft)" stroke="var(--dev)" stroke-width="1.5"/><text x="596" y="60" text-anchor="middle" style="fill:var(--dev)">v2</text></g>
-<g class="it" data-href="files.html?file=md3" data-tip="Context v3 · 9f2c1ab · Dec 16 19:42"><rect x="800" y="47" width="30" height="18" fill="var(--dev-soft)" stroke="var(--dev)" stroke-width="1.5"/><text x="815" y="60" text-anchor="middle" style="fill:var(--dev)">v3</text></g>
-<g class="it" data-href="files.html?file=md" data-tip="Context v4 · c81d0e2 · Dec 17 09:10 · in no build yet"><rect x="945" y="47" width="30" height="18" fill="var(--dev)" stroke="var(--dev)" stroke-width="1.5"/><text x="960" y="60" text-anchor="middle" style="fill:var(--on-ink)">v4</text></g>
+<g class="it" data-href="context.html" data-tip="Context v1 · 0c3a9d1 · Dec 10"><rect x="95" y="47" width="30" height="18" fill="var(--dev-soft)" stroke="var(--dev)" stroke-width="1.5"/><text x="110" y="60" text-anchor="middle" style="fill:var(--dev)">v1</text></g>
+<g class="it" data-href="context.html" data-tip="Context v2 · 4410be7 · Dec 14"><rect x="581" y="47" width="30" height="18" fill="var(--dev-soft)" stroke="var(--dev)" stroke-width="1.5"/><text x="596" y="60" text-anchor="middle" style="fill:var(--dev)">v2</text></g>
+<g class="it" data-href="context.html?file=md3" data-tip="Context v3 · 9f2c1ab · Dec 16 19:42"><rect x="800" y="47" width="30" height="18" fill="var(--dev-soft)" stroke="var(--dev)" stroke-width="1.5"/><text x="815" y="60" text-anchor="middle" style="fill:var(--dev)">v3</text></g>
+<g class="it" data-href="context.html" data-tip="Context v4 · c81d0e2 · Dec 17 09:10 · in no build yet"><rect x="945" y="47" width="30" height="18" fill="var(--dev)" stroke="var(--dev)" stroke-width="1.5"/><text x="960" y="60" text-anchor="middle" style="fill:var(--on-ink)">v4</text></g>
 <g class="it" data-tip="Build 1.4.1 · from context v1 · pinned, never removed"><rect x="118" y="117" width="44" height="18" fill="var(--wait-soft)" stroke="var(--wait)" stroke-width="1.5"/><text x="140" y="130" text-anchor="middle">1.4.1</text></g>
-<g class="it" data-href="files.html?file=build" data-tip="Build 1.4.2-rc2 · from context v1 · Dec 11" ><rect x="228" y="117" width="44" height="18" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/><text x="250" y="130" text-anchor="middle">rc2</text></g>
-<g class="it" data-href="files.html?file=build" data-tip="Build 1.4.2-rc3 · from context v2 · Dec 14 · 226 MB" ><rect x="598" y="117" width="44" height="18" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/><text x="620" y="130" text-anchor="middle">rc3</text></g>
-<g class="it" data-href="files.html?file=build" data-tip="Build 1.4.2-rc4 · from context v3 · Dec 16 20:05 · 228 MB" ><rect x="828" y="117" width="44" height="18" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.5"/><text x="850" y="130" text-anchor="middle">rc4</text></g>
+<g class="it" data-href="builds.html" data-tip="Build 1.4.2-rc2 · from context v1 · Dec 11" ><rect x="228" y="117" width="44" height="18" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/><text x="250" y="130" text-anchor="middle">rc2</text></g>
+<g class="it" data-href="builds.html" data-tip="Build 1.4.2-rc3 · from context v2 · Dec 14 · 226 MB" ><rect x="598" y="117" width="44" height="18" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/><text x="620" y="130" text-anchor="middle">rc3</text></g>
+<g class="it" data-href="builds.html" data-tip="Build 1.4.2-rc4 · from context v3 · Dec 16 20:05 · 228 MB" ><rect x="828" y="117" width="44" height="18" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.5"/><text x="850" y="130" text-anchor="middle">rc4</text></g>
 <g class="it" data-tip="Run rc2-check · build rc2 · 0 errors"><rect x="262" y="188" width="16" height="16" fill="var(--test-soft)" stroke="var(--test)" stroke-width="1.8"/></g>
 <g class="it" data-tip="Run device-check · no build · 0 errors"><rect x="345" y="188" width="16" height="16" fill="var(--test-soft)" stroke="var(--test)" stroke-width="1.8" stroke-dasharray="3 2"/></g>
 <g class="it" data-tip="Run rc3-bench-run · build rc3 · 1 error"><rect x="632" y="188" width="16" height="16" fill="var(--test-soft)" stroke="var(--wait)" stroke-width="1.8"/></g>
 <g class="it" data-tip="Run rc3-smoke · build rc3 · 0 errors"><rect x="709" y="188" width="16" height="16" fill="var(--test-soft)" stroke="var(--test)" stroke-width="1.8"/></g>
 <g class="it" data-tip="Run rc4-smoke · build rc4 · 0 errors"><rect x="864" y="188" width="16" height="16" fill="var(--test-soft)" stroke="var(--test)" stroke-width="1.8"/></g>
-<g class="it" data-href="files.html?file=log" data-tip="Run rc4-bench-run · build rc4 · 2 errors"><rect x="897" y="188" width="16" height="16" fill="var(--fail-soft)" stroke="var(--fail)" stroke-width="1.8"/></g>
+<g class="it" data-href="runs.html" data-tip="Run rc4-bench-run · build rc4 · 2 errors"><rect x="897" y="188" width="16" height="16" fill="var(--fail-soft)" stroke="var(--fail)" stroke-width="1.8"/></g>
 <text x="905" y="222" text-anchor="middle" style="fill:var(--fail)">rc4-bench-run</text><text x="353" y="222" text-anchor="middle" style="fill:var(--faint)">device-check</text>
 </svg></div>
       </div>
@@ -63,15 +63,15 @@
           <div class="chk"><span class="s ok"><svg class="icon s"><use href="#i-check"/></svg></span><span><span data-vi="Có context">Context pushed</span><small>v4 · c81d0e2 · <span data-vi="hôm nay 09:10">today 09:10</span></small></span><span class="m dev"></span></div>
           <div class="chk"><span class="s ok"><svg class="icon s"><use href="#i-check"/></svg></span><span><span data-vi="Build mới nhất có context">Newest build has its context</span><small>1.4.2-rc4 → v3</small></span><span class="m dev"></span></div>
           <div class="chk"><span class="s ok"><svg class="icon s"><use href="#i-check"/></svg></span><span><span data-vi="test-pc đã kéo build mới nhất">test-pc pulled the newest build</span><small>rc4 · sha256 ✓</small></span><span class="m test"></span></div>
-          <div class="chk"><span class="s no"><svg class="icon s"><use href="#i-alert"/></svg></span><span><span data-vi="dev-pc chưa kéo lần test mới nhất">dev-pc has not pulled the newest run</span><small>rc4-bench-run · 3 files · 2 errors</small><span class="say" data-vi="nói trên dev-pc: “kéo lần test mới về và tìm nguyên nhân”">say on dev-pc: “pull the new test run and find the cause”</span></span><span class="m dev"></span></div>
+          <div class="chk"><span class="s no"><svg class="icon s"><use href="#i-alert"/></svg></span><span><span data-vi="dev-pc chưa kéo lần test mới nhất">dev-pc has not pulled the newest run</span><small>rc4-bench-run · 3 files · 2 errors</small><span class="say" data-vi="nói trên dev-pc: “kéo lần test mới về và tìm nguyên nhân”">say on dev-pc: “pull the new run and find the cause”</span></span><span class="m dev"></span></div>
           <div class="chk"><span class="s inf"><svg class="icon s"><use href="#i-info"/></svg></span><span><span data-vi="Context v4 chưa nằm trong build nào">Context v4 is in no build yet</span><small data-vi="test-pc vẫn đọc v3 khi giải thích rc4">test-pc still reads v3 to explain rc4</small></span><span></span></div>
         </div>
       </div>
 
       <div class="panel c8">
-        <div class="panel-h"><span class="lbl" data-vi="Lần test gần đây">Recent test runs</span><span class="grow"></span><a class="xs" href="files.html?file=log" data-vi="Mở trong Tệp">Open in Files</a></div>
+        <div class="panel-h"><span class="lbl" data-vi="Lần test gần đây">Recent runs</span><span class="grow"></span><a class="xs" href="runs.html" data-vi="Mở trong Tệp">Open in Files</a></div>
         <table class="tbl"><thead><tr><th data-vi="Lần test">Run</th><th>Build</th><th>Context</th><th data-vi="Máy">Machine</th><th data-vi="Lỗi">Errors</th><th data-vi="Kéo về">Pulled</th><th data-vi="Lúc">At</th></tr></thead><tbody>
-          <tr><td class="mono"><a href="files.html?file=log">rc4-bench-run</a></td><td class="mono">1.4.2-rc4</td><td class="mono">v3</td><td><span class="m test">test-pc</span></td><td><span class="chip fail sq">2</span></td><td><span class="chip wait sq" data-vi="chưa">not yet</span></td><td class="mono xs muted">Dec 16 21:48</td></tr>
+          <tr><td class="mono"><a href="runs.html">rc4-bench-run</a></td><td class="mono">1.4.2-rc4</td><td class="mono">v3</td><td><span class="m test">test-pc</span></td><td><span class="chip fail sq">2</span></td><td><span class="chip wait sq" data-vi="chưa">not yet</span></td><td class="mono xs muted">Dec 16 21:48</td></tr>
           <tr><td class="mono">rc4-smoke</td><td class="mono">1.4.2-rc4</td><td class="mono">v3</td><td><span class="m test">test-pc</span></td><td class="mono muted">0</td><td><span class="chip pass sq">dev-pc</span></td><td class="mono xs muted">Dec 16 20:58</td></tr>
           <tr><td class="mono">rc3-smoke</td><td class="mono">1.4.2-rc3</td><td class="mono">v2</td><td><span class="m test">test-pc</span></td><td class="mono muted">0</td><td><span class="chip pass sq">dev-pc</span></td><td class="mono xs muted">Dec 15 10:12</td></tr>
           <tr><td class="mono">rc3-bench-run</td><td class="mono">1.4.2-rc3</td><td class="mono">v2</td><td><span class="m test">test-pc</span></td><td><span class="chip wait sq">1</span></td><td><span class="chip pass sq">dev-pc</span></td><td class="mono xs muted">Dec 14 17:40</td></tr>

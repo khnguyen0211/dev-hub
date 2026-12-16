@@ -399,3 +399,11 @@ body.ide-page { overflow: hidden; }
 .prow.new .mark { background: none; border: 1px dashed var(--line-strong); color: var(--muted); }
 .bar { display: flex; height: 10px; border: 1px solid var(--line); }
 .bar > span { display: block; height: 100%; }
+/* Builds list */
+.ide.blds { grid-template-columns: 340px minmax(0, 1fr) 300px; }
+.blist td { height: 50px; }
+.blist tbody tr { cursor: pointer; }
+.blist tbody tr.on td { background: var(--surface-2); }
+.blist tbody tr.on td:first-child { box-shadow: inset 3px 0 var(--ink); }
+.nav-group > .head .help { margin-left: auto; }
+.nav-group + .nav-group { padding-top: 6px; }

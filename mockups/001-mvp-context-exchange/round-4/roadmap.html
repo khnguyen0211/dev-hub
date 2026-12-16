@@ -4,21 +4,45 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmap · dev-hub</title>
 <link rel="stylesheet" href="assets/app.css">
+<style>.phs { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 12px; padding: 14px 16px; align-items: stretch; } .phs .panel { display: flex; flex-direction: column; } .phs .panel-b { flex: 1; }
+.track { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px 16px 0; } .track span { height: 4px; background: var(--line); } .track span:first-child { background: var(--ink); }</style>
 </head>
 <body class="ide-page">
 <div class="app">
   <aside class="rail" data-active="roadmap"></aside>
   <main class="main">
-    <div class="top"><div class="crumbs"><span>sample-project</span><span class="sep">/</span><b data-vi="Lộ trình">Roadmap</b></div></div>
-    <div class="scroll dotgrid" style="display:grid;place-items:center">
-      <div class="panel" style="width:min(520px,90%)">
-        <div class="panel-h"><span class="lbl" data-vi="Chưa vẽ trong round 4">Not drawn in round 4 yet</span></div>
-        <div class="panel-b col" style="gap:12px">
-          <p class="small" data-vi="Round 4 mới có trang <b>Tệp</b>, để anh chốt bố cục và phong cách trước. Trang này sẽ được vẽ theo cùng kiểu sau khi anh duyệt.">Round 4 has only the <b>Files</b> page so far, to settle layout and look first. This page follows in the same style once that is approved.</p>
-          <div class="row"><a class="btn ink" href="files.html" data-vi="Mở trang Tệp">Open Files</a></div>
-        </div>
+    <div class="top"><div class="crumbs"><span>dev-hub</span><span class="sep">/</span><b data-vi="Lộ trình">Roadmap</b></div><span class="grow"></span>
+      <span class="xs muted" data-vi="Mỗi phase xây trên dữ liệu MVP đã ghi">Each phase builds on what the MVP already records</span></div>
+    <div class="scroll">
+      <div class="track"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="phs">
+<div class="panel" id="p1" style="border-top:2px solid var(--ink)">
+        <div class="panel-h"><span class="mono" style="font-weight:600">1</span><span class="lbl">MVP</span><span class="grow"></span><span class="chip ink" data-vi="đang làm">building</span></div>
+        <div class="panel-b col" style="gap:8px"><b data-vi="Bối cảnh, build, lần test dùng chung">Shared context, builds, runs</b><ul class="small" style="margin:0;padding-left:18px;color:var(--ink-2)"><li>Projects, folders bound to projects</li><li>Context snapshots per git commit</li><li>Builds with SHA-256, runs linked to builds</li><li>Agents join through the Claude connector</li><li>Web: overview, records, activity, projects</li></ul>
+        <p class="xs muted" style="border-top:1px solid var(--line);padding-top:8px;margin-top:auto">The test machine explains a bug with the context of the build under test; the dev machine finds the cause from that run's logs, with no copy by hand.</p></div></div>
+<div class="panel" id="p2" style="border-style:dashed">
+        <div class="panel-h"><span class="mono" style="font-weight:600">2</span><span class="lbl">Team</span><span class="grow"></span><span class="stamp" data-vi="sau">later</span></div>
+        <div class="panel-b col" style="gap:8px"><b data-vi="Đồng đội và phân quyền">Teammates and rights</b><ul class="small" style="margin:0;padding-left:18px;color:var(--ink-2)"><li>Invite people</li><li>Rights per person and project</li><li>Audit view</li></ul>
+        <p class="xs muted" style="border-top:1px solid var(--line);padding-top:8px;margin-top:auto">MVP already records who did every call.</p></div></div>
+<div class="panel" id="p3" style="border-style:dashed">
+        <div class="panel-h"><span class="mono" style="font-weight:600">3</span><span class="lbl">Apps & API</span><span class="grow"></span><span class="stamp" data-vi="sau">later</span></div>
+        <div class="panel-b col" style="gap:8px"><b data-vi="Ứng dụng và webhook">Apps and webhooks</b><ul class="small" style="margin:0;padding-left:18px;color:var(--ink-2)"><li>API keys for apps (cad-app)</li><li>Webhook when a build or run arrives</li><li>CI publishes builds</li></ul>
+        <p class="xs muted" style="border-top:1px solid var(--line);padding-top:8px;margin-top:auto">MVP already has the REST API with OpenAPI.</p></div></div>
+<div class="panel" id="p4" style="border-style:dashed">
+        <div class="panel-h"><span class="mono" style="font-weight:600">4</span><span class="lbl">Knowledge search</span><span class="grow"></span><span class="stamp" data-vi="sau">later</span></div>
+        <div class="panel-b col" style="gap:8px"><b data-vi="Tìm xuyên project">Search across projects</b><ul class="small" style="margin:0;padding-left:18px;color:var(--ink-2)"><li>Agent in project A cites context of project B</li><li>Semantic search (pgvector)</li></ul>
+        <p class="xs muted" style="border-top:1px solid var(--line);padding-top:8px;margin-top:auto">MVP already searches inside one project.</p></div></div>
+<div class="panel" id="p5" style="border-style:dashed">
+        <div class="panel-h"><span class="mono" style="font-weight:600">5</span><span class="lbl">Harness registry</span><span class="grow"></span><span class="stamp" data-vi="sau">later</span></div>
+        <div class="panel-b col" style="gap:8px"><b data-vi="Mẫu harness">Harness templates</b><ul class="small" style="margin:0;padding-left:18px;color:var(--ink-2)"><li>Favourite harnesses become templates</li><li>Fork into a new project</li></ul>
+        <p class="xs muted" style="border-top:1px solid var(--line);padding-top:8px;margin-top:auto">MVP already keeps harness in context snapshots.</p></div></div>
       </div>
+      <div style="padding:0 16px 16px"><div class="panel">
+        <div class="panel-h"><span class="lbl" data-vi="Phase sau dùng gì từ MVP">What later phases build on</span><span class="xs muted" data-vi="Không làm lại, chỉ thêm">No rework, only additions</span></div>
+        <table class="tbl"><thead><tr><th data-vi="MVP đã có">MVP already has</th><th style="text-align:center">2 Team</th><th style="text-align:center">3 Apps &amp; API</th><th style="text-align:center">4 Knowledge</th><th style="text-align:center">5 Harness</th></tr></thead><tbody><tr><td class="small" data-vi="Mọi lệnh ghi lại máy và thời điểm">Every call records machine and time</td><td class="mono" style="text-align:center">✓</td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center"><span class=faint>·</span></td></tr><tr><td class="small" data-vi="REST API có OpenAPI">REST API with OpenAPI</td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center">✓</td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center"><span class=faint>·</span></td></tr><tr><td class="small" data-vi="Tìm trong nội dung một project">Text search inside a project</td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center">✓</td><td class="mono" style="text-align:center"><span class=faint>·</span></td></tr><tr><td class="small" data-vi="Snapshot context theo commit">Context snapshots per commit</td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center">✓</td><td class="mono" style="text-align:center">✓</td></tr><tr><td class="small" data-vi="Build và run gắn với nhau">Builds and runs linked</td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center">✓</td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center"><span class=faint>·</span></td></tr><tr><td class="small" data-vi="Project là ranh giới context">Projects as context boundary</td><td class="mono" style="text-align:center">✓</td><td class="mono" style="text-align:center"><span class=faint>·</span></td><td class="mono" style="text-align:center">✓</td><td class="mono" style="text-align:center">✓</td></tr></tbody></table>
+      </div></div>
     </div>
+    <div class="sbar"><span>phase <b>1</b> / 5</span><span class="grow"></span><span>docs/vision.md · ADR 0004</span></div>
   </main>
 </div>
 <script src="assets/app.js"></script>

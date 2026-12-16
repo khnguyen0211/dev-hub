@@ -3,8 +3,8 @@
 Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17.
 
 ## Phase
-Phase 1, MVP: shared project context, builds and test runs (ADR 0004). Plan 001: mockup round 4b waiting for
-the owner's review; plan files not written yet.
+Phase 1, MVP: shared project context, builds and test runs (ADR 0004). Plan 001: mockup round 4c (all pages) waiting
+for the owner's review; plan files not written yet.
 
 ## Now
 - Harness in place, committed on `main`.
@@ -12,15 +12,14 @@ the owner's review; plan files not written yet.
 - ADR 0004 (owner accepted the agent's model): one server = one team; project = context boundary; context
   snapshots (per git commit), builds (.msi/.exe, SHA-256), test runs linked run → build → context; folders
   bound to projects (no global active project); agents join through the Claude connector.
-- Round 4b (`mockups/001-mvp-context-exchange/round-4/`): home, files, projects on that model; activity and
-  roadmap are placeholders.
+- Round 4c (`mockups/001-mvp-context-exchange/round-4/`): overview, context, builds, runs, activity, projects,
+  roadmap; "test run" renamed **run** (owner). Classification by intent: agent proposes, dry run, server checks.
 
 ## Next
-1. Owner reviews round 4b (feedback to the mockup README feedback log).
-2. Draw activity and roadmap pages if the owner wants them before planning.
-3. `/plan` for plan 001: verify Claude Code OAuth for remote MCP and project-scoped MCP config first; draft
+1. Owner reviews round 4c (feedback to the mockup README feedback log).
+2. `/plan` for plan 001: verify Claude Code OAuth for remote MCP and project-scoped MCP config first; draft
    MCP tool names (push_context, publish_build, push_run, read_context, search, pull_build, pull_run).
-4. Stop for the owner's approval before any implementation.
+3. Stop for the owner's approval before any implementation.
 
 ## Waiting for the owner
 - Rename the folder `claude-cloud/` to `dev-hub/` when convenient (no file depends on the folder name).
