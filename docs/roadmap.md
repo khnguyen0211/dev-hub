@@ -9,13 +9,17 @@ The status word is copied from the first line of each plan's `requirements.md` (
 
 | Plan | Title | Phase | Status |
 |---|---|---|---|
+| 001 | [MVP: shared project files, builds and runs](../plans/001-mvp-context-exchange/requirements.md) | 1 | In progress |
 
 ## Backlog
 
 Items not yet in a plan, by phase. A plan takes items from here.
 
-### Phase 1: MVP, context exchange
-- [ ] Plan 001: MVP context exchange (mockup, requirements, tech design, tasks).
+### Phase 1: MVP, shared project files, builds and runs
+- [x] Plan 001: MVP (mockup round 4d, requirements, tech design, tasks).
+- [ ] Retention job and blob garbage collection.
+- [ ] OAuth connector (ADR 0006).
+- [ ] Resumable uploads; rename of folders and files; realtime web updates.
 
 ### Phase 2: Team
 - [ ] Users, roles, invitations, per-workspace access, audit log, admin screens.
