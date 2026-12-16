@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup round 3 · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 36px 32px 80px; }
+  .hero { text-align: center; padding: 20px 0 8px; }
+  .hero h1 { font-size: 38px; letter-spacing: -.025em; max-width: 760px; margin: 14px auto 0; line-height: 1.12; }
+  .go { display: flex; gap: 10px; justify-content: center; margin: 22px 0 30px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+  .tile { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .tile .ico { width: 44px; height: 44px; border-radius: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row"><span id="g" style="display:flex"></span><b class="mono">dev-hub</b><span class="muted small">· plan 001 · mockup round 3</span><span class="grow"></span>
+    <div class="seg mini"><button data-theme-set="light" data-tip="Light" data-tip-vi="Sáng"><svg class="icon s"><use href="#i-sun"/></svg></button><button data-theme-set="dark" data-tip="Dark" data-tip-vi="Tối"><svg class="icon s"><use href="#i-moon"/></svg></button><button data-theme-set="system" data-tip="System" data-tip-vi="Theo hệ thống"><svg class="icon s"><use href="#i-system"/></svg></button></div>
+    <div class="seg mini"><button data-lang-set="en">EN</button><button data-lang-set="vi">VI</button></div></div>
+  <div class="hero">
+    <span class="chip line" data-vi="MVP theo kịch bản của bạn">The MVP as you described it</span>
+    <h1 data-vi="Máy dev để tri thức lên. Máy test để log lên. Agent mỗi bên lấy thứ mình cần.">dev-pc shares its knowledge. test-pc shares its logs. Each agent takes what it needs.</h1>
+    <div class="go"><a class="btn ink" href="how.html"><svg class="icon s"><use href="#i-play"/></svg><span data-vi="Xem 5 bước (có animation)">Watch the 5 steps</span></a><a class="btn" href="home.html" data-vi="Mở ứng dụng">Open the app</a></div>
+  </div>
+  <div class="card" style="overflow:hidden">
+    <svg viewBox="0 0 1000 200" width="100%" role="img" aria-label="dev-pc and test-pc around a shared project shelf">
+      <path id="ia" d="M230 85 C 330 85, 330 70, 420 70"/><path id="ib" d="M770 115 C 670 115, 670 140, 580 140"/>
+      <path id="ic" d="M580 70 C 670 70, 670 85, 770 85" /><path id="id" d="M420 140 C 330 140, 330 115, 230 115"/>
+      <use href="#ia" stroke="var(--dev)" stroke-width="2.5" fill="none"/><use href="#ib" stroke="var(--test)" stroke-width="2.5" fill="none"/>
+      <use href="#ic" stroke="var(--dev)" stroke-width="2.5" fill="none" stroke-dasharray="7 6"/><use href="#id" stroke="var(--test)" stroke-width="2.5" fill="none" stroke-dasharray="7 6"/>
+      <rect x="40" y="60" width="190" height="80" rx="14" fill="var(--dev-soft)" stroke="var(--dev)"/><text x="135" y="98" text-anchor="middle" font-family="var(--mono)" font-size="16" fill="var(--dev)">dev-pc</text><text x="135" y="118" text-anchor="middle" font-size="12" fill="var(--muted)" data-vi="tri thức · harness">knowledge · harness</text>
+      <rect x="420" y="30" width="160" height="140" rx="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text x="500" y="62" text-anchor="middle" font-family="var(--mono)" font-size="13" fill="var(--ink)">sample-project</text>
+      <rect x="440" y="76" width="120" height="22" rx="6" fill="var(--dev-soft)"/><rect x="440" y="104" width="120" height="22" rx="6" fill="var(--dev-soft)"/><rect x="440" y="132" width="120" height="22" rx="6" fill="var(--test-soft)"/>
+      <rect x="770" y="60" width="190" height="80" rx="14" fill="var(--test-soft)" stroke="var(--test)"/><text x="865" y="98" text-anchor="middle" font-family="var(--mono)" font-size="16" fill="var(--test)">test-pc</text><text x="865" y="118" text-anchor="middle" font-size="12" fill="var(--muted)" data-vi="log">logs</text>
+      <g class="anim-only"><rect width="12" height="14" x="-6" y="-7" rx="2" fill="var(--dev)"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#ia"/></animateMotion></rect><rect width="12" height="14" x="-6" y="-7" rx="2" fill="var(--test)"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#ib"/></animateMotion></rect>
+      <circle r="5" fill="var(--dev)"><animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#ic"/></animateMotion></circle><circle r="5" fill="var(--test)"><animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#id"/></animateMotion></circle></g>
+    </svg>
+  </div>
+  <div class="tiles">
+    <a class="card tile click" href="home.html"><span class="ico ink"><svg class="icon l"><use href="#i-home"/></svg></span><b data-vi="Tổng quan">Home</b><span class="xs muted" data-vi="Sơ đồ luồng · 3 kệ · máy">Flow diagram · 3 shelves · machines</span></a>
+    <a class="card tile click" href="files.html"><span class="ico dev"><svg class="icon l"><use href="#i-files"/></svg></span><b data-vi="Tệp">Files</b><span class="xs muted" data-vi="Tri thức · Harness · Log · lịch sử">Knowledge · Harness · Logs · history</span></a>
+    <a class="card tile click" href="machines.html"><span class="ico test"><svg class="icon l"><use href="#i-monitor"/></svg></span><b data-vi="Máy">Machines</b><span class="xs muted" data-vi="2 máy · token · kết nối">2 machines · tokens · connect</span></a>
+    <a class="card tile click" href="projects.html"><span class="ico ink"><svg class="icon l"><use href="#i-box"/></svg></span><b data-vi="Dự án">Projects</b><span class="xs muted" data-vi="Project active cho cả 2 máy">One active project for both</span></a>
+    <a class="card tile click" href="how.html"><span class="ico ink"><svg class="icon l"><use href="#i-play"/></svg></span><b data-vi="Cách hoạt động">How it works</b><span class="xs muted" data-vi="Storyboard 5 bước">5-step storyboard</span></a>
+    <a class="card tile click" href="roadmap.html"><span class="ico ink"><svg class="icon l"><use href="#i-map"/></svg></span><b data-vi="Lộ trình">Roadmap</b><span class="xs muted" data-vi="Phase 2–5">Phases 2–5</span></a>
+    <a class="card tile click" href="login.html"><span class="ico ink"><svg class="icon l"><use href="#i-lock"/></svg></span><b data-vi="Đăng nhập">Sign in</b><span class="xs muted">owner</span></a>
+    <div class="card tile"><span class="ico ink"><svg class="icon l"><use href="#i-info"/></svg></span><b data-vi="Mẹo xem mockup">Viewing tips</b><span class="xs muted" data-vi="Rê chuột: gợi ý · Click: chi tiết · góc dưới phải: trạng thái">Hover: hint · Click: details · bottom right: states</span></div>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+<script>document.getElementById('g').innerHTML = glyph(24);</script>
+</body>
+</html>

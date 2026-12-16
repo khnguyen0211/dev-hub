@@ -1,12 +1,63 @@
 # Mockups — plan 001, MVP context exchange
 
-Status: **Waiting for review** (round 2). Round 1: **Rejected**.
+Status: **Waiting for review** (round 3). Round 1: **Rejected**. Round 2: **Rejected** (off target).
 
-Open `round-2/index.html` in a browser (served over http, for example `python -m http.server` in `round-2/`).
-Every page has a theme switch (light / dark) and, where it applies, a "Mockup state" bar for loading, empty
-and error states. Sample data only.
+Open `round-3/index.html` over http (for example `python -m http.server` in this folder). Every page has
+theme (light / dark / system) and language (EN / VI) switches at the bottom of the rail, tooltips on hover,
+details on click, and a "Mockup state" bar where states exist. Sample data only.
 
-## Round 2 concept: "the relay"
+## Round 3: the MVP as the owner defined it (2026-12-17)
+
+Owner: "server chỉ là nơi chuyển tiếp các file thôi, nó ko phân luồng đến từng ticket … hiện tại chỉ có 2
+thành phần tham gia, tôi (máy dev), và máy test".
+
+| Step | Who | What happens |
+|---|---|---|
+| 1 | Owner | Deploys the server, creates the project, connects 2 machines |
+| 2 | Dev machine agent | Extracts knowledge and the harness into files and **pushes** them to the project |
+| 3 | Test machine agent | After testing, **pushes** the logs to the project |
+| 4 | Test machine agent | Sees odd behaviour: **reads** knowledge and harness files from the project and explains it |
+| 5 | Dev machine agent | **Pulls** the logs and finds the cause |
+| — | Both | Work on the same **active project**; the model holds many projects, the MVP uses one |
+
+Removed from round 2: threads per ticket, entries, checklist matrix, next move, relay strip. The server
+stores and serves files by project; it does not route work.
+
+### Design direction (round 3)
+
+| Part | Choice | Why |
+|---|---|---|
+| Metaphor | **One shared shelf per project**: dev puts knowledge and harness on it, test puts logs; each agent takes what it needs | The whole MVP in one picture |
+| Signature | **Flow diagram** on Home: dev-pc → shelf ← test-pc, animated push and pull; every part has a tooltip and opens details on click | Owner: diagrams and animation instead of text |
+| Story | **How it works** page: the 5 steps as an animated storyboard with the prompts to say to Claude | The owner understands the MVP without reading a spec |
+| Layout | Bento grid of cards with varied sizes (ui-ux-pro-max: "Bento Box Grid") | Scannable, few words per card |
+| Colour | Colour = source machine: dev teal (knowledge, harness), test orange (logs); green / red for state only | One meaning per colour |
+| Type | IBM Plex Sans (UI), JetBrains Mono (paths, machines, commands) | ui-ux-pro-max "Developer Mono" pairing |
+| Help | Short tooltip on hover or focus; full detail on click (popover or drawer); hover never the only way | ui-ux-pro-max UX: "Hover vs Tap", "Consistent help" |
+| Motion | 1–2 animated elements per view (flow, storyboard); off with reduced motion | ui-ux-pro-max UX: "Excessive motion", "Reduced motion" |
+| Themes, language | Light / dark / system; EN / VI, remembered per browser | Owner requirement |
+
+## Screens (round 3)
+
+| # | Screen | File | Shows | States |
+|---|---|---|---|---|
+| 0 | Round index | `round-3/index.html` | Links, concept | — |
+| 1 | Sign in | `login.html` | Owner sign-in | normal, wrong password |
+| 2 | Home | `home.html` | Flow diagram, the 3 shelves, the 2 machines, recent pushes and pulls | normal, just deployed |
+| 3 | Files | `files.html` | Knowledge / Harness / Logs, file tree, preview (markdown, log with find), push history | knowledge, harness, logs, empty |
+| 4 | Machines | `machines.html` | dev-pc and test-pc, status, token, 3-step connect diagram | normal, token created |
+| 5 | Projects | `projects.html` | Projects, the active one, switch for both machines | normal, switch confirm |
+| 6 | How it works | `how.html` | Animated storyboard of the 5 steps, prompts for Claude | — |
+| 7 | Roadmap | `roadmap.html` | Later phases on one line, details on click | — |
+
+## Browser check (round 3)
+
+Playwright, 8 pages × 1280 / 1440 / 1920 px × light / dark × EN / VI = 96 renders: no horizontal overflow, no
+console error; plus extra states (logs, harness, history, file drawer, just deployed, token created, project
+switch, storyboard steps 4 and 5, roadmap popover). Looked at and fixed: drawer diagram clipped, roadmap
+stops misaligned and of uneven width. Kept: the 1440 px renders in `round-3/screenshots/`.
+
+## Round 2 concept (rejected): "the relay"
 
 dev-hub exists because two machines that cannot see each other have to hand a ticket back and forth. The
 design shows that hand-off everywhere, instead of a generic admin dashboard.
@@ -72,4 +123,5 @@ rail search label wrapping, a login animation square parked at the origin. Kept 
 | Round | Owner feedback (quoted) | Change |
 |---|---|---|
 | 1 | "tôi reject bản mockup hiện tại của bạn, nó quá chung chung, ko có gì đặt biệt, nhìn cực kì AI … dùng ui-ux-pro-max hoặc taste skills … mockup của bạn, tôi expect có thể nhìn thấy toàn bộ MVP và thấy được cả vision … ít nhất là menu, hoặc mention đến trong mockup MVP này" | Round 2: new concept (relay, lanes, relay strip, agent view, next move), new design system, overview and vision screens added, roadmap in the rail with blueprint previews for phases 2–5. The `mockup` skill now requires a design direction and a signature element before any page. |
-| 2 | — | — |
+| 2 | "tôi thấy hơi phức tạp quá rồi, nó ko cần detail sâu hơn từng ticket như vậy … server chỉ là nơi chuyển tiếp các file thôi … có vẻ như mockup v2 đã hoàn toàn lệch hướng? tạo một mockup v3 … bắt buộc có: dark-light-system themes, support EN/VI, luôn dùng skills … tool-tip, khi click vào show detail … diagram, mô hình, animation" | Round 3: MVP re-scoped to project file sharing (push / read / pull), no threads; diagram-first, tooltips and click details, 3 themes, EN/VI |
+| 3 | — | — |

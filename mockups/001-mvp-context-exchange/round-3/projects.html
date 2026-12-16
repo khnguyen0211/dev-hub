@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .pc { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .pc.active { border: 2px solid var(--ink); }
+  .pm-l { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, var(--dev), var(--test)); color: #fff; display: grid; place-items: center; font: 700 17px var(--mono); flex: none; }
+  .shelves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .sh { border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .sh.k, .sh.h { background: var(--dev-soft); } .sh.l { background: var(--test-soft); }
+  .ghost { border: 2px dashed var(--line-strong); box-shadow: none; background: transparent; display: grid; place-items: center; text-align: center; min-height: 150px; color: var(--muted); }
+  .ghost:hover { border-color: var(--ink); color: var(--ink); }
+  .sw { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 18px 0; }
+</style>
+</head>
+<body data-states="normal,new,switch">
+<div class="app">
+  <aside class="rail" data-active="projects"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>dev-hub</span><span>/</span><b data-vi="Dự án">Projects</b></div></div>
+    <div class="page">
+      <div class="page-head"><div class="grow"><h1 data-vi="Dự án">Projects</h1><p class="sub" data-vi="Mỗi project có kệ riêng. Cả 2 máy luôn làm việc trên cùng một project.">Each project has its own shelf. Both machines always work on the same one.</p></div>
+        <button class="btn ink" data-open="newp"><svg class="icon s"><use href="#i-plus"/></svg><span data-vi="Tạo project">New project</span></button></div>
+
+      <div class="bento">
+        <div class="card pc active s8">
+          <div class="row" style="gap:14px"><span class="pm-l">SP</span>
+            <div class="grow"><div class="row"><b class="mono" style="font-size:18px">sample-project</b><span class="chip pass"><span class="dotm" style="background:var(--pass)"></span>active</span></div><span class="small muted" data-vi="Tạo 10/12 · 446 MB">Created Dec 10 · 446 MB</span></div>
+            <div class="row" data-tip="Machines on this project" data-tip-vi="Các máy đang dùng project này"><span class="m dev">dev-pc</span><span class="m test">test-pc</span></div></div>
+          <div class="shelves">
+            <a class="sh k click" href="files.html?tab=knowledge"><span class="row"><svg class="icon s" style="color:var(--dev)"><use href="#i-book"/></svg><b data-vi="Tri thức">Knowledge</b></span><span class="small muted" data-vi="24 file · v3">24 files · v3</span></a>
+            <a class="sh h click" href="files.html?tab=harness"><span class="row"><svg class="icon s" style="color:var(--dev)"><use href="#i-layers"/></svg><b>Harness</b></span><span class="small muted" data-vi="31 file · v5">31 files · v5</span></a>
+            <a class="sh l click" href="files.html?tab=logs"><span class="row"><svg class="icon s" style="color:var(--test)"><use href="#i-terminal"/></svg><b data-vi="Log">Logs</b></span><span class="small muted" data-vi="31 file · 412 MB">31 files · 412 MB</span></a>
+          </div>
+          <div class="row"><span class="xs muted" data-vi="Log cũ hơn 90 ngày được xoá tự động">Logs older than 90 days are removed automatically</span><button class="help" data-pop="tpl-ret" aria-label="Retention"><svg class="icon"><use href="#i-help"/></svg></button><span class="grow"></span><button class="btn sm" data-vi="Cài đặt">Settings</button></div>
+        </div>
+        <div class="s4 col" style="gap:16px">
+          <button class="card ghost click" data-open="newp" style="width:100%"><span class="col" style="align-items:center"><svg class="icon xl"><use href="#i-plus"/></svg><b data-vi="Tạo project">New project</b><span class="xs" data-vi="Kệ mới, trống">A new, empty shelf</span></span></button>
+          <div class="card card-b"><div class="row"><svg class="icon" style="color:var(--muted)"><use href="#i-swap"/></svg><b data-vi="Đổi project">Switching</b><button class="help" data-pop="tpl-sw" aria-label="How switching works"><svg class="icon"><use href="#i-help"/></svg></button></div>
+            <p class="xs muted" style="margin-top:6px" data-vi="Đổi ở đây thì cả 2 máy cùng chuyển.">Switch here and both machines follow.</p></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<template id="tpl-ret"><b data-vi="Giữ dữ liệu bao lâu">How long data stays</b><p class="small muted" style="margin-top:6px" data-vi="Tri thức và harness giữ mọi phiên bản. Log giữ 90 ngày (đề xuất, bạn chốt).">Knowledge and harness keep every version. Logs stay 90 days (proposed; your decision).</p></template>
+<template id="tpl-sw"><b data-vi="Đổi project">Switching project</b>
+  <svg viewBox="0 0 300 90" width="100%" style="margin-top:8px" aria-hidden="true"><rect x="4" y="8" width="80" height="26" rx="7" fill="var(--dev-soft)"/><text x="44" y="25" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--dev)">dev-pc</text><rect x="4" y="54" width="80" height="26" rx="7" fill="var(--test-soft)"/><text x="44" y="71" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--test)">test-pc</text>
+  <path d="M84 21 C 140 21, 140 45, 196 45 M84 67 C 140 67, 140 45, 196 45" stroke="var(--ink)" stroke-width="1.6" fill="none"/><rect x="196" y="30" width="100" height="30" rx="8" fill="var(--surface)" stroke="var(--ink)"/><text x="246" y="49" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--ink)">project-b</text></svg>
+  <p class="small muted" data-vi="Agent trên mỗi máy được báo ngay ở lần gọi tiếp theo.">Each machine's agent is told on its next call.</p></template>
+
+<div class="overlay" id="newp" data-state="new"><div class="dialog" role="dialog" aria-modal="true">
+  <div class="card-h" style="padding-bottom:14px;border-bottom:1px solid var(--line)"><h2 class="grow" data-vi="Tạo project">New project</h2><button class="btn ghost sm icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="card-b col" style="gap:14px">
+    <div class="field"><label data-vi="Tên">Name</label><input class="input mono" value="project-b"></div>
+    <label class="row small"><input type="checkbox" checked style="accent-color:var(--ink)"><span data-vi="Đặt làm project active cho cả 2 máy">Make it the active project for both machines</span></label>
+  </div>
+  <div class="foot"><button class="btn" data-close data-vi="Huỷ">Cancel</button><button class="btn ink" data-close data-vi="Tạo">Create</button></div>
+</div></div>
+
+<div class="overlay" data-state="switch"><div class="dialog" role="dialog" aria-modal="true" style="width:min(520px,100%)">
+  <div class="card-b col" style="gap:6px;padding-top:20px"><h2 data-vi="Chuyển cả 2 máy sang project-b?">Move both machines to project-b?</h2>
+    <div class="sw"><span class="m dev">dev-pc</span><span class="m test">test-pc</span><svg class="icon l"><use href="#i-right"/></svg><b class="mono">project-b</b></div>
+    <p class="small muted" data-vi="File của sample-project vẫn còn nguyên. Agent sẽ chỉ thấy file của project-b.">sample-project's files stay as they are. Agents will see only project-b's files.</p></div>
+  <div class="foot"><button class="btn" data-close data-vi="Huỷ">Cancel</button><button class="btn ink" data-close data-vi="Chuyển">Switch</button></div>
+</div></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

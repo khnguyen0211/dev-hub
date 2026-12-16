@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .track { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding: 70px 0 10px; }
+  .track::before { content: ""; position: absolute; top: 38px; left: 10%; right: 10%; border-top: 3px dashed var(--line-strong); }
+  .track::after { content: ""; position: absolute; top: 37px; left: 10%; width: 4%; border-top: 5px solid var(--ink); border-radius: 3px; }
+  .stn { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; cursor: pointer; background: none; border: 0; padding: 0; }
+  .stn .dot { position: absolute; top: -49px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 2px dashed var(--line-strong); font: 600 13px var(--mono); color: var(--muted); z-index: 1; }
+  .stn.now .dot { background: var(--ink); color: var(--on-ink); border: 2px solid var(--ink); box-shadow: 0 0 0 6px var(--bg), 0 0 0 8px var(--ink); }
+  .stn .card { width: 100%; padding: 20px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: transform .18s, box-shadow .18s; }
+  .stn:hover .card { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+  .stn.later .card { border-style: dashed; box-shadow: none; background: transparent; }
+  .stn .ill { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--surface-2); }
+  .stn.now .ill { background: linear-gradient(135deg, var(--dev-soft), var(--test-soft)); }
+  .stn h2 { font-size: 14.5px; }
+  .here { position: absolute; top: -74px; font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+  .slot { position: relative; display: flex; justify-content: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" data-active="roadmap"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>dev-hub</span><span>/</span><b data-vi="Lộ trình">Roadmap</b></div></div>
+    <div class="page">
+      <div class="page-head"><div class="grow"><h1 data-vi="Từ một kệ chung đến bộ nhớ chung">From one shared shelf to one shared memory</h1><p class="sub" data-vi="Click từng chặng để xem chi tiết.">Click a stop for details.</p></div></div>
+      <div class="track">
+        <div class="slot"><span class="here" data-vi="bạn ở đây">you are here</span><button class="stn now" data-pop="tpl-p1" id="p1"><span class="dot">1</span><span class="card"><span class="ill"><svg class="icon xl"><use href="#i-files"/></svg></span><span class="eyebrow">MVP</span><h2 data-vi="Kệ file chung">Shared project files</h2><span class="xs muted" data-vi="2 máy · 1 project">2 machines · 1 project</span></span></button></div>
+        <div class="slot"><button class="stn later" data-pop="tpl-p2" id="p2"><span class="dot">2</span><span class="card"><span class="ill"><svg class="icon xl"><use href="#i-users"/></svg></span><span class="eyebrow">Phase 2</span><h2 data-vi="Nhóm">Team</h2><span class="xs muted" data-vi="đồng đội · phân quyền">teammates · roles</span></span></button></div>
+        <div class="slot"><button class="stn later" data-pop="tpl-p3" id="p3"><span class="dot">3</span><span class="card"><span class="ill"><svg class="icon xl"><use href="#i-plug"/></svg></span><span class="eyebrow">Phase 3</span><h2 data-vi="Ứng dụng & API">Apps & API</h2><span class="xs muted">cad-app · webhooks</span></span></button></div>
+        <div class="slot"><button class="stn later" data-pop="tpl-p4" id="p4"><span class="dot">4</span><span class="card"><span class="ill"><svg class="icon xl"><use href="#i-sparkle"/></svg></span><span class="eyebrow">Phase 4</span><h2 data-vi="Tìm tri thức">Knowledge search</h2><span class="xs muted" data-vi="xuyên project">across projects</span></span></button></div>
+        <div class="slot"><button class="stn later" data-pop="tpl-p5" id="p5"><span class="dot">5</span><span class="card"><span class="ill"><svg class="icon xl"><use href="#i-fork"/></svg></span><span class="eyebrow">Phase 5</span><h2 data-vi="Kho harness">Harness registry</h2><span class="xs muted" data-vi="fork harness">fork a harness</span></span></button></div>
+      </div>
+    </div>
+  </main>
+</div>
+<template id="tpl-p1"><b data-vi="MVP · Kệ file chung">MVP · Shared project files</b><ul class="small muted" style="margin:8px 0 0;padding-left:18px"><li data-vi="Project, project active cho 2 máy">Projects, one active for both machines</li><li data-vi="Push / đọc / tìm / kéo về: tri thức, harness, log">Push / read / search / pull: knowledge, harness, logs</li><li data-vi="Token cho từng máy, plugin Claude Code, web">Token per machine, Claude Code plugin, web</li><li data-vi="Docker trên VPS">Docker on the VPS</li></ul><p class="xs" style="margin-top:10px"><b data-vi="Xong khi">Done when</b> <span data-vi="máy test giải thích được bug bằng tri thức của máy dev, và máy dev tìm ra nguyên nhân từ log của máy test, không copy tay.">the test machine explains a bug with the dev machine's knowledge, and the dev machine finds the cause from the test machine's logs, with no copying by hand.</span></p></template>
+<template id="tpl-p2"><b data-vi="Phase 2 · Nhóm">Phase 2 · Team</b><p class="small muted" style="margin-top:6px" data-vi="Mời đồng đội, phân quyền theo project, nhật ký hoạt động.">Invite teammates, rights per project, activity log.</p><p class="xs" style="margin-top:8px"><b data-vi="MVP đã có">MVP already has</b>: <span data-vi="mỗi hành động ghi lại ai làm (máy hay người).">every action records who did it (machine or person).</span></p></template>
+<template id="tpl-p3"><b data-vi="Phase 3 · Ứng dụng & API">Phase 3 · Apps & API</b><p class="small muted" style="margin-top:6px" data-vi="API key cho ứng dụng như cad-app, webhook khi có file mới.">API keys for apps such as cad-app, webhooks when files arrive.</p><p class="xs" style="margin-top:8px"><b data-vi="MVP đã có">MVP already has</b>: <span data-vi="REST API có OpenAPI, token có phạm vi.">REST API with OpenAPI, scoped tokens.</span></p></template>
+<template id="tpl-p4"><b data-vi="Phase 4 · Tìm tri thức">Phase 4 · Knowledge search</b><p class="small muted" style="margin-top:6px" data-vi="Agent ở project A tìm và trích dẫn tri thức của project B.">An agent in project A finds and cites knowledge from project B.</p><p class="xs" style="margin-top:8px"><b data-vi="MVP đã có">MVP already has</b>: <span data-vi="tìm trong nội dung file của một project.">search inside files of one project.</span></p></template>
+<template id="tpl-p5"><b data-vi="Phase 5 · Kho harness">Phase 5 · Harness registry</b><p class="small muted" style="margin-top:6px" data-vi="Harness yêu thích thành mẫu, fork sang project mới.">Favourite harnesses become templates to fork into a new project.</p><p class="xs" style="margin-top:8px"><b data-vi="MVP đã có">MVP already has</b>: <span data-vi="harness được lưu theo phiên bản trên kệ.">harness stored with versions on the shelf.</span></p></template>
+<script src="assets/app.js"></script>
+<script>const h = location.hash.slice(1); if (/^p[1-5]$/.test(h)) setTimeout(() => openPop('tpl-' + h, document.getElementById(h)), 150);</script>
+</body>
+</html>

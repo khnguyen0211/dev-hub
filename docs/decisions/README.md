@@ -35,3 +35,4 @@ Each with the reason it lost.
 |---|---|---|
 | 0001 | [Build the harness for Claude Code only](0001-claude-code-only-harness.md) | Accepted |
 | 0002 | [Stack: FastAPI + PostgreSQL + React/Vite, Docker on a VPS](0002-tech-stack.md) | Accepted |
+| 0003 | [Scope the MVP as shared project files between two machines](0003-mvp-shared-project-files.md) | Accepted |

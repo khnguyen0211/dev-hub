@@ -1,17 +1,19 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-16.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17.
 
 ## Phase
-Phase 1, MVP context exchange. Plan 001: mockup round 2 waiting for the owner's review; plan files not written yet.
+Phase 1, MVP: shared project files (ADR 0003). Plan 001: mockup round 3 waiting for the owner's review; plan files not written yet.
 
 ## Now
 - Harness in place, committed on `main`.
-- Branch `plan/001-mvp-context-exchange`: mockup round 1 rejected by the owner (too generic); round 2
-  (`mockups/001-mvp-context-exchange/round-2/index.html`, concept "the relay") built and browser-checked.
+- Branch `plan/001-mvp-context-exchange`: mockup rounds 1 (too generic) and 2 (threads per ticket, off
+  target) rejected. Owner re-scoped the MVP: projects with knowledge, harness and logs shelves; agents push,
+  read, search, pull (ADR 0003, `docs/vision.md`). Round 3 (`mockups/001-mvp-context-exchange/round-3/`)
+  built: light/dark/system, EN/VI, tooltips, click details, animated flow and 5-step storyboard.
 
 ## Next
-1. Owner reviews mockup round 2 (feedback goes to the mockup README feedback log; round 3 if needed).
+1. Owner reviews mockup round 3 (feedback goes to the mockup README feedback log).
 2. `/plan` for plan 001 (`plans/001-mvp-context-exchange/`), status `Waiting for approval`.
 3. Stop for the owner's approval before any implementation.
 
@@ -21,3 +23,4 @@ Phase 1, MVP context exchange. Plan 001: mockup round 2 waiting for the owner's 
 
 ## Recent decisions
 - ADR 0001 harness for Claude Code only; ADR 0002 stack FastAPI + PostgreSQL + React/Vite, Docker on a VPS.
+- ADR 0003 MVP = shared project files between two machines (owner, 2026-12-17).
