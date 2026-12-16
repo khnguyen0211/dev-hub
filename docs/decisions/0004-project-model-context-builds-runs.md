@@ -1,6 +1,6 @@
 # 0004. Model a project as context snapshots, builds and test runs, bound to folders
 
-- Status: Accepted
+- Status: Accepted, partly superseded by 0005 (context kind)
 - Date: 2026-12-17
 - Decided by: owner, on the agent's proposal ("bạn nói rất hay và hoàn toàn hợp lý")
 - Supersedes: 0003 (its scope stays; its three fixed shelves and its global active project are replaced)

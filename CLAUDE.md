@@ -2,8 +2,8 @@
 
 dev-hub is the place where developers and their Claude Code agents share context across machines and projects:
 a self-hosted server (Python API + MCP + web UI on Postgres, deployed with Docker on a VPS) plus a Claude Code
-plugin that every machine installs. First use: a dev machine (source, harness) and a test machine (devices,
-builds, logs) exchange briefs, test runs, evidence and questions about one ticket. Vision and phases:
+plugin that every machine installs. First use: projects are folders whose structure the owner sets; a dev
+machine pushes files and builds, a test machine pulls builds and pushes runs (logs) linked to them. Vision:
 `docs/vision.md`. Working name; the folder is still `claude-cloud/` until the owner renames it.
 
 **Where things stand is never written in this file.** It is in `docs/STATE.md`, which the SessionStart hook

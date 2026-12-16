@@ -407,3 +407,5 @@ body.ide-page { overflow: hidden; }
 .blist tbody tr.on td:first-child { box-shadow: inset 3px 0 var(--ink); }
 .nav-group > .head .help { margin-left: auto; }
 .nav-group + .nav-group { padding-top: 6px; }
+.tree .lk { width: 12px; height: 12px; color: var(--faint); margin-left: 2px; }
+.tree .lk.open { color: var(--pass); }

@@ -1,10 +1,21 @@
 # Mockups — plan 001, MVP context exchange
 
-Status: **Waiting for review** (round 4c: every page drawn on the ADR 0004 model). Round 1: **Rejected**. Round 2: **Rejected** (off target). Round 3: **Rejected** (look and layout).
+Status: **Approved** (round 4d, the base for plan 001: "mockup đã ổn, dựa vào đó mà phát triển", 2026-12-17). Round 1: **Rejected**. Round 2: **Rejected** (off target). Round 3: **Rejected** (look and layout).
 
 Open `round-3/index.html` over http (for example `python -m http.server` in this folder). Every page has
 theme (light / dark / system) and language (EN / VI) switches at the bottom of the rail, tooltips on hover,
 details on click, and a "Mockup state" bar where states exist. Sample data only.
+
+## Round 4d: a project is a folder the owner structures (2026-12-17, ADR 0005)
+
+| Page | Change |
+|---|---|
+| `files.html` | One tree of owner-defined folders (lock = owner folder, open lock = members may add sub-folders), a revision picker (r14), per-file versions, the owner's folder description, states "push refused" (every bad path listed) and "empty project" (two ways to start) |
+| `builds.html`, `runs.html` | Their own menu items; a build records the project revision (r9) it was published at |
+| `projects.html` | Members are machines with a role (owner, member) and a token; the structure table (folder, description, file types, open); new-project dialog with the two ways to start |
+| `home.html`, `activity.html` | Revisions instead of context snapshots; `push_files`, `read_file`; a refused push and a member's push in an open folder |
+
+`context.html` redirects to `files.html`.
 
 ## Round 4c: one page per kind, all pages drawn (2026-12-17)
 
@@ -173,4 +184,5 @@ rail search label wrapping, a login animation square parked at the origin. Kept 
 | 3 | "bạn thực sự nghĩ ui-ux như vậy là ổn à? tôi thì đang nhìn thấy cực kì nhiều khoảng trống, chưa tận dụng và tối ưu được … tại sao lại có machines ở đây? … claude connect đến hub thông qua connector, thì việc add machines thủ công vậy có nghĩa gì? … vibe, theme, font tôi thích của round-2 hơn, nhìn nó cứng cáp, và sắc sảo, tin cậy cao hơn. round 3 … soft quá, nhìn hơi trẻ con" | Round 4: dense IDE layout, Machines page removed (connector), round 2 look |
 | 4 | "round 4 tôi thấy khá ổn, trừ phần này … dựa vào đâu bạn phân biệt đc cái nào là knowledge, cái nào là harness, và cái nào là logs? … build 1 bảng (.msi, .exe) … đây cũng là một use case" then "hãy đưa ra quan điểm của bạn để cùng tranh luận" then "bạn nói rất hay và hoàn toàn hợp lý … update lại round 4" | Round 4b on ADR 0004 |
 | 4b | "ở machine và project tôi thấy tương đối ổn rồi … mở files, show luôn cả builds và test-run thì thấy chưa ổn … folder test gồm markdown, html, excel … làm sao phân loại?" and "thay vì dùng từ test run, dùng từ nào 1 từ thôi" | Round 4c: one page per kind, Run, classification by intent with dry run |
-| 4c | — | — |
+| 4c | "hub này là nơi lưu trữ file … project chỉ là một folder … chỉ có owner mới có quyền structure project, member chỉ read, pull và contribute … tạo folder structure A → sync B lên, thì block & báo lỗi" then "đồng ý với các suggestion của bạn, cho phép thêm file mới, không xóa file" | ADR 0005, round 4d |
+| 4d | "mockup đã ổn, dựa vào đó mà phát triển, enhance feature" | Approved; plan 001 |

@@ -78,17 +78,12 @@
     rail.innerHTML = `
       <a class="brand" href="index.html">${glyph(22)}<b>dev-hub</b><span class="ver">0.1</span></a>
       <button class="ws" data-pop="tpl-projects" data-tip="Project you are viewing. Agents follow their folder, not this." data-tip-vi="Project bạn đang xem. Agent theo thư mục của nó, không theo nút này.">
-        <span class="mark">SP</span><span class="grow"><b>sample-project</b><span>${T('2 folders bound', '2 thư mục đã gắn')}</span></span>${icon('chev', 's')}</button>
+        <span class="mark">SP</span><span class="grow"><b>sample-project</b><span>${T('owner · 2 machines', 'owner · 2 máy')}</span></span>${icon('chev', 's')}</button>
       <nav class="nav nav-group" aria-label="MVP">
         ${item('home.html', 'home', 'home', 'Overview', 'Tổng quan')}
-        </nav>
-      <nav class="nav nav-group" aria-label="Records">
-        <div class="head"><span class="lbl">${T('Records', 'Dữ liệu')}</span><button class="help" data-pop="tpl-kinds" data-tip="How an agent decides where a file goes" data-tip-vi="Agent quyết định file vào đâu thế nào">${icon('help', 's')}</button></div>
-        ${item('context.html', 'context', 'book', 'Context', 'Context', 'v4')}
+        ${item('files.html', 'files', 'files', 'Files', 'Tệp', 'r14')}
         ${item('builds.html', 'builds', 'box', 'Builds', 'Build', '4')}
         ${item('runs.html', 'runs', 'terminal', 'Runs', 'Run', '12')}
-      </nav>
-      <nav class="nav nav-group" aria-label="Project">
         ${item('activity.html', 'activity', 'history', 'Activity', 'Hoạt động')}
         ${item('projects.html', 'projects', 'box', 'Projects', 'Dự án', '1')}
       </nav>

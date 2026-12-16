@@ -2,15 +2,15 @@
 
 The place where developers and their Claude Code agents share context across machines and projects.
 
-A dev machine (source code, project harness) and a test machine (devices, builds, logs) exchange briefs,
-test runs, evidence and questions about a ticket through dev-hub, instead of copying logs and summaries by
-hand. Later, teammates join, other apps read it through an API, and it holds the knowledge of every project
+A project is a folder whose structure its owner sets. The dev machine pushes project files (knowledge,
+harness, specs) and builds; the test machine pulls a build, pushes the run's logs, and reads the project files
+as they were for that build. No copying by hand. Later, teammates join, other apps read it through an API, and it holds the knowledge of every project
 harness.
 
 | Part | What |
 |---|---|
 | Server | Python (FastAPI) on PostgreSQL; REST API for apps and an MCP server for agents |
-| Web | React single-page app to review threads, evidence and machines |
+| Web | React single-page app: files, builds, runs, activity, projects and machines |
 | Plugin | Claude Code plugin each machine installs: skills, hooks and the MCP connection |
 | Deploy | Docker Compose on a VPS behind TLS |
 

@@ -49,7 +49,7 @@
         </div>
         <!-- Run file: log -->
         <div class="vbar" data-fpane="log"><span class="path">runs/2026-12-16/rc4-bench-run/<b>service.log</b></span>
-          <span class="lineage"><a data-href="builds.html" data-tip="The build this run tested" data-tip-vi="Build mà lần test này chạy"><span class="k">build</span>1.4.2-rc4</a><a data-href="context.html?file=md3" data-tip="Context of that build: read this to explain the log" data-tip-vi="Context của build đó: đọc bản này để giải thích log"><span class="k">ctx</span>v3</a></span>
+          <span class="lineage"><a data-href="builds.html" data-tip="The build this run tested" data-tip-vi="Build mà lần test này chạy"><span class="k">build</span>1.4.2-rc4</a><a data-href="files.html?file=md3" data-tip="Project files as they were for that build: read these to explain the log" data-tip-vi="File của project đúng như lúc build đó: đọc bản này để giải thích log"><span class="k">rev</span>r9</a></span>
           <span class="grow"></span>
           <div class="with-icon" style="width:150px"><svg class="icon s"><use href="#i-search"/></svg><input class="input" style="height:26px" value="BaseUpdate"></div>
           <div class="lvl"><button class="on">ALL</button><button>WARN 14</button><button>ERROR 2</button></div></div>
@@ -128,7 +128,7 @@
               <dt data-vi="Tên">Name</dt><dd class="mono">rc4-bench-run</dd>
               <dt data-vi="Máy">Machine</dt><dd><span class="m test">test-pc</span></dd>
               <dt>Build</dt><dd class="mono"><button class="link" data-href="builds.html">1.4.2-rc4</button></dd>
-              <dt>Context</dt><dd class="mono"><button class="link" data-href="context.html?file=md3" data-tip="Read this snapshot to explain the log" data-tip-vi="Đọc snapshot này để giải thích log">v3 · 9f2c1ab</button></dd>
+              <dt data-vi="Tệp">Files</dt><dd class="mono"><button class="link" data-href="files.html?file=md3" data-tip="Project files as they were for this build" data-tip-vi="File của project đúng như lúc build này">r9</button></dd>
               <dt data-vi="Lúc">At</dt><dd class="mono">Dec 16 21:39–21:48</dd>
               <dt data-vi="Kéo về">Pulled</dt><dd><span class="chip wait sq" data-vi="dev-pc chưa kéo">dev-pc: not yet</span></dd>
             </dl></div>
@@ -151,7 +151,7 @@
       <span class="live-tag">live</span>
       <span data-tip="Agents connected through the Claude connector, bound to this project" data-tip-vi="Agent kết nối qua connector, đã gắn với project này"><span class="m dev">dev-pc</span> &nbsp;<span class="m test">test-pc</span></span>
       <span>project <b>sample-project</b></span>
-      <span>ctx <b>v4</b> · build <b>1.4.2-rc4</b> · <b>12</b> runs</span>
+      <span>rev <b>r14</b> · build <b>1.4.2-rc4</b> · <b>12</b> runs</span>
       <span class="grow"></span>
       <span>hub.example.com</span><span>MCP 0.1</span>
     </div>
@@ -162,19 +162,19 @@
   <div class="hits" style="margin-top:8px"><a href="?file=log"><span class="muted">6.1M</span><span>rc4-bench-run/service.log</span></a><a href="#"><span class="muted">880K</span><span>rc4-bench-run/installer.log</span></a><a href="#"><span class="muted">2K</span><span>rc4-bench-run/env.json</span></a></div>
   <p class="xs muted" style="margin-top:8px" data-vi="Trên dev-pc nói: “kéo lần test mới về”. Agent gọi pull_run và chỉ lấy file mới.">On dev-pc say “pull the new run”. The agent calls pull_run and gets only the new files.</p></template>
 <template id="tpl-k-run"><b data-vi="Lần test là gì">What a run is</b>
-  <p class="small muted" style="margin-top:6px" data-vi="Log, env, ảnh của một lần test trên test-pc. Chỉ thêm, không sửa. Gắn với build đã test (hoặc không build, khi chỉ kiểm thiết bị), nên luôn biết đọc context bản nào.">Logs, environment and screenshots of one test on test-pc. Append-only. Linked to the build it tested (or none, for a device-only check), so the right context is always known.</p>
+  <p class="small muted" style="margin-top:6px" data-vi="Log, env, ảnh của một lần test trên test-pc. Chỉ thêm, không sửa. Gắn với build đã test (hoặc không build, khi chỉ kiểm thiết bị), nên luôn biết đọc file ở revision nào.">Logs, environment and screenshots of one test on test-pc. Append-only. Linked to the build it tested (or none, for a device-only check), so the right project revision is always known.</p>
   <svg viewBox="0 0 330 46" width="100%" style="margin-top:8px" aria-hidden="true"><g font-family="IBM Plex Mono" font-size="11">
     <rect x="1" y="10" width="96" height="26" fill="var(--test-soft)" stroke="var(--test)"/><text x="49" y="27" text-anchor="middle" fill="var(--test)">run</text>
     <path d="M97 23h22" stroke="var(--ink)"/><path d="m119 19 6 4-6 4z" fill="var(--ink)"/>
     <rect x="126" y="10" width="96" height="26" fill="var(--surface)" stroke="var(--ink)"/><text x="174" y="27" text-anchor="middle" fill="var(--ink)">build rc4</text>
     <path d="M222 23h22" stroke="var(--ink)"/><path d="m244 19 6 4-6 4z" fill="var(--ink)"/>
-    <rect x="251" y="10" width="78" height="26" fill="var(--dev-soft)" stroke="var(--dev)"/><text x="290" y="27" text-anchor="middle" fill="var(--dev)">ctx v3</text></g></svg></template>
+    <rect x="251" y="10" width="78" height="26" fill="var(--dev-soft)" stroke="var(--dev)"/><text x="290" y="27" text-anchor="middle" fill="var(--dev)">rev r9</text></g></svg></template>
 
 
 <script src="assets/app.js"></script>
 <script>
   /* Open a sample record: tree rows, tabs and links switch the viewer and the inspector.
-     "md3" is the same context file at snapshot v3 (the context of build rc4). */
+     "md3" is the same file at project revision r9 (when build rc4 was published). */
   const openFile = k => {
     const base = k === 'md3' ? 'md' : k;
     document.querySelectorAll('.tree [data-file], .ftabs [data-file]').forEach(el => el.classList.toggle('on', el.dataset.file === base));

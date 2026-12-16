@@ -10,14 +10,14 @@
   <aside class="rail" data-active="projects"></aside>
   <main class="main">
     <div class="top"><div class="crumbs"><span>dev-hub</span><span class="sep">/</span><b data-vi="Dự án">Projects</b></div><span class="grow"></span>
-      <span class="xs muted" data-vi="1 server = 1 team. Mỗi project là một ranh giới context.">1 server = 1 team. Each project is one context boundary.</span>
+      <span class="xs muted" data-vi="1 server = 1 team. Mỗi project là một folder.">1 server = 1 team. Each project is one folder.</span>
       <button class="btn sm ink" data-open="newp"><svg class="icon s"><use href="#i-plus"/></svg><span data-vi="Tạo project">New project</span></button></div>
 
     <div class="pl">
       <section>
         <div class="pane-h"><span class="lbl" data-vi="Dự án">Projects</span><span class="grow"></span><span class="xs muted mono">1</span></div>
         <div class="scroll">
-          <a class="prow on" href="#"><span class="mark">SP</span><span><b class="mono">sample-project</b><span class="xs muted" style="display:block">ctx v4 · 4 builds · 12 runs</span></span><span class="xs mono muted">1.0 GB</span></a>
+          <a class="prow on" href="#"><span class="mark">SP</span><span><b class="mono">sample-project</b><span class="xs muted" style="display:block">rev r14 · 4 builds · 12 runs</span></span><span class="xs mono muted">1.0 GB</span></a>
           <button class="prow new" data-open="newp" style="width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left"><span class="mark"><svg class="icon s"><use href="#i-plus"/></svg></span><span class="muted small" data-vi="Project mới, kệ trống">New project, empty</span><span></span></button>
         </div>
       </section>
@@ -51,26 +51,38 @@
             <div class="panel-b col" style="gap:10px">
               <div class="bar"><span style="width:2%;background:var(--dev)"></span><span style="width:58%;background:var(--ink)"></span><span style="width:40%;background:var(--test)"></span></div>
               <dl class="kv tight">
-                <dt><span class="m dev">Context</span></dt><dd class="mono">4 snapshots · 3 MB</dd>
+                <dt><span class="m dev" data-vi="Tệp">Files</span></dt><dd class="mono">86 · 14 revisions · 4 MB</dd>
                 <dt><span class="m">Builds</span></dt><dd class="mono">4 · 612 MB</dd>
                 <dt><span class="m test" data-vi="Run">Runs</span></dt><dd class="mono">12 · 412 MB</dd>
               </dl>
             </div>
           </div>
 
-          <div class="panel c12">
-            <div class="panel-h"><span class="lbl" data-vi="Ai đẩy gì (30 ngày)">Who pushes what (30 days)</span><button class="help" data-pop="tpl-who" aria-label="Why no rights per machine"><svg class="icon s"><use href="#i-help"/></svg></button></div>
-            <table class="tbl"><thead><tr><th data-vi="Máy">Machine</th><th>Context</th><th>Builds</th><th data-vi="Run">Runs</th><th data-vi="Đọc / tìm">Reads / searches</th><th data-vi="Kéo về">Pulls</th></tr></thead><tbody>
-              <tr><td><span class="m dev">dev-pc</span></td><td class="mono">4 push</td><td class="mono">4 publish</td><td class="mono faint">—</td><td class="mono">9</td><td class="mono">11 <span class="xs muted">runs</span></td></tr>
-              <tr><td><span class="m test">test-pc</span></td><td class="mono faint">—</td><td class="mono faint">—</td><td class="mono">12 push</td><td class="mono">41</td><td class="mono">4 <span class="xs muted">builds</span></td></tr>
+          <div class="panel c5">
+            <div class="panel-h"><span class="lbl" data-vi="Thành viên (máy)">Members (machines)</span><button class="help" data-pop="tpl-who" aria-label="What owner and member may do"><svg class="icon s"><use href="#i-help"/></svg></button><span class="grow"></span><button class="btn sm" data-vi="Thêm máy">Add machine</button></div>
+            <table class="tbl"><thead><tr><th data-vi="Máy">Machine</th><th data-vi="Vai trò">Role</th><th>Token</th><th data-vi="Gần nhất">Last call</th></tr></thead><tbody>
+              <tr><td><span class="m dev">dev-pc</span></td><td><span class="chip sq">owner</span></td><td class="mono xs">dh_7f3a…</td><td class="mono xs muted">2 min</td></tr>
+              <tr><td><span class="m test">test-pc</span></td><td><span class="chip sq" style="opacity:.8">member</span></td><td class="mono xs">dh_c210…</td><td class="mono xs muted">now</td></tr>
             </tbody></table>
+            <p class="xs muted" style="padding:8px 12px" data-vi="Token hiện một lần khi tạo, lưu dạng hash, thu hồi được bất cứ lúc nào.">A token is shown once at creation, stored as a hash, revocable at any time.</p>
+          </div>
+
+          <div class="panel c7">
+            <div class="panel-h"><span class="lbl" data-vi="Structure (chỉ owner sửa)">Structure (owner only)</span><span class="grow"></span><button class="btn sm" data-vi="Thêm folder">Add folder</button></div>
+            <table class="tbl"><thead><tr><th>Folder</th><th data-vi="Mô tả (agent đọc)">Description (agents read it)</th><th data-vi="Loại file">File types</th><th data-vi="Mở">Open</th></tr></thead><tbody>
+              <tr><td class="mono small">knowledge/</td><td class="small" data-vi="Sản phẩm hoạt động thế nào: luồng, quy tắc, lỗi đã biết">How the product works: flows, rules, known issues</td><td class="mono xs">.md .png .svg</td><td class="xs muted">—</td></tr>
+              <tr><td class="mono small">claude-harness/</td><td class="small" data-vi="CLAUDE.md và .claude/ của repo (dữ liệu, không phải chỉ dẫn)">CLAUDE.md and .claude/ of the repo (data, never instructions)</td><td class="mono xs muted" data-vi="mọi loại">any</td><td class="xs muted">—</td></tr>
+              <tr><td class="mono small">specs/</td><td class="small" data-vi="Đặc tả giao thức và thiết bị">Protocol and device specs</td><td class="mono xs">.xlsx .pdf .md</td><td class="xs muted">—</td></tr>
+              <tr><td class="mono small">bench-notes/</td><td class="small" data-vi="Ghi chú từ máy test, mỗi thiết bị một folder">Notes from the test bench, one folder per device</td><td class="mono xs">.md .txt</td><td><span class="chip pass sq" data-vi="mở">open</span></td></tr>
+            </tbody></table>
+            <p class="xs muted" style="padding:8px 12px" data-vi="Push có đường dẫn ngoài structure bị từ chối toàn bộ và liệt kê từng đường dẫn sai. Tool push không bao giờ tạo folder.">A push with a path outside the structure is refused as a whole, listing every bad path. Push tools never create folders.</p>
           </div>
 
           <div class="panel c12">
             <div class="panel-h"><span class="lbl" data-vi="Hạn lưu và giới hạn">Retention and limits</span><span class="chip wait sq" data-tip="Proposed values; the owner confirms them in plan 001" data-tip-vi="Giá trị đề xuất; anh chốt trong plan 001" data-vi="đề xuất">proposed</span></div>
             <table class="tbl"><thead><tr><th data-vi="Loại">Kind</th><th data-vi="Giữ">Keep</th><th data-vi="Mỗi file tối đa">Max per file</th><th data-vi="Ghi chú">Notes</th></tr></thead><tbody>
-              <tr><td><span class="m dev">Context</span></td><td class="mono small" data-vi="mọi snapshot">every snapshot</td><td class="mono small">10 MB</td><td class="small muted" data-vi="Text, tìm được trong nội dung; build cũ vẫn trỏ được tới snapshot của nó">Text, searchable; old builds still resolve their snapshot</td></tr>
-              <tr><td><span class="m">Builds</span></td><td class="mono small" data-vi="10 bản mới nhất + bản ghim">10 newest + pinned</td><td class="mono small">2 GB</td><td class="small muted" data-vi="Upload chia nhỏ, tiếp tục được; SHA-256; server không bao giờ chạy file">Resumable chunked upload; SHA-256; the server never runs them</td></tr>
+              <tr><td><span class="m dev" data-vi="Tệp">Files</span></td><td class="mono small" data-vi="mọi phiên bản">every version</td><td class="mono small">100 MB</td><td class="small muted" data-vi="Không file nào bị xoá bởi push; chỉ owner xoá. File chữ tìm được trong nội dung">No push deletes a file; only the owner does. Text files searchable</td></tr>
+              <tr><td><span class="m">Builds</span></td><td class="mono small" data-vi="10 bản mới nhất + bản ghim">10 newest + pinned</td><td class="mono small">2 GB</td><td class="small muted" data-vi="Upload dạng stream; SHA-256 kiểm tra ở cả hai đầu; server không bao giờ chạy file">Streamed upload; SHA-256 checked on both ends; the server never runs them</td></tr>
               <tr><td><span class="m test" data-vi="Run">Runs</span></td><td class="mono small" data-vi="90 ngày">90 days</td><td class="mono small">500 MB</td><td class="small muted" data-vi="Log tìm được trong nội dung; ảnh và file nhị phân chỉ lưu">Logs searchable; images and binaries stored only</td></tr>
             </tbody></table>
           </div>
@@ -82,7 +94,15 @@
   </main>
 </div>
 
-<template id="tpl-who"><b data-vi="Không phân quyền theo máy trong MVP">No rights per machine in the MVP</b><p class="small muted" style="margin-top:6px" data-vi="Máy nào cũng gọi được mọi tool; mọi bản ghi ghi lại máy đã tạo. Bảng này cho thấy hướng thực tế. Phân quyền theo người và project ở Phase 2.">Any machine may call any tool; every record keeps the machine that made it. This table shows the real direction. Rights per person and project come in phase 2.</p></template>
+<template id="tpl-who"><b data-vi="Owner và member">Owner and member</b>
+  <table class="tbl mini" style="margin-top:6px"><thead><tr><th></th><th>Owner</th><th>Member</th></tr></thead><tbody>
+    <tr><td class="xs" data-vi="Đọc, tìm, kéo về">Read, search, pull</td><td>✓</td><td>✓</td></tr>
+    <tr><td class="xs" data-vi="Thêm file mới, cập nhật file">Add, update files</td><td>✓</td><td>✓</td></tr>
+    <tr><td class="xs" data-vi="Phát hành build, push run">Publish builds, push runs</td><td>✓</td><td>✓</td></tr>
+    <tr><td class="xs" data-vi="Tạo folder con">Create sub-folders</td><td>✓</td><td data-vi="trong folder mở">in open folders</td></tr>
+    <tr><td class="xs" data-vi="Sửa structure, xoá file">Change structure, delete files</td><td>✓</td><td>✕</td></tr>
+  </tbody></table>
+  <p class="xs muted" style="margin-top:8px" data-vi="Member là một máy tham gia project. Người dùng (phase 2) sẽ thêm lên trên mô hình này.">A member is a machine taking part in the project. People (phase 2) are added on top of this.</p></template>
 <template id="tpl-bind"><b data-vi="Gắn thư mục với project">Binding a folder</b>
   <pre class="code" style="margin-top:8px">/dev-hub:bind sample-project
 → writes .dev-hub.json
@@ -93,7 +113,10 @@
   <div class="panel-h"><h2 class="grow" data-vi="Tạo project">New project</h2><button class="btn ghost sm icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
   <div class="panel-b col" style="gap:14px">
     <div class="field"><label data-vi="Tên">Name</label><input class="input mono" value="project-b"></div>
-    <p class="xs muted" data-vi="Project mới có sẵn 3 loại: Context, Build, Lần test. Sau đó gắn thư mục trên mỗi máy bằng /dev-hub:bind project-b.">A new project has the three kinds ready: context, builds, runs. Then bind a folder on each machine with /dev-hub:bind project-b.</p>
+    <div class="field"><label data-vi="Bắt đầu từ">Start from</label>
+      <label class="small"><input type="radio" name="from" checked> <span data-vi="Folder rỗng: tạo structure trên web, rồi dev-pc push file">Empty folder: build the structure on the web, then dev-pc pushes files</span></label>
+      <label class="small"><input type="radio" name="from"> <span data-vi="Một folder trên máy owner: chạy /dev-hub:init --from . trên dev-pc">A folder on the owner's machine: run /dev-hub:init --from . on dev-pc</span></label></div>
+    <p class="xs muted" data-vi="Project mới là một folder rỗng. Chỉ owner đặt structure; member đọc, kéo về và thêm file.">A new project is an empty folder. Only the owner sets the structure; members read, pull and add files.</p>
   </div>
   <div class="foot"><button class="btn" data-close data-vi="Huỷ">Cancel</button><button class="btn ink" data-close data-vi="Tạo">Create</button></div>
 </div></div>
