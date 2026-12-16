@@ -5,22 +5,98 @@
 <title>Projects · dev-hub</title>
 <link rel="stylesheet" href="assets/app.css">
 </head>
-<body class="ide-page">
+<body class="ide-page" data-states="normal,new">
 <div class="app">
   <aside class="rail" data-active="projects"></aside>
   <main class="main">
-    <div class="top"><div class="crumbs"><span>sample-project</span><span class="sep">/</span><b data-vi="Dự án">Projects</b></div></div>
-    <div class="scroll dotgrid" style="display:grid;place-items:center">
-      <div class="panel" style="width:min(520px,90%)">
-        <div class="panel-h"><span class="lbl" data-vi="Chưa vẽ trong round 4">Not drawn in round 4 yet</span></div>
-        <div class="panel-b col" style="gap:12px">
-          <p class="small" data-vi="Round 4 mới có trang <b>Tệp</b>, để anh chốt bố cục và phong cách trước. Trang này sẽ được vẽ theo cùng kiểu sau khi anh duyệt.">Round 4 has only the <b>Files</b> page so far, to settle layout and look first. This page follows in the same style once that is approved.</p>
-          <div class="row"><a class="btn ink" href="files.html" data-vi="Mở trang Tệp">Open Files</a></div>
+    <div class="top"><div class="crumbs"><span>dev-hub</span><span class="sep">/</span><b data-vi="Dự án">Projects</b></div><span class="grow"></span>
+      <span class="xs muted" data-vi="1 server = 1 team. Mỗi project là một ranh giới context.">1 server = 1 team. Each project is one context boundary.</span>
+      <button class="btn sm ink" data-open="newp"><svg class="icon s"><use href="#i-plus"/></svg><span data-vi="Tạo project">New project</span></button></div>
+
+    <div class="pl">
+      <section>
+        <div class="pane-h"><span class="lbl" data-vi="Dự án">Projects</span><span class="grow"></span><span class="xs muted mono">1</span></div>
+        <div class="scroll">
+          <a class="prow on" href="#"><span class="mark">SP</span><span><b class="mono">sample-project</b><span class="xs muted" style="display:block">ctx v4 · 4 builds · 12 runs</span></span><span class="xs mono muted">1.0 GB</span></a>
+          <button class="prow new" data-open="newp" style="width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left"><span class="mark"><svg class="icon s"><use href="#i-plus"/></svg></span><span class="muted small" data-vi="Project mới, kệ trống">New project, empty</span><span></span></button>
         </div>
-      </div>
+      </section>
+
+      <section class="detail">
+        <div class="pane-h"><b class="mono">sample-project</b><span class="xs muted" data-vi="tạo 10/12 bởi Owner">created Dec 10 by Owner</span><span class="grow"></span><a class="btn sm" href="home.html" data-vi="Mở">Open</a></div>
+        <div class="dash" style="padding:14px 16px">
+          <div class="panel c7">
+            <div class="panel-h"><span class="lbl" data-vi="Thư mục đã gắn">Bound folders</span><button class="help" data-pop="tpl-bind" aria-label="How binding works"><svg class="icon s"><use href="#i-help"/></svg></button></div>
+            <table class="tbl"><thead><tr><th data-vi="Máy">Machine</th><th data-vi="Thư mục">Folder</th><th data-vi="Gần nhất">Last call</th><th></th></tr></thead><tbody>
+              <tr><td><span class="m dev">dev-pc</span></td><td class="mono small">D:\src\sample-project</td><td class="mono xs muted">2 min</td><td><button class="btn ghost sm" data-vi="Bỏ gắn">Unbind</button></td></tr>
+              <tr><td><span class="m test">test-pc</span></td><td class="mono small">C:\bench\sample-project</td><td class="mono xs muted">now</td><td><button class="btn ghost sm" data-vi="Bỏ gắn">Unbind</button></td></tr>
+            </tbody></table>
+            <div class="panel-b" style="border-top:1px solid var(--line)">
+              <svg viewBox="0 0 620 120" width="100%" role="img" aria-label="Each folder is bound to one project; a folder of another repository goes to another project">
+                <g font-family="IBM Plex Mono, monospace" font-size="11.5">
+                  <rect x="4" y="8" width="250" height="28" fill="var(--dev-soft)" stroke="var(--dev)"/><text x="14" y="26" fill="var(--dev)">dev-pc   D:\src\sample-project</text>
+                  <rect x="4" y="46" width="250" height="28" fill="var(--test-soft)" stroke="var(--test)"/><text x="14" y="64" fill="var(--test)">test-pc  C:\bench\sample-project</text>
+                  <rect x="4" y="84" width="250" height="28" fill="none" stroke="var(--line-strong)" stroke-dasharray="4 3"/><text x="14" y="102" fill="var(--muted)">dev-pc   D:\src\other-repo</text>
+                  <path d="M254 22C330 22 330 40 400 40M254 60C330 60 330 48 400 48" stroke="var(--ink)" stroke-width="1.6" fill="none"/>
+                  <path d="M254 98H400" stroke="var(--line-strong)" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>
+                  <rect x="400" y="26" width="216" height="36" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text x="508" y="49" text-anchor="middle" fill="var(--ink)" font-size="13">sample-project</text>
+                  <rect x="400" y="84" width="216" height="28" fill="none" stroke="var(--line-strong)" stroke-dasharray="4 3"/><text x="508" y="102" text-anchor="middle" fill="var(--muted)">other-project (or none)</text>
+                </g></svg>
+              <p class="xs muted" style="margin-top:6px" data-vi="Agent ở repo khác không bao giờ ghi nhầm vào sample-project.">An agent in another repository never writes into sample-project.</p>
+            </div>
+          </div>
+
+          <div class="panel c5">
+            <div class="panel-h"><span class="lbl" data-vi="Dung lượng">Storage</span><span class="grow"></span><span class="mono small">1.0 GB</span></div>
+            <div class="panel-b col" style="gap:10px">
+              <div class="bar"><span style="width:2%;background:var(--dev)"></span><span style="width:58%;background:var(--ink)"></span><span style="width:40%;background:var(--test)"></span></div>
+              <dl class="kv tight">
+                <dt><span class="m dev">Context</span></dt><dd class="mono">4 snapshots · 3 MB</dd>
+                <dt><span class="m">Builds</span></dt><dd class="mono">4 · 612 MB</dd>
+                <dt><span class="m test" data-vi="Lần test">Test runs</span></dt><dd class="mono">12 · 412 MB</dd>
+              </dl>
+            </div>
+          </div>
+
+          <div class="panel c12">
+            <div class="panel-h"><span class="lbl" data-vi="Ai đẩy gì (30 ngày)">Who pushes what (30 days)</span><button class="help" data-pop="tpl-who" aria-label="Why no rights per machine"><svg class="icon s"><use href="#i-help"/></svg></button></div>
+            <table class="tbl"><thead><tr><th data-vi="Máy">Machine</th><th>Context</th><th>Builds</th><th data-vi="Lần test">Test runs</th><th data-vi="Đọc / tìm">Reads / searches</th><th data-vi="Kéo về">Pulls</th></tr></thead><tbody>
+              <tr><td><span class="m dev">dev-pc</span></td><td class="mono">4 push</td><td class="mono">4 publish</td><td class="mono faint">—</td><td class="mono">9</td><td class="mono">11 <span class="xs muted">runs</span></td></tr>
+              <tr><td><span class="m test">test-pc</span></td><td class="mono faint">—</td><td class="mono faint">—</td><td class="mono">12 push</td><td class="mono">41</td><td class="mono">4 <span class="xs muted">builds</span></td></tr>
+            </tbody></table>
+          </div>
+
+          <div class="panel c12">
+            <div class="panel-h"><span class="lbl" data-vi="Hạn lưu và giới hạn">Retention and limits</span><span class="chip wait sq" data-tip="Proposed values; the owner confirms them in plan 001" data-tip-vi="Giá trị đề xuất; anh chốt trong plan 001" data-vi="đề xuất">proposed</span></div>
+            <table class="tbl"><thead><tr><th data-vi="Loại">Kind</th><th data-vi="Giữ">Keep</th><th data-vi="Mỗi file tối đa">Max per file</th><th data-vi="Ghi chú">Notes</th></tr></thead><tbody>
+              <tr><td><span class="m dev">Context</span></td><td class="mono small" data-vi="mọi snapshot">every snapshot</td><td class="mono small">10 MB</td><td class="small muted" data-vi="Text, tìm được trong nội dung; build cũ vẫn trỏ được tới snapshot của nó">Text, searchable; old builds still resolve their snapshot</td></tr>
+              <tr><td><span class="m">Builds</span></td><td class="mono small" data-vi="10 bản mới nhất + bản ghim">10 newest + pinned</td><td class="mono small">2 GB</td><td class="small muted" data-vi="Upload chia nhỏ, tiếp tục được; SHA-256; server không bao giờ chạy file">Resumable chunked upload; SHA-256; the server never runs them</td></tr>
+              <tr><td><span class="m test" data-vi="Lần test">Test runs</span></td><td class="mono small" data-vi="90 ngày">90 days</td><td class="mono small">500 MB</td><td class="small muted" data-vi="Log tìm được trong nội dung; ảnh và file nhị phân chỉ lưu">Logs searchable; images and binaries stored only</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </section>
     </div>
+
+    <div class="sbar"><span class="live-tag">live</span><span><span class="m dev">dev-pc</span> &nbsp;<span class="m test">test-pc</span></span><span>1 project · 1.0 GB</span><span class="grow"></span><span>hub.example.com</span><span>MCP 0.1</span></div>
   </main>
 </div>
+
+<template id="tpl-who"><b data-vi="Không phân quyền theo máy trong MVP">No rights per machine in the MVP</b><p class="small muted" style="margin-top:6px" data-vi="Máy nào cũng gọi được mọi tool; mọi bản ghi ghi lại máy đã tạo. Bảng này cho thấy hướng thực tế. Phân quyền theo người và project ở Phase 2.">Any machine may call any tool; every record keeps the machine that made it. This table shows the real direction. Rights per person and project come in phase 2.</p></template>
+<template id="tpl-bind"><b data-vi="Gắn thư mục với project">Binding a folder</b>
+  <pre class="code" style="margin-top:8px">/dev-hub:bind sample-project
+→ writes .dev-hub.json
+{ "project": "sample-project" }</pre>
+  <p class="xs muted" style="margin-top:8px" data-vi="Commit file này vào repo. Agent làm việc trong thư mục nào thì chỉ thấy project của thư mục đó. Không có công tắc chung trên web.">Commit this file with the repository. An agent sees only the project of the folder it works in. There is no global switch on the web.</p></template>
+
+<div class="overlay" id="newp" data-state="new"><div class="dialog" role="dialog" aria-modal="true">
+  <div class="panel-h"><h2 class="grow" data-vi="Tạo project">New project</h2><button class="btn ghost sm icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="panel-b col" style="gap:14px">
+    <div class="field"><label data-vi="Tên">Name</label><input class="input mono" value="project-b"></div>
+    <p class="xs muted" data-vi="Project mới có sẵn 3 loại: Context, Build, Lần test. Sau đó gắn thư mục trên mỗi máy bằng /dev-hub:bind project-b.">A new project has the three kinds ready: context, builds, test runs. Then bind a folder on each machine with /dev-hub:bind project-b.</p>
+  </div>
+  <div class="foot"><button class="btn" data-close data-vi="Huỷ">Cancel</button><button class="btn ink" data-close data-vi="Tạo">Create</button></div>
+</div></div>
 <script src="assets/app.js"></script>
 </body>
 </html>

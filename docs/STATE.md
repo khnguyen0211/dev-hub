@@ -3,22 +3,23 @@
 Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17.
 
 ## Phase
-Phase 1, MVP: shared project files (ADR 0003). Plan 001: mockup round 4 (Files page only) waiting for the owner's review; plan files not written yet.
+Phase 1, MVP: shared project context, builds and test runs (ADR 0004). Plan 001: mockup round 4b waiting for
+the owner's review; plan files not written yet.
 
 ## Now
 - Harness in place, committed on `main`.
-- Branch `plan/001-mvp-context-exchange`: mockup rounds 1 (too generic) and 2 (threads per ticket, off
-  target) rejected. Owner re-scoped the MVP: projects with knowledge, harness and logs shelves; agents push,
-  read, search, pull (ADR 0003, `docs/vision.md`). Round 3 (`mockups/001-mvp-context-exchange/round-3/`)
-  rejected (soft look, empty space, needless Machines page). Round 4 (`round-4/files.html`): round 2 look,
-  dense IDE layout, agents join through the Claude connector; other pages follow once the owner approves it.
+- Branch `plan/001-mvp-context-exchange`: mockup rounds 1–3 rejected; round 4 look accepted by the owner.
+- ADR 0004 (owner accepted the agent's model): one server = one team; project = context boundary; context
+  snapshots (per git commit), builds (.msi/.exe, SHA-256), test runs linked run → build → context; folders
+  bound to projects (no global active project); agents join through the Claude connector.
+- Round 4b (`mockups/001-mvp-context-exchange/round-4/`): home, files, projects on that model; activity and
+  roadmap are placeholders.
 
 ## Next
-1. Owner: round 4 Files layout and look accepted ("round 4 tôi thấy khá ổn"), except shelf classification.
-   Waiting for the owner on: project-defined shelves (kinds in code, names and rules as project data),
-   a Builds shelf (.msi/.exe) in the MVP, its size cap and retention, push rights per shelf.
-2. Then round 4: Builds shelf, shelf settings in Projects, the remaining pages (placeholders now).
-3. `/plan` for plan 001 (`plans/001-mvp-context-exchange/`), status `Waiting for approval`.
+1. Owner reviews round 4b (feedback to the mockup README feedback log).
+2. Draw activity and roadmap pages if the owner wants them before planning.
+3. `/plan` for plan 001: verify Claude Code OAuth for remote MCP and project-scoped MCP config first; draft
+   MCP tool names (push_context, publish_build, push_run, read_context, search, pull_build, pull_run).
 4. Stop for the owner's approval before any implementation.
 
 ## Waiting for the owner
@@ -27,4 +28,4 @@ Phase 1, MVP: shared project files (ADR 0003). Plan 001: mockup round 4 (Files p
 
 ## Recent decisions
 - ADR 0001 harness for Claude Code only; ADR 0002 stack FastAPI + PostgreSQL + React/Vite, Docker on a VPS.
-- ADR 0003 MVP = shared project files between two machines (owner, 2026-12-17).
+- ADR 0003 MVP = shared project files (owner), superseded by ADR 0004 project model (owner, 2026-12-17).

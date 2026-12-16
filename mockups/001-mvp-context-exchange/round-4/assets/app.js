@@ -77,11 +77,11 @@
     const later = (ph, en, vi, tip, tipVi) => `<a href="roadmap.html#p${ph}" class="item" data-tip="${tip}" data-tip-vi="${tipVi}"><span class="ph">${ph}</span>${T(en, vi)}</a>`;
     rail.innerHTML = `
       <a class="brand" href="index.html">${glyph(22)}<b>dev-hub</b><span class="ver">0.1</span></a>
-      <button class="ws" data-pop="tpl-projects" data-tip="Active project: every agent call is scoped to it" data-tip-vi="Project active: mọi lệnh của agent đều nằm trong project này">
-        <span class="mark">SP</span><span class="grow"><b>sample-project</b><span>${T('active · both agents', 'active · cả 2 agent')}</span></span>${icon('chev', 's')}</button>
+      <button class="ws" data-pop="tpl-projects" data-tip="Project you are viewing. Agents follow their folder, not this." data-tip-vi="Project bạn đang xem. Agent theo thư mục của nó, không theo nút này.">
+        <span class="mark">SP</span><span class="grow"><b>sample-project</b><span>${T('2 folders bound', '2 thư mục đã gắn')}</span></span>${icon('chev', 's')}</button>
       <nav class="nav nav-group" aria-label="MVP">
         ${item('home.html', 'home', 'home', 'Overview', 'Tổng quan')}
-        ${item('files.html', 'files', 'files', 'Files', 'Tệp', '86')}
+        ${item('files.html', 'files', 'files', 'Files', 'Tệp')}
         ${item('activity.html', 'activity', 'history', 'Activity', 'Hoạt động')}
         ${item('projects.html', 'projects', 'box', 'Projects', 'Dự án', '1')}
       </nav>
@@ -107,20 +107,20 @@
       </div>`;
   }
   document.body.insertAdjacentHTML('beforeend', `<template id="tpl-projects">
-    <div class="lbl" style="margin-bottom:8px">${T('Active project', 'Project active')}</div>
-    <a href="projects.html" class="pick on"><span class="mark">SP</span><b class="grow">sample-project</b>${icon('check', 's')}</a>
+    <div class="lbl" style="margin-bottom:8px">${T('View project', 'Xem project')}</div>
+    <a href="files.html" class="pick on"><span class="mark">SP</span><b class="grow">sample-project</b>${icon('check', 's')}</a>
     <a href="projects.html?state=new" class="pick muted">${icon('plus', 's')}${T('New project', 'Tạo project')}</a>
-    <p class="xs muted" style="margin-top:10px">${T('Switching moves every agent to the chosen project, so context never mixes.', 'Đổi project thì mọi agent cùng chuyển, context không bị lẫn.')}</p></template>
+    <p class="xs muted" style="margin-top:10px">${T('This only changes what you see. Each agent works on the project its folder is bound to.', 'Nút này chỉ đổi thứ bạn xem. Mỗi agent làm việc trên project mà thư mục của nó đã gắn.')}</p></template>
   <template id="tpl-agents">
     <div class="lbl" style="margin-bottom:8px">${T('Connected agents', 'Agent đang kết nối')}</div>
     <table class="tbl mini"><tbody>
-      <tr><td><span class="m dev">dev-pc</span></td><td class="muted xs">Claude Code 2.4 · ${T('2 min ago', '2 phút trước')}</td><td><button class="btn ghost sm" data-tip="Revoke this agent's access" data-tip-vi="Thu hồi quyền của agent này">${T('Disconnect', 'Ngắt')}</button></td></tr>
-      <tr><td><span class="m test">test-pc</span></td><td class="muted xs">Claude Code 2.4 · ${T('now', 'vừa xong')}</td><td><button class="btn ghost sm">${T('Disconnect', 'Ngắt')}</button></td></tr>
+      <tr><td><span class="m dev">dev-pc</span></td><td class="xs"><code>D:\\src\\sample-project</code><br><span class="muted">→ sample-project · ${T('2 min ago', '2 phút trước')}</span></td><td><button class="btn ghost sm" data-tip="Revoke this agent's access" data-tip-vi="Thu hồi quyền của agent này">${T('Disconnect', 'Ngắt')}</button></td></tr>
+      <tr><td><span class="m test">test-pc</span></td><td class="xs"><code>C:\\bench\\sample-project</code><br><span class="muted">→ sample-project · ${T('now', 'vừa xong')}</span></td><td><button class="btn ghost sm">${T('Disconnect', 'Ngắt')}</button></td></tr>
     </tbody></table>
     <div class="steps">
       <span><b>1</b><code>claude mcp add dev-hub https://hub.example.com/mcp</code></span>
       <span><b>2</b>${T('Run <code>/mcp</code>, sign in in the browser', 'Chạy <code>/mcp</code>, đăng nhập trên trình duyệt')}</span>
-      <span><b>3</b>${T('The agent appears here. Nothing to add by hand.', 'Agent tự hiện ở đây. Không cần thêm tay.')}</span>
+      <span><b>3</b>${T('In the folder: <code>/dev-hub:bind sample-project</code> writes <code>.dev-hub.json</code>', 'Trong thư mục: <code>/dev-hub:bind sample-project</code> tạo file <code>.dev-hub.json</code>')}</span>
     </div></template>`);
 
   document.addEventListener('click', e => {

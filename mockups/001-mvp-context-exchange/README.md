@@ -1,10 +1,25 @@
 # Mockups — plan 001, MVP context exchange
 
-Status: **Waiting for review** (round 4, Files page only, to settle layout and look). Round 1: **Rejected**. Round 2: **Rejected** (off target). Round 3: **Rejected** (look and layout).
+Status: **Waiting for review** (round 4: Overview, Files, Projects on the ADR 0004 model). Round 1: **Rejected**. Round 2: **Rejected** (off target). Round 3: **Rejected** (look and layout).
 
 Open `round-3/index.html` over http (for example `python -m http.server` in this folder). Every page has
 theme (light / dark / system) and language (EN / VI) switches at the bottom of the rail, tooltips on hover,
 details on click, and a "Mockup state" bar where states exist. Sample data only.
+
+## Round 4b: the project model of ADR 0004 (2026-12-17)
+
+The owner accepted the round 4 look ("round 4 tôi thấy khá ổn") and asked how files are classified and where a
+build goes. After the debate the owner accepted the agent's model ("bạn nói rất hay và hoàn toàn hợp lý"):
+context snapshots, builds and test runs, linked run → build → context, folders bound to projects (ADR 0004).
+
+| Page | What changed |
+|---|---|
+| `files.html` | Explorer roots are the three kinds: Context (snapshot picker v4 · commit), Builds (with their context), Test runs (by date, each tagged with its build, or "no build"). Build view: chain commit → context → build → runs, files with SHA-256. Run view: lineage chips build 1.4.2-rc4 · ctx v3; opening the context from a run shows v3 with a banner "newest is v4, adds R4, not in rc4" |
+| `home.html` | Lineage swimlanes (context / builds / runs over days), readiness checklist instead of required/optional shelves, recent runs, agent activity |
+| `projects.html` | Master-detail: bound folders with a binding diagram, storage per kind, who pushes what, retention and limits (proposed) |
+| Rail | Project picker only changes the view; agents popover shows each machine's bound folder; no Machines page |
+
+Activity and roadmap are still placeholders.
 
 ## Round 4: round 2 look, round 3 content, dense layout (2026-12-17)
 
@@ -139,4 +154,5 @@ rail search label wrapping, a login animation square parked at the origin. Kept 
 | 1 | "tôi reject bản mockup hiện tại của bạn, nó quá chung chung, ko có gì đặt biệt, nhìn cực kì AI … dùng ui-ux-pro-max hoặc taste skills … mockup của bạn, tôi expect có thể nhìn thấy toàn bộ MVP và thấy được cả vision … ít nhất là menu, hoặc mention đến trong mockup MVP này" | Round 2: new concept (relay, lanes, relay strip, agent view, next move), new design system, overview and vision screens added, roadmap in the rail with blueprint previews for phases 2–5. The `mockup` skill now requires a design direction and a signature element before any page. |
 | 2 | "tôi thấy hơi phức tạp quá rồi, nó ko cần detail sâu hơn từng ticket như vậy … server chỉ là nơi chuyển tiếp các file thôi … có vẻ như mockup v2 đã hoàn toàn lệch hướng? tạo một mockup v3 … bắt buộc có: dark-light-system themes, support EN/VI, luôn dùng skills … tool-tip, khi click vào show detail … diagram, mô hình, animation" | Round 3: MVP re-scoped to project file sharing (push / read / pull), no threads; diagram-first, tooltips and click details, 3 themes, EN/VI |
 | 3 | "bạn thực sự nghĩ ui-ux như vậy là ổn à? tôi thì đang nhìn thấy cực kì nhiều khoảng trống, chưa tận dụng và tối ưu được … tại sao lại có machines ở đây? … claude connect đến hub thông qua connector, thì việc add machines thủ công vậy có nghĩa gì? … vibe, theme, font tôi thích của round-2 hơn, nhìn nó cứng cáp, và sắc sảo, tin cậy cao hơn. round 3 … soft quá, nhìn hơi trẻ con" | Round 4: dense IDE layout, Machines page removed (connector), round 2 look |
-| 4 | — | — |
+| 4 | "round 4 tôi thấy khá ổn, trừ phần này … dựa vào đâu bạn phân biệt đc cái nào là knowledge, cái nào là harness, và cái nào là logs? … build 1 bảng (.msi, .exe) … đây cũng là một use case" then "hãy đưa ra quan điểm của bạn để cùng tranh luận" then "bạn nói rất hay và hoàn toàn hợp lý … update lại round 4" | Round 4b on ADR 0004 |
+| 4b | — | — |

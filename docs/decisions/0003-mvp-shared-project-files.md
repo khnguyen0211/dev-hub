@@ -1,6 +1,6 @@
 # 0003. Scope the MVP as shared project files between two machines
 
-- Status: Accepted
+- Status: Superseded by 0004
 - Date: 2026-12-17
 - Decided by: owner
 
