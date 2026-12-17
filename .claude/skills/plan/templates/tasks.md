@@ -10,6 +10,7 @@
 > that proves it. "Evidence" is filled when done (command + result, screenshot path, commit).
 > "Files" are real paths: `scripts/checks/plan_checks.py` fails a ticked task whose file does not exist,
 > unless the difference is recorded in §3 or a `Changed:` note in tech-design.md.
+> A file the task removes is written `` `path` (deleted) ``: once ticked, the check fails while it still exists.
 
 | # | Task | Files | Design | Check | Status | Evidence |
 |---|---|---|---|---|---|---|

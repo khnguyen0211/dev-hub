@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from checks import code_checks as cc  # noqa: E402
+from checks.console import use_utf8_console  # noqa: E402
 from checks import harness_checks as hc  # noqa: E402
 from checks import naming_checks as nc  # noqa: E402
 
@@ -60,7 +61,7 @@ def main() -> int:
     parser.add_argument("--full", action="store_true", help="also run integration, contract and e2e suites")
     parser.add_argument("--notes", action="store_true", help="show pending notes (rule globs with no folder yet)")
     args = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
+    use_utf8_console()
 
     steps = harness_steps() + CODE_STEPS + (FULL_STEPS if args.full else [])
     failed = 0
