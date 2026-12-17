@@ -1,11 +1,11 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 23:25 (plan 003 T1–T15 done).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 23:41 (owner accepted I23–I33; plan 003 G5 planned).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). Plan 001 `plans/001-mvp-context-exchange/`: In progress, T1–T17
 done, waiting for AC-7 and the first VPS deploy. Plan 002 `plans/002-object-storage/`: In progress, T1–T11 done, waiting
-for AC-9 on staging. Plan 003 `plans/003-users-and-agent-sign-in/`: **Waiting for owner check**, T1–T15 done.
+for AC-9 on staging. Plan 003 `plans/003-users-and-agent-sign-in/`: In progress, T1–T15 done, G5 (T16–T21) open.
 
 ## Now
 Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not needed). Branch flow ADR 0009.
@@ -22,6 +22,9 @@ Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not
   here (`devhub-stg` holds old data: migration 0004 there is a stop point).
 
 ## Next
+0. Plan 003 G5, T16–T21 in order (`tasks.md` §1): the owner's review of I23–I33 took every recommendation (§3 "Owner
+   review"); they are settled work, not open questions. T16 session probe, T17 503 on OAuth routes, T18 CLI device
+   name, T19 harness, T20 deploy note, T21 verify + e2e S16 + reviewer.
 1. Owner: AC-4 (plan 003 `tasks.md` §2): `scripts/dev/start-empty.cmd` (or `reset` + `start`), then
    `claude mcp add --transport http --scope user dev-hub http://localhost:5173/mcp`, `/mcp` → Authenticate → Allow,
    "list my dev-hub projects", `/devices` → Revoke. Then plan 003 status `Done`.
@@ -33,8 +36,8 @@ Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not
 
 ## Waiting for the owner
 - AC-4 (real Claude Code signs in); AC-9, first VPS deploy, AC-7; VPS disk size (10 GB cache).
-- Review of the agent decisions I1–I33, plan 003 `tasks.md` §3 (notably I11 a second admin, I13 registration limits,
-  I27 the 401 console line on signed-out public pages, I32 the downgrade guard).
+- Review of the agent decisions I1–I22, plan 003 `tasks.md` §3 (notably I11 a second admin, I13 registration limits);
+  I23–I33 reviewed by the owner 2026-12-17.
 - The word "account" stays in the join and connect pages and in the reason `has_account` (contract, mockup round 1),
   while `docs/glossary.md` says "account" is not used: rename (contract change) or allow it in the glossary.
 - Sign-in page on the 16" laptop; rate-limit wait as fixed text or in `details`; npm `overrides` vs TS 5.9; in-house
@@ -43,4 +46,4 @@ Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not
 
 ## Recent decisions
 - ADR 0011 users, devices and OAuth; ADR 0010 delete project; ADR 0009 branches; ADR 0008 storage (owner).
-- Plan 003 I23–I33 (agent, this session): `tasks.md` §3.
+- Plan 003 I23–I33 accepted by the owner as recommended (2026-12-17): `tasks.md` §3, work in G5.

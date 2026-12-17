@@ -145,6 +145,7 @@ Auth column: **public**; **any** = session or device token; **web** = `WebSessio
 |---|---|---|---|
 | `POST /auth/login` | public, limiter | `LoginIn` → `MeOut` + cookie | `unauthenticated`, `rate_limited` |
 | `POST /auth/logout` | web | → 204 | — |
+| `GET /auth/session` | public | → `SessionOut {user: MeOut \| null}` (the session cookie only; `null` when signed out or ended). The web asks this instead of `/me`, so a signed-out page logs no 401 (I27, owner 2026-12-17) | — |
 | `GET /me` | any | → `MeOut {user_id, name, email, is_admin, device: {id, name} \| null}` | — |
 | `GET /me/invitations` | any | → `list[MyInvitationOut {id, project, project_users: int, invited_by, role, expires_at}]` (pending, not expired, my e-mail) | — |
 | `POST /me/invitations/{id}/accept` | web | → `ProjectOut` | `not_found` / `invitation_closed` |
@@ -328,7 +329,7 @@ the CLI or MCP (web downloads do not count, as today for the owner's web session
 | Two refreshes with one refresh token | Row lock; the second is the one grace reuse within 60 s (§9.8); a third, or one later, revokes the grant |
 | Two code exchanges | Row lock; the second is a replay: refused, grant revoked |
 | Database down on REST routes | 503 from the existing handler |
-| Database down on the SDK's routes (`/token`, `/register`, `/revoke`) | The SDK sub-app has no handler for it: 500 without a body; `/authorize` maps it to `temporarily_unavailable` in the provider. Clients retry |
+| Database down on the SDK's routes (`/token`, `/register`, `/revoke`) | 503 `{"error": "temporarily_unavailable", "error_description"}` with `Retry-After`, from one handler on the MCP sub-app (I33, owner 2026-12-17); never a 400, which tells a client its grant is gone. `/authorize` maps it to `temporarily_unavailable` in the provider. Clients retry |
 | The browser never returns to the loopback port | The request expires after 10 min; nothing granted |
 | Cleanup (hourly, under `infra/jobs.py`) | Delete expired requests and codes, tokens expired or revoked for 7 days, clients never used after 24 h, clients without a live grant for 30 days. Invitations untouched: "expired" is computed |
 
