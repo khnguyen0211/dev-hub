@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 14:10.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 14:40.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done,
@@ -25,7 +25,8 @@ Branch `plan/001-mvp-context-exchange` (not pushed; the owner pushes and merges)
 - Repository layer in every server module (ADR 0007, owner) and harness checks that enforce it
   (`scripts/checks/architecture_checks.py`, `plan_checks.py`); reviewed, fixes in journal 2026-12-17-1300.
   Verified: `check.py --full` GREEN, e2e GREEN S1–S12.
-- In progress: login page redesign, mockup `mockups/001-mvp-context-exchange/round-5/` (owner approves first).
+- Login redesign: mockup round 5 `mockups/001-mvp-context-exchange/round-5/login.html` drawn and checked
+  (390/1280/1440/1920, light/dark, EN/VI); waiting for the owner. Then implement in `web/src/features/auth/`.
 - Local note: port 8080 on the owner's machine is taken; use `DEVHUB_HTTP_PORT=8088/8089`.
 
 ## Next
@@ -39,7 +40,7 @@ Stop points: any contract change, anything on the VPS, a new runtime dependency.
 
 ## Waiting for the owner
 - First VPS deploy and AC-7 (above).
-- Login redesign mockup round 5 (approve before implementing).
+- Login redesign mockup round 5 (approve before implementing; keep the `/api/ready` chip?).
 - Should create project / machine / member races answer 409 instead of 500 (response-code change)?
 - Open questions: npm `overrides` for openapi-typescript on TS 6 vs pin TS 5.9; in-house Markdown renderer
   vs `react-markdown`; contract fields for mockup parts with no data (pulled by, storage, retention, lineage
