@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 00:30.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 17:13 (clock time; earlier entries of today used later invented times).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done;
@@ -32,7 +32,7 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
 ## Next
 1. Plan 003 `plans/003-users-and-agent-sign-in/` (ADR 0011, supersedes 0006): users hold a role (owner/member)
    per project, devices are labels, invitations by copied link, Claude Code and the CLI sign in through the browser
-   (MCP OAuth). Rewritten 2026-12-18 after the owner fixed the terms (`docs/glossary.md`: user, role, device; no
+   (MCP OAuth). Rewritten 2026-12-17 after the owner fixed the terms (`docs/glossary.md`: user, role, device; no
    account/people/person) and a reviewer pass (28 findings, tech design D12); rules A1–A12 each with a check.
    Status Waiting for approval + requirements §9.8 (refresh grace window) → then T1. Mockup round 1 Approved.
 2. After plan 003: AC-9 on staging with R2, first VPS deploy (`deploy/CLAUDE.md`), AC-7 (connect from a machine);
