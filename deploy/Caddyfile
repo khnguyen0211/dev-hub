@@ -1,0 +1,35 @@
+# dev-hub reverse proxy (tech design D8). DEVHUB_SITE_ADDRESS is ":80" locally; a domain in production makes
+# Caddy obtain and renew TLS certificates and redirect 80 to 443.
+{
+	admin off
+}
+
+{$DEVHUB_SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		-Server
+	}
+
+	# API and MCP go to the server. Caddy replaces any client X-Forwarded-For with the real address (no trusted
+	# proxies configured), so the server's login limiter can key on the last hop. Streams flush at once (MCP).
+	@backend path /api/* /mcp /mcp/*
+	handle @backend {
+		reverse_proxy server:8000 {
+			flush_interval -1
+		}
+	}
+
+	# The web app: static files, every other path falls back to index.html (client-side routes).
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}

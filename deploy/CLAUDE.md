@@ -1,0 +1,58 @@
+# deploy/
+
+How dev-hub runs: three containers from `compose.yaml` (repo root), the same images locally and on the VPS.
+Rules: `.claude/rules/deploy.md`, `docs/security.md`. Production is reached only by the owner, or with the
+owner's approval in the prompt.
+
+## Files
+
+| File | What |
+|---|---|
+| `../compose.yaml` | `db` (postgres:18.7-alpine, volume `pgdata`), `server` (`server/Dockerfile`, volume `blobs` at `/data`), `proxy` (`web/Dockerfile`: web app + Caddy) |
+| `Caddyfile` | Proxy: security headers, `/api/*` and `/mcp` to `server:8000`, the web app with SPA fallback; TLS when `DEVHUB_SITE_ADDRESS` is a domain |
+| `compose.prod.yaml` | Production override: publishes 80/443 only, requires `DEVHUB_PUBLIC_URL` and `DEVHUB_SITE_ADDRESS` |
+| `compose.test.yaml` | Postgres on 127.0.0.1:55432 (tmpfs) for integration tests and local development |
+| `../.env.example` | Every variable with a comment; copy to `.env` (never committed) |
+
+Only the proxy publishes a port. The proxy runs as uid 1000 (fresh volumes get that owner; volumes made by an
+older root image need `chown -R 1000 /data /config` once). The server runs as uid 10001 with a read-only root file system; upload parts
+spool to `/data/tmp` on the blob volume. Migrations run at server start (`alembic upgrade head`); a failed
+migration stops the container.
+
+## Run locally
+
+```sh
+cp .env.example .env            # set POSTGRES_PASSWORD; DEVHUB_HTTP_PORT if 8080 is taken
+docker compose up -d --build --wait
+docker compose exec server python -m app.cli create-owner --email you@example.com   # asks for a password
+# open http://localhost:8080 (or the DEVHUB_HTTP_PORT you chose)
+```
+
+End-to-end check against a fresh stack (project `devhub-e2e`, its own volumes):
+`python scripts/e2e.py` (set `DEVHUB_HTTP_PORT` when 8080 is taken; `--down` removes it afterwards).
+
+## Deploy to the VPS (owner)
+
+1. On the VPS: Docker with the compose plugin; DNS of the domain points at it; ports 80 and 443 open.
+2. Copy the repository (or pull it) and create `.env` with `POSTGRES_PASSWORD`, `DEVHUB_PUBLIC_URL=https://<domain>`
+   and `DEVHUB_SITE_ADDRESS=<domain>`.
+3. `docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d --build --wait`
+4. First time only: `docker compose exec server python -m app.cli create-owner --email <owner email>`.
+5. Check: `curl -fsS https://<domain>/api/ready`, then sign in and create machines (tokens shown once).
+
+## Update
+
+1. Back up first (below). 2. Pull the new code. 3. Same `up -d --build --wait` command; migrations run on start.
+4. Check `/api/ready` and the server log: `docker compose logs --tail 100 server`.
+
+## Back up and restore
+
+A backup is the database and the blob volume taken together:
+
+```sh
+docker compose exec -T db pg_dump -U devhub -Fc devhub > devhub-$(date +%F).dump
+docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine tar czf /backup/blobs-$(date +%F).tgz -C /data .
+```
+
+Restore into a stopped stack: recreate the volumes, `pg_restore -U devhub -d devhub --clean` from the dump,
+untar the blobs into `devhub_blobs`, start. Never run `docker compose down -v` on the VPS: it deletes the data.

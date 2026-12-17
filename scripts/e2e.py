@@ -28,7 +28,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from e2e_support.clients import ROOT, StepFailed  # noqa: E402
 from e2e_support.scenarios import SCENARIOS, World  # noqa: E402
 
-STACK_URL = "http://localhost:8080"
 OWNER_EMAIL = "owner@example.com"
 
 
@@ -64,7 +63,7 @@ def main() -> int:
         wait_ready(base)
         subprocess.run(shlex.split(args.owner_command), check=True, env=env)
     else:
-        base = STACK_URL
+        base = f"http://localhost:{os.environ.get('DEVHUB_HTTP_PORT', '8080')}"  # compose.yaml publishes this port
         stack_env = {**env, "POSTGRES_PASSWORD": env.get("POSTGRES_PASSWORD", "e2e-" + secrets.token_hex(12))}
         compose("down", "-v", env=stack_env)
         compose("up", "-d", "--build", "--wait", env=stack_env)
