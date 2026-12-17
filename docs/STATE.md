@@ -19,7 +19,6 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
 - Plugin `clients/claude-code-plugin/`: `.mcp.json`, skill, `devhub` CLI (stdlib). `clients/CLAUDE.md`.
 - Web `web/`: React 19 + Vite, all pages of mockup round 4, sign-in from round 5, Storybook, Playwright S11.
   `web/CLAUDE.md`, `docs/design-system.md`.
-- Owner feedback (journal 2026-12-17-2200): empty states, folder Browse… (names only), delete project (ADR 0010).
 - Deploy: `compose.yaml` (db, server, proxy = Caddy + web), `deploy/compose.prod.yaml`, `.env.example`.
   Scripts: `scripts/dev/` (hot reload, :5173), `scripts/stg/` (production images, :8088, seeded),
   `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
@@ -33,15 +32,12 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
 1. Plan 003 `plans/003-users-and-agent-sign-in/` **Approved** (owner 2026-12-17; §9.8 grace 60 s). G1 (T1–T3) done,
    c98c849. **G2 in progress, WIP commit, red window** (app does not import yet; `check.py` red, expected until T9).
    Done in G2: `identity` → `users` (git mv); models + migration 0004 (compare_metadata = 0 diffs, up/down/up OK);
-   `infra/db.insert_or_conflict`; `infra/rate_limit.py` (`RateLimits`), `infra/request_context.py`; users domain,
-   repository, schemas, service; activity (device_id, `who`, `member_activity`, `last_project_of_devices`);
-   `Actor = UserActor`; tests written, not run: `test_migration_0004.py`, `test_insert_or_conflict.py`.
+   `insert_or_conflict`, rate limits, request context; users module; activity on devices; `Actor = UserActor`;
+   tests written, not run: `test_migration_0004.py`, `test_insert_or_conflict.py`.
    **Resume at T6** (devices module: repository, `service.py`, `tokens.py`, schemas, background). Decisions to apply:
    I6 `oauth_grants.client_name` column (devices cannot read oauth tables; add to model + migration 0004);
    I7 `DevicesService` gets a `project_names` lookup injected in `services.py` (pattern of `files` ← `builds`), no
-   devices → projects edge. SDK facts: refresh/code `client_id` must equal the OAuth client id; provider raises
-   `TokenError`/`AuthorizeError`/`RegistrationError`. Then T7 projects + project_users, T8 invitations + oauth +
-   jobs + provider, T9 adapters, services.py/main.py/cli.py wiring, all integration tests → G2 green, checkpoint.
+   devices → projects edge (both in tasks §3). Then T7, T8, T9 (wiring, all integration tests) → G2 green.
 2. After plan 003: AC-9 on staging with R2, first VPS deploy (`deploy/CLAUDE.md`), AC-7 (connect from a machine);
    then plans 001 and 002 Done. Not verified yet: real R2 multipart and wrong credentials, push latency with the
    remote down, scenario evals, pages under 1280 px, disk full, production TLS.
@@ -63,4 +59,3 @@ Stop points: any contract change, anything on the VPS, a new runtime dependency.
 - ADR 0009 branches: work branches from `develop` → `develop` → `main` (owner).
 - ADR 0008 remote-first storage (owner); plan 002 delegated decisions: requirements §9, tasks §3 (agent).
 - ADR 0007 repository layer (owner). ADR 0004–0006 project model, folders, auth (owner).
-- Sign-in fit: height tiers and fluid sizing in `web/src/styles/login.css` (agent, journal 2026-12-17-1810).
