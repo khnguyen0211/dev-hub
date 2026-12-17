@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 19:40.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 20:30.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done;
@@ -26,7 +26,8 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
 - Repository layer (ADR 0007) and storage boundaries (plan 002 T1) enforced by `scripts/checks/`.
 - Verified 2026-12-17, plan 002 T10: `check.py --full` GREEN; e2e S1–S12 GREEN with no remote and with `--unreachable-remote`;
   server tests 117 passed. Real R2: `storage check` PASS (list, write + verify, read back) under `devhub/stg/`.
-- Local note: port 8080 on the owner's machine is taken; use `DEVHUB_HTTP_PORT=8088/8089`.
+- Local: port 8080 taken, use `DEVHUB_HTTP_PORT=8088/8089`. Dev reset to empty (owner only) on the owner's
+  request with `scripts/dev/start-empty.cmd` (b266ff9); stop dev before switching branches (Vite).
 
 ## Next
 1. Plan 002 AC-9 (owner, or the agent with approval): staging on R2 with `scripts/stg/start.cmd` (reads `.env`
