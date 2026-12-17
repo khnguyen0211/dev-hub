@@ -1,0 +1,52 @@
+# Development: Postgres in Docker, server (uvicorn --reload) and web (Vite) hidden on the host, hot reload.
+# Web http://localhost:5173, API http://127.0.0.1:8765. Logs: .local/dev/logs/. First start seeds sample data.
+param([switch]$NoPopup)
+. (Join-Path $PSScriptRoot "..\shared\review-common.ps1")
+$script:Popups = -not $NoPopup
+$Local = Join-Path $Root ".local\dev"
+$Logs = Join-Path $Local "logs"
+$LoginFile = Join-Path $Local "login.txt"
+$PidFile = Join-Path $Local "pids.txt"
+
+Invoke-Guarded {
+    Assert-Tool docker "Install Docker Desktop and start it."
+    Assert-Tool uv "Install uv: https://docs.astral.sh/uv/"
+    Assert-Tool npm "Install Node.js 24."
+    Assert-PortFree 8765 "dev server"
+    Assert-PortFree 5173 "dev web"
+    New-Item -ItemType Directory -Force (Join-Path $Local "data"), $Logs | Out-Null
+    $first = -not (Test-Path $LoginFile)
+    Show-Notice ("dev-hub dev is starting" + $(if ($first) { " (first start also seeds sample data)" } else { "" }) + "; the browser opens when it is ready.")
+
+    Write-Step "Database (deploy/compose.dev.yaml, port 55433)"
+    docker compose -f (Join-Path $Root "deploy\compose.dev.yaml") up -d --wait
+    if ($LASTEXITCODE -ne 0) { throw "The dev database did not start. Is Docker Desktop running?" }
+
+    $env:DEVHUB_DATABASE_URL = "postgresql+asyncpg://devhub:devhub-dev-only@127.0.0.1:55433/devhub_dev"
+    $env:DEVHUB_DATA_DIR = Join-Path $Local "data"
+    $env:DEVHUB_PUBLIC_URL = "http://127.0.0.1:8765"
+    $env:DEVHUB_DEV_API = "http://127.0.0.1:8765"
+
+    Write-Step "Dependencies and migrations"
+    Push-Location (Join-Path $Root "server")
+    try {
+        uv sync --quiet; if ($LASTEXITCODE -ne 0) { throw "uv sync failed" }
+        uv run alembic upgrade head; if ($LASTEXITCODE -ne 0) { throw "Migrations failed" }
+    } finally { Pop-Location }
+    if (-not (Test-Path (Join-Path $Root "web\node_modules"))) {
+        Push-Location (Join-Path $Root "web"); try { npm ci } finally { Pop-Location }
+    }
+
+    Write-Step "Server and web in the background (logs in $Logs)"
+    $uv = (Get-Command uv).Source
+    $server = Start-Hidden $uv @("run", "uvicorn", "app.main:create_app", "--factory", "--host", "127.0.0.1",
+        "--port", "8765", "--reload") (Join-Path $Root "server") $Logs "server"
+    $web = Start-Hidden "cmd.exe" @("/c", "npm", "run", "dev", "--", "--strictPort") (Join-Path $Root "web") $Logs "web"
+    Set-Content -Path $PidFile -Value @($server.Id, $web.Id)
+
+    Wait-Ready "http://127.0.0.1:8765"
+    if ($first) {
+        Invoke-SeedData "http://127.0.0.1:8765" "uv run --directory `"$($Root -replace '\\', '/')/server`" python -m app.cli create-owner --email $OwnerEmail" $LoginFile
+    }
+    Show-Login "http://localhost:5173" $LoginFile $first
+} $Logs

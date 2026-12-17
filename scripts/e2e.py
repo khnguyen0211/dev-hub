@@ -73,7 +73,8 @@ def main() -> int:
     parser.add_argument("--down", action="store_true")
     parser.add_argument("--no-browser", action="store_true", help="skip S11 (Playwright)")
     args = parser.parse_args()
-    password = "e2e-" + secrets.token_urlsafe(18)
+    # scripts/dev and scripts/stg pass the password they show the owner; otherwise a fresh random one.
+    password = os.environ.get("DEVHUB_E2E_OWNER_PASSWORD") or "e2e-" + secrets.token_urlsafe(18)
     env = {**os.environ, "DEVHUB_OWNER_EMAIL": OWNER_EMAIL, "DEVHUB_OWNER_PASSWORD": password}
     if args.url:
         base = args.url.rstrip("/")

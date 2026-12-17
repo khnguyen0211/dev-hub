@@ -1,0 +1,21 @@
+# Development database for scripts/dev (hot-reload server and web on the host). Data is kept in a named
+# volume between starts; scripts/dev/reset removes it. Bound to 127.0.0.1 only. Not used in production.
+name: devhub-dev
+services:
+  db-dev:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: devhub
+      POSTGRES_PASSWORD: devhub-dev-only
+      POSTGRES_DB: devhub_dev
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devhub -d devhub_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:

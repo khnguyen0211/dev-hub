@@ -27,6 +27,8 @@ playwright-report/
 
 # Runtime data and output
 data/
+.local/
+backups/
 test-output/
 *.log
 .playwright-mcp/
