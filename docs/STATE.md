@@ -13,23 +13,17 @@ Branch `plan/002-object-storage` (from plan 001; not pushed; the owner pushes an
   Contracts: `contracts/openapi.json`, `contracts/mcp-tools.json`.
 - Storage (plan 002, ADR 0008): S3-compatible remote first (Cloudflare R2), local fallback; `modules/storage/`
   (RemoteGuard, sync/probe/cache jobs), `infra/object_store_s3.py`, migration `0003_blobs`, `GET /api/v1/storage`
-  (additive), `storage check` / `storage verify [--deep]` CLI. Review fixes I15–I22 (own remote thread pool, push stores
-  before the project lock, HEAD before trusting a remote row, no eviction without a usable remote, key
-  redaction). Commits 42cd9c7, b812b02 and the T10 commit; evidence per task in
-  `plans/002-object-storage/tasks.md` §1. Runbook (R2 setup, switching provider): `deploy/CLAUDE.md`.
+  (additive), `storage check` / `storage verify [--deep]` CLI; review fixes `tasks.md` §3 I15–I22 (e8e6970).
+  Evidence `plans/002-object-storage/tasks.md` §1. Runbook (R2 setup, switching provider): `deploy/CLAUDE.md`.
 - Plugin `clients/claude-code-plugin/`: `.mcp.json`, skill, `devhub` CLI (stdlib). `clients/CLAUDE.md`.
 - Web `web/`: React 19 + Vite, all pages of mockup round 4, sign-in from round 5, Storybook, Playwright S11.
   `web/CLAUDE.md`, `docs/design-system.md`.
-- Sign-in fits the viewport (commit b530baa): stage sized by `vh` as well as `vw`, decorative parts drop on
-  short screens, form never cut; no scroll bar from ~500 px high (two columns) / ~600 px (stacked).
-  `web/e2e/login-fit.spec.ts` (11 viewports, EN/VI, light/dark) fails on the old CSS, passes on the new.
-  Journal 2026-12-17-1810.
+- Sign-in fits the viewport (b530baa, `web/e2e/login-fit.spec.ts`, journal 2026-12-17-1810).
 - Deploy: `compose.yaml` (db, server, proxy = Caddy + web), `deploy/compose.prod.yaml`, `.env.example`.
   Scripts: `scripts/dev/` (hot reload, :5173), `scripts/stg/` (production images, :8088, seeded),
   `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
 - Repository layer (ADR 0007) and storage boundaries (plan 002 T1) enforced by `scripts/checks/`.
-- Verified 2026-12-17: `python scripts/check.py` GREEN (after b530baa and after b812b02).
-  Plan 002 T10: `check.py --full` GREEN; e2e S1–S12 GREEN with no remote and with `--unreachable-remote`;
+- Verified 2026-12-17, plan 002 T10: `check.py --full` GREEN; e2e S1–S12 GREEN with no remote and with `--unreachable-remote`;
   server tests 117 passed. Real R2: `storage check` PASS (list, write + verify, read back) under `devhub/stg/`.
 - Local note: port 8080 on the owner's machine is taken; use `DEVHUB_HTTP_PORT=8088/8089`.
 
