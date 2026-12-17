@@ -86,11 +86,13 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 
 | Command | Does |
 |---|---|
-| `python scripts/check.py` | Fast checks: harness guardrails, hook tests, and (once they exist) lint, types and unit tests |
-| `python scripts/check.py --full` | Fast checks plus integration, contract and e2e tests |
+| `python scripts/check.py` | Fast checks: harness guardrails, hook tests, lint, types and unit tests of server, plugin and web, contract snapshots |
+| `python scripts/check.py --full` | Fast checks plus server integration tests against Postgres (`deploy/compose.test.yaml`) |
 | `python scripts/extract_transcript.py --list` | Lists recent sessions of this project (used by `/recover`) |
+| `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S12 with CLI, MCP and Playwright (`DEVHUB_HTTP_PORT` if 8080 is taken) |
+| `docker compose up -d --build --wait` | Local stack on :8080 (`.env` from `.env.example`); runbook `deploy/CLAUDE.md` |
 
-Code commands (server, web, Docker) are added here by plan 001 when the code exists.
+Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.
 
 ## The harness (`.claude/`)
 

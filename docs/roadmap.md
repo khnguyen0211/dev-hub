@@ -20,6 +20,9 @@ Items not yet in a plan, by phase. A plan takes items from here.
 - [ ] Retention job and blob garbage collection.
 - [ ] OAuth connector (ADR 0006).
 - [ ] Resumable uploads; rename of folders and files; realtime web updates.
+- [ ] Mockup parts without server data yet: bound folders and storage on Projects, build "pulled by", lineage range
+  switch, "N not pulled" counter, translated readiness labels (contract additions, owner decides).
+- [ ] CLI checks `min_plugin_version`; code-split the web bundle.
 
 ### Phase 2: Team
 - [ ] Users, roles, invitations, per-workspace access, audit log, admin screens.

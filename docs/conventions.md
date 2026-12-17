@@ -18,15 +18,20 @@ exists; a section marked "set by plan 001" is not yet binding.
 - Python 3.13, full type hints, `from __future__ import annotations` not needed.
 - Module and file names `snake_case`; classes `PascalCase`; constants `UPPER_SNAKE`.
 - Hooks and harness scripts use the standard library only, so they run before any environment exists.
-- Server: async I/O end to end; no blocking call on the event loop. Set by plan 001: lint (ruff), types,
-  test runner (pytest), formatting, exact versions.
+- Server: async I/O end to end; no blocking call on the event loop (CPU work such as scrypt goes to a thread).
+- Tools (versions in `server/pyproject.toml`): uv, ruff (lint and import order, line length 120), mypy
+  (strict), ruff format, pytest with pytest-asyncio. Commands: `uv run ruff check app tests migrations`, `uv run ruff format --check …`, `uv run mypy app`,
+  `uv run pytest tests/unit`, integration tests need `deploy/compose.test.yaml`.
+- The plugin CLI (`clients/claude-code-plugin/devhub_cli/`) uses the standard library only.
 
 ## TypeScript (web)
 
 - Strict mode, no `any` without a comment saying why.
 - Files `kebab-case.ts(x)`; components `PascalCase`.
 - Server state only through TanStack Query with the generated API client; no hand-written fetch to the API.
-- Set by plan 001: lint, formatting, test runners, exact versions.
+- Tools (versions in `web/package.json`): TypeScript 6 (`tsc --noEmit`), ESLint 10 with typescript-eslint and
+  react-hooks, Vitest + Testing Library (jsdom), Storybook, Playwright. Commands: `web/CLAUDE.md`.
+- Every visible string has English and Vietnamese (`t(en, vi)`); stored text is rendered as text only.
 
 ## Tests
 
