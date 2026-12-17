@@ -6,7 +6,6 @@ from enum import StrEnum
 from app.shared.errors import InvalidInput
 
 PROJECT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
-MACHINE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 SEGMENT = re.compile(r"^[^\x00-\x1f/\\:*?\"<>|]+$")
 EXTENSION = re.compile(r"^\.[a-z0-9][a-z0-9._-]{0,15}$")
 MAX_PATH = 400
@@ -41,12 +40,6 @@ def allows(role: Role, permission: Permission) -> bool:
 def validate_project_name(name: str) -> str:
     if not PROJECT_NAME.match(name):
         raise InvalidInput("A project name uses 2–63 lowercase letters, digits and dashes, e.g. sample-project.")
-    return name
-
-
-def validate_machine_name(name: str) -> str:
-    if not MACHINE_NAME.match(name):
-        raise InvalidInput("A machine name uses lowercase letters, digits and dashes, e.g. test-pc.")
     return name
 
 

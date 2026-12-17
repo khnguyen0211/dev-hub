@@ -12,7 +12,6 @@ from app.modules.identity import domain
 from app.modules.identity.models import Machine
 from app.modules.identity.repository import IdentityRepository
 from app.modules.identity.schemas import MachineOut, MachineWithToken
-from app.modules.projects.domain import validate_machine_name
 from app.shared.actor import Actor, MachineActor, OwnerUser
 from app.shared.errors import Conflict, Forbidden, InvalidInput, NotFound, RateLimited, Unauthenticated
 
@@ -98,7 +97,7 @@ class IdentityService:
 
     async def create_machine(self, actor: Actor, name: str, workspace_role: str) -> MachineWithToken:
         owner = require_owner_user(actor)
-        validate_machine_name(name)
+        domain.validate_machine_name(name)
         if await self.repo.machine_name_taken(owner.workspace_id, name):
             raise Conflict(f"A machine named {name} exists already; pick another name or rotate its token.")
         machine = await self.repo.add_machine(owner.workspace_id, name, workspace_role)

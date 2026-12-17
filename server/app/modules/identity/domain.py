@@ -7,6 +7,9 @@ import re
 import secrets
 from dataclasses import dataclass
 
+from app.shared.errors import InvalidInput
+
+MACHINE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 TOKEN_FORMAT = re.compile(r"^dh_([0-9a-f]{8})_([A-Za-z0-9_-]{43})$")
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 1
 
@@ -75,3 +78,22 @@ def _b64(data: bytes) -> str:
 
 def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def validate_machine_name(name: str) -> str:
+    if not MACHINE_NAME.match(name):
+        raise InvalidInput("A machine name uses lowercase letters, digits and dashes, e.g. test-pc.")
+    return name
+
+
+MAX_DISPLAY_NAME = 80
+
+
+def validate_display_name(name: str) -> str:
+    """1–80 printable characters, trimmed; shown next to everything the user does."""
+    value = name.strip()
+    if not value or len(value) > MAX_DISPLAY_NAME or not value.isprintable():
+        raise InvalidInput(
+            f"A display name has 1 to {MAX_DISPLAY_NAME} characters, e.g. Binh Le.", {"reason": "display_name"}
+        )
+    return value

@@ -11,6 +11,8 @@ import subprocess
 from pathlib import Path
 
 from checks import architecture_checks as ac
+from checks import dependency_checks as dc
+from checks import naming_checks as nc
 from checks import storage_checks as sc
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -89,9 +91,12 @@ def code_steps() -> list[tuple[str, object]]:
     steps: list[tuple[str, object]] = []
     if (SERVER / "app").is_dir():
         steps += [("server layers and module files (ADR 0007)", lambda: ac.check_server(ROOT)),
+                  ("server module edges and transactions (plan 003)", lambda: dc.check_dependencies(ROOT)),
                   ("server storage boundaries (plan 002)", lambda: sc.check_storage(ROOT)),
                   ("server lint (ruff)", server_lint), ("server types (mypy)", server_types),
                   ("server unit tests", server_unit), ("contract snapshots", contracts)]
+    if nc.ENFORCE:
+        steps.append(("no machine identity (ADR 0011)", lambda: nc.check_naming(ROOT)))
     if (ROOT / "clients" / "claude-code-plugin" / "tests").is_dir():
         steps.append(("plugin unit tests", plugin_unit))
     if (WEB / "package.json").is_file():

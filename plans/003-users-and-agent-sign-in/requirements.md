@@ -1,4 +1,4 @@
-**Status:** Waiting for approval — 2026-12-17 — rewritten after the owner's terminology decision and the independent review; builds ADR 0011
+**Status:** Approved — 2026-12-17 — owner: "Duyệt plan, triển khai đi, đừng quên review, bám sát plan, rồi test & verify cẩn thận"; builds ADR 0011
 
 # Plan 003: Users, project roles, invitations and device sign-in — Requirements
 

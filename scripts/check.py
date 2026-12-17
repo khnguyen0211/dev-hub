@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from checks import code_checks as cc  # noqa: E402
 from checks import harness_checks as hc  # noqa: E402
+from checks import naming_checks as nc  # noqa: E402
 
 
 def _unittest(folder: Path, top: Path) -> list[str]:
@@ -71,6 +72,8 @@ def main() -> int:
         failed += bool(problems)
     if args.full and not FULL_STEPS:
         print("NOTE  no full-level suites registered yet (plan 001 adds them)")
+    if not nc.ENFORCE:
+        print(f"NOTE  machine identity left (ADR 0011, enforced from plan 003 T13): {len(nc.check_naming(ROOT))} lines")
     if args.notes:
         for note in hc.check_rules(ROOT)[1]:
             print(f"NOTE  {note}")

@@ -1,0 +1,49 @@
+"""Device rules without I/O: names, device token formats and lifetimes, the name hint of a client (D3, D5.4)."""
+
+import re
+from datetime import timedelta
+
+from app.shared.errors import InvalidInput
+from app.shared.secret_tokens import NewSecret, hash_if_valid, new_secret, secret_format
+
+DEVICE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+ACCESS_TTL = timedelta(hours=1)
+REFRESH_TTL = timedelta(days=30)  # from issue; each use issues a new one
+TOUCH_EVERY = timedelta(minutes=1)  # last_used_at written at most once a minute per device
+ACCESS_FORMAT = secret_format("dha", with_prefix=True)
+REFRESH_FORMAT = secret_format("dhr", with_prefix=True)
+CLIENT_SUFFIX = re.compile(r" \(([^()]+)\)$")
+
+
+def validate_device_name(name: str) -> str:
+    name = name.strip()
+    if not DEVICE_NAME.match(name):
+        raise InvalidInput(
+            "A device name uses lowercase letters, digits and dashes, e.g. dev-pc.", {"reason": "device_name"}
+        )
+    return name
+
+
+def new_access_token() -> NewSecret:
+    return new_secret("dha", with_prefix=True)
+
+
+def new_refresh_token() -> NewSecret:
+    return new_secret("dhr", with_prefix=True)
+
+
+def access_token_hash(plain: str) -> str | None:
+    return hash_if_valid(plain, ACCESS_FORMAT)
+
+
+def refresh_token_hash(plain: str) -> str | None:
+    return hash_if_valid(plain, REFRESH_FORMAT)
+
+
+def device_hint(client_name: str | None) -> str | None:
+    """`dev-pc` from a client registered as `devhub CLI (dev-pc)`; None when the name carries no valid device."""
+    match = CLIENT_SUFFIX.search(client_name or "")
+    if not match:
+        return None
+    candidate = match.group(1).strip().lower()
+    return candidate if DEVICE_NAME.match(candidate) else None

@@ -84,7 +84,7 @@ class Services:
 
     @cached_property
     def runs(self) -> RunsService:
-        return RunsService(self.session, self.ctx, self.projects, self.builds, self.activity)
+        return RunsService(self.session, self.ctx, self.projects, self.builds, self.activity, self.identity)
 
     @cached_property
     def overview(self) -> OverviewService:

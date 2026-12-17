@@ -11,6 +11,7 @@ from app.infra.db import write_or_conflict
 from app.infra.text_files import read_line_slice, scan_text_file
 from app.modules.activity.service import ActivityService
 from app.modules.builds.service import MAX_FILES, BuildsService, validate_file_name
+from app.modules.identity.service import IdentityService
 from app.modules.projects.domain import Permission
 from app.modules.projects.service import ProjectsService
 from app.modules.runs.models import Run, RunFile
@@ -35,12 +36,14 @@ class RunsService:
         projects: ProjectsService,
         builds: BuildsService,
         activity: ActivityService,
+        identity: IdentityService,
     ) -> None:
         self.session = session
         self.ctx = ctx
         self.projects = projects
         self.builds = builds
         self.activity = activity
+        self.identity = identity
         self.repo = RunsRepository(session)
 
     async def push(self, actor: Actor, project: str, meta: RunMeta, uploads: list[tuple[str, BinaryIO]]) -> RunOut:
@@ -246,5 +249,5 @@ class RunsService:
         machine_ids = await self.repo.pulled_by(run_id)
         if not machine_ids:
             return []
-        machines = await self.projects.identity.machines_by_ids(workspace_id, list(machine_ids))
+        machines = await self.identity.machines_by_ids(workspace_id, list(machine_ids))
         return sorted(m.name for m in machines.values())

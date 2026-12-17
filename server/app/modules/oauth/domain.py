@@ -1,0 +1,91 @@
+"""OAuth rules without I/O: client registration, loopback redirect URIs, request ids and codes (D4.2, D10.13).
+
+Every client is a public client (`token_endpoint_auth_method: none`); PKCE protects the code. Redirect URIs are
+plain http on the loopback interface only (owner, requirements §9.4), so a code can only reach a program on the
+user's own computer.
+"""
+
+from dataclasses import dataclass
+from datetime import timedelta
+from urllib.parse import urlsplit
+
+from app.shared.errors import InvalidInput
+from app.shared.secret_tokens import NewSecret, hash_if_valid, new_secret, secret_format
+
+SCOPE = "devhub"
+REQUEST_TTL = timedelta(minutes=10)
+CODE_TTL = timedelta(minutes=2)
+UNUSED_CLIENT_TTL = timedelta(hours=24)
+IDLE_CLIENT_TTL = timedelta(days=30)
+MAX_REDIRECT_URIS = 5
+MAX_CLIENT_NAME = 200
+DEFAULT_CLIENT_NAME = "MCP client"
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+GRANT_TYPES = {"authorization_code", "refresh_token"}
+REQUEST_FORMAT = secret_format("dhq")
+CODE_FORMAT = secret_format("dhk")
+
+
+@dataclass(frozen=True, slots=True)
+class Registration:
+    client_name: str
+    redirect_uris: list[str]
+
+
+def _refused(reason: str, message: str) -> InvalidInput:
+    return InvalidInput(message, {"reason": reason})
+
+
+def redirect_uri_allowed(uri: str) -> bool:
+    try:
+        parts = urlsplit(uri)
+        host = parts.hostname
+        parts.port  # noqa: B018 - raises ValueError on a bad port
+    except ValueError:
+        return False
+    return (
+        parts.scheme == "http"
+        and host in LOOPBACK_HOSTS
+        and not parts.fragment
+        and parts.username is None
+        and parts.password is None
+    )
+
+
+def validate_registration(redirect_uris: list[str], grant_types: list[str], client_name: str | None) -> Registration:
+    """The stored registration, or InvalidInput with details.reason invalid_redirect_uri / invalid_client_metadata."""
+    if not redirect_uris or len(redirect_uris) > MAX_REDIRECT_URIS:
+        raise _refused("invalid_redirect_uri", f"Register 1 to {MAX_REDIRECT_URIS} redirect URIs.")
+    for uri in redirect_uris:
+        if not redirect_uri_allowed(uri):
+            raise _refused(
+                "invalid_redirect_uri",
+                f"Redirect URI {uri!r} is not allowed: use http on 127.0.0.1, localhost or [::1].",
+            )
+    if not set(grant_types) <= GRANT_TYPES:
+        raise _refused("invalid_client_metadata", "Only the authorization_code and refresh_token grants are offered.")
+    name = "".join(ch for ch in (client_name or "") if ch.isprintable()).strip() or DEFAULT_CLIENT_NAME
+    if len(name) > MAX_CLIENT_NAME:
+        raise _refused("invalid_client_metadata", f"The client name has more than {MAX_CLIENT_NAME} characters.")
+    return Registration(client_name=name, redirect_uris=list(redirect_uris))
+
+
+def new_request_id() -> NewSecret:
+    return new_secret("dhq")
+
+
+def request_id_hash(plain: str) -> str | None:
+    return hash_if_valid(plain, REQUEST_FORMAT)
+
+
+def new_code() -> NewSecret:
+    return new_secret("dhk")
+
+
+def code_hash(plain: str) -> str | None:
+    return hash_if_valid(plain, CODE_FORMAT)
+
+
+def scopes_or_default(requested: list[str] | None) -> list[str]:
+    """No scope requested → the one scope dev-hub has, so `/mcp` (required_scopes devhub) accepts the token."""
+    return list(requested) if requested else [SCOPE]
