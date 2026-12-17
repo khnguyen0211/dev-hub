@@ -1,0 +1,35 @@
+/* Design tokens of the approved look (mockup round 4d): colours, fonts, radius; light and dark. */
+:root {
+  --bg: #F2F0EA; --surface: #FBFAF6; --surface-2: #ECE9E1; --sunken: #F6F4EE;
+  --ink: #16171A; --ink-2: #3B3C40; --muted: #6A6862; --faint: #9A978E;
+  --line: #DAD6CB; --line-strong: #BFB9AA;
+  --dev: #0A7C83; --dev-soft: #D9EEEC; --dev-line: #8CC9C6;
+  --test: #C24A17; --test-soft: #F7E1D5; --test-line: #EBA987;
+  --pass: #217A36; --pass-soft: #DCEEDD;
+  --fail: #BF2A2A; --fail-soft: #F5DCD9;
+  --wait: #8A6510; --wait-soft: #F2E7C9;
+  --hl: #F3D35F; --hl-soft: #F8EBB4;
+  --on-ink: #FBFAF6;
+  --dot: rgba(22, 23, 26, .09);
+  --shadow: 0 1px 0 rgba(22,23,26,.04), 0 8px 24px -12px rgba(22,23,26,.18);
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", "Segoe UI", sans-serif;
+  --r: 2px;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #0E0F11; --surface: #15171A; --surface-2: #1C1F23; --sunken: #111315;
+  --ink: #ECEAE3; --ink-2: #C6C4BC; --muted: #8E8C85; --faint: #64625D;
+  --line: #26292E; --line-strong: #3A3E45;
+  --dev: #45C7C3; --dev-soft: #0E2829; --dev-line: #1F5C5B;
+  --test: #FF8048; --test-soft: #33190D; --test-line: #6B3418;
+  --pass: #63C676; --pass-soft: #112818;
+  --fail: #FF6A64; --fail-soft: #341413;
+  --wait: #E7B649; --wait-soft: #2C240F;
+  --hl: #6B5512; --hl-soft: #3A3010;
+  --on-ink: #0E0F11;
+  --dot: rgba(236, 234, 227, .07);
+  --shadow: 0 1px 0 rgba(0,0,0,.3), 0 12px 32px -12px rgba(0,0,0,.7);
+  color-scheme: dark;
+}

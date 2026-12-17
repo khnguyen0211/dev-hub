@@ -1,0 +1,104 @@
+// Files (mockup files.html): explorer at a revision | viewer | inspector, with full-text search in the top bar.
+// The revision and the open file live in the URL (?revision=&path=), so links from Overview and Builds land here.
+import { useEffect, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "react-router";
+import { useFolders } from "../../api/use-projects";
+import { useRevisions, useSearch, useTree } from "../../api/use-files";
+import { TopBar } from "../../components/layout/TopBar";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { ErrorState } from "../../components/ui/ErrorState";
+import { HelpPopover } from "../../components/ui/HelpPopover";
+import { Icon } from "../../components/ui/Icon";
+import { Input } from "../../components/ui/Input";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { Tree } from "../../components/ui/Tree";
+import { formatSize } from "../../lib/format";
+import { useT } from "../../lib/i18n";
+import { FileInspector } from "./file-inspector";
+import { FileViewer } from "./file-viewer";
+
+export function FilesPage() {
+  const { project = "" } = useParams();
+  const t = useT();
+  const [params, setParams] = useSearchParams();
+  const revision = params.get("revision") ? Number(params.get("revision")) : undefined;
+  const path = params.get("path") ?? undefined;
+  const version = params.get("version") ? Number(params.get("version")) : undefined;
+  const [filter, setFilter] = useState("");
+  const [query, setQuery] = useState("");
+  const tree = useTree(project, revision);
+  const folders = useFolders(project);
+  const revisions = useRevisions(project);
+  const search = useSearch(project, query, revision);
+  const update = (next: Record<string, string | undefined>) => {
+    const merged = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(next)) if (value === undefined) merged.delete(key); else merged.set(key, value);
+    setParams(merged, { replace: true });
+  };
+  const files = useMemo(() => tree.data?.files ?? [], [tree.data]);
+  // With no file in the URL, open the project's README or its first Markdown file, as the mockup does.
+  const fallback = files.find((f) => /^readme\.md$/i.test(f.path)) ?? files.find((f) => f.path.endsWith(".md")) ?? files[0];
+  useEffect(() => {
+    if (!path && fallback) update({ path: fallback.path });
+  }, [path, fallback]); // eslint-disable-line react-hooks/exhaustive-deps
+  const file = files.find((f) => f.path === path);
+  const folderOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf("/"), 0));
+  const folder = file ? folders.data?.find((f) => f.path === folderOf(file.path)) : undefined;
+  const treeFiles = useMemo(() => files.map((f) => ({ path: f.path, size: formatSize(f.size) })), [files]);
+  const treeFolders = useMemo(() => (folders.data ?? []).map((f) => ({ path: f.path, open: f.is_open, title: f.description })), [folders.data]);
+
+  return (
+    <>
+      <TopBar crumbs={[project, t("Files", "Tệp")]}>
+        <div className="gsearch" style={{ position: "relative" }}>
+          <Input icon="search" placeholder={t("Search inside project files", "Tìm trong tệp dự án")} value={query}
+            onChange={(e) => setQuery(e.target.value)} aria-label={t("Search", "Tìm")} />
+          {query.trim().length >= 2 && (
+            <div className="pop search-hits" style={{ position: "absolute", top: 34, left: 0, width: "100%", padding: 0, maxHeight: 360, overflow: "auto" }}>
+              {search.isPending ? <Skeleton lines={2} /> : (search.data?.hits ?? []).length === 0
+                ? <p className="small muted" style={{ padding: 10 }}>{t("No match.", "Không tìm thấy.")}</p>
+                : search.data?.hits.map((hit) => (
+                  <a key={`${hit.path}:${hit.line}`} href="#" onClick={(e) => { e.preventDefault(); update({ path: hit.path, version: undefined }); setQuery(""); }}>
+                    <span className="mono xs muted">{hit.path}:{hit.line}</span><br />{hit.text}
+                  </a>
+                ))}
+            </div>
+          )}
+        </div>
+      </TopBar>
+      <div className="ide">
+        <section className="explorer" aria-label={t("Explorer", "Cây thư mục")}>
+          <div className="flt">
+            <Input icon="filter" placeholder={t("Filter by name", "Lọc theo tên")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+          </div>
+          <div className="shelf-h build" style={{ cursor: "default" }}>
+            <Icon name="folder" small /><span className="lbl ellip">{project}/</span>
+            <select className="sel" aria-label={t("Revision", "Revision")} value={revision ?? ""}
+              onChange={(e) => update({ revision: e.target.value || undefined, version: undefined })}>
+              <option value="">{tree.data && !revision ? `r${tree.data.revision}` : t("newest", "mới nhất")}</option>
+              {(revisions.data ?? []).map((r) => <option key={r.number} value={r.number}>r{r.number} · {r.author}</option>)}
+            </select>
+            <HelpPopover title={t("Revisions", "Revision")}>{t(
+              "Every accepted push makes one revision. Pick an older one to see the files as they were then.",
+              "Mỗi lần push được nhận tạo một revision. Chọn revision cũ để xem tệp như lúc đó.")}</HelpPopover>
+          </div>
+          <div className="scroll">
+            {tree.isPending ? <Skeleton lines={8} />
+              : tree.isError ? <ErrorState error={tree.error} onRetry={() => tree.refetch()} />
+              : files.length === 0 && treeFolders.length <= 1
+                ? <EmptyState icon="files" title={t("No files yet", "Chưa có tệp")}><code>devhub push</code></EmptyState>
+                : <Tree label={t("Project files", "Tệp dự án")} folders={treeFolders} files={treeFiles} selected={path} filter={filter}
+                    onSelect={(p) => update({ path: p, version: undefined })} />}
+          </div>
+        </section>
+        <section className="viewer" aria-label={t("Viewer", "Xem tệp")}>
+          <FileViewer project={project} file={file} version={version} />
+        </section>
+        <section className="inspector scroll" aria-label={t("Details", "Chi tiết")}>
+          <FileInspector project={project} file={file} folder={folder} version={version}
+            onVersion={(v) => update({ version: v === undefined ? undefined : String(v) })} />
+        </section>
+      </div>
+    </>
+  );
+}

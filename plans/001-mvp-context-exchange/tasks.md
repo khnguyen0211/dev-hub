@@ -29,9 +29,9 @@
 | **G5** | **Plugin** | | | | | |
 | T10 | CLI `devhub` (bind, status, init, push, pull, mkdir, publish-build, pull-build, push-run, pull-run), plugin manifest, `.mcp.json`, skill, marketplace | `clients/claude-code-plugin/**`, `.claude-plugin/marketplace.json` | D5.6, ADR 0006 | unit tests (secret filter, listing, manifest, sha check); `claude plugin validate` | [x] | 15 plugin unit tests pass; `claude plugin validate` passes for the plugin and the marketplace |
 | **G6** | **Web and component dictionary** | | | | | |
-| T11 | Web scaffold, tokens and component CSS from the mockup, fonts, theme, i18n, API client generation, query hooks | `web/**` (config, `src/styles`, `src/lib`, `src/api`) | D2.3, D10.3, D10.8, D10.9 | `npm run typecheck`, `npm run lint` | [ ] | |
-| T12 | UI components + stories (Button, IconButton, Input, Chip, MachineTag, Seg, Panel, DataTable, KeyValue, Tree, LineageChip, Note, HelpPopover, Tooltip, Dialog, EmptyState, ErrorState, Skeleton, CodeView, Kbd, Icon) and layout (AppShell, Rail, TopBar, StatusBar, ProjectPicker); `docs/design-system.md` | `web/src/components/**`, `web/.storybook/*`, `docs/design-system.md` | FR-16 | `npm run build-storybook`; vitest for Tree, Seg, format | [ ] | |
-| T13 | Pages: Login, Overview, Files, Builds, Runs, Activity, Projects (members, structure, machines, new project), Roadmap | `web/src/features/**`, `web/src/routes.tsx` | FR-15 | typecheck, lint, Playwright e2e (T15) | [ ] | |
+| T11 | Web scaffold, tokens and component CSS from the mockup, fonts, theme, i18n, API client generation, query hooks | `web/**` (config, `src/styles`, `src/lib`, `src/api`) | D2.3, D10.3, D10.8, D10.9 | `npm run typecheck`, `npm run lint` | [x] | typecheck and lint clean; `check.py` step "web client matches the OpenAPI snapshot" PASS (shown failing on a changed file) |
+| T12 | UI components + stories (Button, IconButton, Input, Chip, MachineTag, Seg, Panel, DataTable, KeyValue, Tree, LineageChip, Note, HelpPopover, Tooltip, Dialog, EmptyState, ErrorState, Skeleton, CodeView, Kbd, Icon) and layout (AppShell, Rail, TopBar, StatusBar, ProjectPicker); `docs/design-system.md` | `web/src/components/**`, `web/.storybook/*`, `docs/design-system.md` | FR-16 | `npm run build-storybook`; vitest for Tree, Seg, format | [x] | Storybook build OK (21 component stories, theme/lang toolbar); vitest 10 passed (Tree, Seg, CodeView, format, Markdown) |
+| T13 | Pages: Login, Overview, Files, Builds, Runs, Activity, Projects (members, structure, machines, new project), Roadmap | `web/src/features/**`, `web/src/routes.tsx` | FR-15 | typecheck, lint, Playwright e2e (T15) | [~] | All pages built; checked in a real browser (1440, light EN and dark VI) against round-4 screenshots on e2e data: `test-output/web-check/*.png`. Playwright S11 pending (T15) |
 | **G7** | **Deploy and e2e** | | | | | |
 | T14 | Dockerfiles, compose, Caddyfile, prod override, `.env.example`, deploy runbook | `server/Dockerfile`, `web/Dockerfile`, `compose.yaml`, `deploy/*` | D8 | `docker compose up -d --build --wait`; `/api/ready` 200 | [ ] | |
 | T15 | E2E: `scripts/e2e.py` (S1–S10 with two CLI identities and MCP over HTTP), Playwright S11 with screenshots | `scripts/e2e.py`, `web/e2e/*`, `web/playwright.config.ts` | AC-2, AC-3 | both green; screenshots looked at | [ ] | |
@@ -64,6 +64,15 @@
 | Unknown `/api/*` paths and Starlette HTTP errors answer the D4.3 JSON shape; unexpected MCP tool errors become `internal` tool errors | Review finding: plain-text 404 and `{"detail"}` bodies | agent |
 | CLI sync state in `.dev-hub/state.json` (machine-local) next to the binding `.dev-hub.json` (shareable) | Base versions for pushes and "changed here" detection on pull without mixing state into the binding | agent |
 | `scripts/checks/code_checks.py` registers plugin and web steps only when their folder exists | A missing part was reported as PASS | agent |
+| npm `overrides` lets openapi-typescript 7.x run on TypeScript 6 (no release lists TS 6 as a peer); generated output checked against the snapshot by `check.py` | Keep the D10.2 TypeScript pin; exit: drop the override when openapi-typescript supports TS 6 | agent |
+| esbuild's install script allowed through `allowScripts` (only that package) | Vite needs the native binary; npm blocks install scripts by default | agent |
+| In-house Markdown renderer (`web/src/lib/markdown.tsx`): headings, lists, code, tables, emphasis; never HTML, links shown as text | No new runtime dependency (react-markdown not in D10.2) and stored text cannot become HTML or a live link | agent |
+| `tsc --noEmit` instead of `tsc -b` in `build` and `typecheck` | One tsconfig, no project references; Vite does the emit | agent |
+| `@fontsource/*` 5.3.x, `@vitejs/plugin-react` 6.3.1, `@testing-library/react` 16.3.3 | Versions current at install, compatible with the D10.2 pins | agent |
+| Machine colours in the web come from the members endpoint (`components/project-machine-tag.tsx`); unknown machines stay neutral | The UI never guesses a role | agent |
+| Web shows the real agent calls (`read_run_log`, CLI `devhub pull-build` / `pull-run`) where the mockup showed `pull_build()` / `pull_run()` | Those MCP tools do not exist in the contract | agent |
+| Mockup parts without server data are not built: bound folders, storage sizes and retention (Projects), build "pulled by", lineage range switch, "N not pulled" counter | Each needs a contract addition (owner decides) | agent |
+| Guard no longer asks before local data commands (`DROP DATABASE`, `docker compose down -v` on non-production) | Owner: "tôi ko có thời gian approve từng lệnh" | owner |
 
 ## 4. For a later plan
 

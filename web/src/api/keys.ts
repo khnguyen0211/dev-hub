@@ -1,0 +1,22 @@
+// Query keys in one place, so a mutation invalidates exactly what it changed.
+export const keys = {
+  me: ["me"] as const,
+  meta: ["meta"] as const,
+  machines: ["machines"] as const,
+  projects: ["projects"] as const,
+  project: (p: string) => ["project", p] as const,
+  overview: (p: string) => ["project", p, "overview"] as const,
+  members: (p: string) => ["project", p, "members"] as const,
+  folders: (p: string) => ["project", p, "folders"] as const,
+  tree: (p: string, revision?: number) => ["project", p, "tree", revision ?? "newest"] as const,
+  revisions: (p: string) => ["project", p, "revisions"] as const,
+  versions: (p: string, path: string) => ["project", p, "versions", path] as const,
+  lines: (p: string, path: string, version?: number, from = 1) => ["project", p, "lines", path, version, from] as const,
+  search: (p: string, q: string, revision?: number) => ["project", p, "search", q, revision] as const,
+  builds: (p: string) => ["project", p, "builds"] as const,
+  build: (p: string, version: string) => ["project", p, "build", version] as const,
+  runs: (p: string, filters: object) => ["project", p, "runs", filters] as const,
+  run: (p: string, n: number) => ["project", p, "run", n] as const,
+  log: (p: string, n: number, file: string, from: number, grep: string) => ["project", p, "log", n, file, from, grep] as const,
+  activity: (p: string, filters: object) => ["project", p, "activity", filters] as const,
+};

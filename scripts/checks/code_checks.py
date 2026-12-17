@@ -56,6 +56,22 @@ def web_static() -> list[str]:
     return _run(["npm", "run", "-s", "typecheck"], WEB) + _run(["npm", "run", "-s", "lint"], WEB)
 
 
+def web_client_matches_contract() -> list[str]:
+    """The generated client must be the one openapi-typescript makes from contracts/openapi.json today."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh = Path(tmp) / "api-types.ts"
+        problems = _run(["npx", "--no-install", "openapi-typescript", str(ROOT / "contracts" / "openapi.json"),
+                         "-o", str(fresh)], WEB)
+        if problems:
+            return problems
+        current = (WEB / "src" / "api" / "api-types.ts").read_text(encoding="utf-8").replace("\r\n", "\n")
+        if fresh.read_text(encoding="utf-8").replace("\r\n", "\n") != current:
+            return ["web/src/api/api-types.ts is out of date with contracts/openapi.json: run `npm run gen:api` in web/"]
+    return []
+
+
 def web_unit() -> list[str]:
     return _run(["npm", "run", "-s", "test"], WEB)
 
@@ -74,7 +90,8 @@ def code_steps() -> list[tuple[str, object]]:
     if (ROOT / "clients" / "claude-code-plugin" / "tests").is_dir():
         steps.append(("plugin unit tests", plugin_unit))
     if (WEB / "package.json").is_file():
-        steps += [("web typecheck and lint", web_static), ("web unit tests", web_unit)]
+        steps += [("web client matches the OpenAPI snapshot", web_client_matches_contract),
+                  ("web typecheck and lint", web_static), ("web unit tests", web_unit)]
     return steps
 
 

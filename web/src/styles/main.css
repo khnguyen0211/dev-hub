@@ -1,0 +1,31 @@
+/* Entry stylesheet. Tailwind v4 (ADR 0002, D10.3): preflight and utilities; the approved mockup look lives in
+   the token, base and component files, so one class name maps to one component (single source). */
+@import "tailwindcss";
+@import "./tokens.css" layer(theme);
+@import "./base.css" layer(base);
+@import "./components-core.css" layer(components);
+@import "./components-layout.css" layer(components);
+@import "./app.css" layer(components);
+
+/* Tokens exposed to Tailwind utilities (text-ink, bg-surface, border-line, font-mono …). */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-dev: var(--dev);
+  --color-test: var(--test);
+  --color-pass: var(--pass);
+  --color-fail: var(--fail);
+  --color-wait: var(--wait);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --font-cond: var(--cond);
+  --radius-sm: var(--r);
+}
