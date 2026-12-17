@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect Claude Code · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/login.css">
+<link rel="stylesheet" href="assets/users.css">
+</head>
+<body class="login-page" data-states="allow,not signed in,allowed,denied,unknown request">
+<div class="lg">
+  <!-- Left: what is happening. Claude Code ran `claude mcp add` and `/mcp`; the browser opened this page (MCP OAuth). -->
+  <section class="stage dotgrid" aria-label="What is connecting">
+    <a class="brand" href="index.html"><span id="glyph"></span><b>dev-hub</b><span class="ver">0.1</span></a>
+    <div class="stage-body">
+      <div class="col" style="gap:14px">
+        <span class="lbl" data-vi="Kết nối agent">Agent sign-in</span>
+        <h2 class="claim" data-vi="Claude Code trên <span class='k dev'>dev-pc</span> muốn làm việc với tư cách của bạn.">Claude Code on <span class="k dev">dev-pc</span> asks to work as you.</h2>
+        <p class="sub" data-vi="Không token để copy, không biến môi trường. Bạn đăng nhập, đặt tên thiết bị và cho phép; Claude Code nhận quyền của bạn, và bạn thu hồi được bất cứ lúc nào.">No token to copy, no environment variable. You sign in, name the device and allow it; Claude Code gets your rights, and you can revoke it any time.</p>
+      </div>
+      <figure class="relay handshake">
+        <div class="relay-h"><span class="lbl" data-vi="Thiết bị này mang huy hiệu của bạn">This device carries your badge</span><span class="grow"></span><span class="live" data-vi="minh họa">illustration</span></div>
+        <svg viewBox="0 0 720 170" role="img" aria-label="This device dev-pc connects to dev-hub as An Tran">
+          <path class="wire dev wire-flow" d="M200 96H520"/>
+          <g class="node"><rect class="box" x="40" y="60" width="160" height="72"/><rect x="40" y="60" width="4" height="72" fill="var(--dev)"/>
+            <text class="role" x="58" y="84">this device</text><text x="58" y="110">dev-pc</text></g>
+          <g class="node hub"><rect class="box" x="520" y="60" width="160" height="72"/>
+            <text class="role" x="536" y="84">hub</text><text x="536" y="110">dev-hub</text></g>
+          <g class="badge"><rect x="210" y="22" width="190" height="26"/><circle cx="226" cy="35" r="8" fill="var(--ink)"/><text x="221" y="39" style="font-size:8px;fill:var(--on-ink)">AT</text><text x="240" y="40">an.tran @ dev-pc</text></g>
+        </svg>
+        <figcaption class="relay-f"><span class="who"><span class="av">AT</span><b>An Tran</b><span class="at">@</span><span class="m dev">dev-pc</span></span><span class="grow"></span><span class="xs muted mono">client: Claude Code 2.4 · Windows</span></figcaption>
+      </figure>
+    </div>
+    <div class="stage-foot"><span>OAuth 2.1</span><span>·</span><span>MCP /mcp</span><span>·</span><span>hub.example.com</span></div>
+  </section>
+
+  <main class="side">
+    <div class="side-top">
+      <div class="seg mini" role="group" aria-label="Theme">
+        <button data-theme-set="light" aria-label="Light"><svg class="icon s"><use href="#i-sun"/></svg></button>
+        <button data-theme-set="dark" aria-label="Dark"><svg class="icon s"><use href="#i-moon"/></svg></button>
+        <button data-theme-set="system" aria-label="Follow the system"><svg class="icon s"><use href="#i-system"/></svg></button></div>
+      <div class="seg mini" role="group" aria-label="Language"><button data-lang-set="en">EN</button><button data-lang-set="vi">VI</button></div>
+    </div>
+    <div class="side-body">
+      <!-- Signed in already: name the device, allow. -->
+      <form class="panel card" onsubmit="return false" data-state="allow">
+        <div class="panel-h"><svg class="icon s"><use href="#i-plug"/></svg><span class="lbl" data-vi="Cho phép kết nối">Allow the connection</span><span class="grow"></span>
+          <span class="who"><span class="av">AT</span><b>An Tran</b></span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Kết nối Claude Code">Connect Claude Code</h1>
+            <p class="lead" data-vi="Đăng nhập là an@example.com. <a href='#'>Không phải bạn?</a>">Signed in as an@example.com. <a href="#">Not you?</a></p></div>
+          <div class="field"><label for="dn" data-vi="Tên thiết bị">Device name</label>
+            <div class="with-icon"><svg class="icon s"><use href="#i-laptop"/></svg><input id="dn" class="input mono" value="dev-pc"></div>
+            <span class="hint" data-vi="Gợi ý từ tên máy. Hiện trong hoạt động: an.tran @ dev-pc.">Suggested from the computer's name. Shown in activity as an.tran @ dev-pc.</span></div>
+          <div class="field"><label data-vi="Claude Code trên thiết bị này sẽ">Claude Code on this device will</label>
+            <ul class="grant">
+              <li class="yes"><svg class="icon s"><use href="#i-check"/></svg><span data-vi="làm việc trên <b>2 project</b> của bạn (sample-project · owner, firmware-tools · member), với đúng vai trò của bạn">work on your <b>2 projects</b> (sample-project · owner, firmware-tools · member), with your role in each</span></li>
+              <li class="yes"><svg class="icon s"><use href="#i-check"/></svg><span data-vi="dùng được project mới khi bạn chấp nhận lời mời">reach new projects as you accept invitations</span></li>
+              <li class="no"><svg class="icon s"><use href="#i-x"/></svg><span data-vi="không mời người, không đổi vai trò, không xoá project (chỉ làm trên web)">not invite people, change roles or delete projects (web only)</span></li>
+            </ul></div>
+          <button class="btn ink go"><span data-vi="Cho phép">Allow</span><span class="row" style="gap:8px"><span class="kb">Enter</span><svg class="icon s"><use href="#i-right"/></svg></span></button>
+          <button class="btn" style="width:100%" data-vi="Từ chối">Deny</button>
+        </div>
+        <div class="foot"><svg class="icon s"><use href="#i-info"/></svg><span data-vi="Thu hồi bất cứ lúc nào trong Thiết bị của tôi. Không dùng 30 ngày thì tự hết hạn.">Revoke any time in My devices. Unused for 30 days, it expires by itself.</span></div>
+      </form>
+
+      <!-- Not signed in: the same sign-in form, then this page continues. -->
+      <form class="panel card" onsubmit="return false" data-state="not signed in">
+        <div class="panel-h"><svg class="icon s"><use href="#i-lock"/></svg><span class="lbl" data-vi="Đăng nhập để tiếp tục">Sign in to continue</span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Đăng nhập">Sign in</h1>
+            <p class="lead" data-vi="Claude Code trên dev-pc đang chờ. Sau khi đăng nhập bạn đặt tên thiết bị và cho phép.">Claude Code on dev-pc is waiting. After signing in you name the device and allow it.</p></div>
+          <div class="field"><label>E-mail</label><div class="with-icon"><svg class="icon s"><use href="#i-users"/></svg><input class="input" type="email" value="an@example.com"></div></div>
+          <div class="field"><label data-vi="Mật khẩu">Password</label><div class="pw with-icon"><svg class="icon s"><use href="#i-key"/></svg><input class="input" type="password" value="sample-password"></div></div>
+          <button class="btn ink go"><span data-vi="Đăng nhập">Sign in</span><svg class="icon s"><use href="#i-right"/></svg></button>
+        </div>
+        <div class="foot"><svg class="icon s"><use href="#i-users"/></svg><span data-vi="Chưa có tài khoản? Nhờ owner của một project mời email của bạn.">No account? Ask a project owner to invite your e-mail.</span></div>
+      </form>
+
+      <!-- Allowed: hand back to the terminal. -->
+      <div class="panel card" data-state="allowed">
+        <div class="panel-h"><svg class="icon s" style="color:var(--pass)"><use href="#i-check"/></svg><span class="lbl" data-vi="Đã kết nối">Connected</span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Quay lại Claude Code">Back to Claude Code</h1>
+            <p class="lead" data-vi="<b>an.tran @ dev-pc</b> đã kết nối. Đóng tab này; Claude Code đã sẵn sàng.">Connected as <b>an.tran @ dev-pc</b>. Close this tab; Claude Code is ready.</p></div>
+          <div class="copy"><code>/dev-hub:bind sample-project</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg></button></div>
+          <span class="hint" data-vi="Trong thư mục repo, gắn nó với một project (một lần cho mỗi thư mục).">In the repository folder, bind it to a project (once per folder).</span>
+          <a class="btn go" href="devices.html"><span data-vi="Xem thiết bị của tôi">See my devices</span><svg class="icon s"><use href="#i-right"/></svg></a>
+        </div>
+      </div>
+
+      <!-- Denied. -->
+      <div class="panel card" data-state="denied">
+        <div class="panel-h"><svg class="icon s"><use href="#i-x"/></svg><span class="lbl" data-vi="Đã từ chối">Denied</span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Không kết nối">Not connected</h1>
+            <p class="lead" data-vi="Claude Code trên dev-pc không nhận được quyền nào. Chạy lại <code>/mcp</code> nếu đổi ý.">Claude Code on dev-pc got no access. Run <code>/mcp</code> again if you change your mind.</p></div>
+        </div>
+      </div>
+
+      <!-- A request this server cannot trust: never show Allow. -->
+      <div class="panel card" data-state="unknown request">
+        <div class="panel-h"><svg class="icon s" style="color:var(--fail)"><use href="#i-alert"/></svg><span class="lbl" data-vi="Yêu cầu không hợp lệ">Invalid request</span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Không thể kết nối từ link này">This link cannot connect anything</h1>
+            <p class="lead" data-vi="Yêu cầu đã hết hạn, đã dùng rồi hoặc địa chỉ quay về không phải của Claude Code trên máy bạn. Không có gì được cấp. Chạy lại <code>/mcp</code> trong Claude Code.">The request expired, was already used, or its return address is not Claude Code on your machine. Nothing was granted. Run <code>/mcp</code> in Claude Code again.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="side-foot"><span>dev-hub 0.1</span><span data-vi="Thiết bị làm việc bằng quyền của bạn">Devices work with your rights</span></div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+<script>document.getElementById('glyph').outerHTML = glyph(22);</script>
+</body>
+</html>
