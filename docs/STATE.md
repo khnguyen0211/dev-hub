@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 12:25.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 12:40.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done,
@@ -16,7 +16,7 @@ Branch `plan/001-mvp-context-exchange` (not pushed; the owner pushes and merges)
 - Deploy: `compose.yaml` (db, server, proxy = Caddy + web), `deploy/compose.prod.yaml`, runbook
   `deploy/CLAUDE.md`, `.env.example`. Per-environment scripts: `scripts/dev/` (hot reload, :5173),
   `scripts/stg/` (production images locally, :8088, seeded), `scripts/prod/` (`start.sh`, `stop.sh`,
-  `backup.sh`, run on the VPS).
+  `backup.sh`, executable, run on the VPS).
 - Pre-deploy review fixes (tasks.md §3, 2026-12-17): fonts no longer inlined (CSP blocked them), S11 fails on
   console errors, readiness text in Vietnamese, English plurals, HSTS only on https, timestamped backups.
 - Verified 2026-12-17: `python scripts/check.py --full` GREEN (before fixes), `python scripts/check.py` GREEN
@@ -35,6 +35,7 @@ Stop points: any contract change, anything on the VPS, a new runtime dependency.
 
 ## Waiting for the owner
 - First VPS deploy and AC-7 (above).
+- Proposed (agent, needs the owner): a `repository.py` in every server module like `files` (ADR first).
 - Open questions: npm `overrides` for openapi-typescript on TS 6 vs pin TS 5.9; in-house Markdown renderer
   vs `react-markdown`; contract fields for mockup parts with no data (pulled by, storage, retention, lineage
   range, not-pulled count, per-line error level, `/me` allowed actions).
