@@ -2,7 +2,9 @@
 
 `check(tool_name, tool_input)` returns None (no objection) or a Decision:
   deny  secrets (.env files, secrets/, keys) and any `git push`
-  ask   production access, destructive data commands, git history rewrites
+  ask   production access, git history rewrites
+Local data commands (DROP/TRUNCATE, `docker compose down -v`, volume removal) pass: the owner decided on
+2026-12-17 that local dev and test data is disposable and prompts for it block the work.
 The deny rules in settings.json catch the common forms; these rules catch the variants they miss
 (for example `git -C . push`, which a `Bash(git push *)` rule does not match).
 """
@@ -98,27 +100,6 @@ def _check_remote(words: list[str], masked_line: str) -> Decision | None:
     return None
 
 
-_SQL_DESTRUCTIVE = re.compile(r"\b(drop\s+(database|schema|table)|truncate\s+(table\s+)?\w)", re.IGNORECASE)
-
-
-def _check_destructive(words: list[str], line: str) -> Decision | None:
-    lowered = [w.lower() for w in words]
-    head = lowered[0].rsplit("/", 1)[-1]
-    if head == "docker":
-        if "down" in lowered and ("-v" in lowered or "--volumes" in lowered):
-            return Decision("ask", "`docker compose down -v` deletes the database volume.")
-        if "volume" in lowered and ("rm" in lowered or "prune" in lowered):
-            return Decision("ask", "This deletes docker volumes (data).")
-        if "system" in lowered and "prune" in lowered:
-            return Decision("ask", "docker system prune can delete volumes and images.")
-    recursive = any(w in ("-r", "-rf", "-fr", "-R", "-recurse") or w.startswith("-r") for w in lowered[1:])
-    if head in ("rm", "remove-item", "rmdir") and recursive and any(re.search(r"(^|[\\/])data([\\/]|$)", w) for w in lowered[1:]):
-        return Decision("ask", "This deletes the data/ folder.")
-    if _SQL_DESTRUCTIVE.search(line):
-        return Decision("ask", "Destructive SQL (DROP/TRUNCATE).")
-    return None
-
-
 def _mentions_secret(command: str, masked: str) -> bool:
     """A secret path outside quotes, or a quoted string that is itself a path (no spaces).
 
@@ -140,7 +121,7 @@ def check_shell(command: str) -> Decision | None:
                                 "ask the owner for any value you need.")
     asks: list[Decision] = []
     for words in segments(command):
-        for rule in (_check_git(words), _check_remote(words, masked), _check_destructive(words, command)):
+        for rule in (_check_git(words), _check_remote(words, masked)):
             if rule and rule.kind == "deny":
                 return rule
             if rule:

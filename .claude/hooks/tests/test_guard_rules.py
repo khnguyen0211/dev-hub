@@ -75,12 +75,16 @@ class ProductionAndData(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(kind("Bash", command=cmd), "ask")
 
-    def test_destructive_data_commands_ask(self):
+    def test_local_data_commands_are_allowed_while_developing(self):
+        # Owner, 2026-12-17: local dev and test data is disposable; asking for each command blocks the work.
         for cmd in ("docker compose down -v", "docker volume rm devhub_pg", "docker system prune -a",
                     "rm -rf data/", "Remove-Item -Recurse data", 'psql -c "DROP TABLE entries"',
-                    "psql -c 'truncate artifacts'"):
+                    "psql -c 'truncate artifacts'", 'docker exec db psql -c "DROP DATABASE devhub_e2e"'):
             with self.subTest(cmd=cmd):
-                self.assertEqual(kind("Bash", command=cmd), "ask")
+                self.assertIsNone(kind("Bash", command=cmd))
+
+    def test_production_compose_still_asks(self):
+        self.assertEqual(kind("Bash", command="docker compose -f deploy/compose.prod.yaml down -v"), "ask")
 
     def test_local_docker_work_is_allowed(self):
         for cmd in ("docker compose up -d", "docker compose down", "docker compose logs server",

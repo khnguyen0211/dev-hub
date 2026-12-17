@@ -30,8 +30,9 @@ test results of client projects). Treat every part as exposed.
   Configuration examples live in `.env.example` with placeholder values.
 - Production is reached only by the owner, or with the owner's approval in the prompt (the guard asks for
   `ssh`, `scp`, `rsync` to a remote, `docker -H`, `docker context`, production compose files).
-- Destructive data commands ask first: `docker compose down -v`, `docker volume rm`, `DROP`, `TRUNCATE`,
-  deleting `data/`.
+- Local data commands (`docker compose down -v`, `docker volume rm`, `DROP`, `TRUNCATE`, deleting `data/`)
+  are not asked: local dev and test data is disposable (owner, 2026-12-17). Production data is protected by
+  the production rule above and by the backup step in `.claude/rules/deploy.md`.
 - Sample data only in tests, fixtures, mockups and docs: `@example.com` emails, `sample-project`, fake tokens
   that cannot be mistaken for real ones.
 - Security-relevant changes (auth, tokens, uploads, access checks, migrations) always get the `reviewer`
