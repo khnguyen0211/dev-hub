@@ -63,7 +63,9 @@ Stop points (ask the owner):
 - Scenario evals (`/scenario-eval`): the plan 001 scenarios with a device token, since tool texts changed.
 - Owner (AC-4): on a real machine with the local stack on `http://localhost:8080` (`DEVHUB_PUBLIC_URL` the same):
   1. `claude mcp add --transport http --scope user dev-hub http://localhost:8080/mcp`
-  2. in Claude Code `/mcp` → dev-hub → Authenticate → the connect page opens → sign in → device `dev-pc` → Allow
+  2. `claude mcp login dev-hub` (or in Claude Code `/mcp` → dev-hub → Authenticate) → the connect page opens → sign
+     in → device `dev-pc` → Allow. Claude Code does not open it by itself on start (owner, 2026-12-18: an agent in
+     another terminal only reported "Needs authentication")
   3. ask Claude "list my dev-hub projects" → `list_projects` answers with the user's projects
   4. `/devices` in the web shows `dev-pc` with the client Claude Code registered; Revoke → the next call asks to sign in.
 
@@ -163,6 +165,13 @@ Stop points (ask the owner):
 - I37 (agent, T18): the CLI strips spaces around `--device` before checking it, as the server does.
 - I38 (agent, T19): the console helper is `scripts/checks/console.py` (the scripts' shared package); the hooks keep
   their own in `hooklib.py` (standard library, fails closed).
+- I39 (agent, 2026-12-18, owner's local test): Claude Code never opens the sign-in by itself. An added server
+  without a token is "Needs authentication" (the server's 401 + `resource_metadata` is right) and gives no tools,
+  until the user runs `/mcp` → Authenticate or `claude mcp login dev-hub` (Claude Code 2.1.351, `claude mcp login
+  --help`; docs code.claude.com/docs/en/mcp). Every setup text now gives `claude mcp login dev-hub` right after
+  `claude mcp add`, and the plugin skill tells an agent without dev-hub tools to ask for that one step. Seen on the
+  way, not changed (D4.2, owner): the authorization server metadata lists `token_endpoint_auth_methods_supported`
+  `client_secret_post`, `client_secret_basic` (the SDK's default) though every client is registered as `none`.
 
 ## 4. For a later plan
 - Client ID Metadata Documents; claude.ai connector (https redirect URIs).

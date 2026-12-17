@@ -25,7 +25,7 @@ Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not
 
 ## Next
 1. Owner: AC-4 (plan 003 `tasks.md` §2): `scripts/dev/start-empty.cmd` (or `reset` + `start`), then
-   `claude mcp add --transport http --scope user dev-hub http://localhost:5173/mcp`, `/mcp` → Authenticate → Allow,
+   `claude mcp add --transport http --scope user dev-hub http://localhost:5173/mcp`, `claude mcp login dev-hub` → Allow,
    "list my dev-hub projects", `/devices` → Revoke. Then plan 003 status `Done`.
 2. Owner decides the open questions below; then merge `plan/003-users-and-agent-sign-in` into `develop` when asked.
 3. Staging: back up `devhub-stg`, then `scripts/stg/reset` + `start` (migration 0004 drops machines; owner's go first).

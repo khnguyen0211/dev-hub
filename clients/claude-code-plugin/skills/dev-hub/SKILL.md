@@ -18,13 +18,15 @@ You reach it in two ways:
 
 Setup on each computer (once, done by the user; no environment variable is needed):
 
-1. MCP: `claude mcp add --transport http --scope user dev-hub <dev-hub address>/mcp`, then `/mcp` → dev-hub →
-   Authenticate. The browser opens dev-hub's connect page; the user signs in, names this device (`dev-pc`) and
-   presses Allow.
+1. MCP: `claude mcp add --transport http --scope user dev-hub <dev-hub address>/mcp`, then
+   `claude mcp login dev-hub` in a terminal (or `/mcp` → dev-hub → Authenticate inside a session). The browser
+   opens dev-hub's connect page; the user signs in, names this device (`dev-pc`) and presses Allow.
 2. CLI: `devhub login <dev-hub address>` opens the same page; `devhub whoami` shows who is signed in.
 
-If a tool or the CLI says the user is not signed in or the sign-in expired, ask the user to do the matching step
-above. Never ask for a token in chat, never print, copy or write a token anywhere, and never read the
+No dev-hub tools in this session, or `claude mcp list` shows dev-hub "Needs authentication": the device is not
+signed in, and only the user can do it (a browser sign-in). Say so in one line and give the exact step: in this
+session `/mcp` → dev-hub → Authenticate, or in a terminal `claude mcp login dev-hub`. Do not look for another way to
+reach dev-hub. If a tool or the CLI says the sign-in expired, ask for the matching step above. Never ask for a token in chat, never print, copy or write a token anywhere, and never read the
 credentials file: the CLI renews its tokens by itself. A `forbidden` answer that says an action needs the web
 (inviting, changing roles, deleting a project, revoking a device) is the user's to do in the browser.
 

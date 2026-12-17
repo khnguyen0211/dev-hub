@@ -12,7 +12,8 @@ Breaking (ADR 0011): users hold the roles, a device is a label on a user's sign-
   mode 0600) and renewed by the CLI itself; they are never printed.
 - `DEVHUB_URL`, `DEVHUB_TOKEN` and `--token` are no longer read.
 - `.mcp.json` removed: add the MCP server once per computer with
-  `claude mcp add --transport http --scope user dev-hub <url>/mcp`, then `/mcp` → Authenticate.
+  `claude mcp add --transport http --scope user dev-hub <url>/mcp`, then `claude mcp login dev-hub` (opens the
+  browser at once) or `/mcp` → Authenticate. The skill tells an agent without dev-hub tools to ask for that step.
 - The `dev-hub` skill says how to connect, that an agent acts with its user's role, and which actions need the web.
 
 ## 0.1.0 — 2026-12-17

@@ -23,8 +23,11 @@ No token to copy and no environment variable: a device signs in through the brow
 
 1. A project owner invites your e-mail (project page, Users panel) and sends you the link; open it, set a display
    name and a password. (The first user of a server is created with `python -m app.cli create-owner`.)
-2. Claude Code, once per computer: `claude mcp add --transport http --scope user dev-hub <dev-hub address>/mcp`,
-   then `/mcp` → dev-hub → Authenticate. The browser opens dev-hub's connect page: name the device (`dev-pc`), Allow.
+2. Claude Code, once per computer, in a terminal:
+   `claude mcp add --transport http --scope user dev-hub <dev-hub address>/mcp`, then `claude mcp login dev-hub`,
+   which opens dev-hub's connect page in the browser at once: sign in, name the device (`dev-pc`), Allow. Claude Code
+   never starts this sign-in by itself: a server that is added but not signed in shows "Needs authentication" and
+   gives no tools. Inside a session, `/mcp` → dev-hub → Authenticate does the same.
 3. The plugin's CLI, for files on disk, builds and logs: `devhub login <dev-hub address>` (same page).
 4. My devices on the web lists every connected device; Revoke cuts one off at its next call.
 

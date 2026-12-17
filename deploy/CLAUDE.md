@@ -40,7 +40,7 @@ End-to-end check against a fresh stack (project `devhub-e2e`, its own volumes):
 4. First time only: `docker compose exec server python -m app.cli create-owner --email <owner email>`.
 5. Check: `curl -fsS https://<domain>/api/ready`, then sign in, create a project and invite users (Users panel).
 6. Connect Claude Code on each computer: `claude mcp add --transport http --scope user dev-hub https://<domain>/mcp`,
-   then `/mcp` → Authenticate. `DEVHUB_PUBLIC_URL` must be exactly the origin users open: it is the OAuth issuer,
+   then `claude mcp login dev-hub` (opens the browser; inside a session: `/mcp` → Authenticate). `DEVHUB_PUBLIC_URL` must be exactly the origin users open: it is the OAuth issuer,
    and the address given to `claude mcp add` must be `<DEVHUB_PUBLIC_URL>/mcp` (the resource check refuses others).
 
 ## Remote storage (Cloudflare R2 or any S3-compatible service)
@@ -103,7 +103,7 @@ production images on this machine, port 8088), `scripts/prod/` (`start.sh`, `sto
 The sign-in of the seeded users is in `.local/<env>/login.txt` (gitignored).
 
 Migration 0004 (plan 003) drops the plan 001 machines and their tokens: after it runs on a server that held data,
-every user is an owner of every existing project, and each computer connects again (`/mcp` → Authenticate,
+every user is an owner of every existing project, and each computer connects again (`claude mcp login dev-hub`,
 `devhub login`). Run it on staging or production only with the owner (backup first). Going back from plan 003 is
 restoring that backup (below), not `alembic downgrade`: the downgrade of 0004 refuses while any device,
 invitation or role exists, since machines cannot hold them (plan 003 I32); only an empty test database passes
