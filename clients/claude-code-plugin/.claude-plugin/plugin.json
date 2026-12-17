@@ -1,0 +1,9 @@
+{
+  "name": "dev-hub",
+  "displayName": "dev-hub",
+  "version": "0.1.0",
+  "description": "Share project files, builds and test runs between machines through a self-hosted dev-hub server: MCP tools for agents, the devhub CLI for files on disk.",
+  "author": { "name": "dev-hub" },
+  "keywords": ["dev-hub", "context", "builds", "test-runs", "mcp"],
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# dev-hub CLI launcher. Claude Code puts this folder on PATH while the plugin is enabled.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+if command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then py=python3; else py=python; fi
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m devhub_cli "$@"

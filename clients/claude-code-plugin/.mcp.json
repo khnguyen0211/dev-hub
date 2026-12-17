@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "dev-hub": {
+      "type": "http",
+      "url": "${DEVHUB_URL}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${DEVHUB_TOKEN}"
+      }
+    }
+  }
+}

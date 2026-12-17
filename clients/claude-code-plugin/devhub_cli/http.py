@@ -1,0 +1,179 @@
+"""HTTP client for the dev-hub REST API (`/api/v1`), standard library only.
+
+Uploads are streamed multipart bodies with a precomputed Content-Length, so a 2 GB build is never held in
+memory. Downloads are streamed to a temporary file, hashed while written and moved into place only when the
+SHA-256 matches. Errors from the server (`{"error": {code, message, details}}`) become `ApiError`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import http.client
+import json
+import os
+import ssl
+import uuid
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote, urlencode, urlsplit
+
+from devhub_cli import __version__
+from devhub_cli.config import CliError, Server
+
+CHUNK = 1024 * 1024
+TIMEOUT_SECONDS = 600
+
+
+class ApiError(CliError):
+    def __init__(self, status: int, code: str, message: str, details: dict[str, Any] | None = None) -> None:
+        super().__init__(f"{message} ({code}, HTTP {status})")
+        self.status = status
+        self.error_code = code
+        self.details = details or {}
+
+
+@dataclass(frozen=True)
+class Upload:
+    """One file part: the name the server stores and the local file it streams from."""
+
+    field: str
+    filename: str
+    path: Path
+
+
+def segment(value: str) -> str:
+    """Quote one path segment of a URL (project names, versions, file names)."""
+    return quote(value, safe="")
+
+
+class Client:
+    def __init__(self, server: Server) -> None:
+        self.server = server
+        parts = urlsplit(server.url)
+        self._https = parts.scheme == "https"
+        self._host = parts.hostname or ""
+        self._port = parts.port
+        self._prefix = parts.path.rstrip("/")
+
+    # -- plumbing -------------------------------------------------------------------------------------------
+    def _connection(self) -> http.client.HTTPConnection:
+        if self._https:
+            return http.client.HTTPSConnection(
+                self._host, self._port, timeout=TIMEOUT_SECONDS, context=ssl.create_default_context()
+            )
+        return http.client.HTTPConnection(self._host, self._port, timeout=TIMEOUT_SECONDS)
+
+    def _headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
+        headers = {
+            "Authorization": f"Bearer {self.server.token}",
+            "User-Agent": f"devhub-cli/{__version__}",
+            "Accept": "application/json",
+        }
+        headers.update(extra or {})
+        return headers
+
+    def _url(self, path: str, query: dict[str, Any] | None = None) -> str:
+        clean = {k: _query_value(v) for k, v in (query or {}).items() if v is not None}
+        return self._prefix + path + (("?" + urlencode(clean)) if clean else "")
+
+    def _send(self, method: str, url: str, body: Any = None, headers: dict[str, str] | None = None
+              ) -> http.client.HTTPResponse:
+        connection = self._connection()
+        try:
+            connection.request(method, url, body=body, headers=self._headers(headers))
+            return connection.getresponse()
+        except (OSError, http.client.HTTPException) as exc:
+            connection.close()
+            raise CliError(f"Cannot reach {self.server.url}: {exc}") from exc
+
+    def _json(self, response: http.client.HTTPResponse) -> Any:
+        raw = response.read()
+        if response.status >= 400:
+            raise _api_error(response.status, raw)
+        if response.status == 204 or not raw:
+            return None
+        return json.loads(raw)
+
+    # -- JSON calls ----------------------------------------------------------------------------------------
+    def get(self, route: str, /, **query: Any) -> Any:  # positional-only: `path` may be a query key
+        return self._json(self._send("GET", self._url(route, query)))
+
+    def post(self, path: str, payload: dict[str, Any]) -> Any:
+        body = json.dumps(payload).encode()
+        return self._json(self._send("POST", self._url(path), body, {"Content-Type": "application/json"}))
+
+    def multipart(self, path: str, field: str, meta: dict[str, Any], uploads: list[Upload]) -> Any:
+        boundary = "devhub-" + uuid.uuid4().hex
+        meta_bytes = json.dumps(meta).encode()
+        length, body = _multipart_body(boundary, field, meta_bytes, uploads)
+        headers = {"Content-Type": f"multipart/form-data; boundary={boundary}", "Content-Length": str(length)}
+        return self._json(self._send("POST", self._url(path), body, headers))
+
+    # -- downloads -----------------------------------------------------------------------------------------
+    def download(self, route: str, target: Path, expected_sha256: str | None, /, **query: Any) -> str:
+        """Stream a download into `target`; returns its SHA-256. A mismatch removes the file and raises."""
+        response = self._send("GET", self._url(route, query))
+        if response.status >= 400:
+            raise _api_error(response.status, response.read())
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temp = target.with_name(target.name + ".devhub-part")
+        digest = hashlib.sha256()
+        try:
+            with temp.open("wb") as handle:
+                while chunk := response.read(CHUNK):
+                    digest.update(chunk)
+                    handle.write(chunk)
+            actual = digest.hexdigest()
+            if expected_sha256 and actual != expected_sha256:
+                raise CliError(f"SHA-256 mismatch for {target.name}: expected {expected_sha256}, got {actual}. "
+                               "The file was not kept; retry, and tell the owner if it repeats.")
+            os.replace(temp, target)
+            return actual
+        finally:
+            if temp.exists():
+                temp.unlink()
+
+
+def _query_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def _api_error(status: int, raw: bytes) -> ApiError:
+    try:
+        error = json.loads(raw)["error"]
+        return ApiError(status, str(error.get("code")), str(error.get("message")), error.get("details") or {})
+    except (ValueError, KeyError, TypeError):
+        text = raw.decode("utf-8", "replace").strip()[:300]
+        return ApiError(status, "http_error", text or "The server answered with an error")
+
+
+def _part_header(boundary: str, field: str, filename: str | None, content_type: str) -> bytes:
+    disposition = f'form-data; name="{field}"'
+    if filename is not None:
+        safe = filename.replace('"', "_").replace("\r", "_").replace("\n", "_")
+        disposition += f'; filename="{safe}"'
+    return (f"--{boundary}\r\nContent-Disposition: {disposition}\r\n"
+            f"Content-Type: {content_type}\r\n\r\n").encode()
+
+
+def _multipart_body(boundary: str, field: str, meta: bytes, uploads: list[Upload]) -> tuple[int, Iterator[bytes]]:
+    head = _part_header(boundary, field, None, "application/json") + meta + b"\r\n"
+    headers = [_part_header(boundary, u.field, u.filename, "application/octet-stream") for u in uploads]
+    tail = f"--{boundary}--\r\n".encode()
+    length = len(head) + len(tail) + sum(len(h) + u.path.stat().st_size + 2 for h, u in zip(headers, uploads))
+
+    def chunks() -> Iterator[bytes]:
+        yield head
+        for header, upload in zip(headers, uploads):
+            yield header
+            with upload.path.open("rb") as handle:
+                while chunk := handle.read(CHUNK):
+                    yield chunk
+            yield b"\r\n"
+        yield tail
+
+    return length, chunks()
