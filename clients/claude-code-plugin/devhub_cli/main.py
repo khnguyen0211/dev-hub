@@ -120,6 +120,9 @@ def main(argv: list[str] | None = None) -> int:
     except CliError as exc:
         out.error(str(exc))
         return exc.code
+    except OSError as exc:  # local disk: folder missing, no space, no permission
+        out.error(f"Local file error: {exc}")
+        return 1
     except KeyboardInterrupt:
         out.error("interrupted")
         return 130

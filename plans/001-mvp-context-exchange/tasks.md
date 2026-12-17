@@ -37,7 +37,7 @@
 | T15 | E2E: `scripts/e2e.py` (S1–S10 with two CLI identities and MCP over HTTP), Playwright S11 with screenshots | `scripts/e2e.py`, `web/e2e/*`, `web/playwright.config.ts` | AC-2, AC-3 | both green; screenshots looked at | [x] | `DEVHUB_HTTP_PORT=8089 python scripts/e2e.py --down` against the Docker stack: S1–S10, S12 PASS, then S11 Playwright (light and dark projects, 7 pages each, no page errors or failed API calls) PASS; screenshots `test-output/s11/*.png` looked at (fixed the Outline border found there) |
 | **G8** | **Docs, review, checkpoint** | | | | | |
 | T16 | Docs: architecture (components, data model), conventions (tool versions, commands), code-folder `CLAUDE.md` files, `CLAUDE.md` commands, roadmap | `docs/*.md`, `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`, `deploy/CLAUDE.md`, `CLAUDE.md` | all | `python scripts/check.py` | [x] | architecture (components, data model), conventions (tools, commands), `server/`, `web/`, `clients/`, `deploy/` CLAUDE.md, root commands, roadmap backlog; check.py GREEN |
-| T17 | Reviewer subagent on the diff (auth, uploads, migrations, contracts); fix findings | — | D6 | findings fixed or listed | [ ] | |
+| T17 | Reviewer subagent on the diff (auth, uploads, migrations, contracts); fix findings | — | D6 | findings fixed or listed | [x] | Server review (G1–G4) fixed earlier; review of plugin/web/deploy: 13 findings. Fixed with a failing test first: guard heredoc bypass (3bf6129), `devhub pull`/`pull-build`/`pull-run` path containment + run SHA-256 (`safe_paths.py`), plain-http token refused off the local network. Fixed: proxy health check on internal `:8081` (checked healthy with site address `localhost` and `:80`), HSTS, revoke confirm + token dropped from cache, Playwright trace off, CLI `OSError` and socket release, generated files listed by path. Listed, not fixed: CodeView copies the server error-line rule and `isOwnerUser` on `/me` (both need contract fields, owner). check.py GREEN, e2e.py S1–S12 GREEN |
 
 ## 2. Verification
 
@@ -54,6 +54,8 @@
 
 | What | Why | Decided by |
 |---|---|---|
+| CLI allows plain `http://` only to localhost, private and link-local addresses | Token in clear text over the internet (security.md: TLS everywhere); local stacks stay easy | agent |
+| Proxy health check on an unpublished `:8081` site | With a domain, `:80` only redirects, so the old check never reached the app | agent |
 | Two migrations (0001 identity and projects, 0002 files, builds, runs, activity) instead of one `0001_initial` | Written per task group; same end schema (`alembic check` clean) | agent |
 | Upload limits enforced while the multipart body streams (per file part and `DEVHUB_MAX_REQUEST_BYTES`, default 4 GiB) and the caller authorized before the body is read | Review finding: Starlette spooled file parts without a limit | agent |
 | Idempotency key re-checked after the project lock (push, delete, run) and on unique-key races (build) | Review finding: parallel retries got 409 or 500 | agent |

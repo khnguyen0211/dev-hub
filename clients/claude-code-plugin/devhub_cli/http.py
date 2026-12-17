@@ -132,6 +132,7 @@ class Client:
             os.replace(temp, target)
             return actual
         finally:
+            response.close()  # one connection per request: release the socket before the next file
             if temp.exists():
                 temp.unlink()
 

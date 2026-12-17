@@ -41,6 +41,12 @@ def server_from(url: str | None, token: str | None) -> Server:
         raise CliError("Set DEVHUB_URL to the dev-hub address, e.g. https://devhub.example.com.", 2)
     if not url.startswith(("http://", "https://")):
         raise CliError(f"DEVHUB_URL must start with http:// or https://, got {url!r}.", 2)
+    if url.startswith("http://"):
+        from devhub_cli.safe_paths import plain_http_allowed  # late import: safe_paths imports CliError from here
+
+        if not plain_http_allowed(url):
+            raise CliError(f"DEVHUB_URL {url} is plain http to a public host: the token would travel unencrypted. "
+                           "Use https:// (plain http is allowed only for localhost and the local network).", 2)
     if not token:
         raise CliError("Set DEVHUB_TOKEN to this machine's token (the owner creates it under Projects → Machines).", 2)
     return Server(url=url, token=token)

@@ -8,6 +8,8 @@
 	encode zstd gzip
 
 	header {
+		# Browsers ignore HSTS received over plain http (RFC 6797), so this only takes effect with TLS.
+		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy same-origin
@@ -31,5 +33,16 @@
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 		try_files {path} /index.html
 		file_server
+	}
+}
+
+# Container health check only (not published): plain http on :8081 whatever the public site address is, so
+# the check works in production, where the public site answers on 443 for its domain.
+:8081 {
+	handle /api/health {
+		reverse_proxy server:8000
+	}
+	handle {
+		respond 404
 	}
 }

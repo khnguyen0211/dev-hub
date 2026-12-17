@@ -24,6 +24,9 @@ export function MachinesPanel() {
   const [name, setName] = useState("");
   const [role, setRole] = useState<"owner" | "member">("member");
   const [shown, setShown] = useState<MachineWithToken | null>(null);
+  const [revoking, setRevoking] = useState<{ id: string; name: string } | null>(null);
+  // The token lives only in this dialog: drop it from the mutation cache as soon as the dialog closes.
+  const closeToken = () => { setShown(null); create.reset(); rotate.reset(); };
   const error = create.error ?? rotate.error ?? revoke.error;
   return (
     <Panel flush title={t("Machines and tokens", "Máy và token")}
@@ -42,7 +45,7 @@ export function MachinesPanel() {
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   {!m.revoked && <>
                     <Button size="sm" variant="ghost" onClick={() => rotate.mutate(m.id, { onSuccess: setShown })}>{t("New token", "Token mới")}</Button>
-                    <Button size="sm" variant="ghost" className="danger" onClick={() => revoke.mutate(m.id)}>{t("Revoke", "Thu hồi")}</Button>
+                    <Button size="sm" variant="ghost" className="danger" onClick={() => setRevoking({ id: m.id, name: m.name })}>{t("Revoke", "Thu hồi")}</Button>
                   </>}
                 </td>
               </tr>
@@ -65,8 +68,14 @@ export function MachinesPanel() {
           </select>
         </div>
       </Dialog>
-      <Dialog open={shown !== null} onOpenChange={(o) => !o && setShown(null)} title={t("Token for", "Token cho") + ` ${shown?.machine.name ?? ""}`}
-        footer={<Button variant="ink" onClick={() => setShown(null)}>{t("I saved it", "Tôi đã lưu")}</Button>}>
+      <Dialog open={revoking !== null} onOpenChange={(o) => !o && setRevoking(null)} title={t("Revoke", "Thu hồi") + ` ${revoking?.name ?? ""}?`}
+        footer={<><Button onClick={() => setRevoking(null)}>{t("Cancel", "Huỷ")}</Button>
+          <Button variant="ink" className="danger" disabled={revoke.isPending}
+            onClick={() => revoking && revoke.mutate(revoking.id, { onSettled: () => setRevoking(null) })}>{t("Revoke", "Thu hồi")}</Button></>}>
+        <p className="small">{t("Its token stops working at once; its history stays.", "Token của máy ngừng hoạt động ngay; lịch sử vẫn giữ.")}</p>
+      </Dialog>
+      <Dialog open={shown !== null} onOpenChange={(o) => !o && closeToken()} title={t("Token for", "Token cho") + ` ${shown?.machine.name ?? ""}`}
+        footer={<Button variant="ink" onClick={closeToken}>{t("I saved it", "Tôi đã lưu")}</Button>}>
         <Note tone="wait">{t("Shown once. Set it on that machine; dev-hub keeps only a hash.", "Chỉ hiện một lần. Đặt nó trên máy đó; dev-hub chỉ giữ bản băm.")}</Note>
         <div className="token-box" aria-label="Token">{shown?.token}</div>
         <div className="steps">

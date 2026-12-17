@@ -10,6 +10,7 @@ from devhub_cli.config import Binding, CliError, find_binding, require_binding, 
 from devhub_cli.http import ApiError, Client, Upload, segment
 from devhub_cli.listing import LocalFile, folders_of, list_files, sha256_of
 from devhub_cli.output import Out
+from devhub_cli.safe_paths import safe_target
 
 
 def remote_tree(client: Client, project: str, **at: Any) -> tuple[int, dict[str, dict[str, Any]]]:
@@ -173,7 +174,7 @@ def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: 
     for path, entry in sorted(remote.items()):
         if prefix and not (path == prefix or path.startswith(prefix + "/")):
             continue
-        target = binding.root / path
+        target = safe_target(binding.root, path)
         if target.is_file():
             local_sha = sha256_of(target)
             if local_sha == entry["sha256"]:
@@ -184,7 +185,7 @@ def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: 
             if synced_sha != local_sha and not force:
                 kept.append(path)  # changed here since the last sync: never overwrite silently
                 continue
-        binding.root.joinpath(*path.split("/")).parent.mkdir(parents=True, exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         client.download(f"/api/v1/projects/{segment(binding.project)}/files/raw", target, entry["sha256"],
                         path=path, version=entry["version"])
         binding.remember(path, entry["version"], entry["sha256"])

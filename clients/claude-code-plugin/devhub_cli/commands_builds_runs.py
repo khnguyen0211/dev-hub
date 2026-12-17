@@ -9,6 +9,7 @@ from typing import Any
 from devhub_cli.config import CliError, require_binding
 from devhub_cli.http import Client, Upload, segment
 from devhub_cli.output import Out
+from devhub_cli.safe_paths import safe_target
 
 
 def _project(cwd: Path, project: str | None) -> str:
@@ -59,11 +60,11 @@ def cmd_pull_build(client: Client, out: Out, cwd: Path, project: str | None, ver
         if not builds:
             raise CliError(f"Project {name} has no build yet.")
         build = builds[0]
-    folder = Path(dest) / build["version"]
+    folder = safe_target(Path(dest), build["version"], single=True)
     for file in build["files"]:
         out.note(f"Downloading {file['name']} ({file['size']} bytes)…")
         client.download(f"/api/v1/projects/{segment(name)}/builds/{segment(build['version'])}/files/"
-                        f"{segment(file['name'])}", folder / file["name"], file["sha256"])
+                        f"{segment(file['name'])}", safe_target(folder, file["name"], single=True), file["sha256"])
     lines = [f"Build {build['version']} (revision r{build['revision']}) in {folder.resolve()}, SHA-256 verified:"]
     lines += [f"  {f['name']}" for f in build["files"]]
     out.done("\n".join(lines), {"build": build, "folder": str(folder.resolve())})
@@ -108,8 +109,8 @@ def cmd_pull_run(client: Client, out: Out, cwd: Path, project: str | None, numbe
     folder = Path(dest) / f"run-{run['number']}"
     for file in run["files"]:
         client.download(f"/api/v1/projects/{segment(name)}/runs/{run['number']}/files/{segment(file['name'])}",
-                        folder / file["name"], None)
+                        safe_target(folder, file["name"], single=True), file.get("sha256"))
     lines = [f"Run #{run['number']} {run['name']} ({run['status']}, build {run['build'] or '-'}) in "
-             f"{folder.resolve()}:"] + [f"  {f['name']}" for f in run["files"]]
+             f"{folder.resolve()}, SHA-256 verified:"] + [f"  {f['name']}" for f in run["files"]]
     out.done("\n".join(lines), {"run": run, "folder": str(folder.resolve())})
     return 0

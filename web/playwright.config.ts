@@ -11,7 +11,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.DEVHUB_E2E_URL ?? "http://localhost:8080",
     viewport: { width: 1440, height: 900 },
-    trace: "retain-on-failure",
+    trace: "off", // a trace would keep the typed owner password and the session cookie on disk
   },
   projects: [
     { name: "light", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, colorScheme: "light" } },

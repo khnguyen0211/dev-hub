@@ -1,4 +1,4 @@
-"""The code-size guardrail of scripts/check.py: limit for hand-written code, generated files skipped."""
+"""The code-size guardrail of scripts/check.py: limit for hand-written code, listed generated files skipped."""
 import sys
 import tempfile
 import unittest
@@ -33,8 +33,9 @@ class SizeCheck(unittest.TestCase):
         self.write("web/storybook-static/main.js", "", 3000)
         self.assertEqual(hc.check_sizes(self.root), [])
 
-    def test_marker_deep_in_a_file_does_not_exempt_it(self):
-        self.write("web/src/page.tsx", "x\n" * 20 + "// auto-generated\n", 400)
+    def test_a_marker_in_a_hand_written_file_does_not_exempt_it(self):
+        # Review finding: a file could opt out by writing "auto-generated" at its top.
+        self.write("web/src/page.tsx", "// auto-generated\n", 400)
         self.assertEqual(len(hc.check_sizes(self.root)), 1)
 
 

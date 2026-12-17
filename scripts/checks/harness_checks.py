@@ -37,11 +37,12 @@ def _lines(path: Path) -> int:
     return len(path.read_text(encoding="utf-8", errors="replace").splitlines())
 
 
-def _generated(path: Path) -> bool:
-    """A file a tool wrote (it says so in its first lines) is not hand-written code: no size limit."""
-    with path.open(encoding="utf-8", errors="replace") as handle:
-        head = "".join(handle.readline() for _ in range(5)).lower()
-    return "auto-generated" in head or "@generated" in head
+# Files a tool writes (not hand-written code): no size limit. Listed by path so no file can opt out by itself.
+GENERATED = {"web/src/api/api-types.ts"}
+
+
+def _generated(path: Path, root: Path) -> bool:
+    return path.relative_to(root).as_posix() in GENERATED
 
 
 def check_sizes(root: Path) -> list[str]:
@@ -56,7 +57,7 @@ def check_sizes(root: Path) -> list[str]:
     for path in root.rglob("*"):
         if path.suffix in CODE_SUFFIXES and path.is_file() and not SKIP_DIRS.intersection(path.relative_to(root).parts):
             count = _lines(path)
-            if count > MAX_CODE_LINES and not _generated(path):
+            if count > MAX_CODE_LINES and not _generated(path, root):
                 problems.append(f"{path.relative_to(root).as_posix()} has {count} lines (limit {MAX_CODE_LINES})")
     return problems
 
