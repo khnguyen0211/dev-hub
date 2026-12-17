@@ -52,10 +52,9 @@ Stop points: any contract change, anything on the VPS, a new runtime dependency.
 - Open questions: npm `overrides` for openapi-typescript on TS 6 vs pin TS 5.9; in-house Markdown renderer
   vs `react-markdown`; contract fields for mockup parts with no data (pulled by, storage, retention, lineage
   range, not-pulled count, per-line error level, `/me` allowed actions).
-- Rename the folder `claude-cloud/` to `dev-hub/`; trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6).
+- Rename `claude-cloud/` to `dev-hub/`; trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6).
 
 ## Recent decisions
 - Plan 003 scope (owner, above); ADR 0010 delete project (owner, name typed, rows go, blobs stay).
-- ADR 0009 branches: work branches from `develop` → `develop` → `main` (owner).
-- ADR 0008 remote-first storage (owner); plan 002 delegated decisions: requirements §9, tasks §3 (agent).
+- ADR 0009 branches (owner); ADR 0008 remote-first storage (owner); plan 002 delegated decisions (agent).
 - ADR 0007 repository layer (owner). ADR 0004–0006 project model, folders, auth (owner).
