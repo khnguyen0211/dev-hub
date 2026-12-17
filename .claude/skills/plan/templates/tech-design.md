@@ -6,7 +6,9 @@
 > The design in one diagram and a few lines: components, where the new code goes, what it reuses.
 
 ## D2. Architecture and modules
-> Modules, layers, what each owns; how it follows docs/architecture.md principles.
+> Modules, layers, what each owns; how it follows docs/architecture.md principles and ADR 0007 (repository
+> per module). For each structural rule: "Enforced by:" the check or test (scripts/checks/, a test); a new rule
+> gets a task that adds its check first.
 
 ## D3. Data model
 > Tables, columns with types and constraints, indexes, relations, migration steps (additive first).

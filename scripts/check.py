@@ -19,11 +19,20 @@ from checks import code_checks as cc  # noqa: E402
 from checks import harness_checks as hc  # noqa: E402
 
 
-def run_hook_tests() -> list[str]:
-    done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / ".claude" / "hooks" / "tests"),
+def _unittest(folder: Path, top: Path) -> list[str]:
+    done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(folder), "-t", str(top),
                            "-p", "test_*.py"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
                           errors="replace")
     return [] if done.returncode == 0 else [done.stderr.strip()[-3000:]]
+
+
+def run_hook_tests() -> list[str]:
+    return _unittest(ROOT / ".claude" / "hooks" / "tests", ROOT / ".claude" / "hooks" / "tests")
+
+
+def run_check_tests() -> list[str]:
+    """Tests of the checks themselves (scripts/checks/tests), so a check that passes everything is caught."""
+    return _unittest(ROOT / "scripts" / "checks" / "tests", ROOT / "scripts")
 
 
 def harness_steps() -> list[tuple[str, callable]]:
@@ -35,6 +44,7 @@ def harness_steps() -> list[tuple[str, callable]]:
         ("plans and roadmap", lambda: hc.check_plans(ROOT)),
         ("decisions", lambda: hc.check_decisions(ROOT)),
         ("hook tests", run_hook_tests),
+        ("check tests", run_check_tests),
     ]
 
 

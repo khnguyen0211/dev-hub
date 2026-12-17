@@ -10,6 +10,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from checks import architecture_checks as ac
+
 ROOT = Path(__file__).resolve().parents[2]
 SERVER = ROOT / "server"
 WEB = ROOT / "web"
@@ -85,12 +87,14 @@ def code_steps() -> list[tuple[str, object]]:
     """Only parts that exist are checked, so a missing part is never reported as a pass."""
     steps: list[tuple[str, object]] = []
     if (SERVER / "app").is_dir():
-        steps += [("server lint (ruff)", server_lint), ("server types (mypy)", server_types),
+        steps += [("server layers and module files (ADR 0007)", lambda: ac.check_server(ROOT)),
+                  ("server lint (ruff)", server_lint), ("server types (mypy)", server_types),
                   ("server unit tests", server_unit), ("contract snapshots", contracts)]
     if (ROOT / "clients" / "claude-code-plugin" / "tests").is_dir():
         steps.append(("plugin unit tests", plugin_unit))
     if (WEB / "package.json").is_file():
-        steps += [("web client matches the OpenAPI snapshot", web_client_matches_contract),
+        steps += [("web counts use countOf", lambda: ac.check_web_counts(ROOT)),
+                  ("web client matches the OpenAPI snapshot", web_client_matches_contract),
                   ("web typecheck and lint", web_static), ("web unit tests", web_unit)]
     return steps
 
