@@ -1,0 +1,199 @@
+"""Read models composed from the other modules' services (no tables of its own)."""
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.activity.service import ActivityEntry, ActivityService
+from app.modules.builds.schemas import BuildOut
+from app.modules.builds.service import BuildsService
+from app.modules.files.service import FilesService
+from app.modules.overview.schemas import (
+    ActivityOut,
+    ActivityPage,
+    BuildDetail,
+    Lineage,
+    LineageBuild,
+    LineageRevision,
+    LineageRun,
+    OverviewOut,
+    ProjectSummary,
+    ReadinessCheck,
+)
+from app.modules.projects.schemas import ProjectRef
+from app.modules.projects.service import ProjectsService
+from app.modules.runs.service import RunsService
+from app.shared.actor import Actor
+from app.shared.paging import clamp_limit
+
+LINEAGE_BUILDS = 20
+LINEAGE_REVISIONS = 50
+LINEAGE_RUNS = 50
+
+
+class OverviewService:
+    def __init__(
+        self,
+        session: AsyncSession,
+        projects: ProjectsService,
+        files: FilesService,
+        builds: BuildsService,
+        runs: RunsService,
+        activity: ActivityService,
+    ) -> None:
+        self.session = session
+        self.projects = projects
+        self.files = files
+        self.builds = builds
+        self.runs = runs
+        self.activity = activity
+
+    async def project_summaries(self, actor: Actor) -> list[ProjectSummary]:
+        result = []
+        for project in await self.projects.list_visible(actor):
+            ref = await self.projects.require(actor, project.name)
+            revision = await self.files.newest_revision(ref.id)
+            builds = await self.builds.list_rows(ref, 200)
+            result.append(
+                ProjectSummary(
+                    name=project.name,
+                    description=project.description,
+                    role=project.role,
+                    revision=revision,
+                    file_count=await self.files.count_at(ref.id, revision),
+                    build_count=len(builds),
+                    run_count=await self.runs.count(ref.id),
+                    newest_build=builds[0].version if builds else None,
+                )
+            )
+        return result
+
+    async def builds_with_stats(self, actor: Actor, project: str, limit: int | None) -> list[BuildOut]:
+        ref = await self.projects.require(actor, project)
+        return await self._builds(ref, clamp_limit(limit, default=50))
+
+    async def build_detail(self, actor: Actor, project: str, version: str) -> BuildDetail:
+        ref = await self.projects.require(actor, project)
+        build = await self.builds.get(actor, project, version)
+        stats = (await self.runs.stats_by_build(ref.id)).get(await self.builds.build_id(ref, version), (0, 0, 0))
+        build.run_count, build.error_count, build.failed_runs = stats
+        runs = await self.runs.list_runs(actor, project, version, None, None, None, 200)
+        return BuildDetail(build=build, runs=runs.runs)
+
+    async def activity_page(
+        self,
+        actor: Actor,
+        project: str,
+        machine: str | None,
+        kind: str | None,
+        refused_only: bool,
+        cursor: str | None,
+        limit: int | None,
+    ) -> ActivityPage:
+        ref = await self.projects.require(actor, project)
+        entries, next_cursor = await self.activity.list_entries(ref.id, machine, kind, refused_only, cursor, limit)
+        return ActivityPage(entries=[_activity(e) for e in entries], next_cursor=next_cursor)
+
+    async def overview(self, actor: Actor, project: str) -> OverviewOut:
+        ref = await self.projects.require(actor, project)
+        info = await self.projects.get(actor, project)
+        revision = await self.files.newest_revision(ref.id)
+        builds = await self._builds(ref, 200)
+        run_page = await self.runs.list_runs(actor, project, None, None, None, None, LINEAGE_RUNS)
+        revisions = await self.files.recent_revisions(ref.id, LINEAGE_REVISIONS)
+        members = await self.projects.members(actor, project)
+        activity, _ = await self.activity.list_entries(ref.id, None, None, False, None, 8)
+        lineage = Lineage(
+            revisions=[
+                LineageRevision(number=r.number, author=r.actor_label, file_count=c, created_at=r.created_at)
+                for r, c in reversed(revisions)
+            ],
+            builds=[
+                LineageBuild(version=b.version, revision=b.revision, created_at=b.created_at)
+                for b in reversed(builds[:LINEAGE_BUILDS])
+            ],
+            runs=[
+                LineageRun(
+                    number=r.number,
+                    name=r.name,
+                    build=r.build,
+                    status=r.status,
+                    error_count=r.error_count,
+                    created_at=r.created_at,
+                )
+                for r in reversed(run_page.runs)
+            ],
+        )
+        return OverviewOut(
+            project=info,
+            revision=revision,
+            file_count=await self.files.count_at(ref.id, revision),
+            build_count=len(builds),
+            run_count=await self.runs.count(ref.id),
+            newest_build=builds[0].version if builds else None,
+            lineage=lineage,
+            readiness=_readiness(revision, builds, any(m.role == "member" for m in members)),
+            recent_runs=run_page.runs[:5],
+            recent_activity=[_activity(e) for e in activity],
+        )
+
+    async def _builds(self, ref: ProjectRef, limit: int) -> list[BuildOut]:
+        stats = await self.runs.stats_by_build(ref.id)
+        ids = {b.version: b for b in await self.builds.list_rows(ref, limit)}
+        result = []
+        for build in ids.values():
+            build_id = await self.builds.build_id(ref, build.version)
+            build.run_count, build.error_count, build.failed_runs = stats.get(build_id, (0, 0, 0))
+            result.append(build)
+        return result
+
+
+def _readiness(revision: int, builds: list[BuildOut], has_member: bool) -> list[ReadinessCheck]:
+    newest = builds[0] if builds else None
+    checks = [
+        ReadinessCheck(
+            key="files",
+            state="ok" if revision else "todo",
+            label="Project has files",
+            detail=f"r{revision}" if revision else "Push files from the owner's machine",
+        ),
+        ReadinessCheck(
+            key="member",
+            state="ok" if has_member else "todo",
+            label="A test machine is a member",
+            detail="Members read, pull and push runs" if has_member else "Add a machine as member",
+        ),
+        ReadinessCheck(
+            key="build",
+            state="ok" if newest else "todo",
+            label="Newest build records its revision",
+            detail=f"{newest.version} → r{newest.revision}" if newest else "Publish a build",
+        ),
+        ReadinessCheck(
+            key="run",
+            state="ok" if newest and newest.run_count else "todo",
+            label="Newest build has a run",
+            detail=f"{newest.run_count} run(s)" if newest and newest.run_count else "Push a run from the test machine",
+        ),
+    ]
+    if newest and newest.revision is not None and revision > newest.revision:
+        checks.append(
+            ReadinessCheck(
+                key="unbuilt",
+                state="info",
+                label=f"r{revision} is in no build yet",
+                detail=f"Runs of {newest.version} still read r{newest.revision}",
+            )
+        )
+    return checks
+
+
+def _activity(entry: ActivityEntry) -> ActivityOut:
+    return ActivityOut(
+        id=entry.id,
+        actor=entry.actor,
+        is_machine=entry.is_machine,
+        action=entry.action,
+        kind=entry.kind,
+        summary=entry.summary,
+        outcome=entry.outcome,
+        created_at=entry.created_at,
+    )

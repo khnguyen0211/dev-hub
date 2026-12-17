@@ -1,0 +1,82 @@
+"""Code steps of scripts/check.py: server lint, types, unit tests, contracts; web steps once web/ exists.
+
+Each function returns a list of problems (empty = pass). Tools run through `uv run` in server/ and `npm run`
+in web/, so the versions pinned in their lock files are the ones checked.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SERVER = ROOT / "server"
+WEB = ROOT / "web"
+
+
+def _run(args: list[str], cwd: Path, timeout: int = 900) -> list[str]:
+    executable = shutil.which(args[0])
+    if executable is None:
+        return [f"{args[0]} is not installed (needed for: {' '.join(args)})"]
+    try:
+        done = subprocess.run([executable, *args[1:]], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return [f"timed out after {timeout}s: {' '.join(args)}"]
+    if done.returncode == 0:
+        return []
+    output = (done.stdout + "\n" + done.stderr).strip()
+    return [f"`{' '.join(args)}` failed:\n{output[-3000:]}"]
+
+
+def server_lint() -> list[str]:
+    return _run(["uv", "run", "ruff", "check", "app", "tests", "migrations"], SERVER) + \
+        _run(["uv", "run", "ruff", "format", "--check", "app", "tests", "migrations"], SERVER)
+
+
+def server_types() -> list[str]:
+    return _run(["uv", "run", "mypy", "app"], SERVER)
+
+
+def server_unit() -> list[str]:
+    return _run(["uv", "run", "pytest", "-q", "tests/unit"], SERVER)
+
+
+def contracts() -> list[str]:
+    return _run(["uv", "run", "python", "-m", "app.contracts", "check"], SERVER)
+
+
+def server_integration() -> list[str]:
+    """Needs the test database: docker compose -f deploy/compose.test.yaml up -d --wait."""
+    return _run(["uv", "run", "pytest", "-q", "tests/integration"], SERVER)
+
+
+def web_static() -> list[str]:
+    return _run(["npm", "run", "-s", "typecheck"], WEB) + _run(["npm", "run", "-s", "lint"], WEB)
+
+
+def web_unit() -> list[str]:
+    return _run(["npm", "run", "-s", "test"], WEB)
+
+
+def plugin_unit() -> list[str]:
+    tests = ROOT / "clients" / "claude-code-plugin" / "tests"
+    return _run(["python", "-m", "unittest", "discover", "-s", str(tests), "-p", "test_*.py"], tests.parent)
+
+
+def code_steps() -> list[tuple[str, object]]:
+    """Only parts that exist are checked, so a missing part is never reported as a pass."""
+    steps: list[tuple[str, object]] = []
+    if (SERVER / "app").is_dir():
+        steps += [("server lint (ruff)", server_lint), ("server types (mypy)", server_types),
+                  ("server unit tests", server_unit), ("contract snapshots", contracts)]
+    if (ROOT / "clients" / "claude-code-plugin" / "tests").is_dir():
+        steps.append(("plugin unit tests", plugin_unit))
+    if (WEB / "package.json").is_file():
+        steps += [("web typecheck and lint", web_static), ("web unit tests", web_unit)]
+    return steps
+
+
+def full_steps() -> list[tuple[str, object]]:
+    return [("server integration tests (Postgres)", server_integration)]

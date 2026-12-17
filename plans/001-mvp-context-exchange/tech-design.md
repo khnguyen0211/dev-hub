@@ -260,7 +260,8 @@ Bearer `dh_…` → `IdentityService.authenticate_token` → hash lookup, not re
 Failure: blob written but commit fails → orphan blob, harmless; retry with the same key succeeds.
 
 ### D5.3 Publish build (S5) and push run (S7)
-Same lock-free pattern: authorize, validate meta, stream files into the blob store with limits, insert
+Changed (2026-12-17, review): files are stored before any lock; a run takes the project lock only to number
+the run, re-checking its `client_key` under the lock. Same lock-free pattern: authorize, validate meta, stream files into the blob store with limits, insert
 rows, activity, commit. A build stores `revision_number = newest` unless given. A run resolves `build`
 by version (404 if unknown), counts error lines per text file while streaming (line by line), sums them.
 
@@ -283,9 +284,9 @@ drop secret patterns, compute folders = parent directories, print the plan (dry 
 | Threat (docs/security.md) | Control in this plan |
 |---|---|
 | Stolen or leaked token | Hashed (SHA-256) tokens, shown once, revocable, rotatable, last used shown; token never logged (redaction filter on `dh_` pattern and `Authorization`) |
-| Prompt injection via stored content | `wrap_content` on every MCP answer with stored text; no tool executes or renders stored text; plugin skill and server instructions say so; web renders text as text (markdown rendered without raw HTML) |
+| Prompt injection via stored content | `wrap_content` on every MCP answer with stored text, including search hit lines, run summary and environment, and build notes (`app/mcp/presenters.py`, changed 2026-12-17); no tool executes or renders stored text; plugin skill and server instructions say so; web renders text as text (markdown rendered without raw HTML) |
 | Internet scanning | Only Caddy publishes 80/443; server and database on the internal compose network |
-| Oversized or malicious upload | Limits enforced while streaming; generated storage names (hash); downloads as attachment with `X-Content-Type-Options: nosniff`; never executed |
+| Oversized or malicious upload | Caller authorized before the body is read; limits enforced while the multipart body streams (per file part, and `DEVHUB_MAX_REQUEST_BYTES` per request — changed 2026-12-17); generated storage names (hash); downloads as attachment with `X-Content-Type-Options: nosniff`; never executed |
 | Cross-workspace leak | Every repository query filters by workspace or by a project id returned by `require`; test: a machine not in a project gets 404 |
 | Secrets in logs | No bodies logged; redaction; test scans captured logs for `dh_` tokens |
 | Supply chain | Versions pinned (D10.2), lock files committed (`uv.lock`, `package-lock.json`) |
@@ -314,6 +315,7 @@ drop secret patterns, compute folders = parent directories, print the plan (dry 
 | `DEVHUB_MAX_BUILD_FILE_BYTES` | int | 2147483648 | no |
 | `DEVHUB_MAX_RUN_FILE_BYTES` | int | 524288000 | no |
 | `DEVHUB_TEXT_MAX_BYTES` | int | 2097152 | no |
+| `DEVHUB_MAX_REQUEST_BYTES` | int | 4294967296 | no (added 2026-12-17) |
 | `DEVHUB_SESSION_DAYS` | int | 14 | no |
 | `DEVHUB_LOG_LEVEL` | str | `INFO` | no |
 | `POSTGRES_PASSWORD` (compose) | str | — | yes |
