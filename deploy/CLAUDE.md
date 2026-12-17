@@ -47,12 +47,18 @@ End-to-end check against a fresh stack (project `devhub-e2e`, its own volumes):
 
 ## Back up and restore
 
-A backup is the database and the blob volume taken together:
+A backup is the database and the blob volume taken together. `scripts/prod/backup.sh` does both into
+`backups/` (gitignored), with date and time in the names so a second backup the same day never overwrites the
+first. By hand:
 
 ```sh
-docker compose exec -T db pg_dump -U devhub -Fc devhub > devhub-$(date +%F).dump
-docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine tar czf /backup/blobs-$(date +%F).tgz -C /data .
+stamp=$(date +%F-%H%M%S)
+docker compose exec -T db pg_dump -U devhub -Fc devhub > devhub-$stamp.dump
+docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine tar czf /backup/blobs-$stamp.tgz -C /data .
 ```
+
+Scripts for each environment: `scripts/dev/` (hot reload on the host), `scripts/stg/` (the production images
+on this machine, port 8088), `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
 
 Restore into a stopped stack: recreate the volumes, `pg_restore -U devhub -d devhub --clean` from the dump,
 untar the blobs into `devhub_blobs`, start. Never run `docker compose down -v` on the VPS: it deletes the data.

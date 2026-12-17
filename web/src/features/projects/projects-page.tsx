@@ -12,7 +12,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { Input } from "../../components/ui/Input";
 import { Note } from "../../components/ui/Note";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { initials } from "../../lib/format";
+import { countOf, initials } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { MachinesPanel } from "./machines-panel";
 import { MembersPanel } from "./members-panel";
@@ -47,7 +47,7 @@ export function ProjectsPage() {
                     onClick={(e) => { e.preventDefault(); setParams({ project: p.name }); }}>
                     <span className="mark">{initials(p.name)}</span>
                     <span style={{ minWidth: 0 }}><b className="ellip" style={{ display: "block" }}>{p.name}</b>
-                      <span className="xs muted">{p.role} · r{p.revision} · {p.file_count} {t("files", "tệp")} · {p.build_count} builds</span></span>
+                      <span className="xs muted">{p.role} · r{p.revision} · {countOf(p.file_count, t("file", "tệp"), t("files", "tệp"))} · {countOf(p.build_count, "build", "builds")}</span></span>
                     <span className="mono xs muted">{p.run_count}</span>
                   </a>
                 ))}

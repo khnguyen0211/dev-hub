@@ -16,6 +16,7 @@ import { absoluteTime, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { ActivityTable } from "../activity/activity-table";
 import { LineageChart } from "./lineage-chart";
+import { readinessText, type ReadinessText } from "./readiness-text";
 
 export function OverviewPage() {
   const { project = "" } = useParams();
@@ -47,7 +48,7 @@ export function OverviewPage() {
           ) : <LineageChart project={project} lineage={data.lineage} />}
         </Panel>
         <Panel className="c4" title={t("Readiness", "Sẵn sàng")}>
-          {data.readiness.map((check) => <Check key={check.key} check={check} />)}
+          {data.readiness.map((check) => <Check key={check.key} check={check} text={readinessText(check, data, lang)} />)}
         </Panel>
         <Panel className="c8" flush title={t("Recent runs", "Lần chạy gần đây")} actions={allLink("runs", t("All runs", "Tất cả"))}>
           {data.recent_runs.length === 0 ? (
@@ -80,13 +81,13 @@ export function OverviewPage() {
   );
 }
 
-function Check({ check }: { check: ReadinessCheck }) {
+function Check({ check, text }: { check: ReadinessCheck; text: ReadinessText }) {
   const icon = check.state === "ok" ? "check" : check.state === "todo" ? "alert" : "info";
   const tone = check.state === "ok" ? "ok" : check.state === "todo" ? "no" : "inf";
   return (
     <div className="chk">
       <span className={`s ${tone}`}><Icon name={icon} small /></span>
-      <span>{check.label}<small>{check.detail}</small></span>
+      <span>{text.label}<small>{text.detail}</small></span>
       <span />
     </div>
   );

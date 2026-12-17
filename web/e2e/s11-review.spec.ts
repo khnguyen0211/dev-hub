@@ -23,6 +23,10 @@ test.beforeEach(async ({ page }) => {
 test("S11 the owner reviews every page", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // Console errors too: a Content-Security-Policy violation (a blocked font, script or image) only logs here.
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`console: ${message.text().slice(0, 200)}`);
+  });
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
   });

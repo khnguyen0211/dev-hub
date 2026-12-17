@@ -1,7 +1,7 @@
 // Display helpers and the safe Markdown renderer (stored text never becomes HTML).
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { absoluteTime, formatSize, initials, relativeTime } from "./format";
+import { absoluteTime, countOf, formatSize, initials, relativeTime } from "./format";
 import { headings, Markdown } from "./markdown";
 
 afterEach(cleanup);
@@ -17,6 +17,11 @@ describe("format", () => {
     const now = new Date("2026-12-17T10:00:00Z");
     expect(relativeTime("2026-12-17T09:58:00Z", now)).toBe("2 minutes ago");
     expect(absoluteTime("not a date")).toBe("not a date");
+  });
+  it("counts with the right English plural", () => {
+    expect(countOf(1, "file", "files")).toBe("1 file");
+    expect(countOf(0, "file", "files")).toBe("0 files");
+    expect(countOf(3, "tệp", "tệp")).toBe("3 tệp");
   });
   it("makes initials from names", () => {
     expect(initials("sample-project")).toBe("SP");

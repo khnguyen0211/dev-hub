@@ -7,9 +7,11 @@
 {$DEVHUB_SITE_ADDRESS::80} {
 	encode zstd gzip
 
+	# HSTS only on https answers (RFC 6797: never sent over plain http, where browsers ignore it anyway).
+	@tls protocol https
+	header @tls Strict-Transport-Security "max-age=31536000"
+
 	header {
-		# Browsers ignore HSTS received over plain http (RFC 6797), so this only takes effect with TLS.
-		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy same-origin

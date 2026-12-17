@@ -12,7 +12,7 @@ export function StatusBar({ project }: { project?: ProjectSummary }) {
           <span>project <b>{project.name}</b></span>
           <span>rev <b>r{project.revision}</b></span>
           <span>build <b>{project.newest_build ?? "–"}</b></span>
-          <span><b>{project.run_count}</b> runs</span>
+          <span><b>{project.run_count}</b> {project.run_count === 1 ? "run" : "runs"}</span>
         </>
       )}
       <span className="grow" />

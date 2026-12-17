@@ -7,7 +7,7 @@ import { ProjectMachineTag } from "../../components/project-machine-tag";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
 import { downloadUrl } from "../../lib/api";
-import { absoluteTime, formatSize, shortTime } from "../../lib/format";
+import { absoluteTime, countOf, formatSize, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 
 export function BuildDetail({ project, build, runs, canPin }: { project: string; build: Build; runs: Run[]; canPin: boolean }) {
@@ -50,7 +50,7 @@ export function BuildDetail({ project, build, runs, canPin }: { project: string;
             </div>
             <div>
               <span className="lbl">Build</span><b>{build.version}</b>
-              <span className="xs muted">{build.files.length} {t("files", "tệp")} · {formatSize(build.files.reduce((n, f) => n + f.size, 0))}</span>
+              <span className="xs muted">{countOf(build.files.length, t("file", "tệp"), t("files", "tệp"))} ·{formatSize(build.files.reduce((n, f) => n + f.size, 0))}</span>
             </div>
             <div style={runs.length > 0 ? { boxShadow: "inset 0 3px var(--test)" } : undefined}>
               <span className="lbl">Runs</span>

@@ -2,7 +2,7 @@
 // from each build to the revision it was published at and from each run to its build. Click opens the record.
 import { useNavigate } from "react-router";
 import type { Overview } from "../../api/types";
-import { shortTime } from "../../lib/format";
+import { countOf, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 
 const W = 1100;
@@ -88,7 +88,7 @@ export function LineageChart({ project, lineage }: { project: string; lineage: O
         ))}
         {revs.map(({ item, x }) => (
           <g key={`r${item.number}`} {...open(`files?revision=${item.number}`)}>
-            <title>{`r${item.number} · ${item.author} · ${item.file_count} files · ${shortTime(item.created_at, lang)}`}</title>
+            <title>{`r${item.number} · ${item.author} · ${countOf(item.file_count, t("file", "tệp"), t("files", "tệp"))} · ${shortTime(item.created_at, lang)}`}</title>
             <rect x={x - 18} y={LANES.files - 11} width={36} height={22} strokeWidth={1.5} stroke="var(--dev)"
               fill={item.number === newestRev ? "var(--dev)" : "var(--dev-soft)"} />
             <text x={x} y={LANES.files + 4} textAnchor="middle" style={item.number === newestRev ? { fill: "var(--surface)" } : undefined}>r{item.number}</text>
@@ -107,7 +107,7 @@ export function LineageChart({ project, lineage }: { project: string; lineage: O
           const tone = item.status === "fail" ? "fail" : item.status === "pass" ? "pass" : "wait";
           return (
             <g key={`n${item.number}`} {...open(`runs?run=${item.number}`)}>
-              <title>{`#${item.number} ${item.name} · ${item.status} · ${item.error_count} errors`}</title>
+              <title>{`#${item.number} ${item.name} · ${item.status} · ${countOf(item.error_count, t("error", "lỗi"), t("errors", "lỗi"))}`}</title>
               <rect x={x - 9} y={LANES.runs - 9} width={18} height={18} strokeWidth={1.75}
                 fill={`var(--${tone}-soft)`} stroke={`var(--${tone})`} />
             </g>

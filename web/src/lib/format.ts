@@ -52,6 +52,11 @@ export function relativeTime(iso: string, now: Date = new Date(), lang: "en" | "
   return iso;
 }
 
+/** "1 file", "3 files": the count with the singular or plural word (Vietnamese passes the same word twice). */
+export function countOf(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 export function initials(name: string): string {
   const parts = name.split(/[-\s_]+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "")).toUpperCase();

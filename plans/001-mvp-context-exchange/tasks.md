@@ -79,6 +79,10 @@
 | Local host port configurable: `DEVHUB_HTTP_PORT` (default 8080); `DEVHUB_PUBLIC_URL` follows it; `scripts/e2e.py` uses it | 8080 was taken on the owner's machine | agent |
 | Upload parts spool to `/data/tmp` (blob volume) via `TMPDIR`; server and proxy run with read-only root file systems; proxy as uid 1000; db keeps the image default | A 2 GB build must not fill the container layer; postgres needs writable runtime dirs | agent |
 | Guard no longer asks before local data commands (`DROP DATABASE`, `docker compose down -v` on non-production) | Owner: "tôi ko có thời gian approve từng lệnh" | owner |
+| Pre-deploy review (2026-12-17): Vite never inlines fonts (`build.assetsInlineLimit`), CSP stays `font-src 'self'`; S11 fails on any console error | 4 font subsets were inlined as `data:` and blocked by the CSP on every page; S11 only listened to `pageerror` | agent |
+| Readiness text in Vietnamese composed in the web from the check's `key` and `state` (`features/overview/readiness-text.ts`); unknown keys keep the server's English | No contract change; the server text stays the English source. Exit if the owner prefers: an additive params field | agent |
+| HSTS sent only on https answers (`@tls protocol https` in the Caddyfile) | Header was also sent over plain http locally; checked present on https (site `localhost`) and absent on http | agent |
+| `scripts/dev`, `scripts/stg`, `scripts/prod` (start/stop/reset/backup per environment); backups named with date and time and never overwritten | One command per environment for the owner; a second backup the same day overwrote the first | agent |
 
 ## 4. For a later plan
 
