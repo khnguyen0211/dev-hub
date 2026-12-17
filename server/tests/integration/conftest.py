@@ -29,7 +29,7 @@ OWNER_PASSWORD = "correct-horse-battery-staple"
 
 @pytest.fixture(scope="session", autouse=True)
 def migrated() -> None:
-    env = {**os.environ, "DEVHUB_DATABASE_URL": TEST_DB}
+    env = {**os.environ, "DEVHUB_DATABASE_URL": TEST_DB, "DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES": "1"}
     for args in (["downgrade", "base"], ["upgrade", "head"]):
         done = subprocess.run(  # noqa: S603  (fixed alembic arguments)
             [sys.executable, "-m", "alembic", *args], cwd=SERVER, env=env, capture_output=True, text=True
@@ -111,3 +111,7 @@ def hub(app) -> Hub:  # type: ignore[no-untyped-def]
 
 def key() -> str:
     return uuid.uuid4().hex
+
+
+# Remote storage fixtures (plan 002); imported here so every integration test can ask for them by name.
+from tests.integration.storage_support import bucket, remote_hub, s3_endpoint, switch, switch_hub  # noqa: E402, F401

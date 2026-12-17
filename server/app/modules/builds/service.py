@@ -79,7 +79,7 @@ class BuildsService:
         files: list[NewBuildFile] = []
         total = 0
         for name, source in uploads:
-            blob = await self.ctx.blobs.put(ref.workspace_id, source, self.ctx.settings.max_build_file_bytes)
+            blob = await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_build_file_bytes)
             total += blob.size
             content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
             files.append(NewBuildFile(name=name, sha256=blob.sha256, size=blob.size, content_type=content_type))
@@ -131,7 +131,7 @@ class BuildsService:
             raise NotFound(f"Build {version} has no file {name}.")
         self.activity.record(actor, ref.id, "pull_build", "builds", f"{version} · {name}")
         await self.session.commit()
-        return RawFile(self.ctx.blobs.path(ref.workspace_id, found.sha256), name, found.content_type)
+        return RawFile(await self.ctx.storage.local_path(ref.workspace_id, found.sha256), name, found.content_type)
 
     async def pin(self, actor: Actor, project: str, version: str, pinned: bool) -> BuildOut:
         ref = await self.projects.require(actor, project, Permission.PIN_BUILD)

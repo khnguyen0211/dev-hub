@@ -589,6 +589,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage Status
+         * @description Where files are kept: the server's disk, the remote bucket and its state (owner only).
+         */
+        get: operations["storage_status_api_v1_storage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -877,6 +897,34 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** LocalStorageOut */
+        LocalStorageOut: {
+            /**
+             * Bytes
+             * @description Size of those files
+             */
+            bytes: number;
+            /**
+             * Cache Bytes
+             * @description Local copies of files the remote store holds
+             */
+            cache_bytes: number;
+            /**
+             * Cache Max Bytes
+             * @description Budget of those copies; the least recently read go first
+             */
+            cache_max_bytes: number;
+            /**
+             * Files
+             * @description Files kept only on the server's disk (no remote, or waiting for it)
+             */
+            files: number;
+            /**
+             * Free Bytes
+             * @description Free space on the server's data disk
+             */
+            free_bytes: number;
+        };
         /** LogLine */
         LogLine: {
             /** N */
@@ -1127,6 +1175,49 @@ export interface components {
             /** State */
             state: string;
         };
+        /** RemoteStorageOut */
+        RemoteStorageOut: {
+            /**
+             * Failing
+             * @description Waiting files whose last try to reach the remote failed
+             */
+            failing: number;
+            /**
+             * Kind
+             * @description "s3" (any S3-compatible service), or null without a remote
+             */
+            kind: string | null;
+            /**
+             * Last Error
+             * @description Last failure: operation and provider code; never a secret
+             */
+            last_error: string | null;
+            /**
+             * Last Success At
+             * @description Last successful call to the remote since the start
+             */
+            last_success_at: string | null;
+            /**
+             * Name
+             * @description Label of the configured remote (DEVHUB_STORAGE_REMOTE_NAME)
+             */
+            name: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "up" | "down";
+            /**
+             * Stored
+             * @description Files with a verified copy in the remote store
+             */
+            stored: number;
+            /**
+             * Waiting
+             * @description Files kept on the disk until the remote takes them
+             */
+            waiting: number;
+        };
         /** RevisionOut */
         RevisionOut: {
             /** Author */
@@ -1219,6 +1310,11 @@ export interface components {
             query: string;
             /** Revision */
             revision: number;
+        };
+        /** StorageStatusOut */
+        StorageStatusOut: {
+            local: components["schemas"]["LocalStorageOut"];
+            remote: components["schemas"]["RemoteStorageOut"];
         };
         /** StructureIn */
         StructureIn: {
@@ -2567,6 +2663,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    storage_status_api_v1_storage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageStatusOut"];
                 };
             };
         };

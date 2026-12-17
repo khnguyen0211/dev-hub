@@ -57,8 +57,8 @@ class RunsService:
         # (tech design D5.3); an orphan blob from a failed insert is harmless (content-addressed).
         files: list[NewRunFile] = []
         for name, source in uploads:
-            blob = await self.ctx.blobs.put(ref.workspace_id, source, self.ctx.settings.max_run_file_bytes)
-            scan = await scan_text_file(self.ctx.blobs.path(ref.workspace_id, blob.sha256))
+            blob = await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_run_file_bytes)
+            scan = await scan_text_file(await self.ctx.storage.local_path(ref.workspace_id, blob.sha256))
             files.append(
                 NewRunFile(
                     name=name,
@@ -152,7 +152,10 @@ class RunsService:
         if not found.is_text:
             raise InvalidInput(f"{file} is not a text file; download it with `devhub pull-run {number}`.")
         picked = await read_line_slice(
-            self.ctx.blobs.path(ref.workspace_id, found.sha256), from_line, max(1, min(limit, MAX_SLICE)), grep or None
+            await self.ctx.storage.local_path(ref.workspace_id, found.sha256),
+            from_line,
+            max(1, min(limit, MAX_SLICE)),
+            grep or None,
         )
         total = found.line_count or 0
         last = picked[-1][0] if picked else total
@@ -177,7 +180,7 @@ class RunsService:
         await self._record_pull(actor, run)
         self.activity.record(actor, ref.id, "pull_run", "runs", f"#{number} · {name}")
         await self.session.commit()
-        return RawFile(self.ctx.blobs.path(ref.workspace_id, found.sha256), name, found.content_type)
+        return RawFile(await self.ctx.storage.local_path(ref.workspace_id, found.sha256), name, found.content_type)
 
     async def count(self, project_id: UUID) -> int:
         return await self.repo.count(project_id)

@@ -117,7 +117,9 @@ class FileReadsService:
         ref = await self.projects.require(actor, project)
         found = await self._find(ref, path, revision, build, version)
         return RawFile(
-            self.ctx.blobs.path(ref.workspace_id, found.sha256 or ""), path.rsplit("/", 1)[-1], found.content_type
+            await self.ctx.storage.local_path(ref.workspace_id, found.sha256 or ""),
+            path.rsplit("/", 1)[-1],
+            found.content_type,
         )
 
     async def search(

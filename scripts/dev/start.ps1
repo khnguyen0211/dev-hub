@@ -24,6 +24,7 @@ Invoke-Guarded {
     $env:DEVHUB_DATABASE_URL = "postgresql+asyncpg://devhub:devhub-dev-only@127.0.0.1:55433/devhub_dev"
     $env:DEVHUB_DATA_DIR = Join-Path $Local "data"
     $env:DEVHUB_PUBLIC_URL = "http://127.0.0.1:8765"
+    $env:DEVHUB_ENVIRONMENT = "dev"  # remote objects under <prefix>/dev/ when DEVHUB_STORAGE_REMOTE is set
     $env:DEVHUB_DEV_API = "http://127.0.0.1:8765"
 
     Write-Step "Dependencies and migrations"

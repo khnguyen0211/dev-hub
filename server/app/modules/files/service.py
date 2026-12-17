@@ -208,7 +208,7 @@ class FilesService:
                     f"No content was sent for {planned.path} (part file{index_of[planned.path]}).",
                     {"problems": [{"path": planned.path, "code": "missing_part", "message": "content part missing"}]},
                 )
-            blob = await self.ctx.blobs.put(ref.workspace_id, source, self.ctx.settings.max_file_bytes)
+            blob = await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_file_bytes)
             if blob.sha256 != wanted[planned.path].sha256.lower():
                 raise PushRefused(
                     f"The content of {planned.path} does not match its sha256; nothing was taken.",
@@ -224,7 +224,7 @@ class FilesService:
                 )
             text = None
             if blob.size <= self.ctx.settings.text_max_bytes:
-                text = decode_text(await self.ctx.blobs.read_head(ref.workspace_id, blob.sha256, blob.size))
+                text = decode_text(await self.ctx.storage.read_head(ref.workspace_id, blob.sha256, blob.size))
             stored[planned.path] = StoredContent(
                 sha256=blob.sha256,
                 size=blob.size,
