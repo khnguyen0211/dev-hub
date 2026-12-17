@@ -186,3 +186,25 @@ rail search label wrapping, a login animation square parked at the origin. Kept 
 | 4b | "ở machine và project tôi thấy tương đối ổn rồi … mở files, show luôn cả builds và test-run thì thấy chưa ổn … folder test gồm markdown, html, excel … làm sao phân loại?" and "thay vì dùng từ test run, dùng từ nào 1 từ thôi" | Round 4c: one page per kind, Run, classification by intent with dry run |
 | 4c | "hub này là nơi lưu trữ file … project chỉ là một folder … chỉ có owner mới có quyền structure project, member chỉ read, pull và contribute … tạo folder structure A → sync B lên, thì block & báo lỗi" then "đồng ý với các suggestion của bạn, cho phép thêm file mới, không xóa file" | ADR 0005, round 4d |
 | 4d | "mockup đã ổn, dựa vào đó mà phát triển, enhance feature" | Approved; plan 001 |
+
+
+## Round 5: sign-in page (Waiting for review)
+
+Owner (2026-12-17): "thiết kế lại page login cho đẹp và bắt mắt hơn tí, hiện tịa nhìn basic và thô sơ quá, nhớ
+follow vibe & theme project, đừng để xảy tình trạng mỗi page 1 style". Entry: `round-5/login.html`.
+
+Only round 4 tokens and components (`assets/app.css`, unchanged copy); `assets/login.css` adds the layout.
+
+| # | Decision | Why |
+|---|---|---|
+| L1 | Split page: a **stage** (left) explains what the hub carries, the form sits on the right | The old card on an empty page said nothing about the product |
+| L2 | Signature element: the **relay** dev-pc → dev-hub → test-rig-1 with packets `files r14`, `build 0.4.2`, `run #12 pass` moving on the wires, and the same `.lineage` chip the app uses | The lineage revision → build → run is the product's signature (design system) |
+| L3 | The stage is an **illustration** with sample names, labelled as such; nothing from the server is shown before sign-in | No data leaks to an anonymous visitor |
+| L4 | Errors show the server's own message (`The email or the password is wrong.`, rate limit "wait five minutes"); no tries counter | The UI renders what the API returns (rule web.md) |
+| L5 | Password reveal button, Caps Lock hint, 40 px fields, Enter hint, busy state | ui-ux-pro-max: password visibility, submit feedback, labels |
+| L6 | "server ready" chip from `/api/ready`; footer: machines use `DEVHUB_TOKEN`, not this form | Tells a visitor at once whether the hub is up and where agents connect |
+| L7 | Motion: packets and wire dashes only; with reduced motion they rest at their middle positions | Excessive-motion and reduced-motion rules |
+| L8 | Under 1100 px the stage shrinks to a brand strip; at 1600 px and wider it is centred and a step larger | Checked at 390, 1280, 1440, 1920 |
+
+States: normal, wrong password, rate limited, signing in, caps lock. Screenshots: `round-5/screenshots/`.
+Open for the owner: L6 adds one public request (`/api/ready`) to the sign-in page; drop the chip if unwanted.
