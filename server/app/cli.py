@@ -60,11 +60,13 @@ async def _storage_check() -> int:
 async def _storage_verify(deep: bool) -> int:
     ctx = build_context(get_settings())
     storage = ctx.storage
-    if not storage.guard.configured:
-        print("FAIL  no remote configured (DEVHUB_STORAGE_REMOTE is empty)")
-        return 1
-    checked, problems = await storage.verify_remote(deep)
-    await ctx.db.dispose()
+    try:
+        if not storage.guard.configured:
+            print("FAIL  no remote configured (DEVHUB_STORAGE_REMOTE is empty)")
+            return 1
+        checked, problems = await storage.verify_remote(deep)
+    finally:
+        await ctx.db.dispose()
     for problem in problems[:50]:
         print(f"FAIL  {problem}")
     more = " (first 50 shown)" if len(problems) > 50 else ""

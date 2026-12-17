@@ -39,8 +39,9 @@ OWNER_EMAIL = "owner@example.com"
 
 def storage_env(unreachable: bool) -> dict[str, str]:
     """Remote storage of the e2e stack: off, or a closed port inside the container (never the real bucket)."""
-    if not unreachable:
-        return {"DEVHUB_ENVIRONMENT": "e2e", "DEVHUB_STORAGE_REMOTE": ""}
+    if not unreachable:  # every key emptied, so the real ones in .env never reach the e2e container
+        return {"DEVHUB_ENVIRONMENT": "e2e", "DEVHUB_STORAGE_REMOTE": "", "DEVHUB_S3_ENDPOINT_URL": "",
+                "DEVHUB_S3_BUCKET": "", "DEVHUB_S3_ACCESS_KEY_ID": "", "DEVHUB_S3_SECRET_ACCESS_KEY": ""}
     return {"DEVHUB_ENVIRONMENT": "e2e", "DEVHUB_STORAGE_REMOTE": "s3", "DEVHUB_STORAGE_REMOTE_NAME": "closed-port",
             "DEVHUB_S3_ENDPOINT_URL": "http://127.0.0.1:9", "DEVHUB_S3_REGION": "auto", "DEVHUB_S3_BUCKET": "e2e",
             "DEVHUB_S3_ACCESS_KEY_ID": "e2e-not-a-key", "DEVHUB_S3_SECRET_ACCESS_KEY": "e2e-not-a-secret"}

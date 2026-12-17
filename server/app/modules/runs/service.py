@@ -55,6 +55,7 @@ class RunsService:
         build_id = await self.builds.build_id(ref, meta.build) if meta.build else None
         # Store and scan the files before taking the project lock, so a 500 MB log does not block other writes
         # (tech design D5.3); an orphan blob from a failed insert is harmless (content-addressed).
+        await self.session.rollback()  # no transaction open while files go to the remote store (plan 002)
         files: list[NewRunFile] = []
         for name, source in uploads:
             blob = await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_run_file_bytes)

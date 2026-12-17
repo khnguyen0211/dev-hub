@@ -1,5 +1,6 @@
 """RemoteGuard (plan 002 D2, D7): every failure kind returns an Outcome, never raises; down after three."""
 
+import asyncio
 import time
 from pathlib import Path
 
@@ -118,3 +119,31 @@ async def test_disabled_and_misconfigured(tmp_path: Path) -> None:
 async def test_fetch_failure_is_an_outcome(tmp_path: Path) -> None:
     result = await guard(FakeStore()).fetch("k", tmp_path / "t", 3)
     assert (result.ok, result.code) == (False, "NoSuchKey")
+
+
+async def test_a_full_pool_falls_back_at_once_without_marking_down(tmp_path: Path) -> None:
+    store = FakeStore(hang=0.5)
+    g = guard(store)
+    first = [asyncio.create_task(g.put("k", tmp_path / "f", SHA, 3)) for _ in range(remote_guard.REMOTE_THREADS)]
+    await asyncio.sleep(0.05)
+    started = time.monotonic()
+    busy = await g.put("k", tmp_path / "f", SHA, 3)
+    assert (busy.ok, busy.code) == (False, "busy") and time.monotonic() - started < 0.1
+    assert g.state == "up"
+    await asyncio.gather(*first)
+    assert (await g.put("k", tmp_path / "f", SHA, 3)).ok  # threads are back
+    g.shutdown()
+
+
+async def test_local_disk_errors_never_mark_the_remote_down(tmp_path: Path) -> None:
+    g = guard(FakeStore(put_error=ObjectStoreError("local_io", "disk full", retryable=True)))
+    for _ in range(5):
+        assert (await g.put("k", tmp_path / "f", SHA, 3)).code == "local_io"
+    assert g.state == "up"
+
+
+async def test_persistent_verify_mismatch_marks_down(tmp_path: Path) -> None:
+    g = guard(FakeStore(head=ObjectInfo(size=3, sha256=None)))  # a provider that drops our metadata
+    for _ in range(3):
+        await g.put("k", tmp_path / "f", SHA, 3)
+    assert g.state == "down"

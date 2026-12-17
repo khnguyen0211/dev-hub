@@ -20,6 +20,7 @@ from app.modules.projects.schemas import ProjectRef
 from app.modules.projects.service import ProjectsService
 from app.shared.actor import Actor
 from app.shared.errors import Conflict, InvalidInput, NotFound, PushRefused, TooLarge
+from app.shared.ports import StoredBlob
 from app.shared.text import count_lines, decode_text
 
 if TYPE_CHECKING:
@@ -71,6 +72,14 @@ class FilesService:
         ref = await self.projects.require(actor, project, Permission.WRITE_FILES)
         if not manifest.dry_run and (done := await self.repo.revision_by_key(ref.id, manifest.client_key)):
             return await self._stored_result(done)
+        # Store the sent parts before taking the project lock and without an open transaction: with a remote
+        # store this is the slow step (plan 002), and it must not block other pushes or hold a connection.
+        # A part the plan then refuses stays as an unreferenced blob (content-addressed, harmless).
+        await self.session.rollback()
+        staged = {
+            i: await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_file_bytes)
+            for i, source in parts.items()
+        }
         await self.projects.lock(ref.id)  # gap-free revision numbers under concurrent pushes
         # A retry that waited on the lock behind its own first attempt must get that result, not a stale refusal.
         if not manifest.dry_run and (done := await self.repo.revision_by_key(ref.id, manifest.client_key)):
@@ -82,7 +91,7 @@ class FilesService:
             return PushResult(revision=None, dry_run=True, files=_results(plan))
         if not plan.changed:
             return PushResult(revision=await self.repo.newest_revision(ref.id), dry_run=False, files=_results(plan))
-        stored = await self._store_parts(actor, ref, manifest, plan, parts)
+        stored = await self._stored_parts(ref, manifest, plan, staged)
         number = await self.repo.newest_revision(ref.id) + 1
         folders = {f.path: f.id for f in await self.projects.folder_rows(ref.id)}
         revision = NewRevision(ref.id, number, manifest.message, actor.label, actor.machine_id, manifest.client_key)
@@ -195,20 +204,19 @@ class FilesService:
             {"problems": problems},
         )
 
-    async def _store_parts(
-        self, actor: Actor, ref: ProjectRef, manifest: PushManifest, plan: PushPlan, parts: dict[int, BinaryIO]
+    async def _stored_parts(
+        self, ref: ProjectRef, manifest: PushManifest, plan: PushPlan, staged: dict[int, StoredBlob]
     ) -> dict[str, StoredContent]:
         index_of = {f.path: i for i, f in enumerate(manifest.files)}
         wanted = {f.path: f for f in manifest.files}
         stored: dict[str, StoredContent] = {}
         for planned in plan.changed:
-            source = parts.get(index_of[planned.path])
-            if source is None:
+            blob = staged.get(index_of[planned.path])
+            if blob is None:
                 raise PushRefused(
                     f"No content was sent for {planned.path} (part file{index_of[planned.path]}).",
                     {"problems": [{"path": planned.path, "code": "missing_part", "message": "content part missing"}]},
                 )
-            blob = await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_file_bytes)
             if blob.sha256 != wanted[planned.path].sha256.lower():
                 raise PushRefused(
                     f"The content of {planned.path} does not match its sha256; nothing was taken.",

@@ -44,6 +44,7 @@ class S3ObjectStore:
 
     def __init__(self, endpoint_url: str | None, region: str, bucket: str, access_key_id: str, secret: str) -> None:
         self.bucket = bucket
+        self._hidden = tuple(v for v in (access_key_id, secret) if v)  # never in an error text
         self._client: Any = boto3.session.Session().client(
             "s3",
             endpoint_url=endpoint_url,
@@ -61,17 +62,17 @@ class S3ObjectStore:
         )
 
     def put_object_file(self, key: str, path: Path, sha256: str, size: int, deadline: float) -> None:
-        _guarded(lambda: self._put(key, path, sha256, size, deadline))
+        _guarded(lambda: self._put(key, path, sha256, size, deadline), self._hidden)
 
     def head_object_info(self, key: str) -> ObjectInfo | None:
-        return _guarded(lambda: self._head(key))
+        return _guarded(lambda: self._head(key), self._hidden)
 
     def get_object_file(self, key: str, target: Path, deadline: float) -> None:
-        _guarded(lambda: self._get(key, target, deadline))
+        _guarded(lambda: self._get(key, target, deadline), self._hidden)
 
     def probe_bucket(self) -> None:
         # Listing is part of an "Object Read & Write" R2 token; HeadBucket may need more rights.
-        _guarded(lambda: self._client.list_objects_v2(Bucket=self.bucket, MaxKeys=1))
+        _guarded(lambda: self._client.list_objects_v2(Bucket=self.bucket, MaxKeys=1), self._hidden)
 
     def _put(self, key: str, path: Path, sha256: str, size: int, deadline: float) -> None:
         _check(deadline)
@@ -137,11 +138,13 @@ def _code(exc: ClientError) -> str:
     return str(error.get("Code") or exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode") or "ClientError")
 
 
-def _clean(text: str) -> str:
+def _clean(text: str, hidden: tuple[str, ...] = ()) -> str:
+    for value in hidden:
+        text = text.replace(value, "<redacted>")
     return URL.sub("<url>", text)[:200]
 
 
-def _guarded[T](call: Callable[[], T]) -> T:
+def _guarded[T](call: Callable[[], T], hidden: tuple[str, ...] = ()) -> T:
     """Runs one SDK call; anything it raises becomes an ObjectStoreError (never a URL or a key in the text)."""
     try:
         result: T = call()
@@ -150,11 +153,11 @@ def _guarded[T](call: Callable[[], T]) -> T:
         raise
     except ClientError as exc:
         code = _code(exc)
-        raise ObjectStoreError(code, _clean(str(exc)), retryable=code not in NOT_RETRYABLE) from None
+        raise ObjectStoreError(code, _clean(str(exc), hidden), retryable=code not in NOT_RETRYABLE) from None
     except BotoCoreError as exc:
-        raise ObjectStoreError(type(exc).__name__, _clean(str(exc)), retryable=True) from None
+        raise ObjectStoreError(type(exc).__name__, _clean(str(exc), hidden), retryable=True) from None
     except OSError as exc:
-        text = _clean(f"{type(exc).__name__}: {exc.strerror or ''}")
+        text = _clean(f"{type(exc).__name__}: {exc.strerror or ''}", hidden)
         raise ObjectStoreError("local_io", text, retryable=True) from None
     except Exception as exc:
-        raise ObjectStoreError(type(exc).__name__, _clean(str(exc)), retryable=True) from None
+        raise ObjectStoreError(type(exc).__name__, _clean(str(exc), hidden), retryable=True) from None

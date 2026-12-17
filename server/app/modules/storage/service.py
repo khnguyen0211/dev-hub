@@ -61,8 +61,12 @@ class StorageService:
         blob = await self.local.put(workspace_id, source, max_bytes)
         store, error, next_at = LOCAL, None, self.clock.now()
         if self.guard.configured:
-            if await self._known_remote(workspace_id, blob.sha256):
-                store = REMOTE  # same content already in the bucket, verified when it was stored
+            key = self.key(workspace_id, blob.sha256)
+            if (
+                await self._known_remote(workspace_id, blob.sha256)
+                and (await self.guard.verify(key, blob.sha256, blob.size)).ok
+            ):
+                store = REMOTE  # same content already in the bucket, checked again (it may be gone)
             else:
                 path = self.local.path(workspace_id, blob.sha256)
                 outcome = await self.guard.put(self.key(workspace_id, blob.sha256), path, blob.sha256, blob.size)
@@ -161,7 +165,7 @@ class StorageService:
             for row in page:
                 checked += 1
                 key = self.key(row.workspace_id, row.sha256)
-                outcome = await self.guard.verify(key, row.sha256, row.size)
+                outcome = await self.guard.verify(key, row.sha256, row.size, count_mismatch=False)
                 if outcome.ok and deep:
                     outcome = await self._download_matches(row.workspace_id, key, row.sha256, row.size)
                 if not outcome.ok:
@@ -198,12 +202,22 @@ class StorageService:
             raise StorageFailed(MISSING)
         if not self.guard.usable:
             raise StorageUnavailable(UNAVAILABLE)
-        temp = self.local.temp_path(workspace_id)
+        try:
+            temp = self.local.temp_path(workspace_id)
+        except OSError as exc:
+            raise StorageFailed("The server's disk cannot take the file now; tell the owner (storage).") from exc
         outcome = await self.guard.fetch(self.key(workspace_id, sha256), temp, row.size)
         if not outcome.ok:
             temp.unlink(missing_ok=True)
+            if outcome.code == "local_io":
+                raise StorageFailed("The server's disk cannot take the file now; tell the owner (storage).")
             raise StorageUnavailable(UNAVAILABLE)
-        if not await self.local.put_from_file(workspace_id, sha256, temp):
+        try:
+            matches = await self.local.put_from_file(workspace_id, sha256, temp)
+        except OSError as exc:
+            temp.unlink(missing_ok=True)
+            raise StorageFailed("The server's disk cannot take the file now; tell the owner (storage).") from exc
+        if not matches:
             log.error("remote object does not match its sha256; not served", extra={"fields": {"sha256": sha256}})
             raise StorageUnavailable(UNAVAILABLE)
         async with self.sessions() as session:

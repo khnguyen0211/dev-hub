@@ -23,7 +23,7 @@ SYNC_BATCH = 10
 SYNC_IDLE_SECONDS = 10.0
 CACHE_EVERY_SECONDS = 600.0
 RESTART_SECONDS = 30.0
-LEASE = timedelta(minutes=15)
+LEASE = timedelta(hours=2)  # longer than a batch of large files at the slowest accepted rate
 
 
 async def sync_once(storage: StorageService) -> int:
@@ -63,7 +63,11 @@ async def sync_once(storage: StorageService) -> int:
 
 
 async def cache_once(storage: StorageService) -> int:
-    """Drops least recently read local copies of remote files above the budget; returns how many."""
+    """Drops least recently read local copies of remote files above the budget; returns how many.
+
+    Only while the remote can serve them back: with no remote or a wrong one, every copy stays."""
+    if not storage.guard.usable:
+        return 0
     async with storage.sessions() as session:
         rows = await StorageRepository(session).cached_remote()
     copies, gone = [], []
@@ -82,8 +86,13 @@ async def cache_once(storage: StorageService) -> int:
     for copy in chosen:
         async with storage.sessions() as session:
             row = await StorageRepository(session).get(copy.workspace_id, copy.sha256)
-        if row is not None and row.store == REMOTE:
-            storage.local.remove(copy.workspace_id, copy.sha256)
+        read_since = storage.local.last_read(copy.workspace_id, copy.sha256) != copy.last_read
+        if row is None or row.store != REMOTE or read_since:  # read meanwhile: keep it, it is cached again
+            async with storage.sessions() as session:
+                await StorageRepository(session).set_cached(copy.workspace_id, copy.sha256, True)
+                await session.commit()
+            continue
+        storage.local.remove(copy.workspace_id, copy.sha256)
     return len(chosen)
 
 

@@ -11,10 +11,11 @@ import logging
 import random
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from app.modules.storage.domain import (
     FAILURES_TO_DOWN,
@@ -29,6 +30,8 @@ log = logging.getLogger("devhub.storage")
 T = TypeVar("T")
 GRACE_SECONDS = 5.0  # the adapter checks the deadline itself; this only bounds a call stuck in the SDK
 HEAD_SECONDS = 30.0
+REMOTE_THREADS = 4  # own pool: a slow remote never takes the threads local writes, scans and logins use
+NOT_REMOTE_FAULTS = {"local_io", "busy"}  # this server's disk or pool, not the remote: never mark it down
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +59,8 @@ class RemoteGuard:
         self.last_success_at: datetime | None = None
         self.next_probe_at = 0.0
         self._probe_attempt = 0
+        self._pool = ThreadPoolExecutor(max_workers=REMOTE_THREADS, thread_name_prefix="remote-store")
+        self._running = 0  # calls holding a pool thread, including ones past their deadline
 
     @property
     def enabled(self) -> bool:
@@ -78,20 +83,24 @@ class RemoteGuard:
             return Outcome(False, "skipped_down" if self.enabled else "disabled")
         seconds = upload_deadline_seconds(size, self.min_rate)
         deadline = time.monotonic() + seconds
-        sent = await self._call("put", lambda: store.put_object_file(key, path, sha256, size, deadline), seconds)
+        put = lambda: store.put_object_file(key, path, sha256, size, deadline)  # noqa: E731
+        sent = await self._call("put", put, seconds, verified_later=True)
         if not sent.ok:
             return sent
         return await self.verify(key, sha256, size)
 
-    async def verify(self, key: str, sha256: str, size: int) -> Outcome:
+    async def verify(self, key: str, sha256: str, size: int, count_mismatch: bool = True) -> Outcome:
+        """`count_mismatch=False` for `storage verify`: a wrong object in a copied bucket is a finding to
+        report, not a sign the remote is down."""
         store = self.store
         if store is None or self.down:
             return Outcome(False, "skipped_down" if self.enabled else "disabled")
-        head = await self._call("head", lambda: store.head_object_info(key), HEAD_SECONDS)
+        head = await self._call("head", lambda: store.head_object_info(key), HEAD_SECONDS, verified_later=True)
         if not head.ok:
             return head
         if head.info is None or head.info.size != size or head.info.sha256 != sha256:
-            return self._failed("verify", "verify_mismatch", count=False)
+            return self._failed("verify", "verify_mismatch", count=count_mismatch)
+        self._succeeded()  # only a verified object counts as the remote working
         return head
 
     async def fetch(self, key: str, target: Path, size: int) -> Outcome:
@@ -130,18 +139,34 @@ class RemoteGuard:
             return Outcome(False, self.last_error or "disabled")
         return await self._call("probe", store.probe_bucket, HEAD_SECONDS)
 
-    async def _call(self, operation: str, call: Callable[[], T], seconds: float) -> Outcome:
+    async def _call(
+        self, operation: str, call: Callable[[], T], seconds: float, verified_later: bool = False
+    ) -> Outcome:
+        if self._running >= REMOTE_THREADS:  # every thread is held by a slow call: fall back at once
+            return self._failed(operation, "busy", count=False)
+        self._running += 1
+        future = asyncio.get_running_loop().run_in_executor(self._pool, call)
+        future.add_done_callback(self._released)
         try:
-            value = await asyncio.wait_for(asyncio.to_thread(call), seconds + GRACE_SECONDS)
+            value = await asyncio.wait_for(asyncio.shield(future), seconds + GRACE_SECONDS)
         except ObjectStoreError as exc:
-            return self._failed(operation, exc.code, detail=exc.message)
+            return self._failed(operation, exc.code, detail=exc.message, count=exc.code not in NOT_REMOTE_FAULTS)
         except TimeoutError:
             return self._failed(operation, "deadline")
         except Exception as exc:  # a bug in the adapter must not fail an upload either
             log.exception("remote store raised an unexpected error", extra={"fields": {"store": self.name}})
             return self._failed(operation, type(exc).__name__)
-        self._succeeded()
+        if not verified_later:
+            self._succeeded()
         return Outcome(True, info=value if isinstance(value, ObjectInfo) else None)
+
+    def _released(self, future: "asyncio.Future[Any]") -> None:
+        self._running -= 1
+        if not future.cancelled():
+            future.exception()  # a call that ended after its deadline: its error was already reported
+
+    def shutdown(self) -> None:
+        self._pool.shutdown(wait=False, cancel_futures=True)
 
     def _succeeded(self) -> None:
         if self.down:

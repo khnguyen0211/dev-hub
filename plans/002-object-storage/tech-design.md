@@ -28,7 +28,7 @@ remote step succeeds or not; only "remote and disk both failed" is an error.
 
 | Part | Path | Owns |
 |---|---|---|
-| Storage module | `server/app/modules/storage/` | `models.py` (`blobs`), `repository.py` (every statement), `service.py` (`StorageService`: `store`, `local_path`, `read_head`, `status`), `background.py` (sync, move, probe, cache loops and their supervisor), `remote_guard.py` (deadline, up/down state, backoff, the single `try/except` boundary), `schemas.py` (status answer), `domain.py` (backoff, deadline, object key, cache choice; no I/O) |
+| Storage module | `server/app/modules/storage/` | `models.py` (`blobs`), `repository.py` (every statement), `service.py` (`StorageService`: `store`, `local_path`, `read_head`, `status`), `background.py` (sync, move, probe, cache loops and their supervisor; Changed: no move job (D10.8), the probe runs inside the sync loop), `remote_guard.py` (deadline, up/down state, backoff, the single `try/except` boundary), `schemas.py` (status answer), `domain.py` (backoff, deadline, object key, cache choice; no I/O) |
 | Object store port | `server/app/shared/ports.py` | `ObjectStore` protocol: `put_file(key, path, sha256, size)`, `head(key) -> ObjectInfo \| None`, `get_to_file(key, path)`, `probe()`; `ObjectStoreError(code, retryable)` |
 | S3 adapter | `server/app/infra/object_store_s3.py` | The only file that imports `boto3`/`botocore`; any S3-compatible endpoint (R2, AWS S3, MinIO, B2); SDK calls in a worker thread; maps every exception to `ObjectStoreError`; aborts an unfinished multipart upload |
 | Local store | `server/app/infra/blob_storage.py` | Unchanged staging write; adds `has`, `remove`, `put_from_file` (restore: temp file, sha256, atomic rename) |
@@ -257,7 +257,7 @@ uploads at once. The switch runbook (S6) also goes there.
   Alternative: a MinIO container (heavier; image licensing changed in 2025). `Decided by: owner` (pending).
 - D10.6 **Integrity by our SHA-256**, stored as object metadata and checked after every upload and on every
   restore. `Decided by: agent`.
-- D10.7 **Local cache** of remote files, 20 GB by default, least recently read first, so log slicing and repeat
+- D10.7 **Local cache** of remote files, 20 GB by default (Changed: 10 GB, requirements §9 — the VPS disk size is unknown), least recently read first, so log slicing and repeat
   pulls do not download each time, and recent files stay readable during an R2 outage (the 21 March 2025
   incident failed 35 % of R2 reads). `Decided by: owner` (pending, the default).
 - D10.8 **Switching provider with rclone and `storage verify`**, not an in-app move job. Alternative: a job that

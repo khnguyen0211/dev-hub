@@ -57,7 +57,10 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Files kept only in the remote bucket would become unreadable without this table. A throwaway database
     # (the integration tests) sets DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES=1.
-    remote = op.get_bind().execute(sa.text("select count(*) from blobs where store = 'remote'")).scalar()
+    offline = op.get_context().as_sql  # `alembic downgrade --sql` has no database to ask
+    remote = (
+        0 if offline else op.get_bind().execute(sa.text("select count(*) from blobs where store = 'remote'")).scalar()
+    )
     if remote and os.environ.get("DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES") != "1":
         raise RuntimeError(f"{remote} blobs are kept only in the remote store; download them before downgrading.")
     op.drop_index("ix_blobs_store_cached", table_name="blobs")

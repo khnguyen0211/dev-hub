@@ -76,6 +76,8 @@ class BuildsService:
         if meta.revision is not None and meta.revision > newest:
             raise InvalidInput(f"Revision {meta.revision} does not exist; the newest is r{newest}.")
         # Blobs first (content-addressed; an orphan from a failed insert is harmless), then one insert block.
+        # No transaction stays open while files go to the remote store (plan 002): it can take minutes.
+        await self.session.rollback()
         files: list[NewBuildFile] = []
         total = 0
         for name, source in uploads:

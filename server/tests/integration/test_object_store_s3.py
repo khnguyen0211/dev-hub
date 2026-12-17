@@ -99,3 +99,22 @@ def test_a_missing_local_file_is_an_object_store_error(s3_endpoint: str, bucket:
     with pytest.raises(ObjectStoreError) as raised:
         store(s3_endpoint).put_object_file("k", tmp_path / "gone", "a" * 64, 10, later())
     assert raised.value.code == "local_io"
+
+
+def test_provider_error_text_never_carries_the_keys(s3_endpoint: str, bucket: str, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from botocore.exceptions import ClientError
+
+    s3 = store(s3_endpoint)
+
+    def refuse(**_: object) -> None:
+        raise ClientError(
+            {"Error": {"Code": "SignatureDoesNotMatch", "Message": f"key {FAKE_KEY_ID} secret {FAKE_SECRET}"}},
+            "PutObject",
+        )
+
+    monkeypatch.setattr(s3._client, "put_object", refuse)
+    path, sha = file_of(tmp_path, 10)
+    with pytest.raises(ObjectStoreError) as raised:
+        s3.put_object_file("k", path, sha, 10, later())
+    assert raised.value.code == "SignatureDoesNotMatch" and not raised.value.retryable
+    assert FAKE_KEY_ID not in str(raised.value) and FAKE_SECRET not in str(raised.value)

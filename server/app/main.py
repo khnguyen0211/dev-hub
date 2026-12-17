@@ -103,6 +103,7 @@ def create_app(ctx: AppContext | None = None) -> FastAPI:
                 yield
         finally:
             await stop_jobs(jobs)
+            context.storage.guard.shutdown()
             await context.db.dispose()
 
     app = FastAPI(

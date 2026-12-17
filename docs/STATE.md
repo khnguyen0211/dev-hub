@@ -1,11 +1,11 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 18:10.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 19:00.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done;
 waiting for the owner's review, AC-7 and the first VPS deploy. Plan 002 `plans/002-object-storage/`:
-In progress — T1–T9 and T11 done, T10 (verification) running.
+In progress — T1–T11 done and verified; waiting for the owner (AC-9 on staging, review, status Done).
 
 ## Now
 Branch `plan/002-object-storage` (from plan 001; not pushed; the owner pushes and merges).
@@ -13,7 +13,9 @@ Branch `plan/002-object-storage` (from plan 001; not pushed; the owner pushes an
   Contracts: `contracts/openapi.json`, `contracts/mcp-tools.json`.
 - Storage (plan 002, ADR 0008): S3-compatible remote first (Cloudflare R2), local fallback; `modules/storage/`
   (RemoteGuard, sync/probe/cache jobs), `infra/object_store_s3.py`, migration `0003_blobs`, `GET /api/v1/storage`
-  (additive), `storage check` / `storage verify [--deep]` CLI. Commits 42cd9c7, b812b02; evidence per task in
+  (additive), `storage check` / `storage verify [--deep]` CLI. Review fixes I15–I22 (own remote thread pool, push stores
+  before the project lock, HEAD before trusting a remote row, no eviction without a usable remote, key
+  redaction). Commits 42cd9c7, b812b02 and the T10 commit; evidence per task in
   `plans/002-object-storage/tasks.md` §1. Runbook (R2 setup, switching provider): `deploy/CLAUDE.md`.
 - Plugin `clients/claude-code-plugin/`: `.mcp.json`, skill, `devhub` CLI (stdlib). `clients/CLAUDE.md`.
 - Web `web/`: React 19 + Vite, all pages of mockup round 4, sign-in from round 5, Storybook, Playwright S11.
@@ -27,13 +29,15 @@ Branch `plan/002-object-storage` (from plan 001; not pushed; the owner pushes an
   `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
 - Repository layer (ADR 0007) and storage boundaries (plan 002 T1) enforced by `scripts/checks/`.
 - Verified 2026-12-17: `python scripts/check.py` GREEN (after b530baa and after b812b02).
-  Plan 001 e2e S1–S12 GREEN before plan 002; plan 002 e2e is T10.
+  Plan 002 T10: `check.py --full` GREEN; e2e S1–S12 GREEN with no remote and with `--unreachable-remote`;
+  server tests 117 passed. Real R2: `storage check` PASS (list, write + verify, read back) under `devhub/stg/`.
 - Local note: port 8080 on the owner's machine is taken; use `DEVHUB_HTTP_PORT=8088/8089`.
 
 ## Next
-1. Plan 002 T10: `python scripts/check.py --full`; `python scripts/e2e.py --down` with no remote and with an
-   unreachable remote (now also runs `login-fit.spec.ts`); `reviewer` subagent (uploads, migration, secrets);
-   tick T10 in `tasks.md`, then `/checkpoint`. Stop point: plan status Done needs the owner.
+1. Plan 002 AC-9 (owner, or the agent with approval): staging on R2 with `scripts/stg/start.cmd` (reads `.env`
+   itself), push a file, see it in the R2 dashboard under `devhub/stg/`, `GET /api/v1/storage` up, waiting 0.
+   Then the owner sets plan 002 Done (requirements.md first line + roadmap row). Not verified yet: real R2
+   multipart, wrong credentials against R2, push latency with the remote down (AC-2 "within 10 %").
 2. Owner: first VPS deploy with `deploy/CLAUDE.md` "Deploy to the VPS" (DNS, ports 80/443, `.env`, R2 keys,
    `scripts/prod/start.sh`, create-owner, backup schedule). Agent only with approval.
 3. Owner: AC-7 against the deployed server (install plugin, `DEVHUB_URL`, `DEVHUB_TOKEN`, list projects);
@@ -43,6 +47,8 @@ Branch `plan/002-object-storage` (from plan 001; not pushed; the owner pushes an
 Stop points: any contract change, anything on the VPS, a new runtime dependency.
 
 ## Waiting for the owner
+- Plan 002: AC-9, review of delegated decisions (requirements §9, tasks §3 I1–I22), VPS disk size for the
+  10 GB cache default, the probe object `devhub/stg/_probe/check` left in the bucket.
 - Review the sign-in page on the 16" laptop (`/login`): no scroll bar expected; agree with dropping decorative
   parts on short screens rather than shrinking everything.
 - First VPS deploy and AC-7 (above).
