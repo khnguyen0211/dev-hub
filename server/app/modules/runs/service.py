@@ -5,20 +5,19 @@ import mimetypes
 from typing import TYPE_CHECKING, BinaryIO
 from uuid import UUID
 
-from sqlalchemy import exists, func, select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infra.db import write_or_conflict
 from app.infra.text_files import read_line_slice, scan_text_file
 from app.modules.activity.service import ActivityService
 from app.modules.builds.service import MAX_FILES, BuildsService, validate_file_name
 from app.modules.projects.domain import Permission
 from app.modules.projects.service import ProjectsService
-from app.modules.runs.models import Run, RunFile, RunPull
+from app.modules.runs.models import Run, RunFile
+from app.modules.runs.repository import NewRun, NewRunFile, RunFilter, RunsRepository
 from app.modules.runs.schemas import LogLine, LogSliceOut, RunFileOut, RunMeta, RunOut, RunPage
 from app.shared.actor import Actor
-from app.shared.errors import InvalidInput, NotFound, TooLarge
+from app.shared.errors import Conflict, InvalidInput, NotFound, TooLarge
 from app.shared.paging import clamp_limit, decode_cursor, encode_cursor
 from app.shared.ports import RawFile
 
@@ -42,6 +41,7 @@ class RunsService:
         self.projects = projects
         self.builds = builds
         self.activity = activity
+        self.repo = RunsRepository(session)
 
     async def push(self, actor: Actor, project: str, meta: RunMeta, uploads: list[tuple[str, BinaryIO]]) -> RunOut:
         ref = await self.projects.require(actor, project, Permission.PUSH_RUN)
@@ -55,12 +55,12 @@ class RunsService:
         build_id = await self.builds.build_id(ref, meta.build) if meta.build else None
         # Store and scan the files before taking the project lock, so a 500 MB log does not block other writes
         # (tech design D5.3); an orphan blob from a failed insert is harmless (content-addressed).
-        files: list[RunFile] = []
+        files: list[NewRunFile] = []
         for name, source in uploads:
             blob = await self.ctx.blobs.put(ref.workspace_id, source, self.ctx.settings.max_run_file_bytes)
             scan = await scan_text_file(self.ctx.blobs.path(ref.workspace_id, blob.sha256))
             files.append(
-                RunFile(
+                NewRunFile(
                     name=name,
                     sha256=blob.sha256,
                     size=blob.size,
@@ -74,9 +74,9 @@ class RunsService:
         await self.projects.lock(ref.id)  # gap-free run numbers
         if done := await self._by_key(ref.id, meta.client_key):  # a retry that waited on the lock
             return await self._out(done, ref.workspace_id)
-        number = (await self.session.scalar(select(func.max(Run.number)).where(Run.project_id == ref.id)) or 0) + 1
+        number = await self.repo.newest_number(ref.id) + 1
         errors = sum(f.error_count for f in files)
-        run = Run(
+        new = NewRun(
             project_id=ref.id,
             number=number,
             name=meta.name,
@@ -89,25 +89,20 @@ class RunsService:
             machine_id=actor.machine_id,
             client_key=meta.client_key,
         )
-        self.session.add(run)
-        await self.session.flush()
-        for file in files:
-            file.run_id = run.id
-            self.session.add(file)
-        self.activity.record(
-            actor,
-            ref.id,
-            "push_run",
-            "runs",
-            f"#{number} {meta.name} · {meta.build or 'no build'} · {meta.status} · {errors} error lines",
-        )
-        try:
-            await self.session.commit()
-        except IntegrityError:
-            await self.session.rollback()
+
+        async def write() -> Run:
+            row = await self.repo.add(new, files)
+            summary = f"#{number} {meta.name} · {meta.build or 'no build'} · {meta.status} · {errors} error lines"
+            self.activity.record(actor, ref.id, "push_run", "runs", summary)
+            return row
+
+        run = await write_or_conflict(self.session, write)
+        if run is None:  # the same client_key raced in from a retry
             if done := await self._by_key(ref.id, meta.client_key):
                 return await self._out(done, ref.workspace_id)
-            raise
+            raise Conflict(
+                f"Run {meta.name}: another push with the same client_key was stored meanwhile; nothing was taken."
+            )
         return await self._out(run, ref.workspace_id)
 
     async def push_text(self, actor: Actor, project: str, meta: RunMeta, logs: list[tuple[str, str]]) -> RunOut:
@@ -133,17 +128,14 @@ class RunsService:
     ) -> RunPage:
         ref = await self.projects.require(actor, project)
         size = clamp_limit(limit)
-        query = select(Run).where(Run.project_id == ref.id)
-        if build:
-            query = query.where(Run.build_id == await self.builds.build_id(ref, build))
-        if has_errors is not None:
-            query = query.where((Run.error_count > 0) if has_errors else (Run.error_count == 0))
-        if not_pulled:
-            query = query.where(~exists().where(RunPull.run_id == Run.id))
         before = decode_cursor(cursor)
-        if before is not None:
-            query = query.where(Run.number < int(before))
-        rows = (await self.session.scalars(query.order_by(Run.number.desc()).limit(size + 1))).all()
+        where = RunFilter(
+            build_id=await self.builds.build_id(ref, build) if build else None,
+            has_errors=has_errors,
+            not_pulled=bool(not_pulled),
+            before_number=int(before) if before is not None else None,
+        )
+        rows = await self.repo.page(ref.id, where, size + 1)
         runs = [await self._out(r, ref.workspace_id) for r in rows[:size]]
         return RunPage(runs=runs, next_cursor=encode_cursor(rows[size - 1].number) if len(rows) > size else None)
 
@@ -188,54 +180,37 @@ class RunsService:
         return RawFile(self.ctx.blobs.path(ref.workspace_id, found.sha256), name, found.content_type)
 
     async def count(self, project_id: UUID) -> int:
-        return await self.session.scalar(select(func.count(Run.id)).where(Run.project_id == project_id)) or 0
+        return await self.repo.count(project_id)
 
     async def stats_by_build(self, project_id: UUID) -> dict[UUID, tuple[int, int, int]]:
         """Per build id: (runs, error lines, failed runs)."""
-        rows = await self.session.execute(
-            select(
-                Run.build_id,
-                func.count(Run.id),
-                func.coalesce(func.sum(Run.error_count), 0),
-                func.count(Run.id).filter(Run.status == "fail"),
-            )
-            .where(Run.project_id == project_id, Run.build_id.is_not(None))
-            .group_by(Run.build_id)
-        )
-        return {b: (int(c), int(e), int(f)) for b, c, e, f in rows.all() if b is not None}
+        return await self.repo.stats_by_build(project_id)
 
     async def _record_pull(self, actor: Actor, run: Run) -> None:
         """A read by a machine other than the author marks the run pulled (the 'not pulled' filter)."""
         if actor.machine_id is None or actor.machine_id == run.machine_id:
             return
-        # ON CONFLICT: two parallel reads by the same machine must not fail on the primary key.
-        await self.session.execute(
-            pg_insert(RunPull)
-            .values(run_id=run.id, machine_id=actor.machine_id, pulled_at=self.ctx.clock.now())
-            .on_conflict_do_nothing(index_elements=["run_id", "machine_id"])
-        )
+        await self.repo.mark_pulled(run.id, actor.machine_id, self.ctx.clock.now())
         await self.session.commit()
 
     async def _by_key(self, project_id: UUID, client_key: str) -> Run | None:
-        return await self.session.scalar(select(Run).where(Run.project_id == project_id, Run.client_key == client_key))
+        return await self.repo.by_key(project_id, client_key)
 
     async def _by_number(self, project_id: UUID, number: int) -> Run:
-        run = await self.session.scalar(select(Run).where(Run.project_id == project_id, Run.number == number))
+        run = await self.repo.by_number(project_id, number)
         if run is None:
             raise NotFound(f"No run #{number}; list_runs shows the runs of this project.")
         return run
 
     async def _file(self, run: Run, name: str) -> RunFile:
-        found = await self.session.scalar(select(RunFile).where(RunFile.run_id == run.id, RunFile.name == name))
+        found = await self.repo.file(run.id, name)
         if found is None:
-            names = (await self.session.scalars(select(RunFile.name).where(RunFile.run_id == run.id))).all()
+            names = [f.name for f in await self.repo.files_of(run.id)]
             raise NotFound(f"Run #{run.number} has no file {name!r}; it has: {', '.join(names) or 'no files'}.")
         return found
 
     async def _out(self, run: Run, workspace_id: UUID) -> RunOut:
-        files = (
-            await self.session.scalars(select(RunFile).where(RunFile.run_id == run.id).order_by(RunFile.name))
-        ).all()
+        files = await self.repo.files_of(run.id)
         build = (await self.builds.versions_by_id({run.build_id})).get(run.build_id) if run.build_id else None
         pulled = await self._pulled_by(run.id, workspace_id)
         return RunOut(
@@ -264,7 +239,7 @@ class RunsService:
         )
 
     async def _pulled_by(self, run_id: UUID, workspace_id: UUID) -> list[str]:
-        machine_ids = (await self.session.scalars(select(RunPull.machine_id).where(RunPull.run_id == run_id))).all()
+        machine_ids = await self.repo.pulled_by(run_id)
         if not machine_ids:
             return []
         machines = await self.projects.identity.machines_by_ids(workspace_id, list(machine_ids))

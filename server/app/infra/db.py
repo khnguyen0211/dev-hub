@@ -1,10 +1,13 @@
 """Database engine, session factory and the declarative base shared by every module's models."""
 
-from collections.abc import AsyncIterator
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
+from typing import TypeVar
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, MetaData, func
+from sqlalchemy import DateTime, MetaData, func, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -45,3 +48,59 @@ class Database:
 
     async def dispose(self) -> None:
         await self.engine.dispose()
+
+
+async def ping(session: AsyncSession) -> None:
+    """One round trip to the database (readiness probe); raises when it is not reachable."""
+    await session.execute(text("select 1"))
+
+
+T = TypeVar("T")
+log = logging.getLogger("devhub.db")
+
+UNIQUE_VIOLATION = "23505"
+FOREIGN_KEY_VIOLATION = "23503"
+
+
+def _expected(error: IntegrityError, expected: tuple[str, ...]) -> bool:
+    """Whether the violation is one the caller handles (by SQLSTATE); logs the constraint either way."""
+    code = getattr(error.orig, "sqlstate", None)
+    constraint = getattr(getattr(error.orig, "__cause__", None), "constraint_name", None)
+    log.info("integrity violation", extra={"sqlstate": code, "constraint": constraint, "handled": code in expected})
+    return code in expected
+
+
+async def write_or_conflict(
+    session: AsyncSession, write: Callable[[], Awaitable[T]], expected: tuple[str, ...] = (UNIQUE_VIOLATION,)
+) -> T | None:
+    """Run `write` (repository inserts, which may flush) and commit (ADR 0007).
+
+    On a violation whose SQLSTATE is in `expected` (default: a unique key, i.e. a retry or a parallel request
+    inserted the same key first) roll back and return None; the caller reads the winner through its
+    repository. Any other integrity error (NOT NULL, CHECK, a foreign key) is a bug or a different conflict:
+    it is rolled back and raised, and the API answers it as before.
+    """
+    try:
+        result = await write()
+        await session.commit()
+    except IntegrityError as error:
+        await session.rollback()
+        if _expected(error, expected):
+            return None
+        raise
+    return result
+
+
+async def commit_or_conflict(session: AsyncSession, expected: tuple[str, ...] = (UNIQUE_VIOLATION,)) -> bool:
+    """Commit; on a violation whose SQLSTATE is in `expected` roll back and return False, on any other raise.
+
+    Statements stay in repositories; the transaction stays in the service.
+    """
+    try:
+        await session.commit()
+    except IntegrityError as error:
+        await session.rollback()
+        if _expected(error, expected):
+            return False
+        raise
+    return True

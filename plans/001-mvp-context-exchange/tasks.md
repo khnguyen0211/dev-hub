@@ -82,6 +82,9 @@
 | Pre-deploy review (2026-12-17): Vite never inlines fonts (`build.assetsInlineLimit`), CSP stays `font-src 'self'`; S11 fails on any console error | 4 font subsets were inlined as `data:` and blocked by the CSP on every page; S11 only listened to `pageerror` | agent |
 | Readiness text in Vietnamese composed in the web from the check's `key` and `state` (`features/overview/readiness-text.ts`); unknown keys keep the server's English | No contract change; the server text stays the English source. Exit if the owner prefers: an additive params field | agent |
 | HSTS sent only on https answers (`@tls protocol https` in the Caddyfile) | Header was also sent over plain http locally; checked present on https (site `localhost`) and absent on http | agent |
+| Repository layer in every module with tables (ADR 0007, owner); racing inserts go through `infra.db.write_or_conflict`, a delete blocked by a foreign key through `commit_or_conflict`; only the expected SQLSTATE is a conflict, others are logged and raised | Tech design D2.1 named it; the code had drifted in 5 modules. Reviewer: a broad catch would turn bugs into "push again" 409s. A unique race on push or run whose stored twin is gone answers 409 instead of 500 | owner |
+| `PlannedFile.version` typed `int` (was `int \| None`, never None) | Found by mypy once the repository took typed rows | agent |
+| Harness: architecture check, plan conformance check, check tests, reviewer step 0 (conformance) and 5 (runtime), plan skill enforcement and runtime self-review | Pre-deploy review: rules that lived only in words drifted; see `docs/harness.md` lesson and ADR 0007 | agent |
 | `scripts/dev`, `scripts/stg`, `scripts/prod` (start/stop/reset/backup per environment); backups named with date and time and never overwritten | One command per environment for the owner; a second backup the same day overwrote the first | agent |
 
 ## 4. For a later plan

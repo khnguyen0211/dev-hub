@@ -2,15 +2,15 @@
 
 from uuid import UUID
 
-from sqlalchemy import delete, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infra.db import FOREIGN_KEY_VIOLATION, commit_or_conflict
 from app.modules.activity.service import ActivityService
 from app.modules.identity.service import IdentityService
 from app.modules.projects import domain
 from app.modules.projects.domain import Permission, Role
-from app.modules.projects.models import Folder, Project, ProjectMember
+from app.modules.projects.models import Folder, Project
+from app.modules.projects.repository import ProjectsRepository
 from app.modules.projects.schemas import (
     FolderIn,
     FolderOut,
@@ -29,13 +29,12 @@ class ProjectsService:
         self.session = session
         self.identity = identity
         self.activity = activity
+        self.repo = ProjectsRepository(session)
 
     # ---- access ---------------------------------------------------------------------------------
     async def require(self, actor: Actor, name: str, permission: Permission = Permission.READ) -> ProjectRef:
         """The project with the caller's role, or NotFound when it is not visible, Forbidden when not allowed."""
-        project = await self.session.scalar(
-            select(Project).where(Project.workspace_id == actor.workspace_id, Project.name == name)
-        )
+        project = await self.repo.by_name(actor.workspace_id, name)
         role = await self._role(actor, project) if project else None
         if project is None or role is None:
             raise NotFound(f"No project named {name!r} is visible to {actor.label}; list_projects shows yours.")
@@ -46,11 +45,7 @@ class ProjectsService:
     async def _role(self, actor: Actor, project: Project) -> Role | None:
         if isinstance(actor, OwnerUser):
             return Role.OWNER
-        role = await self.session.scalar(
-            select(ProjectMember.role).where(
-                ProjectMember.project_id == project.id, ProjectMember.machine_id == actor.machine_id
-            )
-        )
+        role = await self.repo.role_of(project.id, actor.machine_id)
         return Role(role) if role else None
 
     async def lock(self, project_id: UUID) -> None:
@@ -58,48 +53,37 @@ class ProjectsService:
 
         FOR NO KEY UPDATE, so inserts elsewhere that reference the project (foreign-key checks take KEY SHARE)
         are not blocked, including the refusal activity written in its own transaction."""
-        await self.session.execute(select(Project.id).where(Project.id == project_id).with_for_update(key_share=True))
+        await self.repo.lock(project_id)
 
     # ---- projects -------------------------------------------------------------------------------
     async def create(self, actor: Actor, name: str, description: str) -> ProjectOut:
         domain.validate_project_name(name)
         if isinstance(actor, MachineActor) and actor.workspace_role != "owner":
             raise Forbidden("Only the owner or an owner machine creates projects.")
-        if await self.session.scalar(
-            select(Project.id).where(Project.workspace_id == actor.workspace_id, Project.name == name)
-        ):
+        if await self.repo.by_name(actor.workspace_id, name) is not None:
             raise Conflict(f"A project named {name} exists already.")
-        project = Project(workspace_id=actor.workspace_id, name=name, description=description, created_by=actor.label)
-        self.session.add(project)
-        await self.session.flush()
-        self.session.add(Folder(project_id=project.id, path="", description="Project root", created_by=actor.label))
+        project = await self.repo.add(actor.workspace_id, name, description, actor.label)
         if isinstance(actor, MachineActor):
-            self.session.add(ProjectMember(project_id=project.id, machine_id=actor.machine_id, role=Role.OWNER))
+            await self.repo.set_member(project.id, actor.machine_id, Role.OWNER)
         self.activity.record(actor, project.id, "create_project", "project", f"created {name}")
         await self.session.commit()
         return _project_out(project, Role.OWNER)
 
     async def list_visible(self, actor: Actor) -> list[ProjectOut]:
-        query = select(Project).where(Project.workspace_id == actor.workspace_id).order_by(Project.name)
         if isinstance(actor, MachineActor):
-            joined = (
-                select(Project, ProjectMember.role)
-                .join(ProjectMember, ProjectMember.project_id == Project.id)
-                .where(Project.workspace_id == actor.workspace_id, ProjectMember.machine_id == actor.machine_id)
-                .order_by(Project.name)
-            )
-            return [_project_out(p, Role(r)) for p, r in (await self.session.execute(joined)).all()]
-        return [_project_out(p, Role.OWNER) for p in (await self.session.scalars(query)).all()]
+            rows = await self.repo.of_machine(actor.workspace_id, actor.machine_id)
+            return [_project_out(p, Role(r)) for p, r in rows]
+        return [_project_out(p, Role.OWNER) for p in await self.repo.all_in(actor.workspace_id)]
 
     async def get(self, actor: Actor, name: str) -> ProjectOut:
         ref = await self.require(actor, name)
-        project = await self.session.get(Project, ref.id)
+        project = await self.repo.by_id(ref.id)
         return _project_out(project, ref.role)  # type: ignore[arg-type]
 
     # ---- members --------------------------------------------------------------------------------
     async def members(self, actor: Actor, name: str) -> list[MemberOut]:
         ref = await self.require(actor, name)
-        rows = (await self.session.scalars(select(ProjectMember).where(ProjectMember.project_id == ref.id))).all()
+        rows = await self.repo.members(ref.id)
         machines = await self.identity.machines_by_ids(ref.workspace_id, [r.machine_id for r in rows])
         members = [
             MemberOut(
@@ -118,11 +102,7 @@ class ProjectsService:
     async def set_member(self, actor: Actor, name: str, machine_id: UUID, role: str) -> list[MemberOut]:
         ref = await self.require(actor, name, Permission.MANAGE_MEMBERS)
         machine = await self.identity.machine_in_workspace(ref.workspace_id, machine_id)
-        member = await self.session.get(ProjectMember, (ref.id, machine_id))
-        if member:
-            member.role = role
-        else:
-            self.session.add(ProjectMember(project_id=ref.id, machine_id=machine_id, role=role))
+        await self.repo.set_member(ref.id, machine_id, role)
         self.activity.record(actor, ref.id, "set_member", "project", f"{machine.name} is {role}")
         await self.session.commit()
         return await self.members(actor, name)
@@ -130,9 +110,7 @@ class ProjectsService:
     async def remove_member(self, actor: Actor, name: str, machine_id: UUID) -> list[MemberOut]:
         ref = await self.require(actor, name, Permission.MANAGE_MEMBERS)
         machine = await self.identity.machine_in_workspace(ref.workspace_id, machine_id)
-        await self.session.execute(
-            delete(ProjectMember).where(ProjectMember.project_id == ref.id, ProjectMember.machine_id == machine_id)
-        )
+        await self.repo.remove_member(ref.id, machine_id)
         self.activity.record(actor, ref.id, "remove_member", "project", f"removed {machine.name}")
         await self.session.commit()
         return await self.members(actor, name)
@@ -189,12 +167,10 @@ class ProjectsService:
     async def update_folder(self, actor: Actor, name: str, folder_id: UUID, patch: FolderPatch) -> FolderOut:
         ref = await self.require(actor, name, Permission.MANAGE_STRUCTURE)
         folder = await self._folder(ref, folder_id)
-        if patch.description is not None:
-            folder.description = patch.description
-        if patch.allowed_extensions is not None:
-            folder.allowed_extensions = domain.normalize_extensions(patch.allowed_extensions)
-        if patch.is_open is not None:
-            folder.is_open = patch.is_open
+        extensions = (
+            domain.normalize_extensions(patch.allowed_extensions) if patch.allowed_extensions is not None else None
+        )
+        self.repo.update_folder(folder, patch.description, extensions, patch.is_open)
         self.activity.record(actor, ref.id, "update_folder", "structure", f"{folder.path or '(root)'}/")
         await self.session.commit()
         return _folder_out(folder)
@@ -207,13 +183,11 @@ class ProjectsService:
         children = [f for f in await self._folders(ref.id) if f.path.startswith(folder.path + "/")]
         if children:
             raise Conflict(f"{folder.path}/ has sub-folders; remove them first.")
-        try:
-            await self.session.delete(folder)
-            self.activity.record(actor, ref.id, "delete_folder", "structure", f"{folder.path}/")
-            await self.session.commit()
-        except IntegrityError as exc:
-            await self.session.rollback()
-            raise Conflict(f"{folder.path}/ has file history and cannot be removed.") from exc
+        path = folder.path
+        await self.repo.delete_folder(folder)
+        self.activity.record(actor, ref.id, "delete_folder", "structure", f"{path}/")
+        if not await commit_or_conflict(self.session, (FOREIGN_KEY_VIOLATION,)):  # file versions point at it
+            raise Conflict(f"{path}/ has file history and cannot be removed.")
 
     # ---- helpers --------------------------------------------------------------------------------
     def _new_folder(
@@ -223,27 +197,16 @@ class ProjectsService:
             raise Conflict(f"Folder {path}/ exists already.")
         if domain.parent_of(path) not in existing:
             raise Conflict(f"Create {domain.parent_of(path)}/ first; folders are created one level at a time.")
-        folder = Folder(
-            project_id=ref.id,
-            path=path,
-            description=data.description,
-            allowed_extensions=domain.normalize_extensions(data.allowed_extensions),
-            is_open=data.is_open,
-            created_by=actor.label,
-        )
-        self.session.add(folder)
+        extensions = domain.normalize_extensions(data.allowed_extensions)
+        folder = self.repo.add_folder(ref.id, path, data.description, extensions, data.is_open, actor.label)
         existing[path] = folder
         return folder
 
     async def _folders(self, project_id: UUID) -> list[Folder]:
-        return list(
-            (
-                await self.session.scalars(select(Folder).where(Folder.project_id == project_id).order_by(Folder.path))
-            ).all()
-        )
+        return await self.repo.folders(project_id)
 
     async def _folder(self, ref: ProjectRef, folder_id: UUID) -> Folder:
-        folder = await self.session.get(Folder, folder_id)
+        folder = await self.repo.folder(folder_id)
         if folder is None or folder.project_id != ref.id:
             raise NotFound("No such folder in this project.")
         return folder

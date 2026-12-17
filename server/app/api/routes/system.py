@@ -3,7 +3,6 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
-from sqlalchemy import text
 
 from app.api.deps import SESSION_COOKIE, ActorDep, ServicesDep, client_address
 from app.config import MIN_PLUGIN_VERSION, SERVER_VERSION
@@ -29,7 +28,7 @@ async def health() -> dict[str, str]:
 @public.get("/api/ready")
 async def ready(services: ServicesDep) -> dict[str, str]:
     try:
-        await services.session.execute(text("select 1"))
+        await services.ping()
     except Exception as exc:
         raise Unavailable("The database is not reachable.") from exc
     return {"status": "ready"}

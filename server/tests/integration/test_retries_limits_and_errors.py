@@ -60,3 +60,27 @@ async def test_broken_multipart_and_unknown_path_answer_the_json_error(hub: Hub)
     assert broken.status_code == 422 and broken.json()["error"]["code"] == "invalid_input"
     unknown = await dev.get("/api/v1/no-such-thing")
     assert unknown.status_code == 404 and unknown.json()["error"]["code"] == "not_found"
+
+
+async def test_parallel_builds_of_one_version_with_different_keys_store_one(hub: Hub) -> None:
+    """ADR 0007: the unique-version race ends in one build and 409s, never a 500 (write_or_conflict)."""
+    _, dev, _, _, _ = await standard_project(hub)
+    answers = await asyncio.gather(*[publish(dev, "2.0.0", {"a.msi": b"MZ"}, key=uuid.uuid4().hex) for _ in range(4)])
+    codes = sorted(a.status_code for a in answers)
+    assert codes == [201, 409, 409, 409], [a.text for a in answers]
+    assert all(a.json()["error"]["code"] == "conflict" for a in answers if a.status_code == 409)
+    builds = (await dev.get(f"{P}/builds")).json()
+    assert [b["version"] for b in builds] == ["2.0.0"]
+
+
+async def test_folder_with_file_history_is_not_removed(hub: Hub) -> None:
+    """ADR 0007: the foreign key from file versions turns the delete into a 409 (commit_or_conflict)."""
+    _, dev, _, _, _ = await standard_project(hub)
+    pushed = await dev.post(f"{P}/pushes", files=manifest_parts({"knowledge/a.md": (b"# A", None)}))
+    assert pushed.status_code == 200, pushed.text
+    deleted = await dev.post(f"{P}/files:delete", json={"paths": ["knowledge/a.md"], "client_key": uuid.uuid4().hex})
+    assert deleted.status_code == 200, deleted.text
+    knowledge = next(f for f in (await dev.get(f"{P}/folders")).json() if f["path"] == "knowledge")
+    refused = await dev.delete(f"{P}/folders/{knowledge['id']}")
+    assert refused.status_code == 409 and "file history" in refused.json()["error"]["message"]
+    assert any(f["path"] == "knowledge" for f in (await dev.get(f"{P}/folders")).json())

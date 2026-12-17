@@ -5,12 +5,12 @@ import re
 from typing import TYPE_CHECKING, BinaryIO
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infra.db import write_or_conflict
 from app.modules.activity.service import ActivityService
-from app.modules.builds.models import Build, BuildFile
+from app.modules.builds.models import Build
+from app.modules.builds.repository import BuildsRepository, NewBuild, NewBuildFile
 from app.modules.builds.schemas import BuildFileOut, BuildMeta, BuildOut
 from app.modules.files.service import FilesService
 from app.modules.projects.domain import Permission
@@ -47,6 +47,7 @@ class BuildsService:
         self.projects = projects
         self.files = files
         self.activity = activity
+        self.repo = BuildsRepository(session)
 
     async def revision_of(self, project_id: UUID, version: str) -> int:
         build = await self._by_version(project_id, version)
@@ -56,18 +57,14 @@ class BuildsService:
         self, actor: Actor, project: str, meta: BuildMeta, uploads: list[tuple[str, BinaryIO]]
     ) -> BuildOut:
         ref = await self.projects.require(actor, project, Permission.PUBLISH_BUILD)
-        if done := await self.session.scalar(
-            select(Build).where(Build.project_id == ref.id, Build.client_key == meta.client_key)
-        ):
+        if done := await self.repo.by_key(ref.id, meta.client_key):
             return await self._out(done)
         if not 1 <= len(uploads) <= MAX_FILES:
             raise InvalidInput(f"A build has 1 to {MAX_FILES} files.")
         names = [validate_file_name(n) for n, _ in uploads]
         if len(set(names)) != len(names):
             raise InvalidInput("Two build files have the same name.")
-        same_version = await self.session.scalar(
-            select(Build).where(Build.project_id == ref.id, Build.version == meta.version)
-        )
+        same_version = await self.repo.by_version(ref.id, meta.version)
         if same_version is not None and same_version.client_key == meta.client_key:
             return await self._out(same_version)  # a retry whose first attempt committed meanwhile
         if same_version is not None:
@@ -79,60 +76,42 @@ class BuildsService:
         if meta.revision is not None and meta.revision > newest:
             raise InvalidInput(f"Revision {meta.revision} does not exist; the newest is r{newest}.")
         # Blobs first (content-addressed; an orphan from a failed insert is harmless), then one insert block.
-        files: list[BuildFile] = []
+        files: list[NewBuildFile] = []
         total = 0
         for name, source in uploads:
             blob = await self.ctx.blobs.put(ref.workspace_id, source, self.ctx.settings.max_build_file_bytes)
             total += blob.size
-            files.append(
-                BuildFile(
-                    name=name,
-                    sha256=blob.sha256,
-                    size=blob.size,
-                    content_type=mimetypes.guess_type(name)[0] or "application/octet-stream",
-                )
-            )
-        build = Build(
+            content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
+            files.append(NewBuildFile(name=name, sha256=blob.sha256, size=blob.size, content_type=content_type))
+        revision = meta.revision if meta.revision is not None else newest
+        new = NewBuild(
             project_id=ref.id,
             version=meta.version,
             git_commit=meta.git_commit,
             notes=meta.notes,
-            revision_number=meta.revision if meta.revision is not None else newest,
+            revision_number=revision,
             actor_label=actor.label,
             machine_id=actor.machine_id,
             client_key=meta.client_key,
         )
-        self.session.add(build)
-        try:
-            await self.session.flush()
-            for file in files:
-                file.build_id = build.id
-                self.session.add(file)
-            self.activity.record(
-                actor,
-                ref.id,
-                "publish_build",
-                "builds",
-                f"{meta.version} · r{build.revision_number} · {len(uploads)} file(s) · {total} bytes",
-            )
-            await self.session.commit()
-        except IntegrityError as exc:
-            await self.session.rollback()
+        count = len(uploads)
+
+        async def write() -> Build:
+            row = await self.repo.add(new, files)
+            summary = f"{meta.version} · r{revision} · {count} file{'s' if count != 1 else ''} · {total} bytes"
+            self.activity.record(actor, ref.id, "publish_build", "builds", summary)
+            return row
+
+        build = await write_or_conflict(self.session, write)
+        if build is None:
             # The same client_key raced in from a retry: answer with the build the first call stored.
-            if done := await self.session.scalar(
-                select(Build).where(Build.project_id == ref.id, Build.client_key == meta.client_key)
-            ):
+            if done := await self.repo.by_key(ref.id, meta.client_key):
                 return await self._out(done)
-            raise Conflict(f"Build {meta.version} was published at the same time by another call.") from exc
+            raise Conflict(f"Build {meta.version} was published at the same time by another call.")
         return await self._out(build)
 
     async def list_rows(self, ref: ProjectRef, limit: int) -> list[BuildOut]:
-        rows = (
-            await self.session.scalars(
-                select(Build).where(Build.project_id == ref.id).order_by(Build.created_at.desc()).limit(limit)
-            )
-        ).all()
-        return [await self._out(b) for b in rows]
+        return [await self._out(b) for b in await self.repo.newest(ref.id, limit)]
 
     async def get(self, actor: Actor, project: str, version: str) -> BuildOut:
         ref = await self.projects.require(actor, project)
@@ -142,16 +121,12 @@ class BuildsService:
         return (await self._by_version(ref.id, version)).id
 
     async def versions_by_id(self, ids: set[UUID]) -> dict[UUID, Build]:
-        if not ids:
-            return {}
-        return {b.id: b for b in await self.session.scalars(select(Build).where(Build.id.in_(ids)))}
+        return await self.repo.by_ids(ids)
 
     async def file(self, actor: Actor, project: str, version: str, name: str) -> RawFile:
         ref = await self.projects.require(actor, project)
         build = await self._by_version(ref.id, version)
-        found = await self.session.scalar(
-            select(BuildFile).where(BuildFile.build_id == build.id, BuildFile.name == name)
-        )
+        found = await self.repo.file(build.id, name)
         if found is None:
             raise NotFound(f"Build {version} has no file {name}.")
         self.activity.record(actor, ref.id, "pull_build", "builds", f"{version} · {name}")
@@ -161,21 +136,19 @@ class BuildsService:
     async def pin(self, actor: Actor, project: str, version: str, pinned: bool) -> BuildOut:
         ref = await self.projects.require(actor, project, Permission.PIN_BUILD)
         build = await self._by_version(ref.id, version)
-        build.pinned = pinned
+        self.repo.set_pinned(build, pinned)
         self.activity.record(actor, ref.id, "pin_build", "builds", f"{version} {'pinned' if pinned else 'unpinned'}")
         await self.session.commit()
         return await self._out(build)
 
     async def _by_version(self, project_id: UUID, version: str) -> Build:
-        build = await self.session.scalar(select(Build).where(Build.project_id == project_id, Build.version == version))
+        build = await self.repo.by_version(project_id, version)
         if build is None:
             raise NotFound(f"No build {version!r}; list_builds shows the published versions.")
         return build
 
     async def _out(self, build: Build) -> BuildOut:
-        files = (
-            await self.session.scalars(select(BuildFile).where(BuildFile.build_id == build.id).order_by(BuildFile.name))
-        ).all()
+        files = await self.repo.files_of(build.id)
         return BuildOut(
             version=build.version,
             revision=build.revision_number,

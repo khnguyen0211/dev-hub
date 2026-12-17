@@ -39,3 +39,4 @@ Each with the reason it lost.
 | 0004 | [Model a project as context snapshots, builds and test runs, bound to folders](0004-project-model-context-builds-runs.md) | Accepted, partly superseded by 0005 |
 | 0005 | [A project is a folder whose structure only its owner changes](0005-project-is-a-folder-owned-structure.md) | Accepted |
 | 0006 | [Machines authenticate with tokens, the owner with a web session; files move through a CLI](0006-auth-machine-tokens-owner-session-cli-transfer.md) | Accepted |
+| 0007 | [Every server module with tables has a repository; layer rules are enforced by checks](0007-every-module-has-a-repository-layer-rules-are-checked.md) | Accepted |

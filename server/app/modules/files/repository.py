@@ -1,5 +1,6 @@
 """Queries of the files module. Callers pass a project id already checked by ProjectsService.require."""
 
+from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -9,9 +10,69 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.files.models import FileVersion, Revision
 
 
+@dataclass(frozen=True, slots=True)
+class StoredContent:
+    """A version's content: a blob (sha256 None for a deletion) and, for text files, its text."""
+
+    sha256: str | None
+    size: int
+    content_type: str
+    text_content: str | None = None
+    line_count: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class NewVersion:
+    path: str
+    folder_id: UUID
+    version: int
+    content: StoredContent
+
+
+@dataclass(frozen=True, slots=True)
+class NewRevision:
+    project_id: UUID
+    number: int
+    message: str
+    actor_label: str
+    machine_id: UUID | None
+    client_key: str | None
+
+
 class FilesRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def add_revision(self, revision: NewRevision, versions: list[NewVersion]) -> Revision:
+        """Inserts one revision, then its file versions (flushed: the models declare no relationship, so the unit
+        of work does not order the inserts by foreign key). Raises IntegrityError on a duplicate number or key."""
+        row = Revision(
+            project_id=revision.project_id,
+            number=revision.number,
+            message=revision.message,
+            actor_label=revision.actor_label,
+            machine_id=revision.machine_id,
+            client_key=revision.client_key,
+        )
+        self.session.add(row)
+        await self.session.flush()
+        self.session.add_all(
+            FileVersion(
+                project_id=revision.project_id,
+                path=v.path,
+                folder_id=v.folder_id,
+                version=v.version,
+                revision_id=row.id,
+                revision_number=revision.number,
+                sha256=v.content.sha256,
+                size=v.content.size,
+                content_type=v.content.content_type,
+                text_content=v.content.text_content,
+                line_count=v.content.line_count,
+            )
+            for v in versions
+        )
+        return row
 
     async def newest_revision(self, project_id: UUID) -> int:
         number = await self.session.scalar(select(func.max(Revision.number)).where(Revision.project_id == project_id))

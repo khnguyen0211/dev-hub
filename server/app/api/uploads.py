@@ -52,7 +52,7 @@ async def authorize_upload(services: "Services", actor: Actor, project: str, per
     """Check the caller may upload before reading the body, then release the database connection, so a long
     upload neither streams in for nobody nor holds a pooled connection open."""
     await services.projects.require(actor, project, permission)
-    await services.session.rollback()
+    await services.release_connection()
 
 
 async def _counted(request: Request, limit: int) -> AsyncGenerator[bytes]:

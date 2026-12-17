@@ -1,0 +1,85 @@
+"""Queries and rows of the builds module (ADR 0007). Callers pass a project id already checked."""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.builds.models import Build, BuildFile
+
+
+@dataclass(frozen=True, slots=True)
+class NewBuildFile:
+    name: str
+    sha256: str
+    size: int
+    content_type: str
+
+
+@dataclass(frozen=True, slots=True)
+class NewBuild:
+    project_id: UUID
+    version: str
+    git_commit: str | None
+    notes: str | None
+    revision_number: int
+    actor_label: str
+    machine_id: UUID | None
+    client_key: str
+
+
+class BuildsRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def by_key(self, project_id: UUID, client_key: str) -> Build | None:
+        return await self.session.scalar(
+            select(Build).where(Build.project_id == project_id, Build.client_key == client_key)
+        )
+
+    async def by_version(self, project_id: UUID, version: str) -> Build | None:
+        return await self.session.scalar(select(Build).where(Build.project_id == project_id, Build.version == version))
+
+    async def newest(self, project_id: UUID, limit: int) -> list[Build]:
+        query = select(Build).where(Build.project_id == project_id).order_by(Build.created_at.desc()).limit(limit)
+        return list((await self.session.scalars(query)).all())
+
+    async def by_ids(self, ids: set[UUID]) -> dict[UUID, Build]:
+        if not ids:
+            return {}
+        return {b.id: b for b in await self.session.scalars(select(Build).where(Build.id.in_(ids)))}
+
+    async def files_of(self, build_id: UUID) -> list[BuildFile]:
+        query = select(BuildFile).where(BuildFile.build_id == build_id).order_by(BuildFile.name)
+        return list((await self.session.scalars(query)).all())
+
+    async def file(self, build_id: UUID, name: str) -> BuildFile | None:
+        return await self.session.scalar(
+            select(BuildFile).where(BuildFile.build_id == build_id, BuildFile.name == name)
+        )
+
+    async def add(self, build: NewBuild, files: list[NewBuildFile]) -> Build:
+        """Inserts the build, then its files (flushed: the models declare no relationship, so the unit of work
+        does not order the inserts by foreign key). Raises IntegrityError on a duplicate version or key."""
+        row = Build(
+            project_id=build.project_id,
+            version=build.version,
+            git_commit=build.git_commit,
+            notes=build.notes,
+            revision_number=build.revision_number,
+            actor_label=build.actor_label,
+            machine_id=build.machine_id,
+            client_key=build.client_key,
+        )
+        self.session.add(row)
+        await self.session.flush()
+        self.session.add_all(
+            BuildFile(build_id=row.id, name=f.name, sha256=f.sha256, size=f.size, content_type=f.content_type)
+            for f in files
+        )
+        return row
+
+    @staticmethod
+    def set_pinned(build: Build, pinned: bool) -> None:
+        build.pinned = pinned

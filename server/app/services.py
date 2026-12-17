@@ -10,7 +10,7 @@ from functools import cached_property
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
-from app.infra.db import Database
+from app.infra.db import Database, ping
 from app.modules.activity.service import ActivityService
 from app.modules.builds.service import BuildsService
 from app.modules.files.reads import FileReadsService
@@ -36,6 +36,14 @@ class Services:
     def __init__(self, ctx: AppContext, session: AsyncSession) -> None:
         self.ctx = ctx
         self.session = session
+
+    async def ping(self) -> None:
+        """Readiness: one round trip to the database (raises when it is down)."""
+        await ping(self.session)
+
+    async def release_connection(self) -> None:
+        """End the open transaction so the pooled connection is free (before a long upload streams in)."""
+        await self.session.rollback()
 
     @cached_property
     def activity(self) -> ActivityService:

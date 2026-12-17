@@ -32,7 +32,7 @@ class PushItem:
 class PlannedFile:
     path: str
     action: str  # add | update | unchanged
-    version: int | None  # the version the push creates (or the current one when unchanged)
+    version: int  # the version the push creates (or the current one when unchanged)
     folder_path: str
 
 

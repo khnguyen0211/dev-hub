@@ -25,7 +25,8 @@ These hold for every phase. Changing one needs an ADR.
 2. **Layers inside a module.** Interface adapters (REST routes, MCP tools) → application services (use
    cases, transactions, authorization) → domain (entities, rules, no I/O) ← infrastructure (database,
    storage, search). Adapters are thin: REST and MCP call the same application services, so a rule is
-   written once.
+   written once. Every module with tables has a repository that runs all its statements (ADR 0007);
+   `scripts/checks/architecture_checks.py` enforces the layers.
 3. **Ports for the outside world.** Database, file storage, clock, id generation and notifications are
    reached through interfaces, so tests use fakes and a later phase can swap the implementation (for example
    local disk to S3-compatible storage) without touching business code.
@@ -60,7 +61,7 @@ These hold for every phase. Changing one needs an ADR.
 | Part | Where | Responsibility |
 |---|---|---|
 | Interface adapters | `server/app/api/` (REST routes, uploads, downloads, errors), `server/app/mcp/` (tools, presenters) | Parse, authenticate, call one application service, shape the answer; MCP wraps stored text in origin blocks |
-| Modules | `server/app/modules/<name>/` | `identity` (owner, sessions, machines, tokens, login limiter), `projects` (projects, members, folders and structure rules), `files` (revisions, versions, reads, search), `builds`, `runs` (logs, error counts, pulls), `activity`, `overview` (read model of one project) |
+| Modules | `server/app/modules/<name>/` (`models`, `repository`, `service`, `schemas`, `domain`) | `identity` (owner, sessions, machines, tokens, login limiter), `projects` (projects, members, folders and structure rules), `files` (revisions, versions, reads, search), `builds`, `runs` (logs, error counts, pulls), `activity`, `overview` (read model of one project) |
 | Shared | `server/app/shared/` | Actor and permissions, errors, paging, content wrapping, text detection, ports |
 | Infrastructure | `server/app/infra/` | Database session, content-addressed blob store (`<data>/blobs/<workspace>/<sha[:2]>/<sha>`), clock, logging, text file reading |
 | Composition | `server/app/main.py`, `services.py`, `config.py`, `cli.py` | App factory, service wiring, settings from `DEVHUB_*`, `create-owner` command |

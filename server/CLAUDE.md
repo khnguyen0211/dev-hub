@@ -10,7 +10,8 @@ The dev-hub server: one FastAPI process serving REST (`/api/v1`), MCP (`/mcp`) a
 | `app/main.py`, `services.py`, `config.py` | App factory (`uvicorn app.main:create_app --factory`), service wiring, `DEVHUB_*` settings |
 | `app/api/` | REST: `routes/` (system, projects, files, builds_runs), `deps.py` (actor, CSRF, client address), `uploads.py` (streaming limits), `downloads.py`, `errors.py` |
 | `app/mcp/` | MCP server (`server.py`), tools (`tools_files.py`, `tools_runs.py`), `presenters.py` (stored text inside origin blocks) |
-| `app/modules/<name>/` | identity, projects, files, builds, runs, activity, overview: `models.py`, `schemas.py`, `service.py`, `domain.py` (rules, no I/O) |
+| `app/modules/<name>/` | identity, projects, files, builds, runs, activity: `models.py` (tables), `repository.py` (every statement, ADR 0007), `service.py` (use cases, authorization, transaction), `schemas.py` (contract), `domain.py` (rules, no I/O); overview is a read model (`schemas.py`, `service.py`) |
+| `app/infra/db.py` | Engine, base, `ping`, `write_or_conflict` / `commit_or_conflict`: the expected violation (by SQLSTATE) becomes a conflict the service answers; any other integrity error is raised. Used by push, run, build and folder delete; the other check-then-insert paths (create project, machine, member) still answer a race with a 500 |
 | `app/shared/`, `app/infra/` | Actor and permissions, errors, paging, content wrapping / database, blob store, clock, logging |
 | `app/contracts.py` | Writes `contracts/openapi.json` and `contracts/mcp-tools.json` |
 | `app/cli.py` | `python -m app.cli create-owner --email …` (password from `DEVHUB_OWNER_PASSWORD` or a prompt) |
@@ -31,6 +32,8 @@ The dev-hub server: one FastAPI process serving REST (`/api/v1`), MCP (`/mcp`) a
 ## Rules of this folder
 
 - REST and MCP call the same application service; a rule or permission is written once, in the service.
+- Statements live in the module's `repository.py` only; the service never imports SQLAlchemy (but session
+  types) and never builds a row. `python scripts/check.py` fails otherwise (ADR 0007).
 - A route or tool authorizes before it reads a request body or touches storage.
 - Machine-written text returned over MCP goes through `mcp/presenters.py` (origin wrapping); REST stays plain.
 - Writes from agents take a `client_key`; re-check it after taking the project lock.

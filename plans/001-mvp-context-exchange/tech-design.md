@@ -65,6 +65,14 @@ server/migrations/        Alembic (env.py async), versions/0001_initial.py
 server/tests/unit/, server/tests/integration/
 ```
 
+Changed: (2026-12-17, found by the plan conformance check) REST routes are grouped by resource family, not one
+file per module: `routes/system.py` holds health, auth, me and machines (no `auth.py`, `machines.py`);
+`routes/builds_runs.py` holds builds, runs, activity and overview (no `builds.py`, `runs.py`, `activity.py`,
+`overview.py`). MCP tools are `tools_files.py` (projects and files) and `tools_runs.py` (builds and runs).
+The test fixtures live in `server/tests/integration/conftest.py` (no `server/tests/conftest.py`; unit tests need
+none). Every module has `repository.py` as designed above; the modules without it were brought in line under
+ADR 0007, which also puts the rule under a check.
+
 Each module folder holds the same files, which is the pattern every later feature follows:
 
 | File | Layer | Holds |

@@ -7,13 +7,13 @@ from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, BinaryIO
 from uuid import UUID
 
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infra.db import write_or_conflict
 from app.modules.activity.service import ActivityService
 from app.modules.files.domain import CurrentFile, FolderRule, PushItem, PushPlan, plan_push
-from app.modules.files.models import FileVersion, Revision
-from app.modules.files.repository import FilesRepository
+from app.modules.files.models import Revision
+from app.modules.files.repository import FilesRepository, NewRevision, NewVersion, StoredContent
 from app.modules.files.schemas import DeleteIn, PushFileIn, PushFileResult, PushManifest, PushResult
 from app.modules.projects.domain import Permission
 from app.modules.projects.schemas import ProjectRef
@@ -84,44 +84,26 @@ class FilesService:
             return PushResult(revision=await self.repo.newest_revision(ref.id), dry_run=False, files=_results(plan))
         stored = await self._store_parts(actor, ref, manifest, plan, parts)
         number = await self.repo.newest_revision(ref.id) + 1
-        revision = Revision(
-            project_id=ref.id,
-            number=number,
-            message=manifest.message,
-            actor_label=actor.label,
-            machine_id=actor.machine_id,
-            client_key=manifest.client_key,
-        )
-        self.session.add(revision)
-        await self.session.flush()
         folders = {f.path: f.id for f in await self.projects.folder_rows(ref.id)}
-        for planned in plan.changed:
-            self.session.add(
-                FileVersion(
-                    project_id=ref.id,
-                    path=planned.path,
-                    folder_id=folders[planned.folder_path],
-                    version=planned.version,
-                    revision_id=revision.id,
-                    revision_number=number,
-                    **stored[planned.path],
-                )
-            )
+        revision = NewRevision(ref.id, number, manifest.message, actor.label, actor.machine_id, manifest.client_key)
+        versions = [
+            NewVersion(planned.path, folders[planned.folder_path], planned.version, stored[planned.path])
+            for planned in plan.changed
+        ]
         changed = len(plan.changed)
-        self.activity.record(
-            actor,
-            ref.id,
-            "push_files",
-            "files",
-            f"r{number} · {changed} file{'s' if changed != 1 else ''} · {_folders_label(plan)}",
-        )
-        try:
-            await self.session.commit()
-        except IntegrityError:  # the same client_key raced in from a retry
-            await self.session.rollback()
+
+        async def write() -> Revision:
+            row = await self.repo.add_revision(revision, versions)
+            summary = f"r{number} · {changed} file{'s' if changed != 1 else ''} · {_folders_label(plan)}"
+            self.activity.record(actor, ref.id, "push_files", "files", summary)
+            return row
+
+        if await write_or_conflict(self.session, write) is None:  # the same client_key raced in from a retry
             if done := await self.repo.revision_by_key(ref.id, manifest.client_key):
                 return await self._stored_result(done)
-            raise
+            raise Conflict(
+                "Another push with the same client_key was stored meanwhile; nothing was taken. Pull, then push."
+            )
         return PushResult(revision=number, dry_run=False, files=_results(plan))
 
     async def push_text(
@@ -164,31 +146,20 @@ class FilesService:
         if missing:
             raise NotFound(f"Not in the newest revision: {', '.join(missing[:10])}.")
         number = await self.repo.newest_revision(ref.id) + 1
-        revision = Revision(
-            project_id=ref.id,
-            number=number,
-            message=data.message or "delete",
-            actor_label=actor.label,
-            machine_id=actor.machine_id,
-            client_key=data.client_key,
+        await self.repo.add_revision(
+            NewRevision(ref.id, number, data.message or "delete", actor.label, actor.machine_id, data.client_key),
+            [
+                NewVersion(path, old.folder_id, old.version + 1, StoredContent(None, 0, old.content_type))
+                for path, old in current.items()
+            ],
         )
-        self.session.add(revision)
-        await self.session.flush()
-        for path, old in current.items():
-            self.session.add(
-                FileVersion(
-                    project_id=ref.id,
-                    path=path,
-                    folder_id=old.folder_id,
-                    version=old.version + 1,
-                    revision_id=revision.id,
-                    revision_number=number,
-                    sha256=None,
-                    size=0,
-                    content_type=old.content_type,
-                )
-            )
-        self.activity.record(actor, ref.id, "delete_files", "files", f"r{number} · deleted {len(current)} file(s)")
+        self.activity.record(
+            actor,
+            ref.id,
+            "delete_files",
+            "files",
+            f"r{number} · deleted {len(current)} file{'s' if len(current) != 1 else ''}",
+        )
         await self.session.commit()
         return PushResult(
             revision=number,
@@ -226,10 +197,10 @@ class FilesService:
 
     async def _store_parts(
         self, actor: Actor, ref: ProjectRef, manifest: PushManifest, plan: PushPlan, parts: dict[int, BinaryIO]
-    ) -> dict[str, dict[str, object]]:
+    ) -> dict[str, StoredContent]:
         index_of = {f.path: i for i, f in enumerate(manifest.files)}
         wanted = {f.path: f for f in manifest.files}
-        stored: dict[str, dict[str, object]] = {}
+        stored: dict[str, StoredContent] = {}
         for planned in plan.changed:
             source = parts.get(index_of[planned.path])
             if source is None:
@@ -254,14 +225,14 @@ class FilesService:
             text = None
             if blob.size <= self.ctx.settings.text_max_bytes:
                 text = decode_text(await self.ctx.blobs.read_head(ref.workspace_id, blob.sha256, blob.size))
-            stored[planned.path] = {
-                "sha256": blob.sha256,
-                "size": blob.size,
-                "content_type": mimetypes.guess_type(planned.path)[0]
+            stored[planned.path] = StoredContent(
+                sha256=blob.sha256,
+                size=blob.size,
+                content_type=mimetypes.guess_type(planned.path)[0]
                 or ("text/plain" if text is not None else "application/octet-stream"),
-                "text_content": text.replace("\x00", "") if text is not None else None,
-                "line_count": count_lines(text) if text is not None else None,
-            }
+                text_content=text.replace("\x00", "") if text is not None else None,
+                line_count=count_lines(text) if text is not None else None,
+            )
         return stored
 
     async def _stored_result(self, revision: Revision) -> PushResult:
