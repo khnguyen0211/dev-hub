@@ -22,7 +22,7 @@ services and adapters follow (T9). The tasks are therefore committed in groups; 
 `/checkpoint` at the end of every group (Conventional Commits, `git add` by path), not in the middle of the red window.
 
 Stop points (ask the owner):
-- Before T1: plan status `Approved` (done, 2026-12-17). Before T6: requirements §9.8 answered.
+- Before T1: plan status `Approved` (done, 2026-12-17). Before T6: requirements §9.8 answered (done: grace 60 s).
 - Before running migration 0004 on staging (data drop, §9.3). Local dev data is disposable.
 - Any new runtime dependency (none planned), or any change found necessary to the OAuth design of D4.2 or the
   controls of D6 (security: owner decides).
@@ -68,6 +68,12 @@ Stop points (ask the owner):
   oauth and invitations domains (not named in D2.2; avoids three copies).
 - I3 (agent, T3): `UserActor` is added next to the plan 001 actors; `Actor` becomes `UserActor` in T5–T9 when the
   services move, so G1 stays green.
+- I5 (agent, G2): `identity` is renamed `users` at the start of G2 (not in T5), so no file is edited twice.
+- I6 (agent, T6): `oauth_grants.client_name` keeps the client's name on the grant: `DeviceOut.clients` without the
+  devices module reading oauth tables.
+- I7 (agent, T6): `DevicesService` resolves `last_project` names through a lookup injected in `services.py` (the
+  existing `files` ← `builds` pattern), so devices does not depend on projects (projects depends on devices).
+- I8 (agent, G2): a WIP commit inside the red window because the session ended; `check.py` is red there.
 - I4 (agent): requirements §9.8 is needed by `rotate_refresh` (T6), so the stop point moved from before T1 to T6.
 
 ## 4. For a later plan

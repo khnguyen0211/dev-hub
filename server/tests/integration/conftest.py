@@ -29,7 +29,8 @@ OWNER_PASSWORD = "correct-horse-battery-staple"
 
 @pytest.fixture(scope="session", autouse=True)
 def migrated() -> None:
-    env = {**os.environ, "DEVHUB_DATABASE_URL": TEST_DB, "DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES": "1"}
+    env = {**os.environ, "DEVHUB_DATABASE_URL": TEST_DB, "DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES": "1",
+           "DEVHUB_DOWNGRADE_DROPS_DEVICES": "1"}
     for args in (["downgrade", "base"], ["upgrade", "head"]):
         done = subprocess.run(  # noqa: S603  (fixed alembic arguments)
             [sys.executable, "-m", "alembic", *args], cwd=SERVER, env=env, capture_output=True, text=True

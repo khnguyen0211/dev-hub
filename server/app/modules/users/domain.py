@@ -1,39 +1,31 @@
-"""Identity rules without I/O: machine token format and hashing, password hashing, session ids."""
+"""User rules without I/O: passwords, display names, web session ids, the user reference other modules get."""
 
 import base64
 import hashlib
 import hmac
-import re
 import secrets
 from dataclasses import dataclass
+from uuid import UUID
 
 from app.shared.errors import InvalidInput
+from app.shared.secret_tokens import sha256_hex
 
-MACHINE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
-TOKEN_FORMAT = re.compile(r"^dh_([0-9a-f]{8})_([A-Za-z0-9_-]{43})$")
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 1
+MIN_PASSWORD = 12
+MAX_DISPLAY_NAME = 80
+
+__all__ = ["UserRef", "sha256_hex"]
 
 
 @dataclass(frozen=True, slots=True)
-class NewToken:
-    plain: str  # shown once, never stored
-    prefix: str
-    hash: str
+class UserRef:
+    """What another module may know of a user (never the password hash)."""
 
-
-def new_machine_token() -> NewToken:
-    prefix = secrets.token_hex(4)
-    plain = f"dh_{prefix}_{secrets.token_urlsafe(32)}"
-    return NewToken(plain=plain, prefix=prefix, hash=sha256_hex(plain))
-
-
-def parse_token(plain: str) -> str | None:
-    """The token's hash when the format is right, else None (no database lookup for garbage)."""
-    return sha256_hex(plain) if TOKEN_FORMAT.match(plain) else None
-
-
-def sha256_hex(value: str) -> str:
-    return hashlib.sha256(value.encode()).hexdigest()
+    id: UUID
+    workspace_id: UUID
+    email: str
+    name: str
+    is_admin: bool
 
 
 def new_session_id() -> str:
@@ -46,7 +38,7 @@ def hash_password(password: str) -> str:
     return f"scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}${_b64(salt)}${_b64(digest)}"
 
 
-# A valid hash of a random password: login verifies against it for an unknown email (constant work).
+# A valid hash of a random password: sign-in verifies against it for an unknown email (constant work).
 DUMMY_PASSWORD_HASH = (
     f"scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 )
@@ -66,27 +58,8 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 def validate_password(password: str) -> None:
-    from app.shared.errors import InvalidInput
-
-    if len(password) < 12:
-        raise InvalidInput("The password needs at least 12 characters.")
-
-
-def _b64(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).decode().rstrip("=")
-
-
-def _unb64(text: str) -> bytes:
-    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
-
-
-def validate_machine_name(name: str) -> str:
-    if not MACHINE_NAME.match(name):
-        raise InvalidInput("A machine name uses lowercase letters, digits and dashes, e.g. test-pc.")
-    return name
-
-
-MAX_DISPLAY_NAME = 80
+    if len(password) < MIN_PASSWORD:
+        raise InvalidInput(f"The password needs at least {MIN_PASSWORD} characters.", {"reason": "password"})
 
 
 def validate_display_name(name: str) -> str:
@@ -97,3 +70,18 @@ def validate_display_name(name: str) -> str:
             f"A display name has 1 to {MAX_DISPLAY_NAME} characters, e.g. Binh Le.", {"reason": "display_name"}
         )
     return value
+
+
+def normalize_email(email: str) -> str:
+    value = email.strip().lower()
+    if "@" not in value or len(value) > 320:
+        raise InvalidInput("Give an email address such as an@example.com.", {"reason": "email"})
+    return value
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))

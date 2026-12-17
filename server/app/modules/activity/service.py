@@ -18,12 +18,21 @@ log = logging.getLogger("devhub.activity")
 class ActivityEntry:
     id: int
     actor: str
-    is_machine: bool
+    via_device: bool
     action: str
     kind: str
     summary: str
     outcome: str
     created_at: datetime
+
+
+MAX_MEMBER_DEVICES = 5
+
+
+@dataclass(slots=True)
+class MemberActivity:
+    device_ids: list[UUID]
+    last_active_at: datetime
 
 
 class ActivityService:
@@ -52,7 +61,7 @@ class ActivityService:
     async def list_entries(
         self,
         project_id: UUID,
-        machine: str | None,
+        who: str | None,
         kind: str | None,
         refused_only: bool,
         cursor: str | None,
@@ -61,14 +70,26 @@ class ActivityService:
         size = clamp_limit(limit)
         after = decode_cursor(cursor)
         before_id = int(after) if after is not None else None
-        rows = await self.repo.page(project_id, machine, kind, refused_only, before_id, size + 1)
+        rows = await self.repo.page(project_id, who, kind, refused_only, before_id, size + 1)
         entries = [
             ActivityEntry(
-                r.id, r.actor_label, r.machine_id is not None, r.action, r.kind, r.summary, r.outcome, r.created_at
+                r.id, r.actor_label, r.device_id is not None, r.action, r.kind, r.summary, r.outcome, r.created_at
             )
             for r in rows[:size]
         ]
         return entries, encode_cursor(rows[size - 1].id) if len(rows) > size else None
+
+    async def member_activity(self, project_id: UUID) -> dict[UUID, MemberActivity]:
+        """Per user of the project: the devices used in it (at most 5, newest first) and the last time."""
+        found: dict[UUID, MemberActivity] = {}
+        for user_id, device_id, at in await self.repo.device_use_in_project(project_id):
+            entry = found.setdefault(user_id, MemberActivity(device_ids=[], last_active_at=at))
+            if device_id is not None and len(entry.device_ids) < MAX_MEMBER_DEVICES:
+                entry.device_ids.append(device_id)
+        return found
+
+    async def last_project_of_devices(self, device_ids: list[UUID]) -> dict[UUID, UUID]:
+        return await self.repo.last_project_of_devices(device_ids)
 
 
 def _entry(actor: Actor, project_id: UUID | None, action: str, kind: str, summary: str, outcome: str) -> NewActivity:
@@ -76,7 +97,7 @@ def _entry(actor: Actor, project_id: UUID | None, action: str, kind: str, summar
         workspace_id=actor.workspace_id,
         project_id=project_id,
         actor_label=actor.label,
-        machine_id=actor.machine_id,
+        device_id=actor.device_id,
         user_id=actor.user_id,
         action=action,
         kind=kind,

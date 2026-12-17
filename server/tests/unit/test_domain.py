@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pytest
 
 from app.modules.files.domain import CurrentFile, FolderRule, PushItem, plan_push
-from app.modules.identity import domain as identity
+from app.modules.users import domain as users
 from app.modules.projects import domain as projects
 from app.modules.projects.domain import Permission, Role
 from app.shared.content import Origin, wrap_content
@@ -83,15 +83,12 @@ def test_plan_stale_and_deleted() -> None:
     assert plan.files[0].action == "add" and plan.files[0].version == 3  # re-adding a deleted file continues versions
 
 
-def test_tokens_and_passwords() -> None:
-    token = identity.new_machine_token()
-    assert identity.parse_token(token.plain) == token.hash
-    assert identity.parse_token("dh_short") is None
-    stored = identity.hash_password("correct-horse-battery-staple")
-    assert identity.verify_password("correct-horse-battery-staple", stored)
-    assert not identity.verify_password("wrong", stored)
+def test_passwords() -> None:
+    stored = users.hash_password("correct-horse-battery-staple")
+    assert users.verify_password("correct-horse-battery-staple", stored)
+    assert not users.verify_password("wrong", stored)
     with pytest.raises(InvalidInput):
-        identity.validate_password("short")
+        users.validate_password("short")
 
 
 def test_text_helpers() -> None:

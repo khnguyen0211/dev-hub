@@ -100,7 +100,7 @@ refuses (raises) when any `oauth_grants` row exists, because the upgrade drops d
 | `oauth_requests` (new) | `id_hash char(64)` (of `dhq_…`), `client_id fk oauth_clients cascade`, `redirect_uri text`, `redirect_uri_explicit bool`, `code_challenge text`, `state text null`, `scopes text[]`, `resource text`, `created_at`, `expires_at` (+10 min), `decided_at null` | pk `id_hash`; index `expires_at` |
 | `oauth_grants` (new) | `id uuid`, `device_id fk devices cascade`, `client_id fk oauth_clients cascade`, `created_at`, `last_used_at null`, `revoked_at null` | partial unique (`device_id`, `client_id`) where `revoked_at is null` |
 | `oauth_codes` (new) | `code_hash char(64)`, `grant_id fk oauth_grants cascade`, `redirect_uri text`, `redirect_uri_explicit bool`, `code_challenge text`, `scopes text[]`, `resource text`, `expires_at` (+2 min), `used_at null` | pk `code_hash` |
-| `oauth_tokens` (new) | `token_hash char(64)`, `prefix char(8)`, `grant_id fk oauth_grants cascade`, `kind` check (`access`, `refresh`), `scopes text[]`, `resource text`, `created_at`, `expires_at`, `used_at null` (refresh: when rotated), `revoked_at null` | pk `token_hash`; index `grant_id` |
+| `oauth_tokens` (new) | `token_hash char(64)`, `prefix char(8)`, `grant_id fk oauth_grants cascade`, `kind` check (`access`, `refresh`), `scopes text[]`, `resource text`, `created_at`, `expires_at`, `used_at null` (refresh: when rotated), `grace_used_at null` (refresh: its one reuse within the grace window, §9.8), `revoked_at null` | pk `token_hash`; index `grant_id` |
 | `files`, `builds`, `runs` | `machine_id` → `device_id fk devices set null`; + `user_id fk users set null` | — |
 | `activity` | `machine_id` → `device_id fk devices set null` (`user_id` exists); kind check: `machine` → `device`, + `users` | index (`project_id`, `user_id`) |
 | `run_pulls` | pk (`run_id`, `device_id fk devices cascade`) | — |
@@ -197,8 +197,8 @@ valid_scopes=["devhub"], default_scopes=["devhub"]), revocation_options=Revocati
   code), marks it used and calls `tokens.issue`.
 - **Refresh** (`load_refresh`, `rotate_refresh`): `load_refresh` returns the token also when already used (so the
   reuse rule runs), `None` only when unknown, expired or its grant is revoked; `rotate_refresh` locks the row; unused →
-  mark used, issue a new pair; used → the grace rule of requirements §9.8 if approved, else revoke the grant and every
-  token of it, `TokenError("invalid_grant")`.
+  mark used, issue a new pair; used less than 60 s ago and `grace_used_at` empty → set `grace_used_at`, issue a new pair
+  (owner, requirements §9.8); any other reuse → revoke the grant and every token of it, `TokenError("invalid_grant")`.
 - **Access** (`load_access_token`, used by the SDK's verifier for `/mcp`; the same service call for REST): token live,
   grant and device not revoked, resource `public_url/mcp` → `AccessToken(token="", client_id=<OAuth client id>,
   scopes, expires_at, resource, subject=str(user_id), claims={workspace_id, name, email, is_admin, device_id,
@@ -302,7 +302,7 @@ the CLI or MCP (web downloads do not count, as today for the owner's web session
 
 | Threat (`docs/security.md`) | Control |
 |---|---|
-| Stolen or leaked token | Access 1 h; refresh rotates, reuse revokes the grant (grace §9.8); one-click device revocation; tokens hashed, shown once to the client; last use and expiry shown; formats redacted in logs (`dh[akrqi]_`) |
+| Stolen or leaked token | Access 1 h; refresh rotates, reuse revokes the grant (one reuse within 60 s allowed, §9.8); one-click device revocation; tokens hashed, shown once to the client; last use and expiry shown; formats redacted in logs (`dh[akrqi]_`) |
 | A leaked access token used to mint a long-lived grant | `/connect/*`, invitation decisions and device revocation require the web session (`WebSessionDep` + `require_web_session`): a device token cannot approve a connect request (review finding 4) |
 | Malicious client, phishing through `/authorize` | Loopback redirect URIs only; the connect page shows the client name and "will return to localhost:<port>"; approval needs the signed-in user, a POST with the CSRF header and a single-use request id |
 | CSRF | `SameSite=Lax` cookie + `X-DevHub-Request: 1` on every POST, public ones included |
@@ -325,7 +325,7 @@ the CLI or MCP (web downloads do not count, as today for the owner's web session
 | Two requests create the same device name or grant | `insert_or_conflict` returns `None`; the loser re-reads and reuses the winner |
 | Two invitations for the same e-mail and project | The second gets `invitation_pending` |
 | Two joins with one link | The first wins; the second gets `invitation_closed` (row lock) |
-| Two refreshes with one refresh token | Row lock; the second is a reuse: grace §9.8 or grant revoked |
+| Two refreshes with one refresh token | Row lock; the second is the one grace reuse within 60 s (§9.8); a third, or one later, revokes the grant |
 | Two code exchanges | Row lock; the second is a replay: refused, grant revoked |
 | Database down on REST routes | 503 from the existing handler |
 | Database down on the SDK's routes (`/token`, `/register`, `/revoke`) | The SDK sub-app has no handler for it: 500 without a body; `/authorize` maps it to `temporarily_unavailable` in the provider. Clients retry |
@@ -387,6 +387,7 @@ same way and asserts no device, no grant, the request undecided.
   finding 12; the SDK otherwise mints a secret it would have to store in clear).
 - **D10.14** Module split `users` / `devices` / `oauth` / `invitations`, `GET /me` without counts, splits of A12,
   `infra/jobs.py`, `infra/rate_limit.py`, `infra/request_context.py`. Agent (review findings 2, 3, 8, 20).
+- **D10.16** Refresh grace window: one reuse of a rotated refresh token within 60 s. Owner (§9.8, 2026-12-17).
 - **D10.15** Terms: user, role (owner/member), users of a project, device; module `identity` renamed `users`; route
   `/projects/{p}/users`; permission `manage_users`. Owner (2026-12-17) and `docs/glossary.md`.
 
@@ -396,7 +397,7 @@ same way and asserts no device, no grant, the request undecided.
   Code-like body; AC-4 on a real machine. Fallback: CIMD in a later plan; client validation stays in `oauth/domain.py`.
 - **Rewriting the registration to `none`** relies on the SDK answering the object it passed to `register_client`
   (2.3.0). Pinned by `test_oauth_register.py`; a version bump that breaks it fails that test.
-- **Refresh races** (§9.8). Notice: users asked to sign in again. Fallback: the grace window.
+- **Refresh races** (§9.8, grace 60 s chosen). Notice: users still asked to sign in again after three parallel refreshes. Fallback: a longer window (owner).
 - **Headless machines** (§9.7). Fallback: phase 3 API keys.
 
 ## D12. Review of the first draft (2026-12-17)

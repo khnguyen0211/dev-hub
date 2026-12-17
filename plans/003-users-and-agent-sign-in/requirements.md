@@ -103,7 +103,7 @@ Sample users: An Tran (`an@example.com`, admin, created by `create-owner`), Binh
 ## 5. Non-functional requirements
 - **Security** (owner-approved §9): tokens 256-bit, stored as SHA-256, shown once; access token 1 hour; refresh token
   rotates on every use and expires 30 days after its issue (renewed while used); a reused refresh token revokes its
-  grant (except the grace window of §9.8 if approved); authorization code 2 minutes, single use; connect request 10
+  grant, except one reuse within 60 seconds of its rotation (§9.8); authorization code 2 minutes, single use; connect request 10
   minutes, single decision; redirect URIs on the loopback interface only; invitation link 256-bit, hashed, bound to
   one e-mail, 7 days; registration, authorize and join rate limited per address; no token, code, link or request id
   in logs.
@@ -159,9 +159,9 @@ Answered 2026-12-17, "ok đồng ý 7 yêu cầu":
 6. Contract break and version 0.2.0 on server and plugin.
 7. Headless machines cannot complete the browser sign-in for now; personal API keys in phase 3.
 
-Waiting for the owner:
+Answered by the owner, 2026-12-17: "Grace 60 s (Recommended)":
 
 8. **Refresh grace window** (security). Two Claude Code windows on one device can refresh with the same token at the
    same moment; strict reuse detection then revokes the device and asks to sign in again. Options: (a) strict, the
    OAuth 2.1 default; (b) the previous refresh token works once more within 60 seconds of its rotation, which the
-   OAuth security best-practice document allows. Recommendation: (b).
+   OAuth security best-practice document allows. Recommendation: (b). **Chosen: (b).**

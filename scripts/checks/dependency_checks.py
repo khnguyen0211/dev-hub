@@ -119,7 +119,9 @@ def check_unit_of_work(rel: str, source: str) -> list[str]:
                 continue
             name = (call.func.attr if isinstance(call.func, ast.Attribute)
                     else call.func.id if isinstance(call.func, ast.Name) else "")
-            if name in COMMITTING_CALLS:
+            on_savepoint = (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
+                            and call.func.value.id == "savepoint")  # releases a SAVEPOINT, not the transaction
+            if name in COMMITTING_CALLS and not on_savepoint:
                 problems.append(f"{rel}:{call.lineno} {node.name}() runs in the caller's transaction but calls "
                                 f"{name}(): leave the commit to the use case (insert_or_conflict for races)")
     return problems

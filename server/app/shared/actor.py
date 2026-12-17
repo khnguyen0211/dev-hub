@@ -1,40 +1,9 @@
-"""Who is calling: the owner (web session) or a machine (bearer token). Services authorize on this."""
+"""Who is calling: a user, from a web session or from one of their devices (ADR 0011). Services authorize on this."""
 
 from dataclasses import dataclass
 from uuid import UUID
 
 from app.shared.errors import Forbidden
-
-
-@dataclass(frozen=True, slots=True)
-class OwnerUser:
-    user_id: UUID
-    workspace_id: UUID
-    name: str
-
-    @property
-    def label(self) -> str:
-        return self.name
-
-    @property
-    def machine_id(self) -> UUID | None:
-        return None
-
-
-@dataclass(frozen=True, slots=True)
-class MachineActor:
-    machine_id: UUID
-    workspace_id: UUID
-    name: str
-    workspace_role: str  # "owner" | "member"
-
-    @property
-    def label(self) -> str:
-        return self.name
-
-    @property
-    def user_id(self) -> UUID | None:
-        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,4 +39,4 @@ def require_web_session(actor: UserActor, action: str) -> None:
         )
 
 
-Actor = OwnerUser | MachineActor
+Actor = UserActor

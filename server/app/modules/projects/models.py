@@ -1,4 +1,4 @@
-"""Project tables: projects, members (machines with a role) and folders (the owner's structure)."""
+"""Project tables: projects, the role of each user in them (ADR 0011) and folders (the owners' structure)."""
 
 from datetime import datetime
 from uuid import UUID
@@ -25,9 +25,7 @@ class ProjectMember(Base):
     __tablename__ = "project_members"
     __table_args__ = (CheckConstraint("role in ('owner', 'member')", name="role"),)
     project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
-    machine_id: Mapped[UUID] = mapped_column(
-        ForeignKey("machines.id", ondelete="CASCADE"), primary_key=True, index=True
-    )
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
     role: Mapped[str] = mapped_column(Text)
     added_at: Mapped[datetime] = created_at_column()
 

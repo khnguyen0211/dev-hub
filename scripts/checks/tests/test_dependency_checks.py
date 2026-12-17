@@ -50,6 +50,11 @@ class UnitOfWorkTest(unittest.TestCase):
                   "    await write_or_conflict(session, None, 'x')\n")
         self.assertTrue(dc.check_unit_of_work("server/app/modules/x/service.py", source))
 
+    def test_releasing_a_savepoint_passes(self) -> None:
+        source = ('async def add(session):\n    """In the caller\'s transaction."""\n'
+                  "    savepoint = await session.begin_nested()\n    await savepoint.commit()\n")
+        self.assertEqual(dc.check_unit_of_work("server/app/infra/db.py", source), [])
+
     def test_use_case_may_commit(self) -> None:
         source = 'async def create(self):\n    """Creates a project."""\n    await self.session.commit()\n'
         self.assertEqual(dc.check_unit_of_work("server/app/modules/x/service.py", source), [])

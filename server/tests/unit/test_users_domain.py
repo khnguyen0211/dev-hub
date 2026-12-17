@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.modules.identity import domain
+from app.modules.users import domain
 from app.shared.errors import InvalidInput
 
 
