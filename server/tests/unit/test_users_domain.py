@@ -17,3 +17,10 @@ def test_password_length() -> None:
     domain.validate_password("x" * 12)
     with pytest.raises(InvalidInput):
         domain.validate_password("x" * 11)
+
+
+def test_email() -> None:
+    assert domain.normalize_email(" Binh@Example.COM ") == "binh@example.com"
+    for bad in ("", "binh", "binh@", "@example.com", "a b@example.com", "x@" + "a" * 320 + ".com"):
+        with pytest.raises(InvalidInput):
+            domain.normalize_email(bad)

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -18,19 +19,25 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.config import Settings
 from app.infra.models_registry import metadata
 from app.main import build_context, create_app
+from app.services import open_services
+from tests.integration.support_auth import device_token
 
 SERVER = Path(__file__).resolve().parents[2]
 TEST_DB = os.environ.get(
     "DEVHUB_TEST_DATABASE_URL", "postgresql+asyncpg://devhub:devhub-test-only@127.0.0.1:55432/devhub_test"
 )
-OWNER_EMAIL = "owner@example.com"
-OWNER_PASSWORD = "correct-horse-battery-staple"
+ADMIN_EMAIL = "an@example.com"
+PASSWORD = "correct-horse-battery-staple"
 
 
 @pytest.fixture(scope="session", autouse=True)
 def migrated() -> None:
-    env = {**os.environ, "DEVHUB_DATABASE_URL": TEST_DB, "DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES": "1",
-           "DEVHUB_DOWNGRADE_DROPS_DEVICES": "1"}
+    env = {
+        **os.environ,
+        "DEVHUB_DATABASE_URL": TEST_DB,
+        "DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES": "1",
+        "DEVHUB_DOWNGRADE_DROPS_DEVICES": "1",
+    }
     for args in (["downgrade", "base"], ["upgrade", "head"]):
         done = subprocess.run(  # noqa: S603  (fixed alembic arguments)
             [sys.executable, "-m", "alembic", *args], cwd=SERVER, env=env, capture_output=True, text=True
@@ -57,7 +64,7 @@ def settings(tmp_path: Path) -> Settings:
     return Settings(
         database_url=TEST_DB,
         data_dir=tmp_path,
-        public_url="http://test",
+        public_url="http://localhost",  # the OAuth issuer must be https or loopback
         log_level="WARNING",
         max_file_bytes=1024 * 1024,
         text_max_bytes=64 * 1024,
@@ -74,40 +81,66 @@ async def app(settings: Settings):  # type: ignore[no-untyped-def]
 
 
 class Hub:
-    """Test helper: an owner session and machine clients against one app."""
+    """Test helper: web sessions and connected devices of sample users against one app (support_auth.py)."""
 
     def __init__(self, app) -> None:  # type: ignore[no-untyped-def]
         self.app = app
         self.transport = httpx.ASGITransport(app=app)
 
     def client(self, token: str | None = None) -> httpx.AsyncClient:
-        headers = {"Authorization": f"Bearer {token}"} if token else {}
-        return httpx.AsyncClient(transport=self.transport, base_url="http://test", headers=headers)
+        """A device's client (bearer token), or a browser: its changes carry the CSRF header."""
+        headers = {"Authorization": f"Bearer {token}"} if token else {"X-DevHub-Request": "1"}
+        return httpx.AsyncClient(transport=self.transport, base_url="http://localhost", headers=headers)
 
-    async def owner(self) -> httpx.AsyncClient:
-        from app.services import Services
+    async def admin(self) -> httpx.AsyncClient:
+        """An Tran, made by `create-owner`, signed in on the web."""
+        async with open_services(self.app.state.ctx) as services:
+            await services.users.create_admin(ADMIN_EMAIL, PASSWORD, "An Tran")
+        return await self.sign_in(ADMIN_EMAIL)
 
-        ctx = self.app.state.ctx
-        async with ctx.db.sessions() as session:
-            await Services(ctx, session).identity.create_owner(OWNER_EMAIL, OWNER_PASSWORD, "Owner")
+    async def sign_in(self, email: str) -> httpx.AsyncClient:
         client = self.client()
-        client.headers["X-DevHub-Request"] = "1"
-        response = await client.post("/api/v1/auth/login", json={"email": OWNER_EMAIL, "password": OWNER_PASSWORD})
+        response = await client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
         assert response.status_code == 200, response.text
         return client
 
-    async def machine(
-        self, owner: httpx.AsyncClient, name: str, role: str = "member"
-    ) -> tuple[httpx.AsyncClient, str, str]:
-        response = await owner.post("/api/v1/machines", json={"name": name, "workspace_role": role})
-        assert response.status_code == 201, response.text
-        body = response.json()
-        return self.client(body["token"]), body["token"], body["machine"]["id"]
+    async def user(self, email: str, name: str) -> httpx.AsyncClient:
+        """Another user, with no role anywhere, signed in on the web. (Joining by link: test_join.py.)"""
+        async with open_services(self.app.state.ctx) as services:
+            workspace = await services.users.repo.first_workspace()
+            assert workspace is not None, "make the admin first"
+            await services.users.create_user(workspace.id, email, name, PASSWORD)
+            await services.session.commit()
+        return await self.sign_in(email)
+
+    async def device(self, web: httpx.AsyncClient, name: str) -> tuple[httpx.AsyncClient, str]:
+        """A device of the user signed in on `web`, connected through the real OAuth flow: its client and token."""
+        token = await device_token(self, web, name)
+        return self.client(token), token
 
 
 @pytest.fixture
 def hub(app) -> Hub:  # type: ignore[no-untyped-def]
     return Hub(app)
+
+
+class MovingClock:
+    def __init__(self) -> None:
+        self.at = datetime.now(UTC)
+
+    def now(self) -> datetime:
+        return self.at
+
+    def advance(self, by: timedelta) -> None:
+        self.at += by
+
+
+@pytest.fixture
+def clock(app) -> MovingClock:  # type: ignore[no-untyped-def]
+    """Replaces the app's clock: time passes only when the test says so."""
+    moving = MovingClock()
+    app.state.ctx.clock = moving
+    return moving
 
 
 def key() -> str:

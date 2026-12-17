@@ -3,16 +3,20 @@
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.shared.actor import UserActor
 from app.shared.errors import InvalidInput
 from app.shared.secret_tokens import sha256_hex
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 1
 MIN_PASSWORD = 12
 MAX_DISPLAY_NAME = 80
+EMAIL = re.compile(r"^[^@\s\x00-\x1f]+@[^@\s\x00-\x1f]+\.[^@\s\x00-\x1f]+$")
+MAX_EMAIL = 320
 
 __all__ = ["UserRef", "sha256_hex"]
 
@@ -26,6 +30,10 @@ class UserRef:
     email: str
     name: str
     is_admin: bool
+
+    def acting(self, device_id: UUID | None = None, device_name: str | None = None) -> UserActor:
+        """This user as the caller: from a device, or (no device) from a web session."""
+        return UserActor(self.id, self.workspace_id, self.name, self.email, self.is_admin, device_id, device_name)
 
 
 def new_session_id() -> str:
@@ -74,8 +82,8 @@ def validate_display_name(name: str) -> str:
 
 def normalize_email(email: str) -> str:
     value = email.strip().lower()
-    if "@" not in value or len(value) > 320:
-        raise InvalidInput("Give an email address such as an@example.com.", {"reason": "email"})
+    if len(value) > MAX_EMAIL or not EMAIL.match(value):
+        raise InvalidInput("Type an e-mail address such as an@example.com.", {"reason": "email"})
     return value
 
 

@@ -1,5 +1,7 @@
 """Device names, token formats and the client name hint (plan 003 D3, D5.4)."""
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from app.modules.devices import domain
@@ -36,3 +38,12 @@ def test_tokens_round_trip_and_reject_garbage() -> None:
 )
 def test_device_hint(client: str | None, hint: str | None) -> None:
     assert domain.device_hint(client) == hint
+
+
+def test_refresh_token_is_reused_once_within_a_minute() -> None:
+    used = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
+    soon, late = used + timedelta(seconds=59), used + timedelta(seconds=60)
+    assert domain.refresh_use(None, None, soon) == "first"
+    assert domain.refresh_use(used, None, soon) == "grace"
+    assert domain.refresh_use(used, soon, soon) == "reused"
+    assert domain.refresh_use(used, None, late) == "reused"

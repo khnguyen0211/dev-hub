@@ -11,13 +11,14 @@ from app.infra.db import write_or_conflict
 from app.infra.text_files import read_line_slice, scan_text_file
 from app.modules.activity.service import ActivityService
 from app.modules.builds.service import MAX_FILES, BuildsService, validate_file_name
-from app.modules.identity.service import IdentityService
+from app.modules.devices.service import DevicesService
 from app.modules.projects.domain import Permission
 from app.modules.projects.service import ProjectsService
 from app.modules.runs.models import Run, RunFile
 from app.modules.runs.repository import NewRun, NewRunFile, RunFilter, RunsRepository
 from app.modules.runs.schemas import LogLine, LogSliceOut, RunFileOut, RunMeta, RunOut, RunPage
-from app.shared.actor import Actor
+from app.modules.users.service import UsersService
+from app.shared.actor import Actor, who_label
 from app.shared.errors import Conflict, InvalidInput, NotFound, TooLarge
 from app.shared.paging import clamp_limit, decode_cursor, encode_cursor
 from app.shared.ports import RawFile
@@ -36,20 +37,22 @@ class RunsService:
         projects: ProjectsService,
         builds: BuildsService,
         activity: ActivityService,
-        identity: IdentityService,
+        devices: DevicesService,
+        users: UsersService,
     ) -> None:
         self.session = session
         self.ctx = ctx
         self.projects = projects
         self.builds = builds
         self.activity = activity
-        self.identity = identity
+        self.devices = devices
+        self.users = users
         self.repo = RunsRepository(session)
 
     async def push(self, actor: Actor, project: str, meta: RunMeta, uploads: list[tuple[str, BinaryIO]]) -> RunOut:
         ref = await self.projects.require(actor, project, Permission.PUSH_RUN)
         if done := await self._by_key(ref.id, meta.client_key):
-            return await self._out(done, ref.workspace_id)
+            return await self._out(done)
         if len(uploads) > MAX_FILES:
             raise InvalidInput(f"A run has at most {MAX_FILES} files; zip the rest.")
         names = [validate_file_name(n) for n, _ in uploads]
@@ -77,7 +80,7 @@ class RunsService:
             )
         await self.projects.lock(ref.id)  # gap-free run numbers
         if done := await self._by_key(ref.id, meta.client_key):  # a retry that waited on the lock
-            return await self._out(done, ref.workspace_id)
+            return await self._out(done)
         number = await self.repo.newest_number(ref.id) + 1
         errors = sum(f.error_count for f in files)
         new = NewRun(
@@ -90,7 +93,8 @@ class RunsService:
             environment=meta.environment,
             error_count=errors,
             actor_label=actor.label,
-            machine_id=actor.machine_id,
+            user_id=actor.user_id,
+            device_id=actor.device_id,
             client_key=meta.client_key,
         )
 
@@ -103,11 +107,11 @@ class RunsService:
         run = await write_or_conflict(self.session, write)
         if run is None:  # the same client_key raced in from a retry
             if done := await self._by_key(ref.id, meta.client_key):
-                return await self._out(done, ref.workspace_id)
+                return await self._out(done)
             raise Conflict(
                 f"Run {meta.name}: another push with the same client_key was stored meanwhile; nothing was taken."
             )
-        return await self._out(run, ref.workspace_id)
+        return await self._out(run)
 
     async def push_text(self, actor: Actor, project: str, meta: RunMeta, logs: list[tuple[str, str]]) -> RunOut:
         """Push a run with small inline text logs (MCP `push_run`)."""
@@ -140,12 +144,12 @@ class RunsService:
             before_number=int(before) if before is not None else None,
         )
         rows = await self.repo.page(ref.id, where, size + 1)
-        runs = [await self._out(r, ref.workspace_id) for r in rows[:size]]
+        runs = [await self._out(r) for r in rows[:size]]
         return RunPage(runs=runs, next_cursor=encode_cursor(rows[size - 1].number) if len(rows) > size else None)
 
     async def get(self, actor: Actor, project: str, number: int) -> RunOut:
         ref = await self.projects.require(actor, project)
-        return await self._out(await self._by_number(ref.id, number), ref.workspace_id)
+        return await self._out(await self._by_number(ref.id, number))
 
     async def log_slice(
         self, actor: Actor, project: str, number: int, file: str, from_line: int, limit: int, grep: str | None
@@ -194,10 +198,10 @@ class RunsService:
         return await self.repo.stats_by_build(project_id)
 
     async def _record_pull(self, actor: Actor, run: Run) -> None:
-        """A read by a machine other than the author marks the run pulled (the 'not pulled' filter)."""
-        if actor.machine_id is None or actor.machine_id == run.machine_id:
+        """A read from a device of a user other than the author marks the run pulled (D5.8, the 'not pulled' filter)."""
+        if actor.device_id is None or actor.user_id == run.user_id:
             return
-        await self.repo.mark_pulled(run.id, actor.machine_id, self.ctx.clock.now())
+        await self.repo.mark_pulled(run.id, actor.device_id, self.ctx.clock.now())
         await self.session.commit()
 
     async def _by_key(self, project_id: UUID, client_key: str) -> Run | None:
@@ -216,10 +220,10 @@ class RunsService:
             raise NotFound(f"Run #{run.number} has no file {name!r}; it has: {', '.join(names) or 'no files'}.")
         return found
 
-    async def _out(self, run: Run, workspace_id: UUID) -> RunOut:
+    async def _out(self, run: Run) -> RunOut:
         files = await self.repo.files_of(run.id)
         build = (await self.builds.versions_by_id({run.build_id})).get(run.build_id) if run.build_id else None
-        pulled = await self._pulled_by(run.id, workspace_id)
+        pulled = await self._pulled_by(run.id)
         return RunOut(
             number=run.number,
             name=run.name,
@@ -245,9 +249,10 @@ class RunsService:
             created_at=run.created_at,
         )
 
-    async def _pulled_by(self, run_id: UUID, workspace_id: UUID) -> list[str]:
-        machine_ids = await self.repo.pulled_by(run_id)
-        if not machine_ids:
+    async def _pulled_by(self, run_id: UUID) -> list[str]:
+        device_ids = await self.repo.pulled_by(run_id)
+        if not device_ids:
             return []
-        machines = await self.identity.machines_by_ids(workspace_id, list(machine_ids))
-        return sorted(m.name for m in machines.values())
+        devices = await self.devices.devices_by_ids(device_ids)
+        users = await self.users.users_by_ids([d.user_id for d in devices.values()])
+        return sorted(who_label(users[d.user_id].name, d.name) for d in devices.values())

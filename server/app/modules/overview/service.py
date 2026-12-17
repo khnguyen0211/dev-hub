@@ -18,6 +18,7 @@ from app.modules.overview.schemas import (
     ProjectSummary,
     ReadinessCheck,
 )
+from app.modules.projects.project_users import ProjectUsersService
 from app.modules.projects.schemas import ProjectRef
 from app.modules.projects.service import ProjectsService
 from app.modules.runs.service import RunsService
@@ -34,6 +35,7 @@ class OverviewService:
         self,
         session: AsyncSession,
         projects: ProjectsService,
+        project_users: ProjectUsersService,
         files: FilesService,
         builds: BuildsService,
         runs: RunsService,
@@ -41,6 +43,7 @@ class OverviewService:
     ) -> None:
         self.session = session
         self.projects = projects
+        self.project_users = project_users
         self.files = files
         self.builds = builds
         self.runs = runs
@@ -82,14 +85,14 @@ class OverviewService:
         self,
         actor: Actor,
         project: str,
-        machine: str | None,
+        who: str | None,
         kind: str | None,
         refused_only: bool,
         cursor: str | None,
         limit: int | None,
     ) -> ActivityPage:
         ref = await self.projects.require(actor, project)
-        entries, next_cursor = await self.activity.list_entries(ref.id, machine, kind, refused_only, cursor, limit)
+        entries, next_cursor = await self.activity.list_entries(ref.id, who, kind, refused_only, cursor, limit)
         return ActivityPage(entries=[_activity(e) for e in entries], next_cursor=next_cursor)
 
     async def overview(self, actor: Actor, project: str) -> OverviewOut:
@@ -99,7 +102,7 @@ class OverviewService:
         builds = await self._builds(ref, 200)
         run_page = await self.runs.list_runs(actor, project, None, None, None, None, LINEAGE_RUNS)
         revisions = await self.files.recent_revisions(ref.id, LINEAGE_REVISIONS)
-        members = await self.projects.members(actor, project)
+        users = await self.project_users.list_users(actor, project)
         activity, _ = await self.activity.list_entries(ref.id, None, None, False, None, 8)
         lineage = Lineage(
             revisions=[
@@ -130,7 +133,7 @@ class OverviewService:
             run_count=await self.runs.count(ref.id),
             newest_build=builds[0].version if builds else None,
             lineage=lineage,
-            readiness=_readiness(revision, builds, any(m.role == "member" for m in members)),
+            readiness=_readiness(revision, builds, len(users) > 1),
             recent_runs=run_page.runs[:5],
             recent_activity=[_activity(e) for e in activity],
         )
@@ -146,20 +149,20 @@ class OverviewService:
         return result
 
 
-def _readiness(revision: int, builds: list[BuildOut], has_member: bool) -> list[ReadinessCheck]:
+def _readiness(revision: int, builds: list[BuildOut], is_shared: bool) -> list[ReadinessCheck]:
     newest = builds[0] if builds else None
     checks = [
         ReadinessCheck(
             key="files",
             state="ok" if revision else "todo",
             label="Project has files",
-            detail=f"r{revision}" if revision else "Push files from the owner's machine",
+            detail=f"r{revision}" if revision else "Push files from a connected device",
         ),
         ReadinessCheck(
             key="member",
-            state="ok" if has_member else "todo",
-            label="A test machine is a member",
-            detail="Members read, pull and push runs" if has_member else "Add a machine as member",
+            state="ok" if is_shared else "todo",
+            label="The project is shared",
+            detail="Its users read, pull and push runs" if is_shared else "Invite the user who tests the builds",
         ),
         ReadinessCheck(
             key="build",
@@ -190,7 +193,7 @@ def _activity(entry: ActivityEntry) -> ActivityOut:
     return ActivityOut(
         id=entry.id,
         actor=entry.actor,
-        is_machine=entry.is_machine,
+        via_device=entry.via_device,
         action=entry.action,
         kind=entry.kind,
         summary=entry.summary,

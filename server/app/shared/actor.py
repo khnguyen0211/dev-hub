@@ -6,6 +6,11 @@ from uuid import UUID
 from app.shared.errors import Forbidden
 
 
+def who_label(user_name: str, device_name: str | None) -> str:
+    """How a user is shown next to what they did: `An Tran @ dev-pc`, or `An Tran` from the web."""
+    return f"{user_name} @ {device_name}" if device_name else user_name
+
+
 @dataclass(frozen=True, slots=True)
 class UserActor:
     """A user (ADR 0011), from a web session (no device) or from a device token (device set).
@@ -23,7 +28,7 @@ class UserActor:
 
     @property
     def label(self) -> str:
-        return f"{self.name} @ {self.device_name}" if self.device_name else self.name
+        return who_label(self.name, self.device_name)
 
     @property
     def via_device(self) -> bool:

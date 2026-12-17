@@ -14,8 +14,13 @@ class Invitation(Base):
     __table_args__ = (
         CheckConstraint("role in ('owner', 'member')", name="role"),
         CheckConstraint("state in ('pending', 'accepted', 'declined', 'withdrawn')", name="state"),
-        Index("uq_invitations_project_id_email_pending", "project_id", "email", unique=True,
-              postgresql_where=text("state = 'pending'")),
+        Index(
+            "uq_invitations_project_id_email_pending",
+            "project_id",
+            "email",
+            unique=True,
+            postgresql_where=text("state = 'pending'"),
+        ),
         Index("ix_invitations_email_pending", "email", postgresql_where=text("state = 'pending'")),
     )
     id: Mapped[UUID] = uuid_pk()

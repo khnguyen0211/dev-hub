@@ -5,9 +5,11 @@ plain http on the loopback interface only (owner, requirements §9.4), so a code
 user's own computer.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import timedelta
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from uuid import UUID
 
 from app.shared.errors import InvalidInput
 from app.shared.secret_tokens import NewSecret, hash_if_valid, new_secret, secret_format
@@ -19,6 +21,9 @@ UNUSED_CLIENT_TTL = timedelta(hours=24)
 IDLE_CLIENT_TTL = timedelta(days=30)
 MAX_REDIRECT_URIS = 5
 MAX_CLIENT_NAME = 200
+MAX_URI = 2000
+MAX_STATE = 2000
+CODE_CHALLENGE = re.compile(r"^[A-Za-z0-9_-]{43}$")  # base64url of a SHA-256 (PKCE S256)
 DEFAULT_CLIENT_NAME = "MCP client"
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 GRANT_TYPES = {"authorization_code", "refresh_token"}
@@ -37,6 +42,8 @@ def _refused(reason: str, message: str) -> InvalidInput:
 
 
 def redirect_uri_allowed(uri: str) -> bool:
+    if len(uri) > MAX_URI:
+        return False
     try:
         parts = urlsplit(uri)
         host = parts.hostname
@@ -68,6 +75,28 @@ def validate_registration(redirect_uris: list[str], grant_types: list[str], clie
     if len(name) > MAX_CLIENT_NAME:
         raise _refused("invalid_client_metadata", f"The client name has more than {MAX_CLIENT_NAME} characters.")
     return Registration(client_name=name, redirect_uris=list(redirect_uris))
+
+
+def is_client_id(value: str) -> bool:
+    """The SDK mints client ids as UUIDs; anything else is unknown without a lookup."""
+    try:
+        return str(UUID(value)) == value
+    except ValueError:
+        return False
+
+
+def validate_authorization(code_challenge: str, state: str | None) -> None:
+    if not CODE_CHALLENGE.match(code_challenge):
+        raise _refused("invalid_request", "code_challenge must be the base64url SHA-256 of the verifier (S256).")
+    if state is not None and (len(state) > MAX_STATE or "\x00" in state):
+        raise _refused("invalid_request", f"state must be at most {MAX_STATE} characters.")
+
+
+def with_query(uri: str, **params: str | None) -> str:
+    """The redirect URI with the answer's parameters added to its own query; None leaves one out."""
+    parts = urlsplit(uri)
+    query = parse_qsl(parts.query, keep_blank_values=True) + [(k, v) for k, v in params.items() if v is not None]
+    return urlunsplit(parts._replace(query=urlencode(query)))
 
 
 def new_request_id() -> NewSecret:

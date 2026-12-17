@@ -45,6 +45,12 @@ class ActivityService:
         """Adds an ok entry to the current transaction; it commits with the action it describes."""
         self.repo.add(_entry(actor, project_id, action, kind, summary, "ok"))
 
+    def record_visitor(
+        self, workspace_id: UUID, project_id: UUID, label: str, action: str, kind: str, summary: str
+    ) -> None:
+        """As `record`, for somebody without a session (an invitation declined from its link)."""
+        self.repo.add(NewActivity(workspace_id, project_id, label, None, None, action, kind, summary, "ok"))
+
     async def record_refusal(self, actor: Actor, project_id: UUID | None, action: str, kind: str, summary: str) -> None:
         """Writes a refused entry in its own transaction, so it survives the caller's rollback.
 

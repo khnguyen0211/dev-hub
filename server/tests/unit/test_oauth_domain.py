@@ -65,3 +65,25 @@ def test_scope_default() -> None:
     assert domain.scopes_or_default(None) == ["devhub"]
     assert domain.scopes_or_default([]) == ["devhub"]
     assert domain.scopes_or_default(["devhub"]) == ["devhub"]
+
+
+def test_authorization_input() -> None:
+    domain.validate_authorization("a" * 43, None)
+    domain.validate_authorization("a" * 43, "s" * 10)
+    for challenge, state in (("short", None), ("a" * 43 + "=", None), ("a" * 43, "x" * 5000), ("a" * 43, "a\x00b")):
+        with pytest.raises(InvalidInput):
+            domain.validate_authorization(challenge, state)
+
+
+def test_answer_is_added_to_the_redirect_uris_own_query() -> None:
+    assert domain.with_query("http://localhost:1/cb", code="c&d", state=None) == "http://localhost:1/cb?code=c%26d"
+    assert (
+        domain.with_query("http://localhost:1/cb?a=1", error="x", state="s")
+        == "http://localhost:1/cb?a=1&error=x&state=s"
+    )
+
+
+def test_client_ids_are_uuids() -> None:
+    assert domain.is_client_id("0e3cdd0b-8a3f-4c0e-9d65-0d7f7a5d9b11")
+    for other in ("", "x", "0E3CDD0B-8A3F-4C0E-9D65-0D7F7A5D9B11", "{0e3cdd0b-8a3f-4c0e-9d65-0d7f7a5d9b11}"):
+        assert not domain.is_client_id(other)

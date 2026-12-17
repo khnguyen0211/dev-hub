@@ -19,25 +19,25 @@ import ast
 import re
 from pathlib import Path
 
-# A3: the module edges allowed today. Plan 003 switches on the edges of its tech design D2.1 as each module lands.
+# A3: the module edges of plan 003, tech design D2.1. A new edge is a design change: an ADR or a plan names it first.
 ALLOWED_EDGES: dict[str, set[str]] = {
     "activity": set(),
-    "identity": {"activity"},
-    "projects": {"identity", "activity"},
+    "users": {"activity"},
+    "devices": {"users", "activity"},
+    "oauth": {"devices", "users", "projects", "activity"},
+    "projects": {"users", "devices", "activity"},
+    "invitations": {"projects", "users", "activity"},
     "files": {"projects", "activity"},
     "builds": {"projects", "files", "activity"},
-    "runs": {"projects", "builds", "activity", "identity"},
+    "runs": {"projects", "builds", "activity", "devices", "users"},
     "overview": {"projects", "files", "builds", "runs", "activity"},
     "storage": set(),
 }
 # Attribute names under which services are held (`Services` properties and constructor fields).
-SERVICE_ATTRIBUTES = set(ALLOWED_EDGES) | {"users", "devices", "tokens", "oauth", "connect", "invitations",
-                                           "project_users"}
+SERVICE_ATTRIBUTES = set(ALLOWED_EDGES) | {"tokens", "connect", "project_users"}
 CALLER_TX = "In the caller's transaction"
 COMMITTING_CALLS = {"commit", "write_or_conflict", "commit_or_conflict"}
 TASK_OWNER = "server/app/infra/jobs.py"
-# A6 is enforced once plan 003 T8 moves the supervisor from storage/background.py to infra/jobs.py.
-ENFORCE_TASK_CREATION = False
 
 
 def _module_imports(tree: ast.AST) -> list[tuple[str, int]]:
@@ -147,6 +147,5 @@ def check_dependencies(root: Path) -> list[str]:
         if rel.startswith("server/app/modules/"):
             problems += check_attribute_chains(rel, source)
         problems += check_unit_of_work(rel, source)
-        if ENFORCE_TASK_CREATION:
-            problems += check_task_creation(rel, source)
+        problems += check_task_creation(rel, source)
     return problems

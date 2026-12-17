@@ -1,12 +1,13 @@
-"""Project use cases: projects, members, the owner's folder structure, and the access check every module uses."""
+"""Project use cases: projects, the owners' folder structure, and the access check every module uses.
+
+The users of a project and their roles: `project_users.py`."""
 
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.infra.db import FOREIGN_KEY_VIOLATION, commit_or_conflict
+from app.infra.db import FOREIGN_KEY_VIOLATION, commit_or_conflict, write_or_conflict
 from app.modules.activity.service import ActivityService
-from app.modules.identity.service import IdentityService
 from app.modules.projects import domain
 from app.modules.projects.domain import Permission, Role
 from app.modules.projects.models import Folder, Project
@@ -15,19 +16,18 @@ from app.modules.projects.schemas import (
     FolderIn,
     FolderOut,
     FolderPatch,
-    MemberOut,
+    ProjectInfo,
     ProjectOut,
     ProjectRef,
     StructureIn,
 )
-from app.shared.actor import Actor, MachineActor, OwnerUser
+from app.shared.actor import Actor, require_web_session
 from app.shared.errors import Conflict, Forbidden, InvalidInput, NotFound
 
 
 class ProjectsService:
-    def __init__(self, session: AsyncSession, identity: IdentityService, activity: ActivityService) -> None:
+    def __init__(self, session: AsyncSession, activity: ActivityService) -> None:
         self.session = session
-        self.identity = identity
         self.activity = activity
         self.repo = ProjectsRepository(session)
 
@@ -35,18 +35,13 @@ class ProjectsService:
     async def require(self, actor: Actor, name: str, permission: Permission = Permission.READ) -> ProjectRef:
         """The project with the caller's role, or NotFound when it is not visible, Forbidden when not allowed."""
         project = await self.repo.by_name(actor.workspace_id, name)
-        role = await self._role(actor, project) if project else None
-        if project is None or role is None:
-            raise NotFound(f"No project named {name!r} is visible to {actor.label}; list_projects shows yours.")
+        found = await self.repo.role_of(project.id, actor.user_id) if project else None
+        if project is None or found is None:  # no difference in the answer: the name of a project is not leaked
+            raise NotFound(f"No project named {name!r} is visible to {actor.name}; list_projects shows yours.")
+        role = Role(found)
         if not domain.allows(role, permission):
-            raise Forbidden(f"{actor.label} is {role} of {name}; {permission} needs the project owner.")
+            raise Forbidden(f"{actor.name} is {role} of {name}; {permission} needs a project owner.")
         return ProjectRef(project.id, project.workspace_id, project.name, role)
-
-    async def _role(self, actor: Actor, project: Project) -> Role | None:
-        if isinstance(actor, OwnerUser):
-            return Role.OWNER
-        role = await self.repo.role_of(project.id, actor.machine_id)
-        return Role(role) if role else None
 
     async def lock(self, project_id: UUID) -> None:
         """Row lock on the project until the transaction ends (serializes revision and run numbering).
@@ -57,63 +52,36 @@ class ProjectsService:
 
     # ---- projects -------------------------------------------------------------------------------
     async def create(self, actor: Actor, name: str, description: str) -> ProjectOut:
+        """Any user may; whoever creates a project is its owner (FR-1)."""
         domain.validate_project_name(name)
-        if isinstance(actor, MachineActor) and actor.workspace_role != "owner":
-            raise Forbidden("Only the owner or an owner machine creates projects.")
-        if await self.repo.by_name(actor.workspace_id, name) is not None:
+
+        async def write() -> Project:
+            row = await self.repo.add(actor.workspace_id, name, description, actor.label)
+            await self.repo.insert_user(row.id, actor.user_id, Role.OWNER)
+            self.activity.record(actor, row.id, "create_project", "project", f"created {name}")
+            return row
+
+        taken = await self.repo.by_name(actor.workspace_id, name) is not None
+        project = None if taken else await write_or_conflict(self.session, write)
+        if project is None:  # also when a parallel request created it first
             raise Conflict(f"A project named {name} exists already.")
-        project = await self.repo.add(actor.workspace_id, name, description, actor.label)
-        if isinstance(actor, MachineActor):
-            await self.repo.set_member(project.id, actor.machine_id, Role.OWNER)
-        self.activity.record(actor, project.id, "create_project", "project", f"created {name}")
-        await self.session.commit()
-        return _project_out(project, Role.OWNER)
+        return _project_out(project, Role.OWNER, actor)
 
     async def list_visible(self, actor: Actor) -> list[ProjectOut]:
-        if isinstance(actor, MachineActor):
-            rows = await self.repo.of_machine(actor.workspace_id, actor.machine_id)
-            return [_project_out(p, Role(r)) for p, r in rows]
-        return [_project_out(p, Role.OWNER) for p in await self.repo.all_in(actor.workspace_id)]
+        return [_project_out(p, Role(r), actor) for p, r in await self.repo.of_user(actor.user_id)]
 
     async def get(self, actor: Actor, name: str) -> ProjectOut:
         ref = await self.require(actor, name)
         project = await self.repo.by_id(ref.id)
-        return _project_out(project, ref.role)  # type: ignore[arg-type]
+        return _project_out(project, ref.role, actor)  # type: ignore[arg-type]
 
-    # ---- members --------------------------------------------------------------------------------
-    async def members(self, actor: Actor, name: str) -> list[MemberOut]:
-        ref = await self.require(actor, name)
-        rows = await self.repo.members(ref.id)
-        machines = await self.identity.machines_by_ids(ref.workspace_id, [r.machine_id for r in rows])
-        members = [
-            MemberOut(
-                machine_id=m.id,
-                name=m.name,
-                role=r.role,
-                workspace_role=m.workspace_role,
-                last_seen_at=m.last_seen_at,
-                revoked=m.revoked_at is not None,
-            )
-            for r in rows
-            if (m := machines.get(r.machine_id))
-        ]
-        return sorted(members, key=lambda member: member.name)
+    async def infos(self, ids: list[UUID]) -> dict[UUID, ProjectInfo]:
+        """For other modules (invitations): the names of projects they hold an id of."""
+        return {p.id: ProjectInfo(p.id, p.workspace_id, p.name) for p in await self.repo.by_ids(ids)}
 
-    async def set_member(self, actor: Actor, name: str, machine_id: UUID, role: str) -> list[MemberOut]:
-        ref = await self.require(actor, name, Permission.MANAGE_MEMBERS)
-        machine = await self.identity.machine_in_workspace(ref.workspace_id, machine_id)
-        await self.repo.set_member(ref.id, machine_id, role)
-        self.activity.record(actor, ref.id, "set_member", "project", f"{machine.name} is {role}")
-        await self.session.commit()
-        return await self.members(actor, name)
-
-    async def remove_member(self, actor: Actor, name: str, machine_id: UUID) -> list[MemberOut]:
-        ref = await self.require(actor, name, Permission.MANAGE_MEMBERS)
-        machine = await self.identity.machine_in_workspace(ref.workspace_id, machine_id)
-        await self.repo.remove_member(ref.id, machine_id)
-        self.activity.record(actor, ref.id, "remove_member", "project", f"removed {machine.name}")
-        await self.session.commit()
-        return await self.members(actor, name)
+    async def names_for(self, user_id: UUID, ids: list[UUID]) -> dict[UUID, str]:
+        """The names of those projects in `ids` the user has a role in."""
+        return {p.id: p.name for p, _ in await self.repo.of_user(user_id) if p.id in ids}
 
     # ---- structure ------------------------------------------------------------------------------
     async def folders(self, actor: Actor, name: str) -> list[FolderOut]:
@@ -139,8 +107,8 @@ class ProjectsService:
                     f"{path}/: members create folders only inside an open folder",
                 )
                 raise Forbidden(
-                    f"{actor.label} is a member; members create folders only inside an open folder. "
-                    "Ask the owner to add it."
+                    f"{actor.name} is a member; members create folders only inside an open folder. "
+                    "Ask an owner to add it."
                 )
         folder = self._new_folder(ref, actor, path, data, existing)
         self.activity.record(actor, ref.id, "create_folder", "structure", f"{path}/")
@@ -190,11 +158,10 @@ class ProjectsService:
             raise Conflict(f"{path}/ has file history and cannot be removed.")
 
     async def delete_project(self, actor: Actor, name: str, confirm: str) -> None:
-        """Owner decision 2026-12-17: only the owner person, on the web, with the name typed again; a hard delete
-        of the project's rows. Blobs stay on the disk and the remote until a clean-up plan (shared in a workspace)."""
-        ref = await self.require(actor, name, Permission.MANAGE_STRUCTURE)
-        if not isinstance(actor, OwnerUser):
-            raise Forbidden("Only the owner deletes a project, in the web app; a machine cannot.")
+        """Owner decision 2026-12-17 (ADR 0010): an owner, on the web, with the name typed again; a hard delete of
+        the project's rows. Blobs stay on the disk and the remote until a clean-up plan (shared in a workspace)."""
+        ref = await self.require(actor, name, Permission.DELETE_PROJECT)
+        require_web_session(actor, "Deleting a project")
         if confirm != ref.name:
             raise InvalidInput(f"Type the project name {ref.name!r} exactly to confirm the delete.")
         await self.repo.delete_project(ref.id)
@@ -226,12 +193,12 @@ class ProjectsService:
         return folder
 
 
-def _project_out(project: Project, role: Role) -> ProjectOut:
+def _project_out(project: Project, role: Role, actor: Actor) -> ProjectOut:
     return ProjectOut(
         name=project.name,
         description=project.description,
         role=role.value,
-        permissions=sorted(p.value for p in domain.ROLE_PERMISSIONS[role]),
+        permissions=domain.permissions_for(role, actor.via_device),
         created_by=project.created_by,
         created_at=project.created_at,
     )

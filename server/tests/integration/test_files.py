@@ -21,7 +21,10 @@ async def test_push_creates_revisions_and_versions(hub: Hub) -> None:
         "knowledge/glossary.md": "unchanged",
     }
     versions = (await dev.get(f"{P}/files/versions", params={"path": "knowledge/flow.md"})).json()
-    assert [(v["version"], v["revision"], v["pushed_by"]) for v in versions] == [(2, 2, "dev-pc"), (1, 1, "dev-pc")]
+    assert [(v["version"], v["revision"], v["pushed_by"]) for v in versions] == [
+        (2, 2, "An Tran @ dev-pc"),
+        (1, 1, "An Tran @ dev-pc"),
+    ]
 
 
 async def test_push_with_nothing_changed_makes_no_revision(hub: Hub) -> None:

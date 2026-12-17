@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.activity.models import Activity
@@ -82,8 +82,8 @@ class ActivityRepository:
             return {}
         query = (
             select(Activity.device_id, Activity.project_id)
+            .ext(distinct_on(Activity.device_id))
             .where(Activity.device_id.in_(device_ids), Activity.project_id.is_not(None))
-            .distinct(Activity.device_id)
             .order_by(Activity.device_id, Activity.id.desc())
         )
         return {r.device_id: r.project_id for r in (await self.session.execute(query)).all()}

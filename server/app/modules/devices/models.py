@@ -13,8 +13,9 @@ from app.infra.db import Base, created_at_column, uuid_pk
 class Device(Base):
     __tablename__ = "devices"
     __table_args__ = (
-        Index("uq_devices_user_id_name_live", "user_id", "name", unique=True,
-              postgresql_where=text("revoked_at IS NULL")),
+        Index(
+            "uq_devices_user_id_name_live", "user_id", "name", unique=True, postgresql_where=text("revoked_at IS NULL")
+        ),
     )
     id: Mapped[UUID] = uuid_pk()
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
@@ -27,12 +28,18 @@ class Device(Base):
 class OAuthGrant(Base):
     __tablename__ = "oauth_grants"
     __table_args__ = (
-        Index("uq_oauth_grants_device_id_client_id_live", "device_id", "client_id", unique=True,
-              postgresql_where=text("revoked_at IS NULL")),
+        Index(
+            "uq_oauth_grants_device_id_client_id_live",
+            "device_id",
+            "client_id",
+            unique=True,
+            postgresql_where=text("revoked_at IS NULL"),
+        ),
     )
     id: Mapped[UUID] = uuid_pk()
     device_id: Mapped[UUID] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
     client_id: Mapped[str] = mapped_column(ForeignKey("oauth_clients.client_id", ondelete="CASCADE"), index=True)
+    client_name: Mapped[str] = mapped_column(Text)  # copied from the client: the devices module reads no OAuth table
     created_at: Mapped[datetime] = created_at_column()
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

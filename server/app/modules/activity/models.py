@@ -14,7 +14,9 @@ KINDS = ("files", "builds", "runs", "structure", "project", "device", "users", "
 class Activity(Base):
     __tablename__ = "activity"
     __table_args__ = (
-        CheckConstraint("kind in ('files', 'builds', 'runs', 'structure', 'project', 'device', 'users', 'auth')", name="kind"),
+        CheckConstraint(
+            "kind in ('files', 'builds', 'runs', 'structure', 'project', 'device', 'users', 'auth')", name="kind"
+        ),
         CheckConstraint("outcome in ('ok', 'refused')", name="outcome"),
         Index("ix_activity_project_created", "project_id", "created_at"),
         Index("ix_activity_project_user", "project_id", "user_id"),

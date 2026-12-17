@@ -18,6 +18,7 @@ async def test_expected_violation_keeps_the_outer_transaction() -> None:
     ws = uuid.uuid4()
     async with sessions() as session:
         session.add(Workspace(id=ws, name="w"))
+        await session.flush()
         session.add(User(workspace_id=ws, email="an@example.com", display_name="An", password_hash="x"))
         await session.flush()
 

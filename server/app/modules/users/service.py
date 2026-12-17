@@ -24,10 +24,6 @@ def _ref(user: User) -> UserRef:
     return UserRef(user.id, user.workspace_id, user.email, user.display_name, user.is_admin)
 
 
-def _actor(user: User) -> UserActor:
-    return UserActor(user.id, user.workspace_id, user.display_name, user.email, user.is_admin)
-
-
 class UsersService:
     def __init__(self, session: AsyncSession, ctx: "AppContext", activity: ActivityService) -> None:
         self.session = session
@@ -47,7 +43,7 @@ class UsersService:
         if user is None:
             raise Conflict(f"A user with the e-mail {email} exists already.", {"reason": "has_account"})
         await self.session.commit()
-        return _actor(user)
+        return _ref(user).acting()
 
     # ---- sign-in and web sessions ---------------------------------------------------------------
     async def login(self, email: str, password: str, address: str) -> tuple[str, UserActor]:
@@ -65,7 +61,7 @@ class UsersService:
         limiter.succeeded(address)
         plain = await self.start_session(user.id)
         await self.session.commit()
-        return plain, _actor(user)
+        return plain, _ref(user).acting()
 
     async def logout(self, session_plain: str) -> None:
         if await self.repo.delete_web_session(domain.sha256_hex(session_plain)):
@@ -73,7 +69,7 @@ class UsersService:
 
     async def actor_from_session(self, session_plain: str) -> UserActor | None:
         user = await self.repo.user_of_session(domain.sha256_hex(session_plain), self.ctx.clock.now())
-        return _actor(user) if user else None
+        return _ref(user).acting() if user else None
 
     async def start_session(self, user_id: UUID) -> str:
         """In the caller's transaction: a new web session of the user; the plain id goes into the cookie."""

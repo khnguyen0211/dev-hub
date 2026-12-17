@@ -1,4 +1,4 @@
-**Status:** Approved — 2026-12-17 — owner: "Duyệt plan, triển khai đi, đừng quên review, bám sát plan, rồi test & verify cẩn thận"; builds ADR 0011
+**Status:** In progress — approved 2026-12-17 — owner: "Duyệt plan, triển khai đi, đừng quên review, bám sát plan, rồi test & verify cẩn thận"; builds ADR 0011
 
 # Plan 003: Users, project roles, invitations and device sign-in — Requirements
 

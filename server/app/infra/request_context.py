@@ -20,9 +20,9 @@ def address_from_scope(scope: Scope) -> str:
     """
     for name, value in scope.get("headers", []):
         if name == b"x-forwarded-for" and value:
-            return value.decode("latin-1").split(",")[-1].strip()
+            return str(value.decode("latin-1")).split(",")[-1].strip()
     client = scope.get("client")
-    return client[0] if client else "unknown"
+    return str(client[0]) if client else "unknown"
 
 
 def client_address() -> str:

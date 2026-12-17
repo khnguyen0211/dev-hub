@@ -1,4 +1,4 @@
-"""MCP answer shapes for lists that carry free text written by another machine.
+"""MCP answer shapes for lists that carry free text written by another user or agent.
 
 Search hit lines, run summaries and environments, and build notes are stored content, so on the MCP surface
 they travel only inside `wrap_content` blocks (trust boundary, tech design D6). REST keeps the plain models;
@@ -42,7 +42,7 @@ class McpRun(BaseModel):
     pulled_by: list[str]
     created_at: datetime
     details: str | None = Field(
-        description="Summary and environment written by the pushing machine, inside a <devhub-content> block"
+        description="Summary and environment written by the pushing user's agent, inside a <devhub-content> block"
     )
 
 
@@ -62,7 +62,9 @@ class McpBuild(BaseModel):
     run_count: int
     error_count: int
     failed_runs: int
-    notes: str | None = Field(description="Notes written by the publishing machine, inside a <devhub-content> block")
+    notes: str | None = Field(
+        description="Notes written by the publishing user's agent, inside a <devhub-content> block"
+    )
 
 
 def search_result(project: str, found: SearchOut) -> SearchResult:

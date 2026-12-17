@@ -11,12 +11,19 @@ from typing import Any
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
-TOKEN_PATTERN = re.compile(r"dh_[0-9a-f]{8}_[A-Za-z0-9_-]{20,}")
+# Every secret of app/shared/secret_tokens.py, and the plan 001 token still found in old settings.
+TOKEN_PATTERN = re.compile(r"\b(dh[akrqi]?)_(?:[0-9a-f]{8}_)?[A-Za-z0-9_-]{20,}")
+# Links and connect requests travel in the path: the segment is a secret even when it is malformed.
+SECRET_PATH = re.compile(r"/(join|connect)/[^/\s?]+")
 BEARER_PATTERN = re.compile(r"(?i)(bearer\s+)\S+")
 
 
 def redact(text: str) -> str:
-    return BEARER_PATTERN.sub(r"\1[redacted]", TOKEN_PATTERN.sub("dh_[redacted]", text))
+    return BEARER_PATTERN.sub(r"\1[redacted]", TOKEN_PATTERN.sub(r"\1_[redacted]", text))
+
+
+def redact_path(path: str) -> str:
+    return redact(SECRET_PATH.sub(r"/\1/[redacted]", path))
 
 
 class JsonFormatter(logging.Formatter):
@@ -78,7 +85,7 @@ class RequestLogMiddleware:
                 extra={
                     "fields": {
                         "method": scope["method"],
-                        "path": scope["path"],
+                        "path": redact_path(scope["path"]),
                         "status": status,
                         "ms": round((time.perf_counter() - started) * 1000, 1),
                     }

@@ -1,3 +1,4 @@
+# ruff: noqa: S608, E501  (rows built from the test's own uuids, one statement per line)
 """Migration 0004 on a database holding plan 001 data (plan 003 T4, tech design D3, requirements §9.3).
 
 Upgrade keeps projects, revisions and runs with their labels, makes every user admin and owner of every project of
@@ -87,7 +88,8 @@ async def test_downgrade_refuses_while_devices_are_connected() -> None:
         f"insert into devices (id, user_id, name) values ('{device}', '{user}', 'dev-pc')",
         "insert into oauth_clients (client_id, client_name, redirect_uris, metadata) "
         "values ('c1', 'Claude Code', '{http://127.0.0.1/cb}', '{}')",
-        f"insert into oauth_grants (id, device_id, client_id) values ('{uuid.uuid4()}', '{device}', 'c1')",
+        f"insert into oauth_grants (id, device_id, client_id, client_name) "
+        f"values ('{uuid.uuid4()}', '{device}', 'c1', 'Claude Code')",
     )
     refused = _alembic("downgrade", "0003", drops_devices=False)
     assert refused.returncode != 0

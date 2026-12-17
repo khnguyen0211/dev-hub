@@ -26,16 +26,16 @@ class ModuleEdgesTest(unittest.TestCase):
         self.assertIn("edge activity → runs", " ".join(dc.check_dependencies(root)))
 
     def test_cycle_is_found(self) -> None:
-        # The tree before plan 003 T2: identity imported projects' domain while projects imported identity.
-        self.assertEqual(dc.find_cycles({"identity": {"projects"}, "projects": {"identity"}}),
-                         [["identity", "projects", "identity"]])
+        # The tree before plan 003 T2: users (then `identity`) imported projects' domain while projects imported users.
+        self.assertEqual(dc.find_cycles({"users": {"projects"}, "projects": {"users"}}),
+                         [["projects", "users", "projects"]])
 
     def test_hidden_edge_through_another_service_fails(self) -> None:
-        source = "class S:\n    async def f(self):\n        return await self.projects.identity.machines_by_ids()\n"
-        self.assertIn("self.projects.identity", " ".join(dc.check_attribute_chains("server/app/modules/runs/service.py", source)))
+        source = "class S:\n    async def f(self):\n        return await self.projects.users.users_by_ids()\n"
+        self.assertIn("self.projects.users", " ".join(dc.check_attribute_chains("server/app/modules/runs/service.py", source)))
 
     def test_own_attribute_passes(self) -> None:
-        source = "class S:\n    async def f(self):\n        return await self.identity.by_ids()\n"
+        source = "class S:\n    async def f(self):\n        return await self.users.users_by_ids()\n"
         self.assertEqual(dc.check_attribute_chains("server/app/modules/runs/service.py", source), [])
 
 

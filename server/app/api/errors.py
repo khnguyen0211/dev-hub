@@ -59,7 +59,7 @@ def install_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             _body(
                 "internal",
-                f"Something failed on the server (request {rid}); try again or tell the owner this request id.",
+                f"Something failed on the server (request {rid}); try again or tell the admin this request id.",
             ),
             status_code=500,
         )

@@ -63,7 +63,7 @@ class ReadinessCheck(BaseModel):
 class ActivityOut(BaseModel):
     id: int
     actor: str
-    is_machine: bool
+    via_device: bool
     action: str
     kind: str
     summary: str

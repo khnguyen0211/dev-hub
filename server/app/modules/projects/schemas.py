@@ -20,6 +20,15 @@ class ProjectRef:
     role: Role
 
 
+@dataclass(frozen=True, slots=True)
+class ProjectInfo:
+    """A project's name for another module; knowing it gives no access."""
+
+    id: UUID
+    workspace_id: UUID
+    name: str
+
+
 class ProjectIn(BaseModel):
     name: str = Field(max_length=63, examples=["sample-project"])
     description: str = Field(default="", max_length=2000)
@@ -34,17 +43,18 @@ class ProjectOut(BaseModel):
     created_at: datetime
 
 
-class MemberIn(BaseModel):
+class ProjectUserRoleIn(BaseModel):
     role: Literal["owner", "member"]
 
 
-class MemberOut(BaseModel):
-    machine_id: UUID
+class ProjectUserOut(BaseModel):
+    user_id: UUID
     name: str
+    email: str
     role: Literal["owner", "member"]
-    workspace_role: Literal["owner", "member"]
-    last_seen_at: datetime | None
-    revoked: bool
+    devices: list[str] = Field(description="The user's devices that worked in this project, newest first (at most 5)")
+    last_active_at: datetime | None = Field(description="The user's newest action in this project")
+    is_you: bool
 
 
 class FolderIn(BaseModel):
