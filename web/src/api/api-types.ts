@@ -72,25 +72,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/machines": {
+    "/api/v1/connect/{request_id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Machines */
-        get: operations["list_machines_api_v1_machines_get"];
+        /** View Connect Request */
+        get: operations["view_connect_request_api_v1_connect__request_id__get"];
         put?: never;
-        /** Create Machine */
-        post: operations["create_machine_api_v1_machines_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/machines/{machine_id}/revoke": {
+    "/api/v1/connect/{request_id}/allow": {
         parameters: {
             query?: never;
             header?: never;
@@ -99,15 +98,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Revoke Machine */
-        post: operations["revoke_machine_api_v1_machines__machine_id__revoke_post"];
+        /** Allow Connect Request */
+        post: operations["allow_connect_request_api_v1_connect__request_id__allow_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/machines/{machine_id}/rotate-token": {
+    "/api/v1/connect/{request_id}/deny": {
         parameters: {
             query?: never;
             header?: never;
@@ -116,8 +115,46 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate Token */
-        post: operations["rotate_token_api_v1_machines__machine_id__rotate_token_post"];
+        /** Deny Connect Request */
+        post: operations["deny_connect_request_api_v1_connect__request_id__deny_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/join/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Invitation */
+        get: operations["preview_invitation_api_v1_join__token__get"];
+        put?: never;
+        /**
+         * Join
+         * @description Creates the invited user, gives the role and signs in.
+         */
+        post: operations["join_api_v1_join__token__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/join/{token}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline By Link */
+        post: operations["decline_by_link_api_v1_join__token__decline_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -135,6 +172,94 @@ export interface paths {
         get: operations["me_api_v1_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Devices */
+        get: operations["my_devices_api_v1_me_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/devices/{device_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke Device
+         * @description Ends every token of the device at once; what it pushed stays.
+         */
+        post: operations["revoke_device_api_v1_me_devices__device_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Invitations */
+        get: operations["my_invitations_api_v1_me_invitations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/invitations/{invitation_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Invitation */
+        post: operations["accept_invitation_api_v1_me_invitations__invitation_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/invitations/{invitation_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Invitation */
+        post: operations["decline_invitation_api_v1_me_invitations__invitation_id__decline_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -189,7 +314,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Project
-         * @description Deletes the project with its folders, files, builds, runs and activity. Owner only, not undoable.
+         * @description Deletes the project with its folders, files, builds, runs and activity. Owners only, not undoable.
          */
         delete: operations["delete_project_api_v1_projects__project__delete"];
         options?: never;
@@ -404,24 +529,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/projects/{project}/members": {
+    "/api/v1/projects/{project}/invitations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Members */
-        get: operations["members_api_v1_projects__project__members_get"];
+        /** List Invitations */
+        get: operations["list_invitations_api_v1_projects__project__invitations_get"];
         put?: never;
-        post?: never;
+        /** Invite */
+        post: operations["invite_api_v1_projects__project__invitations_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/projects/{project}/members/{machine_id}": {
+    "/api/v1/projects/{project}/invitations/{invitation_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -429,11 +555,47 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set Member */
-        put: operations["set_member_api_v1_projects__project__members__machine_id__put"];
+        put?: never;
         post?: never;
-        /** Remove Member */
-        delete: operations["remove_member_api_v1_projects__project__members__machine_id__delete"];
+        /** Withdraw Invitation */
+        delete: operations["withdraw_invitation_api_v1_projects__project__invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project}/invitations/{invitation_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Invitation Link
+         * @description A new link for a pending invitation; the old one stops working.
+         */
+        post: operations["new_invitation_link_api_v1_projects__project__invitations__invitation_id__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave Project */
+        post: operations["leave_project_api_v1_projects__project__leave_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -593,6 +755,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Project Users */
+        get: operations["list_project_users_api_v1_projects__project__users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project}/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set User Role */
+        put: operations["set_user_role_api_v1_projects__project__users__user_id__put"];
+        post?: never;
+        /** Remove User */
+        delete: operations["remove_user_api_v1_projects__project__users__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storage": {
         parameters: {
             query?: never;
@@ -602,7 +799,7 @@ export interface paths {
         };
         /**
          * Storage Status
-         * @description Where files are kept: the server's disk, the remote bucket and its state (owner only).
+         * @description Where files are kept: the server's disk, the remote bucket and its state (admin only).
          */
         get: operations["storage_status_api_v1_storage_get"];
         put?: never;
@@ -630,14 +827,14 @@ export interface components {
             created_at: string;
             /** Id */
             id: number;
-            /** Is Machine */
-            is_machine: boolean;
             /** Kind */
             kind: string;
             /** Outcome */
             outcome: string;
             /** Summary */
             summary: string;
+            /** Via Device */
+            via_device: boolean;
         };
         /** ActivityPage */
         ActivityPage: {
@@ -698,6 +895,69 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** ConnectAllowIn */
+        ConnectAllowIn: {
+            /**
+             * Device Name
+             * @example dev-pc
+             */
+            device_name: string;
+        };
+        /** ConnectProject */
+        ConnectProject: {
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "member";
+        };
+        /** ConnectRedirectOut */
+        ConnectRedirectOut: {
+            /** Redirect To */
+            redirect_to: string;
+        };
+        /** ConnectViewOut */
+        ConnectViewOut: {
+            /**
+             * Client Name
+             * @description As the client registered itself: shown as text, not verified
+             */
+            client_name: string;
+            /**
+             * Devices
+             * @description The user's devices; picking one connects the client on it
+             */
+            devices: string[];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Projects
+             * @description What the device will reach: the user's projects and roles
+             */
+            projects: components["schemas"]["ConnectProject"][];
+            /**
+             * Redirect Host
+             * @description Where the browser goes after the decision, e.g. localhost:53682
+             */
+            redirect_host: string;
+            /** Suggested Device */
+            suggested_device: string | null;
+        };
+        /** CurrentDevice */
+        CurrentDevice: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** DeleteIn */
         DeleteIn: {
             /** Client Key */
@@ -709,6 +969,43 @@ export interface components {
             message: string;
             /** Paths */
             paths: string[];
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /**
+             * Clients
+             * @description Names the connected clients registered with, e.g. Claude Code
+             */
+            clients: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * @description When the device must connect again if it is not used before; null when it has no live token
+             */
+            expires_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Current
+             * @description The call came from this device
+             */
+            is_current: boolean;
+            /**
+             * Last Project
+             * @description The newest project this device worked in that you can still open
+             */
+            last_project: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
         };
         /** FileEntry */
         FileEntry: {
@@ -816,6 +1113,98 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** InvitationIn */
+        InvitationIn: {
+            /**
+             * Email
+             * @example binh@example.com
+             */
+            email: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "member";
+        };
+        /** InvitationOut */
+        InvitationOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description A pending invitation past this time needs a new link
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invited By */
+            invited_by: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "member";
+        };
+        /** InvitationWithLink */
+        InvitationWithLink: {
+            invitation: components["schemas"]["InvitationOut"];
+            /**
+             * Link
+             * @description Shown once: only its hash is kept. Send it to the invited user yourself.
+             */
+            link: string;
+        };
+        /** JoinIn */
+        JoinIn: {
+            /**
+             * Display Name
+             * @description 1 to 80 characters
+             */
+            display_name: string;
+            /**
+             * Password
+             * @description At least 12 characters
+             */
+            password: string;
+        };
+        /** JoinPreviewOut */
+        JoinPreviewOut: {
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Has User
+             * @description A user with this e-mail exists: sign in to accept instead of joining
+             */
+            has_user: boolean;
+            /** Invited By */
+            invited_by: string;
+            /** Project */
+            project: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "member";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "expired" | "closed";
         };
         /** Line */
         Line: {
@@ -967,103 +1356,45 @@ export interface components {
             /** Password */
             password: string;
         };
-        /** MachineIn */
-        MachineIn: {
-            /**
-             * Name
-             * @example test-pc
-             */
+        /** MeOut */
+        MeOut: {
+            /** @description The device the call came from; null for a web session. */
+            device?: components["schemas"]["CurrentDevice"] | null;
+            /** Email */
+            email: string;
+            /** Is Admin */
+            is_admin: boolean;
+            /** Name */
             name: string;
             /**
-             * Workspace Role
-             * @default member
-             * @enum {string}
+             * User Id
+             * Format: uuid
              */
-            workspace_role: "owner" | "member";
+            user_id: string;
         };
-        /** MachineOut */
-        MachineOut: {
+        /** MyInvitationOut */
+        MyInvitationOut: {
             /**
-             * Created At
+             * Expires At
              * Format: date-time
              */
-            created_at: string;
+            expires_at: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Last Seen At */
-            last_seen_at: string | null;
-            /** Name */
-            name: string;
-            /** Revoked */
-            revoked: boolean;
-            /** Token Prefix */
-            token_prefix: string | null;
-            /**
-             * Workspace Role
-             * @enum {string}
-             */
-            workspace_role: "owner" | "member";
-        };
-        /** MachineWithToken */
-        MachineWithToken: {
-            machine: components["schemas"]["MachineOut"];
-            /**
-             * Token
-             * @description Shown once. Set it as DEVHUB_TOKEN on that machine.
-             */
-            token: string;
-        };
-        /** MeOut */
-        MeOut: {
-            /** Email */
-            email?: string | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "user" | "machine";
-            /** Name */
-            name: string;
-            /**
-             * Workspace Role
-             * @enum {string}
-             */
-            workspace_role: "owner" | "member";
-        };
-        /** MemberIn */
-        MemberIn: {
+            /** Invited By */
+            invited_by: string;
+            /** Project */
+            project: string;
+            /** Project Users */
+            project_users: number;
             /**
              * Role
              * @enum {string}
              */
             role: "owner" | "member";
-        };
-        /** MemberOut */
-        MemberOut: {
-            /** Last Seen At */
-            last_seen_at: string | null;
-            /**
-             * Machine Id
-             * Format: uuid
-             */
-            machine_id: string;
-            /** Name */
-            name: string;
-            /** Revoked */
-            revoked: boolean;
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "member";
-            /**
-             * Workspace Role
-             * @enum {string}
-             */
-            workspace_role: "owner" | "member";
         };
         /** OverviewOut */
         OverviewOut: {
@@ -1143,6 +1474,43 @@ export interface components {
             role: string;
             /** Run Count */
             run_count: number;
+        };
+        /** ProjectUserOut */
+        ProjectUserOut: {
+            /**
+             * Devices
+             * @description The user's devices that worked in this project, newest first (at most 5)
+             */
+            devices: string[];
+            /** Email */
+            email: string;
+            /** Is You */
+            is_you: boolean;
+            /**
+             * Last Active At
+             * @description The user's newest action in this project
+             */
+            last_active_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "member";
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** ProjectUserRoleIn */
+        ProjectUserRoleIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "member";
         };
         /** PushFileResult */
         PushFileResult: {
@@ -1451,11 +1819,13 @@ export interface operations {
             };
         };
     };
-    list_machines_api_v1_machines_get: {
+    view_connect_request_api_v1_connect__request_id__get: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                request_id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1466,31 +1836,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MachineOut"][];
+                    "application/json": components["schemas"]["ConnectViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    create_machine_api_v1_machines_post: {
+    allow_connect_request_api_v1_connect__request_id__allow_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                request_id: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MachineIn"];
+                "application/json": components["schemas"]["ConnectAllowIn"];
             };
         };
         responses: {
             /** @description Successful Response */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MachineWithToken"];
+                    "application/json": components["schemas"]["ConnectRedirectOut"];
                 };
             };
             /** @description Validation Error */
@@ -1504,12 +1885,12 @@ export interface operations {
             };
         };
     };
-    revoke_machine_api_v1_machines__machine_id__revoke_post: {
+    deny_connect_request_api_v1_connect__request_id__deny_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                machine_id: string;
+                request_id: string;
             };
             cookie?: never;
         };
@@ -1521,7 +1902,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MachineOut"];
+                    "application/json": components["schemas"]["ConnectRedirectOut"];
                 };
             };
             /** @description Validation Error */
@@ -1535,12 +1916,12 @@ export interface operations {
             };
         };
     };
-    rotate_token_api_v1_machines__machine_id__rotate_token_post: {
+    preview_invitation_api_v1_join__token__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                machine_id: string;
+                token: string;
             };
             cookie?: never;
         };
@@ -1552,8 +1933,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MachineWithToken"];
+                    "application/json": components["schemas"]["JoinPreviewOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_api_v1_join__token__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_by_link_api_v1_join__token__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -1582,6 +2027,137 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    my_devices_api_v1_me_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"][];
+                };
+            };
+        };
+    };
+    revoke_device_api_v1_me_devices__device_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_invitations_api_v1_me_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyInvitationOut"][];
+                };
+            };
+        };
+    };
+    accept_invitation_api_v1_me_invitations__invitation_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_invitation_api_v1_me_invitations__invitation_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1727,7 +2303,8 @@ export interface operations {
     activity_api_v1_projects__project__activity_get: {
         parameters: {
             query?: {
-                machine?: string | null;
+                /** @description Part of a user or device name */
+                who?: string | null;
                 kind?: string | null;
                 refused?: boolean;
                 cursor?: string | null;
@@ -2243,7 +2820,7 @@ export interface operations {
             };
         };
     };
-    members_api_v1_projects__project__members_get: {
+    list_invitations_api_v1_projects__project__invitations_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2260,7 +2837,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MemberOut"][];
+                    "application/json": components["schemas"]["InvitationOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2274,29 +2851,28 @@ export interface operations {
             };
         };
     };
-    set_member_api_v1_projects__project__members__machine_id__put: {
+    invite_api_v1_projects__project__invitations_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 project: string;
-                machine_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MemberIn"];
+                "application/json": components["schemas"]["InvitationIn"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MemberOut"][];
+                    "application/json": components["schemas"]["InvitationWithLink"];
                 };
             };
             /** @description Validation Error */
@@ -2310,13 +2886,43 @@ export interface operations {
             };
         };
     };
-    remove_member_api_v1_projects__project__members__machine_id__delete: {
+    withdraw_invitation_api_v1_projects__project__invitations__invitation_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 project: string;
-                machine_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_invitation_link_api_v1_projects__project__invitations__invitation_id__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+                invitation_id: string;
             };
             cookie?: never;
         };
@@ -2328,8 +2934,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MemberOut"][];
+                    "application/json": components["schemas"]["InvitationWithLink"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_project_api_v1_projects__project__leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2690,6 +3325,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TreeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_project_users_api_v1_projects__project__users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectUserOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_user_role_api_v1_projects__project__users__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectUserRoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectUserOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_user_api_v1_projects__project__users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectUserOut"][];
                 };
             };
             /** @description Validation Error */

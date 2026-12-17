@@ -19,7 +19,7 @@ describe("readinessText", () => {
 
   it("translates every known check to Vietnamese", () => {
     expect(readinessText(check("files", "ok", "", "r4"), data, "vi")).toEqual({ label: "Dự án đã có tệp", detail: "r4" });
-    expect(readinessText(check("member", "todo", "", ""), data, "vi").detail).toBe("Thêm một máy làm thành viên");
+    expect(readinessText(check("member", "todo", "", ""), data, "vi").detail).toBe("Mời người sẽ test các build");
     expect(readinessText(check("build", "ok", "", "1.4.2-rc4 → r2"), data, "vi").detail).toBe("1.4.2-rc4 → r2");
     expect(readinessText(check("run", "ok", "", "3 run(s)"), data, "vi")).toEqual({ label: "Build mới nhất đã có run", detail: "3 run" });
     expect(readinessText(check("unbuilt", "info", "", ""), data, "vi")).toEqual({

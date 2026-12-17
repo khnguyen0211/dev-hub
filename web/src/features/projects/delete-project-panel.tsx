@@ -1,4 +1,4 @@
-// Delete a project (owner person only; owner decision 2026-12-17): the name must be typed again, here and on
+// Delete a project (its owners, on the web; owner decision 2026-12-17): the name must be typed again, here and on
 // the server. Files, builds, runs and the project's activity go; nothing can be restored but from a backup.
 import { useState } from "react";
 import { useDeleteProject } from "../../api/use-projects";
@@ -30,8 +30,8 @@ export function DeleteProjectPanel({ project, onDeleted }: { project: string; on
             onClick={() => remove.mutate({ project, confirm: typed }, { onSuccess: () => { close(false); onDeleted(); } })}>
             {t("Delete forever", "Xoá vĩnh viễn")}</Button></>}>
         {remove.error && <Note tone="fail">{remove.error.message}</Note>}
-        <Note tone="wait">{t(`${project} and everything in it will be deleted: folders, every file version, builds, runs and their logs. Machines keep their own copies.`,
-          `${project} và mọi thứ bên trong sẽ bị xoá: thư mục, mọi phiên bản tệp, build, run và log. Các máy vẫn giữ bản sao riêng của chúng.`)}</Note>
+        <Note tone="wait">{t(`${project} and everything in it will be deleted: folders, every file version, builds, runs and their logs. Devices keep their own copies.`,
+          `${project} và mọi thứ bên trong sẽ bị xoá: thư mục, mọi phiên bản tệp, build, run và log. Các thiết bị vẫn giữ bản sao riêng của chúng.`)}</Note>
         <Input label={t(`Type ${project} to confirm`, `Gõ ${project} để xác nhận`)} value={typed} autoFocus
           placeholder={project} autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && matches) remove.mutate({ project, confirm: typed }, { onSuccess: () => { close(false); onDeleted(); } }); }} />

@@ -3,7 +3,7 @@
 import { Chip } from "../../components/ui/Chip";
 import { Icon, type IconName } from "../../components/ui/Icon";
 import { LineageChip } from "../../components/ui/LineageChip";
-import { MachineTag } from "../../components/ui/MachineTag";
+import { WhoTag } from "../../components/ui/WhoTag";
 import { useI18n } from "../../lib/i18n";
 
 function RelayDiagram({ label }: { label: string }) {
@@ -33,9 +33,9 @@ function RelayDiagram({ label }: { label: string }) {
 
 const FACTS: { icon: IconName; title: [string, string]; text: [string, string] }[] = [
   { icon: "folder", title: ["Structure set by the owner", "Cấu trúc do owner đặt"],
-    text: ["Members read, pull and add new files; nothing is deleted.", "Member đọc, kéo và thêm file mới, không xóa."] },
+    text: ["Users join by invitation, as owner or member.", "Người được mời theo email, vai trò owner hoặc member."] },
   { icon: "plug", title: ["Agents over MCP", "Agent qua MCP"],
-    text: ["Each machine connects with its own token, revocable.", "Mỗi máy kết nối bằng token riêng, thu hồi được."] },
+    text: ["Each user connects their devices through the browser; each one revocable.", "Mỗi người kết nối thiết bị của mình qua trình duyệt; thu hồi được từng thiết bị."] },
   { icon: "server", title: ["On your server", "Trên server của bạn"],
     text: ["Postgres and blobs on your VPS; nothing leaves it.", "Postgres và blob trên VPS của bạn; không gửi đi đâu."] },
 ];
@@ -67,7 +67,7 @@ export function RelayIllustration() {
         <figcaption className="login-relay-f">
           <LineageChip links={[{ kind: "rev", value: "r14" }, { kind: "build", value: "0.4.2" }, { kind: "run", value: "#12" }]} />
           <Chip tone="pass" square>pass</Chip><span className="grow" />
-          <MachineTag name="dev-pc" role="owner" /><MachineTag name="test-rig-1" role="member" />
+          <WhoTag who="An Tran @ dev-pc" tone="dev" /><WhoTag who="Binh Le @ test-rig-1" tone="test" />
         </figcaption>
       </figure>
 

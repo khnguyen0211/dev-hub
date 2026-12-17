@@ -38,8 +38,8 @@ def cmd_bind(client: Client, out: Out, project: str, folder: str) -> int:
 def cmd_status(client: Client, out: Out, cwd: Path) -> int:
     meta = client.get("/api/v1/meta")
     me = client.get("/api/v1/me")
-    data: dict[str, Any] = {"server": client.server.url, "server_version": meta["server_version"], "me": me}
-    lines = [f"Server {client.server.url} (version {meta['server_version']}) as {me['kind']} {me['name']}."]
+    data: dict[str, Any] = {"server": client.url, "server_version": meta["server_version"], "me": me}
+    lines = [f"Server {client.url} (version {meta['server_version']}) as {me['name']} @ {me['device']['name']}."]
     binding = find_binding(cwd)
     if binding is None:
         lines.append("This folder is not bound to a project (`devhub bind <project>`).")

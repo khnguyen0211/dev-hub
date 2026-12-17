@@ -29,7 +29,7 @@ body.ide-page { overflow: hidden; }
 .pane-h { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .scroll { flex: 1; min-height: 0; overflow: auto; }
 
-/* Explorer tree: shelves are roots, colour bar = machine that pushes them */
+/* Explorer tree: shelves are roots, colour bar = the side that pushes them (dev, test) */
 .explorer { background: var(--surface); }
 .flt { padding: 8px; border-bottom: 1px solid var(--line); display: flex; gap: 6px; }
 .flt .input { height: 26px; font-size: 12.5px; }

@@ -96,6 +96,18 @@ Stop points (ask the owner):
   routers (`app.routes` has no `APIRoute`). `helpers.api_routes` walks them and compares with the OpenAPI document.
 - I17 (agent, T9): `test_a_hanging_remote_falls_back_at_the_deadline` times the upload only; its set-up now signs two
   devices in and is not what the deadline is about.
+- I18 (agent, T11): no `use-me.ts`: my invitations live in `use-invitations.ts`, my devices in `use-devices.ts`, beside
+  the mutations that invalidate them. Files added beyond the T11 row: `features/auth/sign-in-form.tsx` and
+  `sign-in-frame.tsx` (shared by login, join, connect), `connect/allow-form.tsx`, `connect/connect-stage.tsx`,
+  `projects/roles-help.tsx`, `ui/CopyField.tsx`, `styles/users.css`, `src/test-support.tsx`, `join/join-page.test.tsx`.
+- I19 (agent, T11): the mockup's `/dev-hub:bind` step is not shown (no such skill); roadmap phase 2 text reworded,
+  since users and invitations ship with this plan.
+- I20 (agent, T12): `devhub_cli/loopback.py` holds the listener. Before it reuses a stored client the CLI sends a bogus
+  refresh to `/token`: 401 means the server forgot the client, so it registers again. Verified only against the test
+  stand-in, not the real server.
+- I21 (agent, T12): `devhub login` refuses an address other than the server's issuer and names the right one, so the seed
+  of `scripts/dev` must sign in at `http://localhost:5173`, not `:8765` (open, T10).
+- I22 (agent, T12): found and fixed: `devhub status` read `me["kind"]`, a field removed from the contract in T9.
 
 ## 4. For a later plan
 - Client ID Metadata Documents; claude.ai connector (https redirect URIs).

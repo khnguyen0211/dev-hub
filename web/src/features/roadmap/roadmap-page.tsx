@@ -6,11 +6,11 @@ import { useT } from "../../lib/i18n";
 
 const PHASES = [
   { n: 1, en: "MVP: project files, builds, runs", vi: "MVP: tệp dự án, build, run", now: true,
-    has: ["Projects as folders", "Revisions", "Builds linked to revisions", "Runs with logs", "MCP tools", "CLI"] },
-  { n: 2, en: "Team: people, invitations, roles", vi: "Nhóm: người dùng, lời mời, vai trò",
+    has: ["Projects as folders", "Revisions", "Builds linked to revisions", "Runs with logs", "MCP tools", "CLI", "Users, roles and invitations", "Devices that sign in through the browser"] },
+  { n: 2, en: "Team: teams of users, e-mail, password reset", vi: "Nhóm: nhóm người dùng, email, đặt lại mật khẩu",
     has: ["One policy for roles", "Workspace scope on every query", "Activity log"] },
   { n: 3, en: "Apps & API: other apps read dev-hub", vi: "Ứng dụng & API: ứng dụng khác đọc dev-hub",
-    has: ["REST /api/v1 with OpenAPI snapshot", "Machine tokens"] },
+    has: ["REST /api/v1 with OpenAPI snapshot", "OAuth 2.1 sign-in of clients"] },
   { n: 4, en: "Knowledge search across projects", vi: "Tìm tri thức xuyên dự án",
     has: ["Full-text search per revision", "Origin-wrapped answers"] },
   { n: 5, en: "Harness registry: share agent harnesses", vi: "Kho harness: chia sẻ harness của agent",

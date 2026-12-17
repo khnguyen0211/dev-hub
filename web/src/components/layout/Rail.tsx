@@ -1,5 +1,8 @@
-// Left rail: brand, project picker, the MVP pages with counts, the roadmap, theme and language, the owner.
+// Left rail: brand, project picker, the project pages with counts, my invitations and devices, the roadmap, theme
+// and language, the signed-in user.
 import { NavLink, useNavigate } from "react-router";
+import { useMyDevices } from "../../api/use-devices";
+import { useMyInvitations } from "../../api/use-invitations";
 import { useLogout, useMe, useMeta } from "../../api/use-session";
 import type { ProjectSummary } from "../../api/types";
 import { initials } from "../../lib/format";
@@ -9,6 +12,16 @@ import { IconButton } from "../ui/IconButton";
 import { BrandMark } from "./BrandMark";
 import { PreferenceControls } from "./PreferenceControls";
 import { ProjectPicker } from "./ProjectPicker";
+
+function RailItem({ item }: { item: Item }) {
+  const { t } = useI18n();
+  return (
+    <NavLink to={item.to} className={({ isActive }) => (isActive ? "item on" : "item")}>
+      <Icon name={item.icon} />{t(item.en, item.vi)}
+      {item.count !== undefined && <span className="n">{item.count}</span>}
+    </NavLink>
+  );
+}
 
 type Item = { to: string; icon: IconName; en: string; vi: string; count?: string | number };
 
@@ -27,6 +40,10 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
     { to: `${base}/runs`, icon: "terminal", en: "Runs", vi: "Run", count: active?.run_count },
     { to: `${base}/activity`, icon: "history", en: "Activity", vi: "Hoạt động" },
   ] : [];
+  const mine: Item[] = [
+    { to: "/invitations", icon: "users", en: "Invitations", vi: "Lời mời", count: useMyInvitations().data?.length || undefined },
+    { to: "/devices", icon: "laptop", en: "My devices", vi: "Thiết bị của tôi", count: useMyDevices().data?.length || undefined },
+  ];
   items.push({ to: "/projects", icon: "layers", en: "Projects", vi: "Dự án", count: projects.length });
 
   return (
@@ -37,12 +54,11 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
       </a>
       <ProjectPicker projects={projects} current={current} />
       <nav className="nav nav-group" aria-label={t("Pages", "Trang")}>
-        {items.map((item) => (
-          <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? "item on" : "item")}>
-            <Icon name={item.icon} />{t(item.en, item.vi)}
-            {item.count !== undefined && <span className="n">{item.count}</span>}
-          </NavLink>
-        ))}
+        {items.map((item) => <RailItem key={item.to} item={item} />)}
+      </nav>
+      <nav className="nav nav-group" aria-label={t("You", "Bạn")}>
+        <div className="head"><span className="lbl">{t("You", "Bạn")}</span></div>
+        {mine.map((item) => <RailItem key={item.to} item={item} />)}
       </nav>
       <nav className="nav nav-group road" aria-label={t("Roadmap", "Lộ trình")}>
         <div className="head"><span className="lbl">{t("Roadmap", "Lộ trình")}</span></div>

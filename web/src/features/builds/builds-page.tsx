@@ -5,7 +5,7 @@ import type { Build } from "../../api/types";
 import { useBuild, useBuilds } from "../../api/use-builds-runs";
 import { useProject } from "../../api/use-projects";
 import { TopBar } from "../../components/layout/TopBar";
-import { ProjectMachineTag } from "../../components/project-machine-tag";
+import { WhoTag } from "../../components/ui/WhoTag";
 import { DataTable } from "../../components/ui/DataTable";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
@@ -69,7 +69,7 @@ export function BuildsPage() {
               <div className="isec">
                 <div className="lbl">{t("Details", "Chi tiết")}</div>
                 <KeyValue tight items={[
-                  [t("Published by", "Publish bởi"), <ProjectMachineTag name={build.published_by} />],
+                  [t("Published by", "Publish bởi"), <WhoTag who={build.published_by} />],
                   [t("At", "Lúc"), <time className="mono small" title={absoluteTime(build.created_at, lang)}>{shortTime(build.created_at, lang)}</time>],
                   ["Commit", <span className="mono small">{build.git_commit ?? "–"}</span>],
                   [t("Files", "Tệp"), <span className="mono small">{build.revision !== null ? `r${build.revision}` : "–"}</span>],
