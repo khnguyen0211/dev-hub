@@ -7,6 +7,7 @@ Every change users must receive bumps `version` in `.claude-plugin/plugin.json` 
 Breaking (ADR 0011): users hold the roles, a device is a label on a user's sign-in. Needs server 0.2.0 or newer.
 
 - Sign-in through the browser: `devhub login <url> [--device NAME] [--no-browser]`, `devhub logout`, `devhub whoami`.
+  A `--device` name the server would refuse stops the login at once (exit 2), before any request.
   Tokens are kept in `%APPDATA%\dev-hub\credentials.json` (Windows) or `~/.config/dev-hub/credentials.json` (others,
   mode 0600) and renewed by the CLI itself; they are never printed.
 - `DEVHUB_URL`, `DEVHUB_TOKEN` and `--token` are no longer read.

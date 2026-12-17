@@ -20,7 +20,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("ConnectPage", () => {
   it("names the client as plain text and what it will reach", async () => {
-    fakeApi({ "GET /api/v1/me": { body: me }, [REQUEST]: { body: view } });
+    fakeApi({ "GET /api/v1/auth/session": { body: { user: me } }, [REQUEST]: { body: view } });
     open();
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Connect <b>Claude Code</b>");
     expect(screen.getByText(/sample-project · owner, firmware-tools · member/)).toBeTruthy();
@@ -29,7 +29,7 @@ describe("ConnectPage", () => {
 
   it("allows with the typed device name and hands the browser back to the client", async () => {
     const calls = fakeApi({
-      "GET /api/v1/me": { body: me }, [REQUEST]: { body: { ...view, suggested_device: null } },
+      "GET /api/v1/auth/session": { body: { user: me } }, [REQUEST]: { body: { ...view, suggested_device: null } },
       "POST /api/v1/connect/dhq_1/allow": { body: { redirect_to: back } },
     });
     const leave = open();
@@ -44,7 +44,7 @@ describe("ConnectPage", () => {
 
   it("keeps the form open with the server's message when the name is refused", async () => {
     fakeApi({
-      "GET /api/v1/me": { body: me }, [REQUEST]: { body: view },
+      "GET /api/v1/auth/session": { body: { user: me } }, [REQUEST]: { body: view },
       "POST /api/v1/connect/dhq_1/allow": refusal(422, "invalid", "A device name has lowercase letters, digits and dashes."),
     });
     const leave = open();
@@ -55,7 +55,7 @@ describe("ConnectPage", () => {
 
   it("denies and says nothing was granted", async () => {
     fakeApi({
-      "GET /api/v1/me": { body: me }, [REQUEST]: { body: view },
+      "GET /api/v1/auth/session": { body: { user: me } }, [REQUEST]: { body: view },
       "POST /api/v1/connect/dhq_1/deny": { body: { redirect_to: "http://localhost:53682/callback?error=access_denied" } },
     });
     const leave = open();
@@ -65,10 +65,10 @@ describe("ConnectPage", () => {
   });
 
   it("signs in in place, then asks", async () => {
-    let session: Answer = refusal(401, "unauthenticated", "Sign in first.");
+    let session: Answer = { body: { user: null } };
     const calls = fakeApi({
-      "GET /api/v1/me": () => session, [REQUEST]: { body: view },
-      "POST /api/v1/auth/login": () => { session = { body: me }; return session; },
+      "GET /api/v1/auth/session": () => session, [REQUEST]: { body: view },
+      "POST /api/v1/auth/login": () => { session = { body: { user: me } }; return { body: me }; },
     });
     open();
     fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "an@example.com" } });
@@ -79,7 +79,7 @@ describe("ConnectPage", () => {
   });
 
   it("explains a request that is expired, used or missing", async () => {
-    fakeApi({ "GET /api/v1/me": { body: me }, [REQUEST]: refusal(404, "not_found", "No such request.") });
+    fakeApi({ "GET /api/v1/auth/session": { body: { user: me } }, [REQUEST]: refusal(404, "not_found", "No such request.") });
     open();
     expect(await screen.findByText("This link cannot connect anything")).toBeTruthy();
     cleanup();

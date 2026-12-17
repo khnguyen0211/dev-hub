@@ -328,8 +328,8 @@ the CLI or MCP (web downloads do not count, as today for the owner's web session
 | Two joins with one link | The first wins; the second gets `invitation_closed` (row lock) |
 | Two refreshes with one refresh token | Row lock; the second is the one grace reuse within 60 s (§9.8); a third, or one later, revokes the grant |
 | Two code exchanges | Row lock; the second is a replay: refused, grant revoked |
-| Database down on REST routes | 503 from the existing handler |
-| Database down on the SDK's routes (`/token`, `/register`, `/revoke`) | 503 `{"error": "temporarily_unavailable", "error_description"}` with `Retry-After`, from one handler on the MCP sub-app (I33, owner 2026-12-17); never a 400, which tells a client its grant is gone. `/authorize` maps it to `temporarily_unavailable` in the provider. Clients retry |
+| Database down on REST routes | 503 `unavailable` with `Retry-After` when `infra/database_down.is_database_down` says the connection is lost or unreachable; an error the database answered stays a 500 (Changed: I34) |
+| Database down on the SDK's routes (`/token`, `/register`, `/revoke`) | 503 `{"error": "temporarily_unavailable", "error_description"}` with `Retry-After`, from one ASGI middleware outermost in the MCP sub-app, which also covers the bearer check of `/mcp` (I33, owner 2026-12-17; Changed: I35); never a 400, which tells a client its grant is gone. `/authorize` maps it to `temporarily_unavailable` in the provider. Clients retry |
 | The browser never returns to the loopback port | The request expires after 10 min; nothing granted |
 | Cleanup (hourly, under `infra/jobs.py`) | Delete expired requests and codes, tokens expired or revoked for 7 days, clients never used after 24 h, clients without a live grant for 30 days. Invitations untouched: "expired" is computed |
 

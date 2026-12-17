@@ -1,4 +1,4 @@
-**Status:** In progress — 2026-12-17 — T1–T15 done; G5 (T16–T21, owner's review of I23–I33) in progress; AC-4 is the owner's
+**Status:** Waiting for owner check — 2026-12-18 — T1–T21 done; AC-4 (real Claude Code) and staging are the owner's
 
 # Plan 003: Users, project roles, invitations and device sign-in — Requirements
 

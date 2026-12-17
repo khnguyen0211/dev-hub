@@ -68,7 +68,7 @@ These hold for every phase. Changing one needs an ADR.
 | Infrastructure | `server/app/infra/` | Database session, content-addressed blob store on the disk (`<data>/blobs/<workspace>/<sha[:2]>/<sha>`: staging, fallback, cache), S3-compatible object store (`object_store_s3.py`, the only user of `boto3`), clock, logging, text file reading |
 | Composition | `server/app/main.py`, `services.py`, `config.py`, `cli.py` | App factory, service wiring and storage jobs in the lifespan, settings from `DEVHUB_*`, commands `create-owner` (creates an admin user), `storage check`, `storage verify` |
 | Web | `web/src/` | Pages per feature, TanStack Query hooks on the generated client (`web/CLAUDE.md`) |
-| OAuth | `server/app/mcp/oauth_provider.py` + the MCP SDK's handlers at the root (`/.well-known/*`, `/register`, `/authorize`, `/token`, `/revoke`) | dev-hub is the OAuth 2.1 authorization server of its own MCP endpoint (ADR 0011): dynamic registration of loopback clients, PKCE S256, `/authorize` hands over to the web page `/connect`, rotating refresh tokens. One device token works on MCP and REST |
+| OAuth | `server/app/mcp/oauth_provider.py` + the MCP SDK's handlers at the root (`/.well-known/*`, `/register`, `/authorize`, `/token`, `/revoke`) | dev-hub is the OAuth 2.1 authorization server of its own MCP endpoint (ADR 0011): dynamic registration of loopback clients, PKCE S256, `/authorize` hands over to the web page `/connect`, rotating refresh tokens. One device token works on MCP and REST. With the database unreachable (connection lost or never made, `infra/database_down.is_database_down`) these routes and the bearer check of `/mcp` answer 503 `temporarily_unavailable` with `Retry-After` (a client keeps its grant and retries), REST 503 `unavailable` with `Retry-After`; an error the database answered stays a 500 |
 | Plugin | `clients/claude-code-plugin/` | skill, `devhub` CLI (`devhub_cli/`: `devhub login` signs in through the browser, credentials in the user's configuration folder). No `.mcp.json`: each user runs `claude mcp add --transport http --scope user dev-hub <url>/mcp` once |
 | Contracts | `contracts/openapi.json`, `contracts/mcp-tools.json` | Snapshots of the public surface; `scripts/check.py` fails when code and snapshot differ |
 
@@ -81,7 +81,7 @@ Every business row carries `workspace_id` (one workspace per server in phase 1).
 
 | Module | Tables | Notes |
 |---|---|---|
-| users | `workspaces`, `users`, `sessions` | Session ids stored as hashes; `is_admin` for the server admin (storage status only) |
+| users | `workspaces`, `users`, `sessions` | Session ids stored as hashes; `is_admin` for the server admin (storage status only). The web asks `GET /api/v1/auth/session` (200, `user` or null; the cookie only) to know who is signed in; `GET /me` answers 401 when signed out, for devices |
 | devices | `devices`, `oauth_grants`, `oauth_tokens` | A device is a user's named computer, no rights of its own; a grant ties a device to one OAuth client; tokens hashed (SHA-256), access 1 h, refresh rotating (30 days, one reuse within 60 s) |
 | oauth | `oauth_clients`, `oauth_requests`, `oauth_codes` | Registered public clients (loopback redirect URIs), pending connect requests (10 min), codes (2 min, single use) |
 | invitations | `invitations` | One e-mail, one role, one project; link token hashed, 7 days, pending / accepted / declined / withdrawn |

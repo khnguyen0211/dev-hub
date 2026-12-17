@@ -38,14 +38,20 @@ async def current_actor(request: Request, services: ServicesDep) -> Actor:
         if actor is None:
             raise Unauthenticated("The device token is unknown, expired or revoked; run `devhub login` again.")
         return actor
-    cookie = request.cookies.get(SESSION_COOKIE)
-    if cookie:
-        actor = await services.users.actor_from_session(cookie)
+    if request.cookies.get(SESSION_COOKIE):
+        actor = await web_session_of(request, services)
         if actor is None:
             raise Unauthenticated("Your session has ended; sign in again.")
         require_change_header(request)
         return actor
     raise Unauthenticated("Sign in on the web, or connect this device with `devhub login`.")
+
+
+async def web_session_of(request: Request, services: Services) -> Actor | None:
+    """The user of this browser's session cookie, or None (no cookie, unknown, ended). The one reading of the cookie,
+    for `current_actor` and for the public `GET /auth/session`."""
+    cookie = request.cookies.get(SESSION_COOKIE)
+    return await services.users.actor_from_session(cookie) if cookie else None
 
 
 ActorDep = Annotated[Actor, Depends(current_actor)]

@@ -20,6 +20,7 @@ from mcp.server.auth.provider import (
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from pydantic import AnyUrl
 
+from app.infra.database_down import describe, is_database_down
 from app.infra.request_context import client_address
 from app.modules.devices.schemas import TokenPair
 from app.modules.oauth.schemas import AuthorizationIn, ClientRegistrationIn
@@ -113,8 +114,10 @@ class DevHubOAuthProvider:
         except AppError as exc:
             target = exc.details.get("reason") == "invalid_target"
             raise AuthorizeError("invalid_target" if target else "invalid_request", exc.message) from exc
-        except Exception as exc:  # the database is down: the client may try again (D7)
-            log.exception("an authorization request could not be kept")
+        except Exception as exc:  # the database is down: the client may try again (D7); a bug stays an error
+            if not is_database_down(exc):
+                raise
+            log.error("an authorization request could not be kept", extra={"fields": describe(exc)})
             raise AuthorizeError("temporarily_unavailable", "Try again in a moment.") from exc
 
     async def load_authorization_code(

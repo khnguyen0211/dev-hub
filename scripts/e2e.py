@@ -1,5 +1,6 @@
 """End-to-end run: plan 001 S1–S10 and S12 as two users with one device each (devhub CLI and MCP, both signed in
-through the browser flow, plan 003 AC-5), plan 003 S13–S15 (invitations, join, revoke), then the browser walks
+through the browser flow, plan 003 AC-5), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
+and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), then the browser walks
 (Playwright: S11 review and S13 users, light and dark; `--no-browser` skips them).
 
   python scripts/e2e.py                 bring up the Docker stack (compose.yaml), run, leave it running
@@ -34,7 +35,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from e2e_support.clients import ROOT, StepFailed  # noqa: E402
+from checks.console import use_utf8_console  # noqa: E402
 from e2e_support.scenarios import SCENARIOS, World  # noqa: E402
+from e2e_support.scenarios_outage import s16_database_down  # noqa: E402
 from e2e_support.scenarios_users import SCENARIOS as USER_SCENARIOS  # noqa: E402
 
 ADMIN_EMAIL = "an@example.com"  # the same as scripts/shared/review-common.ps1
@@ -85,8 +88,7 @@ def browser_walk(base: str, password: str) -> int:
 
 
 def main() -> int:
-    # Failure messages carry arrows and quoted answers: on Windows a redirected stdout is cp1252 and would crash.
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    use_utf8_console()  # failure messages carry arrows and quoted answers
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url")
     parser.add_argument("--owner-command")
@@ -115,7 +117,15 @@ def main() -> int:
     failed = 0
     with tempfile.TemporaryDirectory(prefix="devhub-e2e-") as work:
         world = World(base, Path(work), ADMIN_EMAIL, password)
-        for label, step in SCENARIOS + USER_SCENARIOS:
+        steps = list(SCENARIOS + USER_SCENARIOS)
+        if args.url:
+            print("SKIP  S16 database down (needs the stack this script starts)")
+        else:  # stop and start the e2e stack's own database container
+            def database(up: bool) -> None:
+                compose("start" if up else "stop", "db", env=stack_env)
+
+            steps.append(("S16 database down", lambda w: s16_database_down(w, database)))
+        for label, step in steps:
             started = time.monotonic()
             try:
                 step(world)

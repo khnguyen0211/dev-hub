@@ -4,7 +4,8 @@
   connect request, allows it with the user's web session, then opens `redirect_to`, so the CLI's own listener gets the
   code and finishes the sign-in itself.
 - `connect_mcp`: does what Claude Code does on `/mcp` → Authenticate (dynamic registration with a Claude Code-like
-  body, PKCE S256, the same connect page, the code exchange) and returns the access token for `McpClient`.
+  body, PKCE S256, the same connect page, the code exchange) and returns the access token for `McpClient`;
+  `connect_mcp_client` keeps the client id and the refresh token, which `refresh` renews (S16).
 """
 
 from __future__ import annotations
@@ -92,6 +93,28 @@ def _post(url: str, body: bytes, content_type: str) -> tuple[int, dict[str, Any]
 
 def connect_mcp(base: str, web: WebSession, device: str) -> str:
     """An MCP client of the user of `web` on `device`: register, authorize, allow, exchange; the access token."""
+    return str(connect_mcp_client(base, web, device)[1]["access_token"])
+
+
+def refresh(base: str, client_id: str, refresh_token: str) -> tuple[int, dict[str, Any], dict[str, str]]:
+    """(status, answer, headers) of one refresh at `/token`, the way Claude Code renews its access token."""
+    body = urlencode({"grant_type": "refresh_token", "client_id": client_id, "refresh_token": refresh_token})
+    request = urllib.request.Request(base + "/token", data=body.encode(), method="POST",
+                                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, json.loads(response.read()), dict(response.headers)
+    except urllib.error.HTTPError as exc:
+        raw = exc.read()
+        try:
+            answer = json.loads(raw or b"{}")
+        except ValueError:
+            answer = {"raw": raw[:200].decode("utf-8", "replace")}
+        return exc.code, answer, dict(exc.headers)
+
+
+def connect_mcp_client(base: str, web: WebSession, device: str) -> tuple[str, dict[str, Any]]:
+    """`connect_mcp`, keeping what a client keeps: (client id, the whole token answer with its refresh token)."""
     status, client = _post(base + "/register", json.dumps(MCP_REGISTRATION).encode(), "application/json")
     expect(status == 201 and client.get("token_endpoint_auth_method") == "none" and "client_secret" not in client,
            f"/register → {status} {client}")
@@ -108,4 +131,4 @@ def connect_mcp(base: str, web: WebSession, device: str) -> str:
         "code_verifier": verifier, "redirect_uri": MCP_REDIRECT, "resource": base + "/mcp"}).encode(),
         "application/x-www-form-urlencoded")
     expect(status == 200 and str(tokens.get("access_token", "")).startswith("dha_"), f"/token → {status}")
-    return str(tokens["access_token"])
+    return str(client["client_id"]), tokens

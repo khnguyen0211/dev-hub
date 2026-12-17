@@ -5,10 +5,10 @@ import { fakeApi, me, refusal, renderAt, type Answer } from "../../test-support"
 import { JoinPage } from "./join-page";
 
 const preview = { project: "sample-project", role: "member", invited_by: "An Tran", email: "binh@example.com", expires_at: "2026-12-24T04:00:00Z", has_user: false, state: "open" };
-const signedOut = refusal(401, "unauthenticated", "Sign in first.");
+const signedOut: Answer = { body: { user: null } };
 const LINK = "/api/v1/join/dhi_1";
 const open = (link: Answer, session: Answer = signedOut, more: Record<string, Answer> = {}) => {
-  const calls = fakeApi({ "GET /api/v1/me": session, [`GET ${LINK}`]: link, ...more });
+  const calls = fakeApi({ "GET /api/v1/auth/session": session, [`GET ${LINK}`]: link, ...more });
   return { calls, router: renderAt("/join/dhi_1", "/join/:token", <JoinPage />) };
 };
 
@@ -35,7 +35,7 @@ describe("JoinPage", () => {
   });
 
   it("stops when another user is signed in", async () => {
-    open({ body: preview }, { body: me });
+    open({ body: preview }, { body: { user: me } });
     expect(await screen.findByText("This invitation is for someone else")).toBeTruthy();
     expect(screen.queryByLabelText("Password")).toBeNull();
   });

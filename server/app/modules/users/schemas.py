@@ -23,3 +23,9 @@ class MeOut(BaseModel):
     device: CurrentDevice | None = Field(
         default=None, description="The device the call came from; null for a web session."
     )
+
+
+class SessionOut(BaseModel):
+    """`GET /auth/session`: who is signed in on this browser, or nobody (a 200 either way)."""
+
+    user: MeOut | None = Field(description="The signed-in user; null when signed out or the session ended.")

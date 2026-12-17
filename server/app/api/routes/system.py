@@ -1,4 +1,4 @@
-"""Public and user routes: health, readiness, meta, login, logout, me, storage status."""
+"""Public and user routes: health, readiness, meta, login, logout, session, me, storage status."""
 
 from fastapi import APIRouter, Request, Response
 
@@ -9,15 +9,17 @@ from app.api.deps import (
     ServicesDep,
     WebSessionDep,
     set_session_cookie,
+    web_session_of,
 )
 from app.config import MIN_PLUGIN_VERSION, SERVER_VERSION
 from app.infra.request_context import client_address
 from app.modules.storage.schemas import StorageStatusOut
-from app.modules.users.schemas import LoginIn, MeOut
+from app.modules.users.schemas import LoginIn, MeOut, SessionOut
 from app.shared.errors import NotFound, Unavailable
 
 public = APIRouter(tags=["system"])
 router = APIRouter(prefix="/api/v1", tags=["users"])
+NO_STORE = "no-store"  # who is signed in, with an e-mail: never kept by a cache
 api_fallback = APIRouter(include_in_schema=False)
 
 
@@ -52,6 +54,18 @@ async def login(data: LoginIn, response: Response, services: ServicesDep) -> MeO
     return services.users.me(user)
 
 
+@public.get("/api/v1/auth/session", response_model=SessionOut)
+async def session(request: Request, response: Response, services: ServicesDep) -> SessionOut:
+    """Who is signed in on this browser: the session cookie only, never a device token. Signed out or ended answers
+    200 with no user, so a public page (join, connect) never logs a 401; `GET /me` keeps the 401 for devices. An
+    ended session's cookie is cleared."""
+    response.headers["Cache-Control"] = NO_STORE
+    actor = await web_session_of(request, services)
+    if actor is None and request.cookies.get(SESSION_COOKIE):
+        response.delete_cookie(SESSION_COOKIE, path="/")
+    return SessionOut(user=services.users.me(actor) if actor else None)
+
+
 @router.post("/auth/logout", status_code=204)
 async def logout(request: Request, response: Response, actor: WebSessionDep, services: ServicesDep) -> None:
     cookie = request.cookies.get(SESSION_COOKIE)
@@ -61,7 +75,8 @@ async def logout(request: Request, response: Response, actor: WebSessionDep, ser
 
 
 @router.get("/me", response_model=MeOut)
-async def me(actor: ActorDep, services: ServicesDep) -> MeOut:
+async def me(actor: ActorDep, response: Response, services: ServicesDep) -> MeOut:
+    response.headers["Cache-Control"] = NO_STORE
     return services.users.me(actor)
 
 

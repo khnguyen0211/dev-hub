@@ -67,6 +67,22 @@ class LoginTest(SignedInCase):
         self.assertEqual(auth.device_name_of("-Lab PC-"), "lab-pc")
         self.assertEqual(len(auth.device_name_of("x" * 100)), 63)
 
+    def test_a_device_name_the_server_refuses_stops_before_the_browser(self) -> None:
+        """Plan 003 I23: `--device Dev_PC` fails at once (exit 2), with no registration and no browser."""
+        for bad in ("Dev_PC", "-dev", "dev pc", "x" * 64):
+            with self.subTest(bad=bad):
+                self.printed.truncate(0)
+                with mock.patch("devhub_cli.auth.webbrowser.open") as browser:
+                    self.assertEqual(self.run_cli("login", self.hub.url, f"--device={bad}"), 2)
+                browser.assert_not_called()
+                self.assertIn("lowercase letters, digits and dashes", self.printed.getvalue())
+        self.assertEqual(self.hub.clients, {})
+        self.assertIsNone(store.load())
+
+    def test_spaces_around_the_device_name_are_dropped_as_the_server_does(self) -> None:
+        self.assertEqual(self.run_cli("login", self.hub.url, "--device=  dev-pc "), 0, self.printed.getvalue())
+        self.assertEqual(self.hub.clients["client-1"]["client_name"], "devhub CLI (dev-pc)")
+
     def test_a_second_login_keeps_its_client_unless_the_server_forgot_it(self) -> None:
         self.login()
         self.login()

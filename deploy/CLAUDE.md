@@ -104,7 +104,10 @@ The sign-in of the seeded users is in `.local/<env>/login.txt` (gitignored).
 
 Migration 0004 (plan 003) drops the plan 001 machines and their tokens: after it runs on a server that held data,
 every user is an owner of every existing project, and each computer connects again (`/mcp` → Authenticate,
-`devhub login`). Run it on staging or production only with the owner (backup first).
+`devhub login`). Run it on staging or production only with the owner (backup first). Going back from plan 003 is
+restoring that backup (below), not `alembic downgrade`: the downgrade of 0004 refuses while any device,
+invitation or role exists, since machines cannot hold them (plan 003 I32); only an empty test database passes
+`DEVHUB_DOWNGRADE_DROPS_DATA=1`.
 
 Restore into a stopped stack: recreate the volumes, `pg_restore -U devhub -d devhub --clean` from the dump,
 untar the blobs into `devhub_blobs`, start. Never run `docker compose down -v` on the VPS: it deletes the data.

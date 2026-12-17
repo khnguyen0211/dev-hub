@@ -72,6 +72,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Session
+         * @description Who is signed in on this browser: the session cookie only, never a device token. Signed out or ended answers
+         *     200 with no user, so a public page (join, connect) never logs a 401; `GET /me` keeps the 401 for devices. An
+         *     ended session's cookie is cleared.
+         */
+        get: operations["session_api_v1_auth_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connect/{request_id}": {
         parameters: {
             query?: never;
@@ -1683,6 +1705,14 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /**
+         * SessionOut
+         * @description `GET /auth/session`: who is signed in on this browser, or nobody (a 200 either way).
+         */
+        SessionOut: {
+            /** @description The signed-in user; null when signed out or the session ended. */
+            user: components["schemas"]["MeOut"] | null;
+        };
         /** StorageStatusOut */
         StorageStatusOut: {
             local: components["schemas"]["LocalStorageOut"];
@@ -1816,6 +1846,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    session_api_v1_auth_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
             };
         };
     };

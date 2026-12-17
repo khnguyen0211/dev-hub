@@ -10,7 +10,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Rail", () => {
   it("links Projects to the current project", async () => {
-    fakeApi({ "GET /api/v1/me": { body: me }, "GET /api/v1/me/invitations": { body: [] }, "GET /api/v1/me/devices": { body: [] } });
+    fakeApi({ "GET /api/v1/auth/session": { body: { user: me } }, "GET /api/v1/me/invitations": { body: [] }, "GET /api/v1/me/devices": { body: [] } });
     renderAt("/p/sample-project/overview", "/p/:project/overview",
       <Rail projects={[summary("bench-lab"), summary("sample-project")]} current="sample-project" />);
     const link = await screen.findByRole("link", { name: /^Projects/ });
@@ -18,7 +18,7 @@ describe("Rail", () => {
   });
 
   it("links Projects to the plain page outside a project", async () => {
-    fakeApi({ "GET /api/v1/me": { body: me }, "GET /api/v1/me/invitations": { body: [] }, "GET /api/v1/me/devices": { body: [] } });
+    fakeApi({ "GET /api/v1/auth/session": { body: { user: me } }, "GET /api/v1/me/invitations": { body: [] }, "GET /api/v1/me/devices": { body: [] } });
     renderAt("/devices", "/devices", <Rail projects={[summary("bench-lab")]} />);
     expect((await screen.findByRole("link", { name: /^Projects/ })).getAttribute("href")).toBe("/projects");
   });

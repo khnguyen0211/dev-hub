@@ -64,6 +64,8 @@ def s1_set_up(w: World) -> None:
     expect(preview["state"] == "open" and not preview["has_user"] and preview["role"] == "member", f"{preview}")
     joined = w.binh.ok("POST", f"/api/v1/join/{token}", {"display_name": BINH, "password": w.binh_password})
     expect(joined["name"] == BINH and not joined["is_admin"], f"joined {joined}")
+    code, _, said = w.dev.run("login", w.base, "--no-browser", "--device=Dev_PC", ok=False)  # I23: refused at once
+    expect(code == 2 and "lowercase letters" in said and "Open:" not in said, f"login --device=Dev_PC → {code} {said}")
     for cli, web, device, name, email in ((w.dev, w.an, DEV, AN, w.admin_email),
                                           (w.test, w.binh, TEST, BINH, w.binh_email)):
         answer = cli_login(cli, web, device)

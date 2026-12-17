@@ -2040,6 +2040,27 @@
         "title": "SearchOut",
         "type": "object"
       },
+      "SessionOut": {
+        "description": "`GET /auth/session`: who is signed in on this browser, or nobody (a 200 either way).",
+        "properties": {
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The signed-in user; null when signed out or the session ended."
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
       "StorageStatusOut": {
         "properties": {
           "local": {
@@ -2258,6 +2279,28 @@
         "summary": "Logout",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/api/v1/auth/session": {
+      "get": {
+        "description": "Who is signed in on this browser: the session cookie only, never a device token. Signed out or ended answers\n200 with no user, so a public page (join, connect) never logs a 401; `GET /me` keeps the 401 for devices. An\nended session's cookie is cleared.",
+        "operationId": "session_api_v1_auth_session_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Session",
+        "tags": [
+          "system"
         ]
       }
     },

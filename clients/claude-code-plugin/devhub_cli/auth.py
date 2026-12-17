@@ -27,10 +27,11 @@ from devhub_cli.output import Out
 RENEW_BEFORE_SECONDS = 60
 OAUTH_TIMEOUT_SECONDS = 20  # below the 30 s after which another command takes over the renewal lock
 SCOPE = "devhub"
+DEVICE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")  # the server's rule (server/app/modules/devices/domain.py)
 
 
 def device_name_of(host: str) -> str:
-    """The computer's name as a device name the server accepts (`^[a-z0-9][a-z0-9-]{0,62}$`), or "" when none is left.
+    """The computer's name as a device name the server accepts (`DEVICE_NAME`), or "" when none is left.
 
     Only a suggestion for the connect page (plan 003 D5.4): the user still confirms or changes it there.
     """
@@ -107,6 +108,11 @@ def open_session() -> Session:
 # ---- commands ---------------------------------------------------------------------------------------------
 def cmd_login(out: Out, url: str, device: str | None, no_browser: bool) -> int:
     url = check_url(url)
+    device = device.strip() if device is not None else None  # as the server does
+    if device is not None and not DEVICE_NAME.match(device):  # before any request or browser (plan 003 I23)
+        raise CliError(
+            f"{device!r} is not a device name: use lowercase letters, digits and dashes, up to 63, e.g. dev-pc.", code=2
+        )
     _check_issuer(url)
     known = _known_client(url, device)
     listener = CallbackListener(known.redirect_port if known else None)

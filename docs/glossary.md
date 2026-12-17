@@ -25,7 +25,7 @@ until then the code still has machines (ADR 0006).
 | Term | Meaning |
 |---|---|
 | **sign in / sign out** | A user starts or ends a web session with e-mail and password (`/login`) |
-| **session** | The web sign-in of a user: an `HttpOnly` cookie, 14 days |
+| **session** | The web sign-in of a user: an `HttpOnly` cookie, 14 days. The web asks `GET /api/v1/auth/session` whether it holds one (200 with the user, or `null`) |
 | **connect** (a device) | Claude Code or the CLI asks for access; the browser opens `/connect`; the signed-in user names the device and presses Allow (OAuth 2.1, plan 003) |
 | **device token** | What a connected device sends: an access token (1 hour) renewed with a refresh token (30 days without use). Belongs to one user and one device; revocable under My devices (plan 003) |
 | **machine token** | `dh_…` / `DEVHUB_TOKEN`: the plan 001 token of a machine. Removed by plan 003 |

@@ -17,6 +17,7 @@ PUBLIC = {
     "/api/ready",
     "/api/v1/meta",
     "/api/v1/auth/login",
+    "/api/v1/auth/session",  # who is signed in: a 200 with no user when signed out (I27)
     "/api/v1/join/{token}",
     "/api/v1/join/{token}/decline",
     "/api/{rest:path}",  # the JSON 404 of unknown API paths

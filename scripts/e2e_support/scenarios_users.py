@@ -48,6 +48,8 @@ def s14_join_from_a_link(w: World) -> None:
     """An invites Chi, withdraws, invites again, takes a new link; Chi joins with the newest link only."""
     chi = WebSession(w.base)
     chi_email, chi_password = "chi@example.com", "e2e-" + uuid.uuid4().hex
+    expect(chi.ok("GET", "/api/v1/auth/session") == {"user": None}, "signed out: /auth/session answers 200, no user (I27)")
+    chi.refused("GET", "/api/v1/me", status=401)  # devices keep the 401
     withdrawn = w.an.ok("POST", f"{P}/invitations", {"email": chi_email, "role": "member"})
     w.an.ok("DELETE", f"{P}/invitations/{withdrawn['invitation']['id']}")
     closed = chi.ok("GET", f"/api/v1/join/{join_token(withdrawn['link'], w.base)}")
@@ -60,6 +62,7 @@ def s14_join_from_a_link(w: World) -> None:
     chi.refused("POST", f"/api/v1/join/{new}", {"display_name": "Chi Pham", "password": "short"}, status=422)
     me = chi.ok("POST", f"/api/v1/join/{new}", {"display_name": "Chi Pham", "password": chi_password})
     expect(me["name"] == "Chi Pham" and me["email"] == chi_email, f"joined {me}")
+    expect(chi.ok("GET", "/api/v1/auth/session")["user"]["name"] == "Chi Pham", "joined: /auth/session names Chi")
     expect([p["name"] for p in chi.ok("GET", "/api/v1/projects")] == ["sample-project"], "Chi sees one project")
     chi.refused("POST", f"/api/v1/join/{new}", {"display_name": "Chi Pham", "password": chi_password},
                 status=409, reason="invitation_closed")

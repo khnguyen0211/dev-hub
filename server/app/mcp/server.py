@@ -17,8 +17,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import ValidationError
 from starlette.applications import Starlette
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import SERVER_VERSION
+from app.infra.database_down import RETRY_AFTER_SECONDS, describe, is_database_down
 from app.mcp.oauth_provider import DevHubOAuthProvider, actor_from_claims
 from app.modules.oauth.domain import SCOPE
 from app.services import AppContext, Services, open_services
@@ -110,9 +113,44 @@ def build_mcp(ctx: AppContext) -> MCPServer[Any]:
 def mcp_http_app(server: MCPServer[Any]) -> Starlette:
     # Every request carries a device token, so DNS-rebinding protection (for unauthenticated local servers)
     # adds nothing and would reject the public host name behind the proxy.
-    return server.streamable_http_app(
+    app = server.streamable_http_app(
         streamable_http_path="/mcp",
         json_response=True,
         stateless_http=True,
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
+    app.add_middleware(DatabaseDown)  # outermost of the sub-app: it also sees the SDK's bearer check of /mcp
+    return app
+
+
+class DatabaseDown:
+    """The database unreachable anywhere in the MCP app (`/token`, `/register`, `/revoke`, `/authorize`, the bearer
+    check of `/mcp`): 503 with an OAuth error body and Retry-After (plan 003 D7, I33), so a client keeps its grant and
+    tries again; a 400 would tell it the grant is gone. Any other error passes on (a 500)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def watch(message: Message) -> None:
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watch)
+        except Exception as exc:
+            if started or not is_database_down(exc):
+                raise
+            log.error("database unavailable on the MCP app", extra={"fields": describe(exc)})
+            answer = JSONResponse(
+                {"error": "temporarily_unavailable", "error_description": "The database is not reachable; try again."},
+                status_code=503,
+                headers={"Retry-After": str(RETRY_AFTER_SECONDS), "Cache-Control": "no-store"},
+            )
+            await answer(scope, receive, send)

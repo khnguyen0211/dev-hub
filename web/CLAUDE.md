@@ -31,6 +31,8 @@ Look and components: `docs/design-system.md`.
 
 ## Rules of this folder
 
+- Who is signed in comes from `useMe` (`api/use-session.ts`), which asks `GET /api/v1/auth/session`
+  (200 with `user` or null): a signed-out page never logs a 401, and the browser walks allow no console error.
 - The server decides: render the state and `permissions` the API returns; never re-derive a rule or a role
   (`ProjectOut.permissions`, `ProjectUserOut.is_you`, refusals from `details.reason`).
 - Stored text (files, logs, notes, summaries) is rendered as React text only; Markdown goes through

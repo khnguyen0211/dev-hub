@@ -18,6 +18,7 @@ test results of client projects). Treat every part as exposed.
 |---|---|
 | Stolen or leaked device token | Access token 1 h; refresh token rotates on every use and a reuse revokes its grant (one reuse within 60 s allowed); one-click revocation of a device under My devices; hashed at rest (SHA-256), shown once to the client; last use and expiry shown; token formats `dh[akrqi]_` redacted from logs |
 | A leaked access token used to mint a long-lived grant | Approving a connect request, invitation decisions, role changes and device revocation need the web session; a device token gets `forbidden` (plan 003 D10.7) |
+| Probing who is signed in | `GET /api/v1/auth/session` is public but reads only the caller's own session cookie (never a device token) and answers the same 200 with `user: null` for no cookie, an unknown one or an ended one |
 | Malicious OAuth client, phishing through `/authorize` | Dynamic registration of public clients only, loopback redirect URIs only; the connect page names the client and where it returns; approval needs the signed-in user, a POST with the CSRF header and a single-use request id (10 min) |
 | Code interception or replay | PKCE S256; code 2 min, single use, bound to its redirect URI; a replayed code revokes its grant |
 | Invitation link misuse | 256-bit, hashed, one e-mail, one use, 7 days, withdrawable, replaced by a new link; whoever holds a link is trusted to own its e-mail (owner, plan 003 §9.5) |

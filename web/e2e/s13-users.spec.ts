@@ -12,15 +12,11 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `../test-output/s13/${test.info().project.name}-${name}.png` });
 }
 
-// A signed-out visitor of a public page (/join, /connect) asks GET /api/v1/me, which answers 401 by contract; the
-// browser logs every 4xx resource. That one line is expected; any other console error fails the walk.
-const signedOutProbe = (resource: string, at: string) =>
-  new URL(resource).pathname === "/api/v1/me" && /\/(join|connect)(\/|\?|$)/.test(new URL(at).pathname);
-
 function watch(page: Page, errors: string[]) {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error" && !signedOutProbe(message.location().url, page.url())) errors.push(`console: ${message.text().slice(0, 200)} at ${message.location().url} on ${page.url()}`);
+    // No exception: signed-out pages ask GET /api/v1/auth/session, which answers 200 (plan 003 I27).
+    if (message.type() === "error") errors.push(`console: ${message.text().slice(0, 200)} at ${message.location().url} on ${page.url()}`);
   });
 }
 
