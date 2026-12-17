@@ -1,61 +1,70 @@
-# Plan 002: Remote object storage (R2 first, S3-compatible), local-first — Tech design
+# Plan 002: Remote object storage (R2 first, S3-compatible) with local fallback — Tech design
 
 Read with requirements.md. Every section D<n> is covered by tasks in tasks.md.
 
 ## D1. Overview
 
-The VPS disk stays the **landing zone**: every upload is written there first, exactly as today, and the
-request ends when the database commit ends. A remote bucket is a **second tier**, filled afterwards by a
-replicator that runs in the server process. Because the normal path never touches the remote, "the remote is
-down" is not a fallback branch that rarely runs: it is the same path as always, with copies waiting longer.
+The remote bucket is where files are kept. The VPS disk has two jobs: a short staging step (the file must be
+hashed before its SHA-256 key is known) and the fallback when the remote fails. The request succeeds whether the
+remote step succeeds or not; only "remote and disk both failed" is an error.
 
 ```
- push / publish / run ──▶ StorageService.store()                      (request, unchanged speed)
-                            ├─ LocalBlobStorage.put()   disk: /data/blobs/<ws>/<sha[:2]>/<sha>
-                            └─ repo: blobs row + blob_copies row (pending)   ── same commit as the version
-                                                         │
-                         Replicator (asyncio task)  ◀────┘ poll pending, SKIP LOCKED
-                            ├─ ObjectStore.put_file()   R2 / S3 / any S3-compatible (one adapter)
-                            ├─ ObjectStore.head()       verify size + sha256 metadata → copy "stored"
-                            └─ eviction (opt-in)        delete local file only if copy verified now
- read (download, log slice, scan) ──▶ StorageService.local_path()
-                            ├─ on disk → path (as today, + last_read_at once a day)
-                            └─ not on disk → fetch from current remote, else previous remote,
-                                             sha256 check, move into place → path;  none → 503
+ upload ─▶ StorageService.store()
+            1. stage: stream to /data/blobs/<ws>/<sha[:2]>/<sha> while hashing (LocalBlobStorage, as today)
+            2. remote: RemoteGuard ─ down? ─────────────────────────────▶ skip  ─┐
+                         └ put_file (deadline) → head (size + sha256) ─ ok ─┐     │ any failure
+            3. record (same commit as the version):                         ▼     ▼
+                 blobs.store = "r2-main", cached = true          blobs.store = "local", waiting
+            4. answer success (same answer in both branches)
+ background (asyncio tasks in the server process):
+   sync   : store = "local" & remote up → put → verify → store = remote (local copy becomes cache)
+   move   : store = previous remote → download → verify → put on current → verify → store = current
+   probe  : remote down → probe with backoff → up
+   cache  : bytes over budget → drop least recently read copies of files stored remotely
+ read ─▶ StorageService.local_path(): on disk → path · else fetch from blobs.store's bucket → sha256 check →
+         cache → path · bucket unreachable → 503 storage_unavailable
 ```
-
-What it reuses: `LocalBlobStorage` (unchanged write path), the `BlobStorage` port idea in
-`app/shared/ports.py`, `write_or_conflict` transactions, the error mapping in `app/api/errors.py`.
 
 ## D2. Architecture and modules
 
 | Part | Path | Owns |
 |---|---|---|
-| Storage module | `server/app/modules/storage/` | `models.py` (`blobs`, `blob_copies`), `repository.py` (every statement), `service.py` (`StorageService`: `store`, `local_path`, `read_head`, `status`), `replicator.py` (the background loop: copy, verify, evict, enqueue), `schemas.py` (status answer), `domain.py` (backoff, eviction rule, object key; no I/O) |
-| Object store port | `server/app/shared/ports.py` | `ObjectStore` protocol: `put_file(key, path, sha256, size)`, `head(key) -> ObjectInfo \| None`, `get_to_file(key, path)`, `probe()`; plus `ObjectStoreError(code, retryable)` |
-| S3 adapter | `server/app/infra/object_store_s3.py` | The only file that imports `boto3`; any S3-compatible endpoint (R2, AWS S3, MinIO, Backblaze B2); runs SDK calls in a worker thread |
-| Local store | `server/app/infra/blob_storage.py` | Unchanged write path; adds `has`, `remove_verified` (eviction), `put_from_file` (restore: temp file, sha256, atomic rename) |
-| Wiring | `server/app/main.py`, `services.py`, `config.py` | Builds the remote(s) from settings, starts and stops the replicator in the lifespan |
-| Callers | `modules/files`, `builds`, `runs` services | Call `self.ctx.storage.store(...)` and `await self.ctx.storage.local_path(...)` instead of `ctx.blobs.put` and `ctx.blobs.path` |
+| Storage module | `server/app/modules/storage/` | `models.py` (`blobs`), `repository.py` (every statement), `service.py` (`StorageService`: `store`, `local_path`, `read_head`, `status`), `background.py` (sync, move, probe, cache loops and their supervisor), `remote_guard.py` (deadline, up/down state, backoff, the single `try/except` boundary), `schemas.py` (status answer), `domain.py` (backoff, deadline, object key, cache choice; no I/O) |
+| Object store port | `server/app/shared/ports.py` | `ObjectStore` protocol: `put_file(key, path, sha256, size)`, `head(key) -> ObjectInfo \| None`, `get_to_file(key, path)`, `probe()`; `ObjectStoreError(code, retryable)` |
+| S3 adapter | `server/app/infra/object_store_s3.py` | The only file that imports `boto3`/`botocore`; any S3-compatible endpoint (R2, AWS S3, MinIO, B2); SDK calls in a worker thread; maps every exception to `ObjectStoreError`; aborts an unfinished multipart upload |
+| Local store | `server/app/infra/blob_storage.py` | Unchanged staging write; adds `has`, `remove`, `put_from_file` (restore: temp file, sha256, atomic rename) |
+| Wiring | `server/app/main.py`, `services.py`, `config.py` | Builds the remotes from settings; starts and stops the background loops in the lifespan |
+| Callers | `modules/files`, `builds`, `runs` services | `await self.ctx.storage.store(...)` and `await self.ctx.storage.local_path(...)` instead of `ctx.blobs.put` / `ctx.blobs.path` |
 | Route | `server/app/api/routes/system.py` | `GET /api/v1/storage` (owner) → `StorageService.status()` |
 
+Error handling, the rule that answers the owner's point "handle error, exception thực sự tốt":
+1. The adapter catches everything the SDK raises (`botocore` client and connection errors, timeouts, `OSError`,
+   and any other `Exception`) and raises only `ObjectStoreError(code, retryable)`; the code is the provider's
+   error code or the exception class name, never a URL, header or credential.
+2. `RemoteGuard.run(op)` is the one place that calls the adapter: it applies the deadline, catches
+   `ObjectStoreError` and any other `Exception` (a bug in the adapter must not fail an upload either), logs one
+   structured line, updates up/down state, and returns a result instead of raising.
+3. `StorageService.store()` only branches on that result; the remote branch cannot raise into the request.
+4. Only local disk failures raise (`StorageFailed`, as today) — the one case where nothing could be stored.
+5. Background loops run under a supervisor: an exception in a loop is logged and the loop restarts after 30 s;
+   the server never stops because of storage.
+
 Rules (each with its check):
-- Only `app/infra/object_store_s3.py` imports `boto3`/`botocore`. **Enforced by:** a new rule in
-  `scripts/checks/architecture_checks.py` (task T1, before the adapter exists).
-- Modules other than `storage` never touch `ctx.blobs`; they go through `ctx.storage`, so no upload can skip
-  the tracking row. **Enforced by:** a new rule in `architecture_checks.py` (T1) that flags `ctx.blobs` /
-  `self.ctx.blobs` outside `modules/storage/`.
-- The port has no synchronous `path()`: a read that may need the remote is `async`. **Enforced by:** mypy (the
-  method is removed from the protocol) and `tests/unit/test_storage_service.py`.
-- ADR 0007 layers for the new module (repository, service, no SQL in the replicator). **Enforced by:** the
-  existing architecture check (the replicator is a module file, so it may not call the session).
-- `/api/ready` never calls the remote. **Enforced by:** an integration test that answers `/api/ready` with the
-  remote stubbed to hang (T8).
+- Only `app/infra/object_store_s3.py` imports `boto3`/`botocore`. **Enforced by:** new rule in
+  `scripts/checks/architecture_checks.py` (T1, before the adapter exists).
+- Only `modules/storage/remote_guard.py` calls an `ObjectStore` method. **Enforced by:** new rule in
+  `architecture_checks.py` (T1): flags `.put_file(`, `.get_to_file(`, `.head(`, `.probe(` on a remote outside it.
+- Modules other than `storage` never touch `ctx.blobs`; they go through `ctx.storage`, so no upload skips the
+  record. **Enforced by:** new rule in `architecture_checks.py` (T1).
+- The port has no synchronous `path()`; a read that may need the remote is `async`. **Enforced by:** mypy (the
+  method is removed from the protocol).
+- ADR 0007 layers for the new module. **Enforced by:** the existing architecture check.
+- No upload answer depends on the remote. **Enforced by:** fault-injection integration tests (T7) for each
+  failure kind in D7.
 
 ## D3. Data model
 
-Migration `server/migrations/versions/<rev>_blobs_and_copies.py` (additive: two new tables, a backfill, no
-change to existing tables).
+Migration `server/migrations/versions/<rev>_blobs.py` (additive: one new table; existing tables unchanged).
 
 `blobs`
 | Column | Type | Notes |
@@ -63,117 +72,111 @@ change to existing tables).
 | `workspace_id` | uuid, FK workspaces, PK part | |
 | `sha256` | char(64), PK part | |
 | `size` | bigint, not null | |
-| `on_disk` | bool, not null, default true | false after eviction; true again after a restore |
+| `store` | varchar(40), not null | where the durable copy is: `local`, or a remote's name (`DEVHUB_STORAGE_REMOTE_NAME`) |
+| `cached` | bool, not null | a local copy exists (always true when `store = 'local'`) |
+| `sync_attempts` | int, not null, default 0 | failed tries to reach the current remote, in a row |
+| `next_sync_at` | timestamptz, null | set while `store` is not the current remote; the sync and move jobs pick by it |
+| `last_error` | varchar(200), null | provider error code and short text; never a credential or a URL |
 | `created_at` | timestamptz, not null | |
-| `last_read_at` | timestamptz, null | updated at most once a day per blob (eviction age) |
+| `last_read_at` | timestamptz, null | updated at most once an hour per blob (cache order) |
 
-`blob_copies`
-| Column | Type | Notes |
-|---|---|---|
-| `workspace_id`, `sha256` | PK part, FK → `blobs` | |
-| `store` | varchar(40), PK part | the remote's name, `DEVHUB_STORAGE_REMOTE_NAME` (for example `r2-main`) |
-| `state` | varchar(10), check in (`pending`, `stored`, `failed`) | `failed` = verify mismatch; it is re-queued as `pending` when a local source exists |
-| `attempts` | int, not null, default 0 | failures in a row |
-| `next_attempt_at` | timestamptz, not null | backoff |
-| `last_error` | varchar(200), null | provider error code and short text; never a credential or URL with a signature |
-| `stored_at`, `verified_at` | timestamptz, null | |
-
-Indexes: `blob_copies (store, state, next_attempt_at)`; `blobs (workspace_id, on_disk, last_read_at)`.
-
-Backfill (in the migration, SQL only; the workspace comes from `projects.workspace_id`): `insert into blobs
-(workspace_id, sha256, size, on_disk, created_at) select distinct p.workspace_id, x.sha256, x.size, true, now()`
-from `file_versions x join projects p on p.id = x.project_id where x.sha256 is not null`, from `build_files x
-join builds b on b.id = x.build_id join projects p on p.id = b.project_id`, and from `run_files x join runs r on
-r.id = x.run_id join projects p on p.id = r.project_id`, each `on conflict do nothing`. A row whose file is
-missing on disk stays `on_disk = true`; the replicator's upload then fails with "source missing", marks the copy
-`failed` and logs an error (a pre-existing loss is reported, never hidden). Copy
-rows are created by the replicator at start (FR-8), not by the migration, so a hub with no remote stays as
-today. `downgrade()` drops both tables (the files on disk are untouched).
+Indexes: `blobs (store, next_sync_at)` for the jobs; `blobs (cached, last_read_at)` for the cache.
+Backfill: every SHA-256 in `file_versions`, `build_files`, `run_files` (workspace via `projects`), `store =
+'local'`, `cached = true`, `next_sync_at = now()`, `on conflict do nothing`. The hub is not in production; this
+only keeps dev and staging data readable, and the sync job then pushes it like any fallback file.
+`downgrade()` drops the table; files on disk are untouched (files kept only remotely would then be unreadable:
+the downgrade is refused while any `store <> 'local'` row exists).
 
 ## D4. Contracts
 
-Additive only; MCP tools unchanged; snapshot `contracts/openapi.json` gains the endpoint and the schema.
+Additive only; MCP tools unchanged; `contracts/openapi.json` gains the endpoint and its schema.
 
-`GET /api/v1/storage` — the owner (web session, or a token of an owner machine); a member machine → 403 `forbidden`.
+`GET /api/v1/storage` — the owner (web session, or a token of an owner machine); a member machine → 403.
 ```json
 {
-  "local": { "files": 1234, "bytes": 5368709120, "free_bytes": 32212254720, "keep_days": null },
-  "remote": {
-    "name": "r2-main", "kind": "s3", "state": "ok",          // ok | degraded | down | disabled
-    "pending": 0, "failed": 0, "stored": 1234,
-    "last_success_at": "2026-12-17T10:00:00Z", "last_error": null
-  },
-  "previous_remote": null                                    // same shape without counts, or null
+  "local": { "files": 12, "bytes": 5368709120, "free_bytes": 32212254720,
+             "cache_bytes": 4294967296, "cache_max_bytes": 21474836480 },
+  "remote": { "name": "r2-main", "kind": "s3", "state": "up",
+              "stored": 1200, "waiting": 0, "last_success_at": "2026-12-17T10:00:00Z", "last_error": null },
+  "previous_remote": null
 }
 ```
-`state`: `disabled` (no remote configured), `ok` (last call succeeded), `degraded` (some copies failing, last
-probe succeeded), `down` (5 failures in a row; probing). Counts are for the current remote.
+`remote.state`: `disabled` (no remote configured), `up`, `down` (3 failures in a row; probing). `waiting` =
+files with `store = 'local'`. `previous_remote`: `{ "name", "kind", "state", "left": n }` while moving, else
+null.
 
-New error on every read of stored content (REST downloads, file/run line reads, MCP read tools): HTTP 503,
-code `storage_unavailable`, message "This file is kept in remote storage, which cannot be reached now; nothing
-is lost. Try again in a few minutes." Raised only when the file is not on the disk and no remote can serve it.
-Added to the error table in `app/api/errors.py` and to the MCP error mapping.
+New error on reads of stored content (REST downloads and line reads, MCP read tools): HTTP 503, code
+`storage_unavailable`, message "This file is kept in remote storage, which cannot be reached now; nothing is
+lost. Try again in a few minutes." Raised only when the file is not on the disk and its bucket is unreachable.
 
 ## D5. Flows
 
-S1 store: route authorizes → streams to `LocalBlobStorage.put` (as today) → service calls
-`storage.store()` inside the existing `write()` closure: `insert blobs … on conflict do nothing`, `insert
-blob_copies (pending) … on conflict do nothing` when a remote is configured → commit with the version.
-Replicator: `select … where store = :current and state = 'pending' and next_attempt_at <= now() order by
-next_attempt_at limit 10 for update skip locked` → commit the claim by setting `next_attempt_at = now() +
-lease (15 min)` → upload outside any transaction → `head` → `update state = 'stored', verified_at`.
+S1 store (inside the service's existing `write()` closure, before commit):
+1. `LocalBlobStorage.put()` streams to the staging path while hashing and enforcing the size limit (as today).
+2. If a remote is configured: `RemoteGuard.run(put_file(key, path, sha, size))` with deadline `30 s + size /
+   (MIN_UPLOAD_MBPS × 1 MiB/s)`, then `head(key)`: size equal and metadata `sha256` equal → `ok`.
+3. `ok` → `insert blobs (store = remote, cached = true)`; anything else → `insert blobs (store = 'local',
+   cached = true, next_sync_at = now() + backoff(1), last_error)`. `on conflict do nothing` (same content
+   already recorded); a recorded `store = 'local'` row is upgraded when this upload reached the remote.
+4. Commit with the version / build file / run file. If the commit fails after a remote upload, the object stays
+   in the bucket unreferenced: harmless (same key, same bytes on a retry; GC is out of scope).
 
-S2 remote down: upload raises `ObjectStoreError(retryable=True)` → `attempts += 1`, `next_attempt_at = now()
-+ backoff(attempts)` (30 s × 2ⁿ, cap 1 h, ±20 % jitter), `last_error` set. 5 in a row → in-memory state
-`down`; the loop then probes once per backoff step and resumes copying on the first success.
+S2/S3 fallback: `RemoteGuard` returns `failed(code)` for an `ObjectStoreError`, a deadline, a verify mismatch, or
+any other exception; it logs `storage.remote_failed` with store, operation, code, size; 3 in a row → `down`.
+While `down`, step 2 returns `skipped` at once.
 
-S3 restore: `local_path()` → `blobs.on_disk` false → for each remote (current, previous): `get_to_file` into
-`/data/tmp/.restore-*` while hashing → hash and size match → atomic rename into the blob path → `on_disk =
-true` → path. A concurrent second read waits on a per-blob `asyncio.Lock` instead of downloading twice.
+Sync job (every 10 s while up): `select … where store = 'local' and next_sync_at <= now() order by created_at
+limit 10 for update skip locked`, set `next_sync_at = now() + 15 min` (lease), commit; upload each outside a
+transaction via `RemoteGuard`; success → `store = remote, sync_attempts = 0, next_sync_at = null`; failure →
+`sync_attempts += 1, next_sync_at = now() + backoff`. Backoff: 30 s × 2ⁿ, cap 1 h, ±20 % jitter.
 
-S4: no remote serves → `StorageUnavailable` (503). While the remote is `down` the restore fails fast (no
-network wait) and says so.
+Probe (while down): `probe()` (a HEAD on the bucket) at 30 s, 60 s … 10 min; success → `up`.
 
-S5 switch: start with `DEVHUB_STORAGE_REMOTE_NAME=s3-main` and the previous keys → enqueue: `insert into
-blob_copies select … from blobs where not exists (copy for s3-main)` in batches of 1000 → replicator source:
-disk if `on_disk`, else download from the previous remote to a temp file first (verified), upload, delete the
-temp file. Copies for `r2-main` stay as history; the previous remote stays readable until removed from env.
+S4 read: `local_path()` → `cached` and file present → path (and `last_read_at` once an hour). Else fetch from
+the bucket named by `store` (current or previous remote) into `/data/tmp/.restore-*` while hashing → match →
+atomic rename into the blob path, `cached = true` → path. A per-blob `asyncio.Lock` makes a second reader wait
+instead of downloading twice. Mismatch → temp file removed, error logged, 503.
 
-S6 bad credentials: the first call returns a non-retryable code (`InvalidAccessKeyId`, `AccessDenied`,
-`NoSuchBucket`) → state `down`, `last_error` = the code; backoff continues so a fixed `.env` plus restart, or a
-fixed bucket policy, recovers without action.
+S5: bucket unreachable (or `down`) and no local copy → `StorageUnavailable` (503) at once.
 
-Eviction (S3, opt-in): once an hour, batches of 100 from `blobs where on_disk and greatest(created_at,
-last_read_at) < now() - keep_days` with a `stored` copy on the current remote → `head` again (size + sha256
-metadata) → only on a match: `on_disk = false` committed first, then the file removed. A crash between the two
-leaves a file on disk marked off disk: the next read finds it and sets `on_disk = true` again (no loss).
+S6 move: previous remote configured → `select … where store = :previous` batches; for each: local copy if
+cached, else `get_to_file` from previous (verified) → upload to current (verified) → `store = current`. The
+previous bucket is read only. Reads during the move use whichever bucket `store` names.
+
+Cache (every 10 min): when cache bytes exceed `CACHE_MAX_GB`, remove the least recently read local copies of
+rows with `store` ≠ `local` until under 90 % of the budget; `cached = false` is committed before the file is
+removed (a crash between leaves an extra file, found and kept on the next read).
 
 ## D6. Security impact
 
 | Threat (`docs/security.md`) | Control here |
 |---|---|
-| Secrets in logs | Credentials only from env (`SecretStr` in settings); botocore logger at WARNING; `last_error` keeps the provider code and a 200-char message with URLs removed; a test scans logs and answers for the fake key |
-| Data leak across workspaces | Object keys include the workspace id; every `StorageService` read goes through callers that already scoped the workspace; the status endpoint shows counts only |
-| Confidential data off the VPS | Bucket private (no public access, no public dev URL on R2); TLS endpoint only (`https://` required by settings validation); object keys carry no file names; R2 and S3 encrypt at rest; recommended R2 token: "Object Read & Write" on this one bucket only (D8) |
-| Oversized or malicious upload | Unchanged: limits and checks run before `store()`; the remote gets only accepted files |
-| Supply chain | One new runtime dependency (D10.2), pinned with its lock; dev dependency for tests (D10.5) |
-| Stolen bucket credentials | Scoped token, rotation by changing env and restarting; nothing is cached on disk |
+| Secrets in logs | Credentials only from env (`SecretStr`); botocore loggers at WARNING; `last_error` and log lines carry the provider code and a 200-char message with URLs removed; a test scans logs and answers for the fake key |
+| Data leak across workspaces | Object keys include the workspace id; reads go through callers that already scoped the workspace; status shows counts only |
+| Confidential data off the VPS | Private bucket (no public access, no public R2 dev URL); `https://` endpoints only (settings validation); keys carry no file names; R2 and S3 encrypt at rest; recommended R2 token: "Object Read & Write" on this one bucket only (D8) |
+| Oversized or malicious upload | Unchanged: limits and checks run during staging; the remote gets only accepted files |
+| Supply chain | One runtime dependency (D10.2) and one dev dependency (D10.5), pinned, in the lock |
+| Stolen bucket credentials | Scoped token; rotation = change env and restart; credentials never written to disk by the hub |
 
-Data retention: nothing is deleted remotely in this plan. Backups: with a remote, the off-site copy of files is
-the bucket; `scripts/prod/backup.sh` still takes the database and the disk (documented in `deploy/CLAUDE.md`).
+Retention: nothing is deleted remotely. Backups: with a remote, the files' off-site copy is the bucket;
+`scripts/prod/backup.sh` keeps taking the database and the disk (fallback files); documented in
+`deploy/CLAUDE.md`.
 
 ## D7. Failure behaviour
 
-| Failure | Effect on requests | Effect on data | Recovery |
+| Failure | Upload answer | Data | Recovery |
 |---|---|---|---|
-| Remote down, slow or rate-limited | None (no request waits on it) | Copies pending | Automatic, backoff |
-| Wrong credentials / bucket | None | Copies pending | Fix env, restart |
-| Server killed during an upload to the remote | None | Copy stays pending (lease expires in 15 min) | Redone |
-| Server killed during a restore | That read fails | Temp file left in `/data/tmp` | Removed by the startup sweep of `.restore-*` older than 1 h |
-| Corrupted remote object | Restore tries the next remote, else 503 | Copy marked `failed`, re-queued if a local source exists | Automatic; logged as an error |
-| Database down | As today (requests fail) | Replicator pauses (its query fails, logged, retried in 30 s) | Automatic |
-| VPS disk full | As today (upload fails `storage_failed`) | — | Eviction (if on) frees space; out of scope otherwise |
-| Replicator task crashes (bug) | None | Copies wait | The lifespan supervisor logs and restarts the loop after 30 s |
+| Remote unreachable / DNS / TLS error | Success (local) | Waiting for remote | Sync job when up |
+| Remote slow (deadline) | Success (local), multipart aborted | Waiting | Sync job |
+| Wrong credentials, no bucket, access denied | Success (local) | Waiting; status shows the code | Fix env, restart |
+| Rate limited / 5xx from the provider | Success (local) | Waiting | Sync job, backoff |
+| Verify mismatch after upload | Success (local) | Waiting; error logged | Sync job uploads again |
+| Unexpected exception in adapter or guard | Success (local) | Waiting; error logged with stack | Sync job; bug fixed later |
+| Server killed during the remote step | That request fails (as any killed request) | A file on disk with no `blobs` row and no version pointing at it | The client retries with the same `client_key`; the same content is found on disk and stored again |
+| Server killed during sync | None | Row stays `local` (lease expires) | Redone |
+| Local disk full | `storage_failed` (as today) | Nothing stored | Free space; cache eviction helps |
+| Database down | Fails as today | — | — |
+| Background loop crashes | None | Waits | Supervisor restarts it after 30 s |
 
 ## D8. Configuration and deploy
 
@@ -189,7 +192,7 @@ DEVHUB_S3_BUCKET=
 DEVHUB_S3_ACCESS_KEY_ID=
 DEVHUB_S3_SECRET_ACCESS_KEY=
 DEVHUB_S3_KEY_PREFIX=devhub            # objects: <prefix>/<workspace>/<sha[0:2]>/<sha>
-# Optional, only while switching provider: the old remote, read-only.
+# Only while switching provider: the old remote, read only. Remove once status shows 0 left.
 DEVHUB_STORAGE_PREVIOUS_NAME=
 DEVHUB_STORAGE_PREVIOUS_S3_ENDPOINT_URL=
 DEVHUB_STORAGE_PREVIOUS_S3_REGION=
@@ -197,75 +200,77 @@ DEVHUB_STORAGE_PREVIOUS_S3_BUCKET=
 DEVHUB_STORAGE_PREVIOUS_S3_ACCESS_KEY_ID=
 DEVHUB_STORAGE_PREVIOUS_S3_SECRET_ACCESS_KEY=
 DEVHUB_STORAGE_PREVIOUS_S3_KEY_PREFIX=
-# Disk saving: remove a file from the VPS when its remote copy is verified and it was not used for N days.
-DEVHUB_STORAGE_LOCAL_KEEP_DAYS=        # empty = keep every file on the VPS too (recommended)
-DEVHUB_STORAGE_COPY_CONCURRENCY=2
+# Tuning (defaults are fine)
+DEVHUB_STORAGE_CACHE_MAX_GB=20         # local copies of remote files; fallback files are never evicted
+DEVHUB_STORAGE_MIN_UPLOAD_MBPS=2       # an upload slower than this falls back to local
 ```
 
 | Setting | Type | Default | Required |
 |---|---|---|---|
-| `STORAGE_REMOTE` | `"" \| "s3"` | `""` | no |
-| `STORAGE_REMOTE_NAME` | str, `[a-z0-9-]{1,40}` | `r2-main` | when remote set |
-| `S3_ENDPOINT_URL` | https URL or empty | empty (AWS) | R2: yes |
-| `S3_REGION` | str | `auto` | yes when remote set |
+| `STORAGE_REMOTE` | `""` or `"s3"` | `""` | no |
+| `STORAGE_REMOTE_NAME` | `[a-z0-9-]{1,40}`, not `local` | `r2-main` | when remote set |
+| `S3_ENDPOINT_URL` | https URL, empty for AWS | empty | R2: yes |
+| `S3_REGION` | str | `auto` | when remote set |
 | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | str / SecretStr | — | when remote set |
 | `S3_KEY_PREFIX` | str | `devhub` | no |
 | `STORAGE_PREVIOUS_*` | as above | empty | no |
-| `STORAGE_LOCAL_KEEP_DAYS` | int ≥ 1 or empty | empty | no |
-| `STORAGE_COPY_CONCURRENCY` | int 1–8 | 2 | no |
+| `STORAGE_CACHE_MAX_GB` | int ≥ 1 | 20 | no |
+| `STORAGE_MIN_UPLOAD_MBPS` | number > 0 | 2 | no |
 
-An invalid remote configuration never stops the server: settings validation reports it as `remote.state =
-"down"` with `last_error = "config: …"` (G2). `compose.yaml` passes the variables to `server`; no new container
-or volume. Migration runs at start as today. R2 setup steps for the owner go in `deploy/CLAUDE.md`: create the
-bucket, an API token "Object Read & Write" limited to it, copy the endpoint, key id and secret into `.env`.
+An invalid remote configuration never stops the server: it is reported as `remote.state = "down"` with
+`last_error = "config: <field>"`, and uploads go to local. `compose.yaml` passes the variables to `server`; no
+new container or volume. R2 setup for the owner in `deploy/CLAUDE.md`: create the bucket, an API token "Object
+Read & Write" limited to it, a lifecycle rule "abort incomplete multipart uploads after 1 day", then copy the
+endpoint, key id and secret into `.env`.
 
 ## D9. Testing strategy
 
-- Unit (`server/tests/unit/test_storage_domain.py`): backoff, jitter bounds, object key, eviction rule.
-- Unit (`server/tests/unit/test_storage_service.py`): `local_path` on disk / restore / mismatch / no remote,
-  with a fake `ObjectStore`.
-- Integration (`server/tests/integration/test_storage_replication.py`), Postgres + moto S3 server in process:
-  copy and verify (AC-1), remote stopped then started (AC-2, AC-3), eviction and restore (AC-4), corrupted
-  object (AC-5), switch with two buckets (AC-6), status and 403 (AC-7), log scan for the fake secret (AC-8),
-  `/api/ready` with a hanging remote (D2), push latency with a hanging remote (AC-2).
-- Integration: the plan 001 suites run unchanged with a remote configured and stopped (fixture flag).
-- Contract: snapshot test (existing) for the new endpoint and schema.
-- E2E: `scripts/e2e.py` S1–S12 unchanged (no remote) — must stay green; one run with `DEVHUB_STORAGE_REMOTE`
-  pointing at an unreachable endpoint (AC-2).
-- Scenario evals: not applicable (no MCP tool changes; only an extra error code on reads, covered by tests).
+- Unit `server/tests/unit/test_storage_domain.py`: backoff and jitter bounds, deadline, object key, cache choice.
+- Unit `server/tests/unit/test_remote_guard.py`: every failure kind of D7 (fake store raising
+  `ObjectStoreError`, `TimeoutError`, `RuntimeError`, hanging past the deadline, wrong head) returns a result,
+  never raises; 3 failures → down; skipped while down; probe success → up.
+- Unit `server/tests/unit/test_storage_service.py`: store → remote / local branches with the same answer;
+  `local_path` on disk, restore, mismatch, unreachable.
+- Integration `server/tests/integration/test_storage_remote.py` (Postgres + moto S3 server in process):
+  AC-1, AC-2 (stop the server, make it hang, return 500/503, wrong key), AC-3, AC-4, AC-5, AC-6, AC-7, AC-8;
+  push latency with the remote down stays within 10 % of no remote.
+- Integration: plan 001 suites run unchanged with no remote, and once with an unreachable remote.
+- Contract: the existing snapshot test covers the new endpoint.
+- E2E: `scripts/e2e.py` S1–S12 with no remote and with `DEVHUB_STORAGE_REMOTE=s3` at a closed port (AC-2).
+- Scenario evals: not applicable (no MCP tool changes; the read error is covered by tests).
 
 ## D10. Decisions
 
-- D10.1 **Local-first with background replication.** Alternatives: remote-first with local fallback on error
-  (uploads wait on the remote and a 2 GB build doubles its time; the fallback branch runs rarely and so breaks
-  unnoticed; a half-written remote object needs cleanup); dual synchronous write (the slowest store sets the
-  speed). Reason: the owner's rules 1 and 3 hold by construction, not by a rarely used branch. Cost: the VPS
-  disk must hold new files until copied (and every file while eviction is off). `Decided by: owner` (pending).
+- D10.1 **Remote-first with local fallback.** The remote is where files are kept; the upload request writes to
+  it after staging and falls back to the disk on any failure; a sync job pushes fallback files later.
+  Alternative considered: local-first with background replication (first draft; no request waits on the
+  remote, but the VPS keeps every file and the bucket is only a copy). Reason: the owner wants the bucket as the
+  store and the disk as the fallback ("phải lưu vào external trước, nếu bị lỗi thì mới fallback lưu vào ổ
+  đĩa"); the deadline and the down state keep a bad remote from slowing uploads. `Decided by: owner`.
 - D10.2 **S3 adapter on `boto3==1.45.2`** (PyPI, looked up 2026-12-17), calls in `asyncio.to_thread`,
-  multipart via its transfer manager (64 MB parts, 4 threads), botocore retries `standard` with 3 attempts,
-  connect timeout 5 s, read timeout 60 s. Alternatives: `aioboto3==15.5.0` (async, but trails botocore
-  releases), `obstore==0.12.1` (fast Rust core, younger, fewer R2 reports). Reason: the most used client, shown
-  in Cloudflare's R2 docs; one adapter covers R2, S3, MinIO, B2. Check at implementation (Context7): R2 and the
-  newer default request checksums of botocore; set `request_checksum_calculation="when_required"` if R2
-  rejects them. `Decided by: owner` (pending, new runtime dependency).
-- D10.3 **One port, many providers**: `ObjectStore` protocol; the S3 adapter covers every S3-compatible
-  service; a non-S3 provider is one new adapter file plus one `STORAGE_REMOTE` value. `Decided by: agent`.
-- D10.4 **Copy state in Postgres** (`blob_copies`), not a separate queue: one transaction with the version
-  makes "accepted ⇒ will be copied" exact; `SKIP LOCKED` lets a second server process share the work.
-  `Decided by: agent`.
-- D10.5 **Tests use `moto[server]`** as a dev dependency (S3 server in process, stop/start for outages).
+  multipart via its transfer manager (64 MB parts, 4 threads), botocore retries `standard` with 2 attempts
+  (our deadline and sync job do the rest), connect timeout 5 s. Alternatives: `aioboto3==15.5.0` (async, trails
+  botocore), `obstore==0.12.1` (Rust core, younger). Reason: the most used client, used in Cloudflare's R2
+  docs; one adapter for R2, S3, MinIO, B2. At implementation (Context7): check R2 against botocore's default
+  request checksums; set `request_checksum_calculation="when_required"` if R2 rejects them.
+  `Decided by: owner` (pending, new runtime dependency).
+- D10.3 **One port, many providers**: `ObjectStore`; a non-S3 provider is one adapter file and one
+  `STORAGE_REMOTE` value. `Decided by: agent`.
+- D10.4 **Location in Postgres** (`blobs.store`) in the same commit as the version, so "accepted ⇒ stored
+  somewhere known" is exact; `SKIP LOCKED` lets a second server process share the jobs. `Decided by: agent`.
+- D10.5 **Tests on `moto[server]`** (dev dependency; S3 server in process; stop, hang and error injection).
   Alternative: a MinIO container (heavier; image licensing changed in 2025). `Decided by: owner` (pending).
-- D10.6 **Integrity by SHA-256 we compute**, stored as object metadata `sha256` and checked on every restore;
-  the provider's own checksum is not trusted alone. `Decided by: agent`.
-- D10.7 **Eviction off by default**; the bucket is the off-site copy. `Decided by: owner` (pending).
+- D10.6 **Integrity by our SHA-256**, stored as object metadata and checked after every upload and on every
+  restore. `Decided by: agent`.
+- D10.7 **Local cache** of remote files, 20 GB by default, least recently read first, so log slicing and repeat
+  pulls do not download each time. `Decided by: owner` (pending, the default).
 
 ## D11. Risks and open points
 
-- R2 S3-compatibility gaps (checksums, multipart limits): found by the integration test against a real R2
-  bucket the owner provides (AC-9); fallback: the D10.2 checksum setting, smaller parts.
-- The disk fills before copies catch up (long outage plus big builds): `local.free_bytes` in status; a later
-  plan may add an alert. Today's behaviour (upload refused) is unchanged.
-- A very large backlog after the first deploy (S7) takes hours: copies are ordered oldest first, two at a time;
-  `STORAGE_COPY_CONCURRENCY` raises it.
-- Two server processes: claims use `SKIP LOCKED` plus a lease; restores use a per-process lock, so two
-  processes may restore the same file once each (harmless: same bytes, atomic rename).
+- Upload time now includes the remote upload (a 2 GB build at 20 MB/s adds about 100 s). The deadline bounds
+  it; an owner who prefers fast uploads can raise `STORAGE_MIN_UPLOAD_MBPS` to fall back sooner.
+- R2 S3-compatibility gaps (checksums, multipart): found by AC-9 against the owner's bucket; fallback: the
+  D10.2 checksum setting, smaller parts.
+- A long outage with big builds fills the disk with fallback files: `local.free_bytes` and `remote.waiting` in
+  status; an alert is a later plan.
+- Unreferenced objects after a failed commit cost bucket space until GC exists (backlog).
