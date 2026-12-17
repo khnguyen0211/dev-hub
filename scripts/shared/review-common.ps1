@@ -71,6 +71,17 @@ function Invoke-SeedData([string]$Base, [string]$OwnerCommand, [string]$LoginFil
     Set-Content -Encoding utf8 -Path $LoginFile -Value "email: $OwnerEmail`r`npassword: $password"
 }
 
+function Invoke-OwnerOnly([scriptblock]$CreateOwner, [string]$LoginFile) {
+    # First start with -Empty: only the owner account, no project, machine or file, to try the app from scratch.
+    $password = New-LocalPassword
+    $env:DEVHUB_OWNER_PASSWORD = $password
+    Write-Step "Creating the owner only (no sample data)"
+    try { Invoke-Native $CreateOwner "Creating the owner failed (see above). Run reset, then start again." }
+    finally { Remove-Item Env:DEVHUB_OWNER_PASSWORD -ErrorAction SilentlyContinue }
+    New-Item -ItemType Directory -Force (Split-Path $LoginFile) | Out-Null
+    Set-Content -Encoding utf8 -Path $LoginFile -Value "email: $OwnerEmail`r`npassword: $password"
+}
+
 # Popups replace the console when a script runs hidden (start.cmd). -NoPopup (tests, terminals) skips them.
 $script:Popups = $true
 

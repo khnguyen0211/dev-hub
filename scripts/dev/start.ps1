@@ -1,6 +1,7 @@
 # Development: Postgres in Docker, server (uvicorn --reload) and web (Vite) hidden on the host, hot reload.
-# Web http://localhost:5173, API http://127.0.0.1:8765. Logs: .local/dev/logs/. First start seeds sample data.
-param([switch]$NoPopup)
+# Web http://localhost:5173, API http://127.0.0.1:8765. Logs: .local/dev/logs/. First start seeds sample data;
+# with -Empty it creates only the owner (start-empty.cmd), to try the app from scratch.
+param([switch]$NoPopup, [switch]$Empty)
 . (Join-Path $PSScriptRoot "..\shared\review-common.ps1")
 $script:Popups = -not $NoPopup
 $Local = Join-Path $Root ".local\dev"
@@ -16,7 +17,7 @@ Invoke-Guarded {
     Assert-PortFree 5173 "dev web"
     New-Item -ItemType Directory -Force (Join-Path $Local "data"), $Logs | Out-Null
     $first = -not (Test-Path $LoginFile)
-    Show-Notice ("dev-hub dev is starting" + $(if ($first) { " (first start also seeds sample data)" } else { "" }) + "; the browser opens when it is ready.")
+    Show-Notice ("dev-hub dev is starting" + $(if ($first) { $(if ($Empty) { " (first start creates the owner only)" } else { " (first start also seeds sample data)" }) } else { "" }) + "; the browser opens when it is ready.")
 
     Write-Step "Database (deploy/compose.dev.yaml, port 55433)"
     Invoke-Native { docker compose -f (Join-Path $Root "deploy\compose.dev.yaml") up -d --wait } "The dev database did not start. Is Docker Desktop running?"
@@ -45,7 +46,10 @@ Invoke-Guarded {
     Set-Content -Path $PidFile -Value @($server.Id, $web.Id)
 
     Wait-Ready "http://127.0.0.1:8765"
-    if ($first) {
+    if ($first -and $Empty) {
+        $serverDir = Join-Path $Root "server"
+        Invoke-OwnerOnly { uv run --directory $serverDir python -m app.cli create-owner --email $OwnerEmail } $LoginFile
+    } elseif ($first) {
         Invoke-SeedData "http://127.0.0.1:8765" "uv run --directory `"$($Root -replace '\\', '/')/server`" python -m app.cli create-owner --email $OwnerEmail" $LoginFile
     }
     Show-Login "http://localhost:5173" $LoginFile $first
