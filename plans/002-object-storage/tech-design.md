@@ -18,7 +18,6 @@ remote step succeeds or not; only "remote and disk both failed" is an error.
             4. answer success (same answer in both branches)
  background (asyncio tasks in the server process):
    sync   : store = "local" & remote up → put → verify → store = remote (local copy becomes cache)
-   move   : store = previous remote → download → verify → put on current → verify → store = current
    probe  : remote down → probe with backoff → up
    cache  : bytes over budget → drop least recently read copies of files stored remotely
  read ─▶ StorageService.local_path(): on disk → path · else fetch from blobs.store's bucket → sha256 check →
@@ -72,10 +71,10 @@ Migration `server/migrations/versions/<rev>_blobs.py` (additive: one new table; 
 | `workspace_id` | uuid, FK workspaces, PK part | |
 | `sha256` | char(64), PK part | |
 | `size` | bigint, not null | |
-| `store` | varchar(40), not null | where the durable copy is: `local`, or a remote's name (`DEVHUB_STORAGE_REMOTE_NAME`) |
+| `store` | varchar(10), not null, check in (`local`, `remote`) | where the durable copy is; which bucket "remote" means is configuration, so switching provider changes no row |
 | `cached` | bool, not null | a local copy exists (always true when `store = 'local'`) |
 | `sync_attempts` | int, not null, default 0 | failed tries to reach the current remote, in a row |
-| `next_sync_at` | timestamptz, null | set while `store` is not the current remote; the sync and move jobs pick by it |
+| `next_sync_at` | timestamptz, null | set while `store = 'local'` and a remote is configured; the sync job picks by it |
 | `last_error` | varchar(200), null | provider error code and short text; never a credential or a URL |
 | `created_at` | timestamptz, not null | |
 | `last_read_at` | timestamptz, null | updated at most once an hour per blob (cache order) |
@@ -85,7 +84,7 @@ Backfill: every SHA-256 in `file_versions`, `build_files`, `run_files` (workspac
 'local'`, `cached = true`, `next_sync_at = now()`, `on conflict do nothing`. The hub is not in production; this
 only keeps dev and staging data readable, and the sync job then pushes it like any fallback file.
 `downgrade()` drops the table; files on disk are untouched (files kept only remotely would then be unreadable:
-the downgrade is refused while any `store <> 'local'` row exists).
+the downgrade is refused while any `store = 'remote'` row exists).
 
 ## D4. Contracts
 
@@ -98,12 +97,10 @@ Additive only; MCP tools unchanged; `contracts/openapi.json` gains the endpoint 
              "cache_bytes": 4294967296, "cache_max_bytes": 21474836480 },
   "remote": { "name": "r2-main", "kind": "s3", "state": "up",
               "stored": 1200, "waiting": 0, "last_success_at": "2026-12-17T10:00:00Z", "last_error": null },
-  "previous_remote": null
 }
 ```
 `remote.state`: `disabled` (no remote configured), `up`, `down` (3 failures in a row; probing). `waiting` =
-files with `store = 'local'`. `previous_remote`: `{ "name", "kind", "state", "left": n }` while moving, else
-null.
+files with `store = 'local'`; `stored` = files with `store = 'remote'`; `name` is the configured label.
 
 New error on reads of stored content (REST downloads and line reads, MCP read tools): HTTP 503, code
 `storage_unavailable`, message "This file is kept in remote storage, which cannot be reached now; nothing is
@@ -133,15 +130,17 @@ transaction via `RemoteGuard`; success → `store = remote, sync_attempts = 0, n
 Probe (while down): `probe()` (a HEAD on the bucket) at 30 s, 60 s … 10 min; success → `up`.
 
 S4 read: `local_path()` → `cached` and file present → path (and `last_read_at` once an hour). Else fetch from
-the bucket named by `store` (current or previous remote) into `/data/tmp/.restore-*` while hashing → match →
+the remote into `/data/tmp/.restore-*` while hashing → match →
 atomic rename into the blob path, `cached = true` → path. A per-blob `asyncio.Lock` makes a second reader wait
 instead of downloading twice. Mismatch → temp file removed, error logged, 503.
 
 S5: bucket unreachable (or `down`) and no local copy → `StorageUnavailable` (503) at once.
 
-S6 move: previous remote configured → `select … where store = :previous` batches; for each: local copy if
-cached, else `get_to_file` from previous (verified) → upload to current (verified) → `store = current`. The
-previous bucket is read only. Reads during the move use whichever bucket `store` names.
+S6 switch (runbook, no app code path): `rclone copy -M old: new:` (metadata, including `sha256`, kept) →
+`python -m app.cli storage verify --remote-env new.env` (for each `store = 'remote'` row: `head` on the new
+bucket, size and `sha256` metadata equal; `--deep` downloads to a temp file and hashes) → new keys in `.env`,
+restart → a last `rclone copy` for objects written between the first copy and the restart → `storage verify`
+again. rclone's own check is not trusted alone: for multipart objects on R2 it compares sizes only.
 
 Cache (every 10 min): when cache bytes exceed `CACHE_MAX_GB`, remove the least recently read local copies of
 rows with `store` ≠ `local` until under 90 % of the budget; `cached = false` is committed before the file is
@@ -192,14 +191,6 @@ DEVHUB_S3_BUCKET=
 DEVHUB_S3_ACCESS_KEY_ID=
 DEVHUB_S3_SECRET_ACCESS_KEY=
 DEVHUB_S3_KEY_PREFIX=devhub            # objects: <prefix>/<workspace>/<sha[0:2]>/<sha>
-# Only while switching provider: the old remote, read only. Remove once status shows 0 left.
-DEVHUB_STORAGE_PREVIOUS_NAME=
-DEVHUB_STORAGE_PREVIOUS_S3_ENDPOINT_URL=
-DEVHUB_STORAGE_PREVIOUS_S3_REGION=
-DEVHUB_STORAGE_PREVIOUS_S3_BUCKET=
-DEVHUB_STORAGE_PREVIOUS_S3_ACCESS_KEY_ID=
-DEVHUB_STORAGE_PREVIOUS_S3_SECRET_ACCESS_KEY=
-DEVHUB_STORAGE_PREVIOUS_S3_KEY_PREFIX=
 # Tuning (defaults are fine)
 DEVHUB_STORAGE_CACHE_MAX_GB=20         # local copies of remote files; fallback files are never evicted
 DEVHUB_STORAGE_MIN_UPLOAD_MBPS=2       # an upload slower than this falls back to local
@@ -213,15 +204,15 @@ DEVHUB_STORAGE_MIN_UPLOAD_MBPS=2       # an upload slower than this falls back t
 | `S3_REGION` | str | `auto` | when remote set |
 | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | str / SecretStr | — | when remote set |
 | `S3_KEY_PREFIX` | str | `devhub` | no |
-| `STORAGE_PREVIOUS_*` | as above | empty | no |
 | `STORAGE_CACHE_MAX_GB` | int ≥ 1 | 20 | no |
 | `STORAGE_MIN_UPLOAD_MBPS` | number > 0 | 2 | no |
 
 An invalid remote configuration never stops the server: it is reported as `remote.state = "down"` with
 `last_error = "config: <field>"`, and uploads go to local. `compose.yaml` passes the variables to `server`; no
 new container or volume. R2 setup for the owner in `deploy/CLAUDE.md`: create the bucket, an API token "Object
-Read & Write" limited to it, a lifecycle rule "abort incomplete multipart uploads after 1 day", then copy the
-endpoint, key id and secret into `.env`.
+Read & Write" limited to it, then copy the endpoint, key id and secret into `.env`. No lifecycle rule is needed:
+R2 buckets abort incomplete multipart uploads after 7 days by default, and the adapter aborts its own failed
+uploads at once. The switch runbook (S6) also goes there.
 
 ## D9. Testing strategy
 
@@ -232,7 +223,8 @@ endpoint, key id and secret into `.env`.
 - Unit `server/tests/unit/test_storage_service.py`: store → remote / local branches with the same answer;
   `local_path` on disk, restore, mismatch, unreachable.
 - Integration `server/tests/integration/test_storage_remote.py` (Postgres + moto S3 server in process):
-  AC-1, AC-2 (stop the server, make it hang, return 500/503, wrong key), AC-3, AC-4, AC-5, AC-6, AC-7, AC-8;
+  AC-1, AC-2 (stop the server, make it hang, return 500/503, wrong key), AC-3, AC-4, AC-5, AC-7, AC-8;
+  `storage verify` against a second moto bucket with a missing, a resized and a re-hashed object (AC-6);
   push latency with the remote down stays within 10 % of no remote.
 - Integration: plan 001 suites run unchanged with no remote, and once with an unreachable remote.
 - Contract: the existing snapshot test covers the new endpoint.
@@ -248,12 +240,15 @@ endpoint, key id and secret into `.env`.
   store and the disk as the fallback ("phải lưu vào external trước, nếu bị lỗi thì mới fallback lưu vào ổ
   đĩa"); the deadline and the down state keep a bad remote from slowing uploads. `Decided by: owner`.
 - D10.2 **S3 adapter on `boto3==1.45.2`** (PyPI, looked up 2026-12-17), calls in `asyncio.to_thread`,
-  multipart via its transfer manager (64 MB parts, 4 threads), botocore retries `standard` with 2 attempts
-  (our deadline and sync job do the rest), connect timeout 5 s. Alternatives: `aioboto3==15.5.0` (async, trails
-  botocore), `obstore==0.12.1` (Rust core, younger). Reason: the most used client, used in Cloudflare's R2
-  docs; one adapter for R2, S3, MinIO, B2. At implementation (Context7): check R2 against botocore's default
-  request checksums; set `request_checksum_calculation="when_required"` if R2 rejects them.
-  `Decided by: owner` (pending, new runtime dependency).
+  multipart via its transfer manager with uniform 64 MiB parts (R2 requires equal part sizes, at least 5 MiB,
+  at most 4.995 GiB) and 2 parts in parallel (a community report says R2 limits parallel parts per upload;
+  conservative until measured), botocore retries `standard` with 2 attempts (our deadline and sync job do the
+  rest), connect timeout 5 s. `request_checksum_calculation` and `response_checksum_validation` set to
+  `when_required`: boto3 ≥ 1.36 sends integrity checksums by default and AWS documents `when_required` for
+  S3-compatible services that do not support them (researched 2026-12-17). Our own SHA-256 (D10.6) does the
+  integrity check. Alternatives: `aioboto3==15.5.0` (async, trails botocore), `obstore==0.12.1` (Rust core,
+  younger). Reason: the most used client; one adapter for R2, S3, MinIO, B2. `Decided by: owner` (pending,
+  new runtime dependency).
 - D10.3 **One port, many providers**: `ObjectStore`; a non-S3 provider is one adapter file and one
   `STORAGE_REMOTE` value. `Decided by: agent`.
 - D10.4 **Location in Postgres** (`blobs.store`) in the same commit as the version, so "accepted ⇒ stored
@@ -263,14 +258,22 @@ endpoint, key id and secret into `.env`.
 - D10.6 **Integrity by our SHA-256**, stored as object metadata and checked after every upload and on every
   restore. `Decided by: agent`.
 - D10.7 **Local cache** of remote files, 20 GB by default, least recently read first, so log slicing and repeat
-  pulls do not download each time. `Decided by: owner` (pending, the default).
+  pulls do not download each time, and recent files stay readable during an R2 outage (the 21 March 2025
+  incident failed 35 % of R2 reads). `Decided by: owner` (pending, the default).
+- D10.8 **Switching provider with rclone and `storage verify`**, not an in-app move job. Alternative: a job that
+  reads a "previous remote" and moves files (first draft): a second code path that runs only during a switch,
+  with its own keys and states. Reason: rclone is the standard bucket-to-bucket tool for R2 and S3; the app
+  adds only the check rclone lacks (SHA-256 against what the app recorded). `Decided by: owner` (pending).
 
 ## D11. Risks and open points
 
 - Upload time now includes the remote upload (a 2 GB build at 20 MB/s adds about 100 s). The deadline bounds
   it; an owner who prefers fast uploads can raise `STORAGE_MIN_UPLOAD_MBPS` to fall back sooner.
-- R2 S3-compatibility gaps (checksums, multipart): found by AC-9 against the owner's bucket; fallback: the
-  D10.2 checksum setting, smaller parts.
+- R2 S3-compatibility gaps (checksums, multipart, parallel parts): the D10.2 settings follow what is
+  documented and reported; AC-9 against the owner's bucket confirms them.
+- R2 outages happen (6 February 2025, about 1 h of failed operations; 21 March 2025, 1 h 7 min of failed
+  writes and 35 % failed reads): writes fall back to local by design; reads of files not in the cache answer
+  503 for the duration.
 - A long outage with big builds fills the disk with fallback files: `local.free_bytes` and `remote.waiting` in
   status; an alert is a later plan.
 - Unreferenced objects after a failed commit cost bucket space until GC exists (backlog).

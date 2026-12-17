@@ -35,8 +35,8 @@ Answer to the question, verified in `server/app/infra/blob_storage.py`: yes, all
   remote error ever reaches the client as a 500 or stops the server.
 - G3. No file is lost: a file kept locally by the fallback is pushed to the remote automatically once it works
   again, and a local copy is removed only after the remote copy is verified.
-- G4. Switching provider (R2 → AWS S3 → another S3-compatible service) is a configuration change and a
-  restart; files on the old bucket are moved to the new one in the background and stay readable meanwhile.
+- G4. Switching provider (R2 → AWS S3 → another S3-compatible service) needs no code change: copy the bucket
+  with rclone, check it with `storage verify`, change the environment, restart (runbook in `deploy/CLAUDE.md`).
 - G5. The owner sees the state of storage (remote reachable, files waiting for the remote, last error).
 
 ## 3. Users and scenarios
@@ -51,10 +51,10 @@ Answer to the question, verified in `server/app/infra/blob_storage.py`: yes, all
   it from R2, checks its SHA-256, caches it and serves it.
 - S5. Read while the remote is down: a file in the local cache (or kept locally by the fallback) is served as
   usual; a file only in the remote answers 503 `storage_unavailable` "try again later"; nothing is lost.
-- S6. Switch provider: the owner fills the AWS S3 keys as the remote, moves the R2 keys to the previous-remote
-  keys, restarts. A background job copies every file from R2 to S3 (verified) and updates where each file
-  lives. Reads work during the move (from whichever bucket holds the file). When status shows 0 left on the
-  previous remote, the owner removes its keys.
+- S6. Switch provider: the owner copies the R2 bucket to the new S3 bucket with `rclone copy -M` (metadata
+  kept), runs `python -m app.cli storage verify` against the new bucket's keys (every recorded file present,
+  size and SHA-256 metadata equal; `--deep` downloads and hashes), puts the new keys in `.env`, restarts, and
+  runs one last `rclone copy` for files written meanwhile. The hub keeps serving the whole time.
 - S7. Wrong credentials or bucket: the server starts; uploads fall back to local and succeed; status shows the
   remote down with the provider's error code (never a secret).
 - S8. No remote configured: the hub behaves exactly as today (VPS disk only).
@@ -81,8 +81,9 @@ Answer to the question, verified in `server/app/infra/blob_storage.py`: yes, all
   the read answers 503 `storage_unavailable`.
 - FR-8 (S5) A file only in an unreachable remote answers 503 `storage_unavailable` on REST and MCP reads; while
   the remote is down this answer is immediate.
-- FR-9 (S6) With a previous remote configured, a move job copies each file located on it to the current remote
-  (download, verify, upload, verify), then updates its location. It never deletes from the previous remote.
+- FR-9 (S6) `python -m app.cli storage verify [--deep] [--remote-env FILE]` checks every file recorded as stored
+  remotely against a bucket: present, size equal, SHA-256 metadata equal (`--deep`: downloaded and hashed). It
+  prints a summary and the missing or wrong files, exits non-zero on any problem, and changes nothing.
 - FR-10 (S9) `GET /api/v1/storage` (owner only) returns the storage status (D4).
 - FR-11 (S8) Configuration comes from environment variables only (D8). With no remote, files are stored locally
   as today and nothing waits for a remote.
@@ -108,6 +109,7 @@ Answer to the question, verified in `server/app/infra/blob_storage.py`: yes, all
 - Presigned download URLs straight from the bucket (later plan).
 - Deleting files (garbage collection, retention): backlog; nothing is deleted remotely.
 - Non-S3 providers (Azure Blob, GCS native API): the port allows them; only the S3-compatible adapter is built.
+- An in-app job that moves files between two remotes (switching uses rclone plus `storage verify`, D10.8).
 - Streaming uploads straight to the remote without a staging file (the SHA-256 key must be known first).
 
 ## 7. Mockup
@@ -124,8 +126,9 @@ Not applicable: no screen changes. The status is a REST answer; its web display 
 - AC-4 A file evicted from the cache is restored from the remote on read with its SHA-256 checked; with the
   remote down it answers 503 `storage_unavailable` and stays recorded (integration test).
 - AC-5 A corrupted remote object is never served (integration test).
-- AC-6 Switching remotes moves every file to the new bucket and reads keep working (integration test, two
-  buckets).
+- AC-6 `storage verify` reports a missing object, a wrong size and a wrong SHA-256 in a second bucket, and
+  passes on a correct copy (integration test, two buckets); the switch runbook is followed once against two
+  test buckets (manual, agent).
 - AC-7 `GET /api/v1/storage` shows the states; a member machine gets 403 (integration test, contract snapshot).
 - AC-8 No secret appears in logs or answers (log scan with fake credentials).
 - AC-9 Owner, manual: fill the R2 keys in `.env`, restart, push a file, see it in the R2 dashboard and
@@ -137,3 +140,5 @@ Not applicable: no screen changes. The status is a REST answer; its web display 
 3. Local cache budget default `DEVHUB_STORAGE_CACHE_MAX_GB=20` (D8).
 4. The additive contract: `GET /api/v1/storage` and the error code `storage_unavailable` (503) on reads (D4).
 5. Dev dependency `moto[server]` for the integration tests (S3 server in process, no container) (D10.5).
+6. Switching provider with rclone + `storage verify` instead of an in-app move job (D10.8, recommended).
+7. VPS disk size (still open): it sets the cache budget and how long an R2 outage the fallback can absorb.
