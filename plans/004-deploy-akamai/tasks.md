@@ -1,0 +1,46 @@
+# Plan 004: Deploy dev-hub on one Akamai VPS — Tasks
+
+## 0. Conventions and stop points
+
+Branch `plan/004-deploy-akamai` from `develop`. Commit per task group with `/checkpoint`. Check per task: the command in
+the row, then `python scripts/check.py`. The agent never runs anything on the VPS or in Akamai/GitHub/Cloudflare
+accounts: rows marked **owner** are the owner's, and their evidence is what the owner sends.
+
+Stop points (ask the owner):
+- Before T1 if the plan is not `Approved`.
+- Before T8 (handover): the owner merges `plan/004-deploy-akamai` → `develop` → `main` and pushes to GitHub.
+- At D5.2.6 (DNS) until the domain exists (requirements §9.1).
+- Anything that would need the agent on the server, an account, or a secret: never; write it as a runbook step.
+
+## 1. Tasks
+
+| # | Task | Files | Design | Check | Status | Evidence |
+|---|---|---|---|---|---|---|
+| T1 | ADR 0012 (one VPS, manual deploy, CI checks only) and its index row | `docs/decisions/0012-one-vps-manual-deploy-ci-checks.md`, `docs/decisions/README.md` | D10 | `python scripts/check.py` (step "decisions") | [ ] | |
+| T2 | `bootstrap.sh` as D5.1, steps 1–10, idempotent, SSH hardening only after the typed `yes` | `scripts/prod/bootstrap.sh` | D5.1, D6, D7, D10.7 | shellcheck (T7 command) and `bash -n` clean; under 300 lines | [ ] | |
+| T3 | `update.sh` as D5.4; review `start.sh`, `stop.sh`, `backup.sh` with shellcheck and fix only what it reports | `scripts/prod/update.sh`, `scripts/prod/start.sh`, `scripts/prod/backup.sh`, `scripts/prod/stop.sh` | D5.4, D7 | shellcheck and `bash -n` clean | [ ] | |
+| T4 | `smoke_prod.py` as D5.3 with its unit tests (pass and fail case per check, URL rules, standard library only) | `scripts/smoke_prod.py`, `scripts/checks/tests/test_smoke_prod.py` | D5.3, D2, D9 | `python -m unittest discover -s scripts/checks/tests -t scripts`; `python scripts/smoke_prod.py http://localhost:8090` against `DEVHUB_HTTP_PORT=8090 docker compose up -d --build --wait` → GREEN with 7, 8 and HSTS as SKIP | [ ] | |
+| T5 | Runbook "Deploy on Akamai" in `deploy/CLAUDE.md` replacing "Deploy to the VPS (owner)": D5.2 steps 1–9, update (D5.4), backup and restore (existing text kept), teardown (D5.6); README "Connect a computer" points to it | `deploy/CLAUDE.md`, `README.md` | D5.2, D5.6, D8 | Read-through against D5.2 and D5.6: every step present, no secret value, no host or IP | [ ] | |
+| T6 | CI workflow as D5.5; re-verify each action SHA is the peeled commit of its tag (`git ls-remote https://github.com/<repo> refs/tags/<tag> refs/tags/<tag>^{}`) and record the date in §3 | `.github/workflows/check.yml` | D5.5, D10.3, D10.8 | actionlint in Docker (`rhysd/actionlint`, the newest release tag looked up in T6 and recorded in §3) reports nothing; real run is AC-1 | [ ] | |
+| T7 | Local verification: shellcheck in Docker on `scripts/prod/*.sh`; the CI job `checks` replayed in a `ubuntu:24.04` container (install Python 3.13 with uv 0.11.7 and Node 24, `uv sync --frozen`, `npm ci`, `python scripts/check.py`) to catch Linux-only failures before the first push, fixing them in this task; `docker compose -f compose.yaml -f deploy/compose.prod.yaml config -q` with sample values; reviewer subagent on the diff (deploy, security) | `scripts/prod/bootstrap.sh`, `scripts/prod/update.sh`, `.github/workflows/check.yml` | D9, D6, D11 | the three commands green; reviewer: no blocker | [ ] | |
+| T8 | Docs and state: `docs/architecture.md` Deploy row (Akamai, manual), plan 001 AC-7 and plan 002 AC-9 point to this plan, roadmap status, `docs/STATE.md` next steps for the owner | `docs/architecture.md`, `plans/001-mvp-context-exchange/requirements.md`, `plans/002-object-storage/requirements.md`, `docs/roadmap.md`, `docs/STATE.md` | D1 | `python scripts/check.py` | [ ] | |
+| T9 | **owner**: merge to `main`, create the private GitHub repository, push `main` and `develop`; CI green | — | D5.5 | AC-1 | [ ] | |
+| T10 | **owner**: Akamai firewall and Linode, `bootstrap.sh`, deploy key, clone, `.env`, `storage check` (D5.2 steps 1–5) | — | D5.1, D5.2 | `storage check` PASS | [ ] | |
+| T11 | **owner**: DNS, `start.sh`, `create-owner`, smoke test, web, MCP, CLI, storage status (D5.2 steps 6–9) | — | D5.2, D5.3 | AC-2 to AC-6 | [ ] | |
+| T12 | **owner**: `update.sh` once, `backup.sh` and `scp` of the dump | — | D5.4 | AC-7, AC-8 | [ ] | |
+
+## 2. Verification
+
+- Agent, before handover: T4 local smoke GREEN, T7 commands green, `python scripts/check.py --full` GREEN, reviewer
+  findings fixed or listed in §3.
+- Owner, on the real server: AC-1 to AC-8 of `requirements.md`; then status `Done`.
+- e2e (`scripts/e2e.py`) is not rerun: no application code changes in this plan; `check.py --full` covers the rest.
+
+## 3. Decided during implementation
+
+## 4. For a later plan
+
+- Automatic deploy (CI builds images to a registry, the VPS pulls) if more people deploy.
+- Scheduled `backup.sh` with an off-site copy (for example to R2 under `devhub/prod-backups/`) if the server outlives
+  the trial.
+- Uploads near 2 GB over the internet (resumable uploads, backlog).
