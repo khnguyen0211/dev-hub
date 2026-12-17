@@ -54,17 +54,19 @@ These hold for every phase. Changing one needs an ADR.
  │  - devhub CLI            │  REST (Bearer)      │  - TLS, headers                  │            │
  │    push / pull / builds  │────────────────────▶│                                  ▼            │
  └──────────────────────────┘                     │                     db (Postgres)  blobs (/data)│
- browser (owner) ── REST (session cookie + CSRF header) ──▶ proxy                                   │
-                                                  └───────────────────────────────────────────────┘
+ browser (owner) ── REST (session cookie + CSRF header) ──▶ proxy                     │             │
+                                                  └───────────────────────────────────┼─────────────┘
+                                                        S3 API (TLS), when configured ▼
+                                                        bucket (Cloudflare R2 / any S3-compatible)
 ```
 
 | Part | Where | Responsibility |
 |---|---|---|
 | Interface adapters | `server/app/api/` (REST routes, uploads, downloads, errors), `server/app/mcp/` (tools, presenters) | Parse, authenticate, call one application service, shape the answer; MCP wraps stored text in origin blocks |
-| Modules | `server/app/modules/<name>/` (`models`, `repository`, `service`, `schemas`, `domain`) | `identity` (owner, sessions, machines, tokens, login limiter), `projects` (projects, members, folders and structure rules), `files` (revisions, versions, reads, search), `builds`, `runs` (logs, error counts, pulls), `activity`, `overview` (read model of one project) |
+| Modules | `server/app/modules/<name>/` (`models`, `repository`, `service`, `schemas`, `domain`) | `identity` (owner, sessions, machines, tokens, login limiter), `projects` (projects, members, folders and structure rules), `files` (revisions, versions, reads, search), `builds`, `runs` (logs, error counts, pulls), `activity`, `overview` (read model of one project), `storage` (where each blob is kept, remote-first with local fallback, background sync and cache: ADR 0008) |
 | Shared | `server/app/shared/` | Actor and permissions, errors, paging, content wrapping, text detection, ports |
-| Infrastructure | `server/app/infra/` | Database session, content-addressed blob store (`<data>/blobs/<workspace>/<sha[:2]>/<sha>`), clock, logging, text file reading |
-| Composition | `server/app/main.py`, `services.py`, `config.py`, `cli.py` | App factory, service wiring, settings from `DEVHUB_*`, `create-owner` command |
+| Infrastructure | `server/app/infra/` | Database session, content-addressed blob store on the disk (`<data>/blobs/<workspace>/<sha[:2]>/<sha>`: staging, fallback, cache), S3-compatible object store (`object_store_s3.py`, the only user of `boto3`), clock, logging, text file reading |
+| Composition | `server/app/main.py`, `services.py`, `config.py`, `cli.py` | App factory, service wiring and storage jobs in the lifespan, settings from `DEVHUB_*`, commands `create-owner`, `create-machine`, `storage check`, `storage verify` |
 | Web | `web/src/` | Pages per feature, TanStack Query hooks on the generated client (`web/CLAUDE.md`) |
 | Plugin | `clients/claude-code-plugin/` | `.mcp.json` (server URL and token from the machine's environment), skill, `devhub` CLI (`devhub_cli/`) |
 | Contracts | `contracts/openapi.json`, `contracts/mcp-tools.json` | Snapshots of the public surface; `scripts/check.py` fails when code and snapshot differ |
@@ -84,6 +86,7 @@ Every business row carries `workspace_id` (one workspace per server in phase 1).
 | builds | `builds`, `build_files` | Version unique per project; records the revision at publish time, commit, notes, pin |
 | runs | `runs`, `run_files`, `run_pulls` | Per-project number, optional build, status, summary, environment, error line counts; who pulled it |
 | activity | `activity` | Every action and refusal with actor, kind, summary, outcome |
+| storage | `blobs` | One row per workspace and SHA-256: size, where the durable copy is (`local`, `remote`), whether a local copy exists, sync attempts, next try, last error |
 
 Idempotency: writes from agents take a `client_key`, unique per project and kind, re-checked under the project
 lock. Migrations: `server/migrations/` (Alembic, run at server start).

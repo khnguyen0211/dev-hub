@@ -3,6 +3,7 @@
 Run: `uvicorn app.main:create_app --factory`.
 """
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,11 +17,18 @@ from app.infra.blob_storage import LocalBlobStorage
 from app.infra.clock import SystemClock
 from app.infra.db import Database
 from app.infra.logging import RequestLogMiddleware, configure_logging
+from app.infra.object_store_s3 import S3ObjectStore
 from app.mcp import tools_files, tools_runs
 from app.mcp.server import build_mcp, mcp_http_app
 from app.modules.identity.limiter import LoginLimiter
+from app.modules.storage.background import start_jobs, stop_jobs
+from app.modules.storage.remote_config import ConfigProblem, RemoteConfig, key_root, read_remote, read_tuning
+from app.modules.storage.remote_guard import RemoteGuard
+from app.modules.storage.service import StorageService
 from app.services import AppContext
-from app.shared.ports import BlobStorage, Clock
+from app.shared.ports import Clock, ObjectStore
+
+log = logging.getLogger("devhub.storage")
 
 
 class SecurityHeaders:
@@ -43,12 +51,39 @@ class SecurityHeaders:
         await self.app(scope, receive, with_headers if scope["type"] == "http" else send)
 
 
-def build_context(settings: Settings, blobs: BlobStorage | None = None, clock: Clock | None = None) -> AppContext:
+def build_storage(settings: Settings, db: Database, clock: Clock, remote: ObjectStore | None) -> StorageService:
+    """Local disk plus the configured remote (plan 002). A wrong remote never stops the start: it is "down"
+    with a config error, and files stay on the disk. `remote` replaces the configured one (tests)."""
+    config = read_remote(settings)
+    tuning = read_tuning(settings)
+    for problem in tuning.problems:
+        log.warning("storage setting ignored, default used", extra={"fields": {"problem": problem}})
+    root, error = key_root(settings), None
+    if isinstance(config, ConfigProblem):
+        error = config.message
+        log.warning("remote storage is not configured correctly", extra={"fields": {"problem": error}})
+    elif isinstance(config, RemoteConfig):
+        root = config.key_root
+        if remote is None:
+            try:
+                remote = S3ObjectStore(
+                    config.endpoint_url, config.region, config.bucket, config.access_key_id, config.secret_access_key
+                )
+            except Exception as exc:
+                error = f"config: s3 client ({type(exc).__name__})"
+                log.warning("remote storage client could not be built", extra={"fields": {"problem": error}})
+    guard = RemoteGuard(remote, settings.storage_remote_name.strip(), error, tuning.min_upload_bytes_per_second)
+    return StorageService(LocalBlobStorage(settings.data_dir), guard, db.sessions, root, tuning, clock)
+
+
+def build_context(settings: Settings, remote: ObjectStore | None = None, clock: Clock | None = None) -> AppContext:
+    db = Database(settings.database_url)
+    the_clock = clock or SystemClock()
     return AppContext(
         settings=settings,
-        db=Database(settings.database_url),
-        blobs=blobs or LocalBlobStorage(settings.data_dir),
-        clock=clock or SystemClock(),
+        db=db,
+        storage=build_storage(settings, db, the_clock, remote),
+        clock=the_clock,
         login_limiter=LoginLimiter(settings.login_max_failures, settings.login_window_seconds),
     )
 
@@ -62,9 +97,14 @@ def create_app(ctx: AppContext | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        async with mcp.session_manager.run():
-            yield
-        await context.db.dispose()
+        jobs = start_jobs(context.storage)
+        try:
+            async with mcp.session_manager.run():
+                yield
+        finally:
+            await stop_jobs(jobs)
+            context.storage.guard.shutdown()
+            await context.db.dispose()
 
     app = FastAPI(
         title="dev-hub",

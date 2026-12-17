@@ -3,11 +3,15 @@ Playwright walks the web on that data in light and dark; `--no-browser` skips it
 
   python scripts/e2e.py                 bring up the Docker stack (compose.yaml), run, leave it running
   python scripts/e2e.py --down          same, then remove the stack and its volumes
+  python scripts/e2e.py --unreachable-remote
+                                        the stack's remote storage points at a closed port: every upload
+                                        falls back to the disk and must still succeed (plan 002 AC-2)
   python scripts/e2e.py --url URL --owner-command "CMD"
                                         run against a server already running; CMD creates the owner
                                         (it gets DEVHUB_OWNER_EMAIL and DEVHUB_OWNER_PASSWORD in its env)
 
 The stack must be fresh (no owner yet). DEVHUB_HTTP_PORT picks the local port (default 8080). Exit code 0 when every scenario passes.
+The stack never uses the remote storage keys of .env: no remote, or with --unreachable-remote a closed port.
 """
 
 from __future__ import annotations
@@ -31,6 +35,16 @@ from e2e_support.clients import ROOT, StepFailed  # noqa: E402
 from e2e_support.scenarios import SCENARIOS, World  # noqa: E402
 
 OWNER_EMAIL = "owner@example.com"
+
+
+def storage_env(unreachable: bool) -> dict[str, str]:
+    """Remote storage of the e2e stack: off, or a closed port inside the container (never the real bucket)."""
+    if not unreachable:  # every key emptied, so the real ones in .env never reach the e2e container
+        return {"DEVHUB_ENVIRONMENT": "e2e", "DEVHUB_STORAGE_REMOTE": "", "DEVHUB_S3_ENDPOINT_URL": "",
+                "DEVHUB_S3_BUCKET": "", "DEVHUB_S3_ACCESS_KEY_ID": "", "DEVHUB_S3_SECRET_ACCESS_KEY": ""}
+    return {"DEVHUB_ENVIRONMENT": "e2e", "DEVHUB_STORAGE_REMOTE": "s3", "DEVHUB_STORAGE_REMOTE_NAME": "closed-port",
+            "DEVHUB_S3_ENDPOINT_URL": "http://127.0.0.1:9", "DEVHUB_S3_REGION": "auto", "DEVHUB_S3_BUCKET": "e2e",
+            "DEVHUB_S3_ACCESS_KEY_ID": "e2e-not-a-key", "DEVHUB_S3_SECRET_ACCESS_KEY": "e2e-not-a-secret"}
 
 
 def compose(*args: str, env: dict[str, str] | None = None) -> None:
@@ -72,6 +86,7 @@ def main() -> int:
     parser.add_argument("--owner-command")
     parser.add_argument("--down", action="store_true")
     parser.add_argument("--no-browser", action="store_true", help="skip S11 (Playwright)")
+    parser.add_argument("--unreachable-remote", action="store_true", help="remote storage at a closed port")
     args = parser.parse_args()
     # scripts/dev and scripts/stg pass the password they show the owner; otherwise a fresh random one.
     password = os.environ.get("DEVHUB_E2E_OWNER_PASSWORD") or "e2e-" + secrets.token_urlsafe(18)
@@ -84,7 +99,8 @@ def main() -> int:
         subprocess.run(shlex.split(args.owner_command), check=True, env=env)
     else:
         base = f"http://localhost:{os.environ.get('DEVHUB_HTTP_PORT', '8080')}"  # compose.yaml publishes this port
-        stack_env = {**env, "POSTGRES_PASSWORD": env.get("POSTGRES_PASSWORD", "e2e-" + secrets.token_hex(12))}
+        stack_env = {**env, "POSTGRES_PASSWORD": env.get("POSTGRES_PASSWORD", "e2e-" + secrets.token_hex(12)),
+                     **storage_env(args.unreachable_remote)}
         compose("down", "-v", env=stack_env)
         compose("up", "-d", "--build", "--wait", env=stack_env)
         wait_ready(base)

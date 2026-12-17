@@ -51,7 +51,11 @@ Layout (`components/layout/`): `AppShell` (rail + main; IDE pages fill the viewp
 
 Sign-in (`features/auth/`, mockup round 5): the relay stage (an illustration with sample names, no server data)
 and the owner form; styles in `styles/login.css`, every class prefixed `login-`. Defaults for everyone: English
-and the system theme until the user picks (`dh-lang`, `dh-theme`).
+and the system theme until the user picks (`dh-lang`, `dh-theme`). The page fits the viewport without a scroll
+bar from about 500 px high (two columns) and 600 px (stacked, under 1100 px wide): the stage sizes its type,
+gaps and diagram by `vh` as well as `vw`, and on short screens drops its decorative parts in order (facts under
+760 px, the sub-claim under 600 px, the side footer under 540 px, the diagram under 480 px); the form is never
+cut. `web/e2e/login-fit.spec.ts` checks it on eleven viewports in both languages and themes.
 
 IDE pages (Overview, Files, Builds, Runs, Projects) use the three-pane `.ide` grid: explorer | viewer |
 inspector. Activity and Roadmap are document pages (`.page`). Each page lives in `web/src/features/<page>/`.

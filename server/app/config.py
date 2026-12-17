@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVER_VERSION = "0.1.0"
@@ -28,6 +28,19 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_window_seconds: int = 300
     log_level: str = "INFO"
+    # Remote object storage (plan 002). Kept as plain values and checked by modules/storage/remote_config.py,
+    # so a wrong remote is reported as "down" and files stay local instead of stopping the server.
+    environment: str = "prod"  # object keys are <s3_key_prefix>/<environment>/...: one bucket, many environments
+    storage_remote: str = ""  # "" = files stay on this disk; "s3" = any S3-compatible service
+    storage_remote_name: str = "r2-main"
+    s3_endpoint_url: str = ""
+    s3_region: str = "auto"
+    s3_bucket: str = ""
+    s3_access_key_id: str = ""
+    s3_secret_access_key: SecretStr = SecretStr("")
+    s3_key_prefix: str = "devhub"
+    storage_cache_max_gb: str = "10"
+    storage_min_upload_mbps: str = "2"
 
     @property
     def secure_cookies(self) -> bool:

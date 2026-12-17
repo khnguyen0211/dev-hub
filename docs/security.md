@@ -23,6 +23,7 @@ test results of client projects). Treat every part as exposed.
 | Data leak across workspaces | Every query scoped by workspace in the application service; tests prove a member of A cannot read B |
 | Secrets in logs | Log filters, no request bodies at info level, tests that scan logs for token patterns |
 | Supply chain | Pinned versions, lock files, new runtime dependency needs the owner |
+| Confidential files in a remote bucket (ADR 0008) | Private bucket, no public access or public dev URL; TLS to the endpoint (plain http refused except a test server on 127.0.0.1); object keys carry no file or project names; a token scoped to the one bucket ("Object Read & Write"); keys only in the environment, never logged or returned (a test scans logs and answers for them); nothing is deleted remotely; every restored file is checked against its SHA-256 before it is served |
 
 ## Rules for agents working on this repository
 

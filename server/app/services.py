@@ -20,14 +20,15 @@ from app.modules.identity.service import IdentityService
 from app.modules.overview.service import OverviewService
 from app.modules.projects.service import ProjectsService
 from app.modules.runs.service import RunsService
-from app.shared.ports import BlobStorage, Clock
+from app.modules.storage.service import StorageService
+from app.shared.ports import Clock
 
 
 @dataclass
 class AppContext:
     settings: Settings
     db: Database
-    blobs: BlobStorage
+    storage: StorageService
     clock: Clock
     login_limiter: LoginLimiter
 
@@ -44,6 +45,11 @@ class Services:
     async def release_connection(self) -> None:
         """End the open transaction so the pooled connection is free (before a long upload streams in)."""
         await self.session.rollback()
+
+    @property
+    def storage(self) -> StorageService:
+        """Process-wide (blob records use their own short transactions), not bound to this session."""
+        return self.ctx.storage
 
     @cached_property
     def activity(self) -> ActivityService:

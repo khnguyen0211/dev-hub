@@ -705,6 +705,44 @@
         "title": "LinesOut",
         "type": "object"
       },
+      "LocalStorageOut": {
+        "properties": {
+          "bytes": {
+            "description": "Size of those files",
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "cache_bytes": {
+            "description": "Local copies of files the remote store holds",
+            "title": "Cache Bytes",
+            "type": "integer"
+          },
+          "cache_max_bytes": {
+            "description": "Budget of those copies; the least recently read go first",
+            "title": "Cache Max Bytes",
+            "type": "integer"
+          },
+          "files": {
+            "description": "Files kept only on the server's disk (no remote, or waiting for it)",
+            "title": "Files",
+            "type": "integer"
+          },
+          "free_bytes": {
+            "description": "Free space on the server's data disk",
+            "title": "Free Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files",
+          "bytes",
+          "free_bytes",
+          "cache_bytes",
+          "cache_max_bytes"
+        ],
+        "title": "LocalStorageOut",
+        "type": "object"
+      },
       "LogLine": {
         "properties": {
           "n": {
@@ -1342,6 +1380,95 @@
         "title": "ReadinessCheck",
         "type": "object"
       },
+      "RemoteStorageOut": {
+        "properties": {
+          "failing": {
+            "description": "Waiting files whose last try to reach the remote failed",
+            "title": "Failing",
+            "type": "integer"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\"s3\" (any S3-compatible service), or null without a remote",
+            "title": "Kind"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last failure: operation and provider code; never a secret",
+            "title": "Last Error"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last successful call to the remote since the start",
+            "title": "Last Success At"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Label of the configured remote (DEVHUB_STORAGE_REMOTE_NAME)",
+            "title": "Name"
+          },
+          "state": {
+            "enum": [
+              "disabled",
+              "up",
+              "down"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "stored": {
+            "description": "Files with a verified copy in the remote store",
+            "title": "Stored",
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "Files kept on the disk until the remote takes them",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "state",
+          "stored",
+          "waiting",
+          "failing",
+          "last_success_at",
+          "last_error"
+        ],
+        "title": "RemoteStorageOut",
+        "type": "object"
+      },
       "RevisionOut": {
         "properties": {
           "author": {
@@ -1598,6 +1725,22 @@
           "hits"
         ],
         "title": "SearchOut",
+        "type": "object"
+      },
+      "StorageStatusOut": {
+        "properties": {
+          "local": {
+            "$ref": "#/components/schemas/LocalStorageOut"
+          },
+          "remote": {
+            "$ref": "#/components/schemas/RemoteStorageOut"
+          }
+        },
+        "required": [
+          "local",
+          "remote"
+        ],
+        "title": "StorageStatusOut",
         "type": "object"
       },
       "StructureIn": {
@@ -4064,6 +4207,29 @@
         "summary": "Tree",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/api/v1/storage": {
+      "get": {
+        "description": "Where files are kept: the server's disk, the remote bucket and its state (owner only).",
+        "operationId": "storage_status_api_v1_storage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Storage Status",
+        "tags": [
+          "identity",
+          "storage"
         ]
       }
     }

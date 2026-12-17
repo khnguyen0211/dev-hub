@@ -1,4 +1,4 @@
-"""Public and identity routes: health, readiness, meta, login, logout, me, machines."""
+"""Public and identity routes: health, readiness, meta, login, logout, me, machines, storage status."""
 
 from uuid import UUID
 
@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request, Response
 from app.api.deps import SESSION_COOKIE, ActorDep, ServicesDep, client_address
 from app.config import MIN_PLUGIN_VERSION, SERVER_VERSION
 from app.modules.identity.schemas import LoginIn, MachineIn, MachineOut, MachineWithToken, MeOut
+from app.modules.storage.schemas import StorageStatusOut
 from app.shared.actor import OwnerUser
 from app.shared.errors import NotFound, Unavailable
 
@@ -70,6 +71,12 @@ async def me(actor: ActorDep, services: ServicesDep) -> MeOut:
             kind="user", name=actor.name, email=await services.identity.owner_email(actor), workspace_role="owner"
         )
     return MeOut(kind="machine", name=actor.name, workspace_role=actor.workspace_role)
+
+
+@router.get("/storage", response_model=StorageStatusOut, tags=["storage"])
+async def storage_status(actor: ActorDep, services: ServicesDep) -> StorageStatusOut:
+    """Where files are kept: the server's disk, the remote bucket and its state (owner only)."""
+    return await services.storage.status(actor)
 
 
 @router.get("/machines", response_model=list[MachineOut])

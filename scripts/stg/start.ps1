@@ -19,6 +19,7 @@ Invoke-Guarded {
     $env:POSTGRES_PASSWORD = (Get-Content $DbPasswordFile -Raw).Trim()
     $env:DEVHUB_HTTP_PORT = "$Port"
     $env:DEVHUB_PUBLIC_URL = "http://localhost:$Port"
+    $env:DEVHUB_ENVIRONMENT = "stg"  # remote objects under <prefix>/stg/ (one bucket for every environment)
     Set-Location $Root
     Show-Notice "dev-hub staging is starting (a first build takes a few minutes); the browser opens when it is ready."
 

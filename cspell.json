@@ -1,0 +1,10 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "devhub", "DEVHUB", "asyncpg", "boto", "botocore", "moto", "rclone", "sqlalchemy", "alembic", "fastapi",
+    "uvicorn", "pydantic", "mypy", "pytest", "vitest", "tanstack", "caddy", "Caddyfile", "healthcheck",
+    "pgdata", "SQLSTATE", "multipart", "dotenv", "cloudflarestorage", "plex", "hiptech"
+  ],
+  "ignorePaths": ["**/node_modules/**", "**/uv.lock", "**/package-lock.json", "contracts/**", "web/src/api/api-types.ts"]
+}

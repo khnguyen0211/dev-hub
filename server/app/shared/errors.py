@@ -57,3 +57,9 @@ class StorageFailed(AppError):
 
 class Unavailable(AppError):
     code, status = "unavailable", 503
+
+
+class StorageUnavailable(AppError):
+    """A file kept only in the remote store, which cannot be reached now (plan 002). Nothing is lost."""
+
+    code, status = "storage_unavailable", 503
