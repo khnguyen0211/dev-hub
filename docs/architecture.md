@@ -81,7 +81,7 @@ Every business row carries `workspace_id` (one workspace per server in phase 1).
 | Module | Tables | Notes |
 |---|---|---|
 | identity | `workspaces`, `users`, `sessions`, `machines`, `machine_tokens` | Tokens and session ids stored as hashes; a machine has a workspace role (owner, member) |
-| projects | `projects`, `project_members`, `folders` | Member role per project; folders carry description, allowed extensions, open flag |
+| projects | `projects`, `project_members`, `folders` | Member role per project; folders carry description, allowed extensions, open flag; deleting a project (owner person, name typed again, ADR 0010) cascades to every row of the project and keeps the blobs |
 | files | `revisions`, `file_versions` | Every accepted push is one revision; a version points at a blob by SHA-256; text content and a search vector for text files; a delete is a tombstone version |
 | builds | `builds`, `build_files` | Version unique per project; records the revision at publish time, commit, notes, pin |
 | runs | `runs`, `run_files`, `run_pulls` | Per-project number, optional build, status, summary, environment, error line counts; who pulled it |

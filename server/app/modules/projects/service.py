@@ -21,7 +21,7 @@ from app.modules.projects.schemas import (
     StructureIn,
 )
 from app.shared.actor import Actor, MachineActor, OwnerUser
-from app.shared.errors import Conflict, Forbidden, NotFound
+from app.shared.errors import Conflict, Forbidden, InvalidInput, NotFound
 
 
 class ProjectsService:
@@ -188,6 +188,20 @@ class ProjectsService:
         self.activity.record(actor, ref.id, "delete_folder", "structure", f"{path}/")
         if not await commit_or_conflict(self.session, (FOREIGN_KEY_VIOLATION,)):  # file versions point at it
             raise Conflict(f"{path}/ has file history and cannot be removed.")
+
+    async def delete_project(self, actor: Actor, name: str, confirm: str) -> None:
+        """Owner decision 2026-12-17: only the owner person, on the web, with the name typed again; a hard delete
+        of the project's rows. Blobs stay on the disk and the remote until a clean-up plan (shared in a workspace)."""
+        ref = await self.require(actor, name, Permission.MANAGE_STRUCTURE)
+        if not isinstance(actor, OwnerUser):
+            raise Forbidden("Only the owner deletes a project, in the web app; a machine cannot.")
+        if confirm != ref.name:
+            raise InvalidInput(f"Type the project name {ref.name!r} exactly to confirm the delete.")
+        await self.repo.delete_project(ref.id)
+        self.activity.record(
+            actor, None, "delete_project", "structure", f"{ref.name} deleted with its files, builds and runs"
+        )
+        await self.session.commit()
 
     # ---- helpers --------------------------------------------------------------------------------
     def _new_folder(

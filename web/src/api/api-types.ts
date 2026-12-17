@@ -187,7 +187,11 @@ export interface paths {
         get: operations["get_project_api_v1_projects__project__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Project
+         * @description Deletes the project with its folders, files, builds, runs and activity. Owner only, not undoable.
+         */
+        delete: operations["delete_project_api_v1_projects__project__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1676,6 +1680,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_project_api_v1_projects__project__delete: {
+        parameters: {
+            query: {
+                /** @description The project name typed again; the delete is refused otherwise. */
+                confirm: string;
+            };
+            header?: never;
+            path: {
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

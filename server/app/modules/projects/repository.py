@@ -118,3 +118,8 @@ class ProjectsRepository:
 
     async def delete_folder(self, folder: Folder) -> None:
         await self.session.delete(folder)
+
+    async def delete_project(self, project_id: UUID) -> None:
+        """One statement: the database cascades to members, folders, revisions, file versions, builds, runs and the
+        project's activity (ON DELETE CASCADE). Stored blobs are not rows of the project and stay."""
+        await self.session.execute(delete(Project).where(Project.id == project_id))

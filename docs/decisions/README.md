@@ -42,3 +42,4 @@ Each with the reason it lost.
 | 0007 | [Every server module with tables has a repository; layer rules are enforced by checks](0007-every-module-has-a-repository-layer-rules-are-checked.md) | Accepted |
 | 0008 | [Files are stored in a remote S3-compatible bucket first, with the server's disk as the fallback](0008-remote-first-object-storage-with-local-fallback.md) | Accepted |
 | 0009 | [Work on branches from develop; develop merges into main; nobody works on develop or main](0009-branches-main-develop-and-work-branches.md) | Accepted |
+| 0010 | [Delete a project: the owner person only, with its name typed again; rows go, blobs stay](0010-delete-a-project-owner-only-with-its-name.md) | Accepted |

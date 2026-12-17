@@ -66,6 +66,17 @@ async def set_member(
     return await services.projects.set_member(actor, project, machine_id, data.role)
 
 
+@router.delete("/{project}", status_code=204)
+async def delete_project(
+    project: str,
+    actor: ActorDep,
+    services: ServicesDep,
+    confirm: str = Query(description="The project name typed again; the delete is refused otherwise."),
+) -> None:
+    """Deletes the project with its folders, files, builds, runs and activity. Owner only, not undoable."""
+    await services.projects.delete_project(actor, project, confirm)
+
+
 @router.delete("/{project}/members/{machine_id}", response_model=list[MemberOut])
 async def remove_member(project: str, machine_id: UUID, actor: ActorDep, services: ServicesDep) -> list[MemberOut]:
     return await services.projects.remove_member(actor, project, machine_id)
