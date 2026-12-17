@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 16:10.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 17:00.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done,
@@ -41,7 +41,7 @@ Branch `plan/001-mvp-context-exchange` (not pushed; the owner pushes and merges)
 Stop points: any contract change, anything on the VPS, a new runtime dependency.
 
 ## Waiting for the owner
-- Plan 002 `plans/002-object-storage/` (R2 / S3-compatible remote first, local fallback; revised on owner feedback): Waiting for
+- Plan 002 `plans/002-object-storage/` (R2 / S3-compatible remote first, local fallback; checked against R2 docs, provider switch by rclone + `storage verify`): Waiting for
   approval, on branch `plan/002-object-storage` (from plan 001). Decisions: requirements.md §9.
 - First VPS deploy and AC-7 (above).
 - Review the new sign-in page (staging: `scripts/stg/start.cmd`, http://localhost:8088/login).
