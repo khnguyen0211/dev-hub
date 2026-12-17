@@ -1,14 +1,15 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 19:00.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 19:40.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done;
-waiting for the owner's review, AC-7 and the first VPS deploy. Plan 002 `plans/002-object-storage/`:
-In progress — T1–T11 done and verified; waiting for the owner (AC-9 on staging, review, status Done).
+reviewed by the owner ("2 plan đã clear"); waiting for AC-7 and the first VPS deploy. Plan 002 `plans/002-object-storage/`:
+In progress — T1–T11 done and verified; reviewed by the owner; waiting for AC-9 on staging, then status Done.
 
 ## Now
-Branch `plan/002-object-storage` (from plan 001; not pushed; the owner pushes and merges).
+Plans 001 and 002 merged into `main` (84f5f2d, `--no-ff`); `develop` from `main`; not pushed. Branch flow
+ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `main`; no commits on either.
 - Server `server/`: FastAPI REST `/api/v1` + MCP `/mcp` (10 tools), Postgres. Map: `server/CLAUDE.md`.
   Contracts: `contracts/openapi.json`, `contracts/mcp-tools.json`.
 - Storage (plan 002, ADR 0008): S3-compatible remote first (Cloudflare R2), local fallback; `modules/storage/`
@@ -41,8 +42,7 @@ Branch `plan/002-object-storage` (from plan 001; not pushed; the owner pushes an
 Stop points: any contract change, anything on the VPS, a new runtime dependency.
 
 ## Waiting for the owner
-- Plan 002: AC-9, review of delegated decisions (requirements §9, tasks §3 I1–I22), VPS disk size for the
-  10 GB cache default, the probe object `devhub/stg/_probe/check` left in the bucket.
+- Plan 002: AC-9, VPS disk size for the 10 GB cache default, the probe object `devhub/stg/_probe/check`.
 - Review the sign-in page on the 16" laptop (`/login`): no scroll bar expected; agree with dropping decorative
   parts on short screens rather than shrinking everything.
 - First VPS deploy and AC-7 (above).
@@ -54,7 +54,7 @@ Stop points: any contract change, anything on the VPS, a new runtime dependency.
 - Rename the folder `claude-cloud/` to `dev-hub/`; trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6).
 
 ## Recent decisions
-- ADR 0008 remote-first object storage with local fallback (owner); plan 002 delegated decisions:
-  `plans/002-object-storage/requirements.md` §9 and `tasks.md` §3 (agent).
+- ADR 0009 branches: work branches from `develop` → `develop` → `main` (owner).
+- ADR 0008 remote-first storage (owner); plan 002 delegated decisions: requirements §9, tasks §3 (agent).
 - ADR 0007 repository layer (owner). ADR 0004–0006 project model, folders, auth (owner).
 - Sign-in fit: height tiers and fluid sizing in `web/src/styles/login.css` (agent, journal 2026-12-17-1810).
