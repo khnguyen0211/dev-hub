@@ -43,10 +43,9 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
 Stop points: any contract change, anything on the VPS, a new runtime dependency.
 
 ## Waiting for the owner
-- Plan 002: AC-9, VPS disk size for the 10 GB cache default, the probe object `devhub/stg/_probe/check`.
+- AC-9, first VPS deploy, AC-7 (above); VPS disk size (10 GB cache); probe object `devhub/stg/_probe/check`.
 - Review the sign-in page on the 16" laptop (`/login`): no scroll bar expected; agree with dropping decorative
   parts on short screens rather than shrinking everything.
-- First VPS deploy and AC-7 (above).
 - The rate-limit wait ("five minutes") is fixed text on server and web; send it in `details` (contract)?
 - Should create project / machine / member races answer 409 instead of 500 (response-code change)?
 - Open questions: npm `overrides` for openapi-typescript on TS 6 vs pin TS 5.9; in-house Markdown renderer
