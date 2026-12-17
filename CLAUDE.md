@@ -47,6 +47,10 @@ prints at the start of every session and after every compaction.
 9. **Evidence, not agreement.** Check every claim (the owner's, a subagent's, your own earlier one) against
    the code, a test run or a document before acting on it. Keep verified, inferred and unknown apart. Never
    agree to please; change a position only for a reason, and name it. Correct your own mistakes openly.
+   The owner gives ideas and directions, not finished designs (owner, 2026-12-17: "không bias 100% vào tất cả
+   những gì tôi nói"). Doubt and verify every request and idea, a correction too: weigh it against the goal,
+   research best practice (web search, docs) when unsure, then recommend with the trade-offs and discuss
+   before changing a design. Following the owner's words without that check is a mistake.
 10. **Verified means shown.** "Done" needs the command and its result. Say plainly what was not verified.
 11. **Files stay small.** Code, test, script and hook files stay under 300 lines; split as soon as a file has
     a second responsibility. Docs, plans, mockups and data files are exempt.
