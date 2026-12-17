@@ -40,6 +40,41 @@ End-to-end check against a fresh stack (project `devhub-e2e`, its own volumes):
 4. First time only: `docker compose exec server python -m app.cli create-owner --email <owner email>`.
 5. Check: `curl -fsS https://<domain>/api/ready`, then sign in and create machines (tokens shown once).
 
+## Remote storage (Cloudflare R2 or any S3-compatible service)
+
+Files go to the bucket first and stay on the disk when it fails (ADR 0008). Without
+`DEVHUB_STORAGE_REMOTE` the server keeps files on the `blobs` volume only.
+
+1. Cloudflare dashboard → R2 → Create bucket: a name, location Automatic, no jurisdiction (it cannot be
+   changed later), no public access, no r2.dev URL. No lifecycle rule is needed: R2 aborts unfinished multipart
+   uploads after 7 days by default.
+2. R2 → Manage API tokens → Create Account API token: permission "Object Read & Write", "Apply to specific
+   buckets only" with this bucket. Copy the Access Key ID, the Secret Access Key (shown once) and the S3
+   endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
+3. In `.env`: `DEVHUB_STORAGE_REMOTE=s3`, `DEVHUB_S3_ENDPOINT_URL`, `DEVHUB_S3_BUCKET`,
+   `DEVHUB_S3_ACCESS_KEY_ID`, `DEVHUB_S3_SECRET_ACCESS_KEY` (`.env.example` lists the optional ones). One bucket
+   serves every environment: keys are `<prefix>/<DEVHUB_ENVIRONMENT>/…` (`prod`, `stg` from
+   `scripts/stg/start.ps1`, `dev`; the e2e stack never uses these keys).
+4. Check the connection without opening `.env` (Docker reads it):
+   `docker compose run --rm --no-deps server python -m app.cli storage check` lists the bucket, writes one small
+   object `<prefix>/<environment>/_probe/check`, reads it back and compares it.
+5. Restart (`up -d`), push a file, then `GET /api/v1/storage` as the owner: `remote.state` is `up`, `waiting`
+   is 0. Files the hub already held are sent by the sync job.
+
+While the remote is down uploads still succeed (`remote.state = "down"`, `waiting` grows); files not on the
+disk answer 503 `storage_unavailable` until it is back. A wrong setting never stops the server: the status
+shows `last_error = "config: <setting>"`.
+
+### Switching provider (R2 → AWS S3 or another)
+
+1. Create the new bucket and a scoped key. 2. Copy with metadata (the SHA-256 is kept in it):
+   `rclone copy -M old:<bucket> new:<bucket>`. 3. Check the copy against what the hub recorded:
+   `docker compose run --rm --no-deps -e DEVHUB_S3_ENDPOINT_URL=… -e DEVHUB_S3_REGION=… -e DEVHUB_S3_BUCKET=… -e
+   DEVHUB_S3_ACCESS_KEY_ID=… -e DEVHUB_S3_SECRET_ACCESS_KEY=… server python -m app.cli storage verify --deep`
+   (rclone alone compares only sizes for R2 multipart objects). 4. Put the new keys in `.env`, restart. 5. Run
+   `rclone copy -M` once more for objects written in between, then `storage verify` with the live keys. The old
+   bucket is never written; delete it only after the owner decides.
+
 ## Update
 
 1. Back up first (below). 2. Pull the new code. 3. Same `up -d --build --wait` command; migrations run on start.
@@ -47,7 +82,8 @@ End-to-end check against a fresh stack (project `devhub-e2e`, its own volumes):
 
 ## Back up and restore
 
-A backup is the database and the blob volume taken together. `scripts/prod/backup.sh` does both into
+A backup is the database and the blob volume taken together. With a remote bucket, the bucket holds the
+files the volume no longer has (cache evicted); the volume still holds every file waiting for the remote. `scripts/prod/backup.sh` does both into
 `backups/` (gitignored), with date and time in the names so a second backup the same day never overwrites the
 first. By hand:
 

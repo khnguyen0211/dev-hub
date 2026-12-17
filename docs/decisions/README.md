@@ -40,3 +40,4 @@ Each with the reason it lost.
 | 0005 | [A project is a folder whose structure only its owner changes](0005-project-is-a-folder-owned-structure.md) | Accepted |
 | 0006 | [Machines authenticate with tokens, the owner with a web session; files move through a CLI](0006-auth-machine-tokens-owner-session-cli-transfer.md) | Accepted |
 | 0007 | [Every server module with tables has a repository; layer rules are enforced by checks](0007-every-module-has-a-repository-layer-rules-are-checked.md) | Accepted |
+| 0008 | [Files are stored in a remote S3-compatible bucket first, with the server's disk as the fallback](0008-remote-first-object-storage-with-local-fallback.md) | Accepted |
