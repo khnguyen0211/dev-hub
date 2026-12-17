@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 00:20 (plan 003 G5 done, T1–T21).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 00:49 (owner's local test of AC-4 under way; I39, I40).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). Plan 001 `plans/001-mvp-context-exchange/`: In progress, T1–T17
@@ -19,7 +19,8 @@ Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not
 - Scenario evals by hand (2 headless Claude Code sessions with a device token) passed; `evals/run.py` does not exist.
 - G5 (owner's review of I23–I33): `GET /api/v1/auth/session` (web console clean), outage = 503 + `Retry-After` on
   REST, OAuth routes and `/mcp` (S16 stops the real database), CLI checks `--device`, harness clock and UTF-8 output.
-  Reviewer findings of G5 fixed: `tasks.md` §3 I34–I38.
+  Reviewer findings of G5 fixed: `tasks.md` §3 I34–I38. Owner's local test: setup texts use `claude mcp login`
+  (I39, Claude Code never opens the sign-in itself); the connect page no longer suggests `dev-hub` as the device (I40).
 - `scripts/dev` and `scripts/stg` seed users An (admin, `an@example.com`) and Binh through the e2e; not run end to end
   here (`devhub-stg` holds old data: migration 0004 there is a stop point).
 
@@ -34,8 +35,9 @@ Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not
 5. Later plan: `evals/run.py` (scenario runner with device sign-in), the §4 items of plan 003 `tasks.md`.
 
 ## Waiting for the owner
+- OAuth metadata lists `client_secret_post`/`basic`, not `none` (SDK default, D4.2): add `none`? (I39)
 - AC-4 (real Claude Code signs in); AC-9, first VPS deploy, AC-7; VPS disk size (10 GB cache).
-- Review of the agent decisions I1–I22 and I34–I38, plan 003 `tasks.md` §3 (notably I11 a second admin, I13
+- Review of the agent decisions I1–I22 and I34–I40, plan 003 `tasks.md` §3 (notably I11 a second admin, I13
   registration limits, I34 which database errors mean "try again"); I23–I33 reviewed by the owner 2026-12-17.
 - The word "account" stays in the join and connect pages and in the reason `has_account` (contract, mockup round 1),
   while `docs/glossary.md` says "account" is not used: rename (contract change) or allow it in the glossary.
@@ -45,4 +47,4 @@ Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not
 
 ## Recent decisions
 - ADR 0011 users, devices and OAuth; ADR 0010 delete project; ADR 0009 branches; ADR 0008 storage (owner).
-- Plan 003 I23–I33 accepted by the owner (2026-12-17), built in G5; I34–I38 agent, from the G5 review.
+- Plan 003 I23–I33 accepted by the owner (2026-12-17), built in G5; I34–I40 agent (G5 review, owner's local test).
