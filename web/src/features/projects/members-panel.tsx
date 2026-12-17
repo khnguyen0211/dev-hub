@@ -9,6 +9,7 @@ import { Panel } from "../../components/ui/Panel";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { EmptyRow } from "../../components/ui/DataTable";
 
 export function MembersPanel({ project, canManage, isOwnerUser }: { project: string; canManage: boolean; isOwnerUser: boolean }) {
   const { t, lang } = useI18n();
@@ -27,6 +28,7 @@ export function MembersPanel({ project, canManage, isOwnerUser }: { project: str
         <table className="tbl" aria-label={t("Members", "Thành viên")}>
           <thead><tr><th>{t("Machine", "Máy")}</th><th>{t("Role here", "Vai trò")}</th><th>{t("Last seen", "Lần cuối")}</th><th /></tr></thead>
           <tbody>
+            {members.data.length === 0 && <EmptyRow cols={4}>{t("No machine in this project yet. Add one so it can read and push files here.", "Dự án chưa có máy nào. Thêm máy để nó đọc và đẩy tệp vào đây.")}</EmptyRow>}
             {members.data.map((m) => (
               <tr key={m.machine_id}>
                 <td><MachineTag name={m.name} role={m.role} off={m.revoked} /></td>

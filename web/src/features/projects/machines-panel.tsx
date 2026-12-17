@@ -13,6 +13,7 @@ import { Panel } from "../../components/ui/Panel";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { EmptyRow } from "../../components/ui/DataTable";
 
 export function MachinesPanel() {
   const { t, lang } = useI18n();
@@ -36,6 +37,7 @@ export function MachinesPanel() {
         <table className="tbl" aria-label={t("Machines", "Máy")}>
           <thead><tr><th>{t("Machine", "Máy")}</th><th>{t("Workspace role", "Vai trò")}</th><th>Token</th><th>{t("Last seen", "Lần cuối")}</th><th /></tr></thead>
           <tbody>
+            {machines.data.length === 0 && <EmptyRow cols={5}>{t("No machine yet. Add one with + Machine: its token lets an agent (MCP) or the devhub CLI connect.", "Chưa có máy. Bấm + Máy để tạo: token của máy cho agent (MCP) hoặc CLI devhub kết nối.")}</EmptyRow>}
             {machines.data.map((m) => (
               <tr key={m.id}>
                 <td><MachineTag name={m.name} role={m.workspace_role} off={m.revoked} /></td>
