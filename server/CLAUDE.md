@@ -10,12 +10,12 @@ The dev-hub server: one FastAPI process serving REST (`/api/v1`), MCP (`/mcp`) a
 | `app/main.py`, `services.py`, `config.py` | App factory (`uvicorn app.main:create_app --factory`), service wiring, `DEVHUB_*` settings |
 | `app/api/` | REST: `routes/` (system, projects, files, builds_runs), `deps.py` (actor, CSRF, client address), `uploads.py` (streaming limits), `downloads.py`, `errors.py` |
 | `app/mcp/` | MCP server (`server.py`), tools (`tools_files.py`, `tools_runs.py`), `presenters.py` (stored text inside origin blocks) |
-| `app/modules/<name>/` | identity, projects, files, builds, runs, activity: `models.py` (tables), `repository.py` (every statement, ADR 0007), `service.py` (use cases, authorization, transaction), `schemas.py` (contract), `domain.py` (rules, no I/O); overview is a read model (`schemas.py`, `service.py`) |
+| `app/modules/<name>/` | users, devices, oauth, invitations, projects, files, builds, runs, activity: `models.py` (tables), `repository.py` (every statement, ADR 0007), `service.py` (use cases, authorization, transaction), `schemas.py` (contract), `domain.py` (rules, no I/O); overview is a read model (`schemas.py`, `service.py`) |
 | `app/infra/db.py` | Engine, base, `ping`, `write_or_conflict` / `commit_or_conflict`: the expected violation (by SQLSTATE) becomes a conflict the service answers; any other integrity error is raised. Used by push, run, build and folder delete; the other check-then-insert paths (create project, machine, member) still answer a race with a 500 |
 | `app/modules/storage/` | Remote-first storage with local fallback (ADR 0008): `service.py` (store, local path, status, check, verify), `remote_guard.py` (the only caller of the remote: deadline, up/down, never raises), `background.py` (sync, cache, supervisor), `remote_config.py` (settings → config or problem), `domain.py`, `models.py` (`blobs`), `repository.py` |
 | `app/shared/`, `app/infra/` | Actor and permissions, errors, paging, content wrapping, ports (`ObjectStore`) / database, blob store on disk, S3 adapter (`object_store_s3.py`, the only `boto3` user), clock, logging |
 | `app/contracts.py` | Writes `contracts/openapi.json` and `contracts/mcp-tools.json` |
-| `app/cli.py` | `python -m app.cli create-owner --email …` (password from `DEVHUB_OWNER_PASSWORD` or a prompt), `create-machine`, `storage check` (list, write, read back on the remote), `storage verify [--deep]` (bucket against the `blobs` records) |
+| `app/cli.py` | `python -m app.cli create-owner --email … [--name …]` (an admin user; password from `DEVHUB_OWNER_PASSWORD` or a prompt), `storage check` (list, write, read back on the remote), `storage verify [--deep]` (bucket against the `blobs` records) |
 | `migrations/` | Alembic; run at container start |
 | `tests/unit`, `tests/integration` | Pure tests / tests against Postgres from `deploy/compose.test.yaml` (`DEVHUB_TEST_DATABASE_URL` overrides) |
 
@@ -41,7 +41,10 @@ The dev-hub server: one FastAPI process serving REST (`/api/v1`), MCP (`/mcp`) a
   fails an upload: it is a result, and the file stays on the disk.
 - Integration tests of storage use an S3 server in the process (moto, `tests/integration/storage_support.py`),
   never a real bucket.
-- Machine-written text returned over MCP goes through `mcp/presenters.py` (origin wrapping); REST stays plain.
+- Stored text returned over MCP goes through `mcp/presenters.py` (origin wrapping); REST stays plain.
+- Every route depends on `ActorDep` or `WebSessionDep` (web-session-only actions, plan 003 D10.7) or is listed as
+  public in `tests/integration/test_security.py`; the OAuth endpoints are the MCP SDK's handlers, adapted by
+  `mcp/oauth_provider.py`, which holds no rule.
 - Writes from agents take a `client_key`; re-check it after taking the project lock.
 - A change to a schema in `schemas.py` or a tool signature is a contract change: update the snapshot in the
   same commit, additive only (CLAUDE.md rule 6).

@@ -4,9 +4,9 @@ Kept: projects, folders, files, builds, runs, activity (their text labels stay).
 and owner of every project of their workspace. Dropped (owner, requirements §9.3): machines, their tokens, their
 memberships and the "pulled by" history.
 
-Downgrade restores the old tables empty. It refuses while devices are connected, because their grants, tokens and
-the users' memberships cannot be expressed with machines; a throwaway database (the integration tests) sets
-DEVHUB_DOWNGRADE_DROPS_DEVICES=1.
+Downgrade restores the old tables empty. It refuses while anything exists that it would drop: devices (their
+grants and tokens), invitations, or users' roles in projects, none of which can be expressed with machines; a
+throwaway database (the integration tests) sets DEVHUB_DOWNGRADE_DROPS_DATA=1.
 
 Revision ID: 0004
 Revises: 0003
@@ -22,6 +22,9 @@ revision = "0004"
 down_revision = "0003"
 branch_labels = None
 depends_on = None
+
+# Rows the downgrade cannot keep; it refuses while any exists (project_members holds the users' roles).
+DROPPED_BY_DOWNGRADE = ("devices", "invitations", "project_members")
 
 AUTHORED = ("revisions", "builds", "runs")
 NEW_KINDS = "kind in ('files', 'builds', 'runs', 'structure', 'project', 'device', 'users', 'auth')"
@@ -259,9 +262,13 @@ def _create_machine_tables() -> None:
 
 def downgrade() -> None:
     offline = op.get_context().as_sql
-    grants = 0 if offline else op.get_bind().execute(sa.text("select count(*) from oauth_grants")).scalar()
-    if grants and os.environ.get("DEVHUB_DOWNGRADE_DROPS_DEVICES") != "1":
-        raise RuntimeError(f"{grants} device grants exist; downgrading would drop every device and membership.")
+    if not offline and os.environ.get("DEVHUB_DOWNGRADE_DROPS_DATA") != "1":
+        bind = op.get_bind()
+        count = sa.select(sa.func.count())
+        counts = {t: bind.execute(count.select_from(sa.table(t))).scalar() for t in DROPPED_BY_DOWNGRADE}
+        if any(counts.values()):
+            found = ", ".join(f"{n} {t}" for t, n in counts.items() if n)
+            raise RuntimeError(f"Downgrade refused: {found} would be lost (machines cannot hold them).")
     _create_machine_tables()
 
     _rekey("run_pulls", "run_id", "device_id", "machine_id", "machines")

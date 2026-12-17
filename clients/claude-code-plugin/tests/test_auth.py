@@ -56,6 +56,17 @@ class LoginTest(SignedInCase):
         assert stored
         self.assertEqual((stored.device, stored.access_token, stored.client_id), ("dev-pc", self.hub.access, "client-1"))
 
+    def test_the_computer_name_becomes_a_valid_device_name(self) -> None:
+        # D5.5: lowercased, other characters as `-`, so the connect page can suggest it (DEVICE_NAME on the server).
+        with mock.patch("devhub_cli.auth.socket.gethostname", return_value="DESKTOP-7Q_X1.corp.example.com"):
+            self.assertEqual(self.run_cli("login", self.hub.url), 0, self.printed.getvalue())
+        self.assertEqual(self.hub.clients["client-1"]["client_name"], "devhub CLI (desktop-7q-x1)")
+
+    def test_a_computer_name_with_nothing_usable_suggests_no_device(self) -> None:
+        self.assertEqual(auth.device_name_of("__"), "")
+        self.assertEqual(auth.device_name_of("-Lab PC-"), "lab-pc")
+        self.assertEqual(len(auth.device_name_of("x" * 100)), 63)
+
     def test_a_second_login_keeps_its_client_unless_the_server_forgot_it(self) -> None:
         self.login()
         self.login()

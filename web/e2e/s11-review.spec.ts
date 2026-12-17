@@ -1,4 +1,5 @@
-// S11 "Review in the web": the owner signs in and walks every page on real data (left by e2e.py S1–S12).
+// S11 "Review in the web": An (owner of sample-project) signs in and walks every page on real data (left by
+// e2e.py S1–S15).
 // Theme follows the project's colour scheme (light / dark, theme "system"); screenshots go to
 // ../test-output/s11/<project>-<page>.png for a person to look at.
 import { expect, test, type Page } from "@playwright/test";
@@ -19,10 +20,11 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(new RegExp(`/p/${project}/overview`));
+  await expect(page).toHaveURL(/\/p\/[^/]+\/overview/); // the first project by name; An has two
+  await page.goto(`/p/${project}/overview`);
 });
 
-test("S11 the owner reviews every page", async ({ page }) => {
+test("S11 an owner reviews every page", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // Console errors too: a Content-Security-Policy violation (a blocked font, script or image) only logs here.
@@ -37,7 +39,7 @@ test("S11 the owner reviews every page", async ({ page }) => {
     await expect(page.getByRole("img", { name: /Lineage/ })).toBeVisible();
     await expect(page.locator(".chk").first()).toBeVisible();
     await expect(page.getByRole("table", { name: "Recent runs" })).toContainText("rc4-bench-run");
-    await expect(page.getByRole("table", { name: "Activity" })).toContainText("push_files");
+    await expect(page.getByRole("table", { name: "Activity" })).toContainText("An Tran"); // newest entries: S14's users
     await shot(page, "overview");
   });
 
@@ -76,12 +78,23 @@ test("S11 the owner reviews every page", async ({ page }) => {
     await shot(page, "activity");
   });
 
-  await test.step("projects: members, structure, machines and tokens", async () => {
+  await test.step("projects: users with their devices, structure", async () => {
     await page.getByRole("link", { name: /^Projects/ }).click();
-    await expect(page.getByRole("table", { name: "Members" })).toContainText("test-pc");
+    await expect(page).toHaveURL(new RegExp(`/projects\\?project=${project}`));
+    const users = page.getByRole("table", { name: "Users" });
+    await expect(users).toContainText("Binh Le");
+    await expect(users).toContainText("test-rig-1");
     await expect(page.getByRole("table", { name: "Folders" })).toContainText("knowledge");
-    await expect(page.getByRole("table", { name: "Machines" })).toContainText("dev-pc");
     await shot(page, "projects");
+  });
+
+  await test.step("my devices and invitations", async () => {
+    await page.getByRole("link", { name: /^My devices/ }).click();
+    await expect(page.getByRole("table", { name: "My devices" })).toContainText("dev-pc");
+    await shot(page, "devices");
+    await page.getByRole("link", { name: /^Invitations/ }).click();
+    await expect(page.getByRole("heading", { name: "Invitations for you" })).toBeVisible();
+    await shot(page, "invitations");
   });
 
   await test.step("roadmap", async () => {

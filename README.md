@@ -11,11 +11,22 @@ the knowledge of every project harness. Terms: `docs/glossary.md`.
 | Part | What |
 |---|---|
 | Server | Python (FastAPI) on PostgreSQL; REST API for apps and an MCP server for agents |
-| Web | React single-page app: files, builds, runs, activity, projects and machines |
-| Plugin | Claude Code plugin each machine installs: skills, hooks and the MCP connection |
+| Web | React single-page app: files, builds, runs, activity, projects and their users, invitations, my devices, the connect page |
+| Plugin | Claude Code plugin each user installs: the `dev-hub` skill and the `devhub` CLI |
 | Deploy | Docker Compose on a VPS behind TLS |
 
-Status: harness ready, MVP being planned. See `docs/STATE.md`.
+Status: MVP built, before the first deploy. See `docs/STATE.md`.
+
+## Connect a computer
+
+No token to copy and no environment variable: a device signs in through the browser.
+
+1. A project owner invites your e-mail (project page, Users panel) and sends you the link; open it, set a display
+   name and a password. (The first user of a server is created with `python -m app.cli create-owner`.)
+2. Claude Code, once per computer: `claude mcp add --transport http --scope user dev-hub <dev-hub address>/mcp`,
+   then `/mcp` → dev-hub → Authenticate. The browser opens dev-hub's connect page: name the device (`dev-pc`), Allow.
+3. The plugin's CLI, for files on disk, builds and logs: `devhub login <dev-hub address>` (same page).
+4. My devices on the web lists every connected device; Revoke cuts one off at its next call.
 
 ## Documents
 

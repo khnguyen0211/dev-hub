@@ -1,7 +1,7 @@
 # Context packet (format v0)
 
 A context packet is what one agent session leaves for the next reader: another session on the same
-machine, an agent on another machine, or a person. It is the unit dev-hub stores and serves, and this
+device, the agent of another user on another device, or a person. It is the unit dev-hub stores and serves, and this
 repository already uses it for its own journal (`docs/journal/`), so the harness is the first user of the
 product.
 
@@ -19,7 +19,7 @@ kind: checkpoint                 # checkpoint | brief | test-run | question | an
 title: Harness built, plan 001 drafted
 project: dev-hub
 thread: plan-001-mvp             # ticket key or topic the packet belongs to
-author: claude-code@dev-pc       # agent@machine, or a person
+author: An Tran @ dev-pc         # user @ device, or a user alone
 created: 2026-12-16T23:25+07:00
 refs:                            # what a reader may open; repo paths, commits, URLs
   - docs/STATE.md

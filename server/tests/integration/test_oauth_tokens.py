@@ -86,6 +86,16 @@ async def test_refresh_reuse_is_allowed_once_within_a_minute(hub: Hub, clock) ->
     assert (await refresh(http, client, answers[0].json()["refresh_token"])).status_code == 400
 
 
+async def test_three_refreshes_at_once_end_the_grant(hub: Hub) -> None:
+    """D7: the row lock orders them; the first rotates, the second is the one grace reuse, the third ends the grant
+    (and with it the pairs the first two received)."""
+    http = hub.client()
+    client, tokens = await connect(hub, await hub.admin(), "dev-pc")
+    answers = await asyncio.gather(*[refresh(http, client, tokens["refresh_token"]) for _ in range(3)])
+    assert sorted(a.status_code for a in answers) == [200, 200, 400]
+    assert [await _me(hub, a.json()["access_token"]) for a in answers if a.status_code == 200] == [401, 401]
+
+
 async def test_refresh_reuse_after_the_grace_window_ends_the_grant(hub: Hub, clock) -> None:  # type: ignore[no-untyped-def]
     http = hub.client()
     client, tokens = await connect(hub, await hub.admin(), "dev-pc")

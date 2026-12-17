@@ -36,7 +36,7 @@ def migrated() -> None:
         **os.environ,
         "DEVHUB_DATABASE_URL": TEST_DB,
         "DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES": "1",
-        "DEVHUB_DOWNGRADE_DROPS_DEVICES": "1",
+        "DEVHUB_DOWNGRADE_DROPS_DATA": "1",
     }
     for args in (["downgrade", "base"], ["upgrade", "head"]):
         done = subprocess.run(  # noqa: S603  (fixed alembic arguments)

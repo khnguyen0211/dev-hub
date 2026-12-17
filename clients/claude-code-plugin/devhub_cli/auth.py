@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import secrets
 import socket
 import time
@@ -26,6 +27,15 @@ from devhub_cli.output import Out
 RENEW_BEFORE_SECONDS = 60
 OAUTH_TIMEOUT_SECONDS = 20  # below the 30 s after which another command takes over the renewal lock
 SCOPE = "devhub"
+
+
+def device_name_of(host: str) -> str:
+    """The computer's name as a device name the server accepts (`^[a-z0-9][a-z0-9-]{0,62}$`), or "" when none is left.
+
+    Only a suggestion for the connect page (plan 003 D5.4): the user still confirms or changes it there.
+    """
+    name = re.sub(r"[^a-z0-9-]+", "-", host.split(".")[0].lower()).strip("-")
+    return name[:63].rstrip("-")
 
 
 def _again(url: str) -> str:
@@ -101,7 +111,7 @@ def cmd_login(out: Out, url: str, device: str | None, no_browser: bool) -> int:
     known = _known_client(url, device)
     listener = CallbackListener(known.redirect_port if known else None)
     try:
-        name = device or socket.gethostname().split(".")[0].lower()
+        name = device or device_name_of(socket.gethostname())
         # The stored client may be used only with the exact address it registered.
         client_id = known.client_id if known and known.redirect_port == listener.port else _register(url, name, listener)
         verifier, state = secrets.token_urlsafe(64), secrets.token_urlsafe(32)
@@ -182,7 +192,7 @@ def _known_client(url: str, device: str | None) -> Credentials | None:
 
 
 def _register(url: str, device: str, listener: CallbackListener) -> str:
-    body = {"client_name": f"devhub CLI ({device})", "redirect_uris": [listener.redirect_uri], "scope": SCOPE,
+    body = {"client_name": f"devhub CLI ({device})" if device else "devhub CLI", "redirect_uris": [listener.redirect_uri], "scope": SCOPE,
             "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
             "token_endpoint_auth_method": "none"}
     status, answer = _call(url, "POST", "/register", json.dumps(body).encode())

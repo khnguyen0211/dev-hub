@@ -48,9 +48,9 @@ Invoke-Guarded {
     Wait-Ready "http://127.0.0.1:8765"
     if ($first -and $Empty) {
         $serverDir = Join-Path $Root "server"
-        Invoke-OwnerOnly { uv run --directory $serverDir python -m app.cli create-owner --email $OwnerEmail } $LoginFile
+        Invoke-OwnerOnly { uv run --directory $serverDir python -m app.cli create-owner --email $OwnerEmail --name $OwnerName } $LoginFile
     } elseif ($first) {
-        Invoke-SeedData "http://127.0.0.1:8765" "uv run --directory `"$($Root -replace '\\', '/')/server`" python -m app.cli create-owner --email $OwnerEmail" $LoginFile
+        Invoke-SeedData "http://localhost:5173" "uv run --directory `"$($Root -replace '\\', '/')/server`" python -m app.cli create-owner --email $OwnerEmail --name `"$OwnerName`"" $LoginFile
     }
     Show-Login "http://localhost:5173" $LoginFile $first
 } $Logs

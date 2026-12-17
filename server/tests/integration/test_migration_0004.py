@@ -17,12 +17,12 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from tests.integration.conftest import SERVER, TEST_DB
 
 
-def _alembic(*args: str, drops_devices: bool = True) -> subprocess.CompletedProcess[str]:
+def _alembic(*args: str, drops_data: bool = True) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "DEVHUB_DATABASE_URL": TEST_DB, "DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES": "1"}
-    if drops_devices:
-        env["DEVHUB_DOWNGRADE_DROPS_DEVICES"] = "1"
+    if drops_data:
+        env["DEVHUB_DOWNGRADE_DROPS_DATA"] = "1"
     else:
-        env.pop("DEVHUB_DOWNGRADE_DROPS_DEVICES", None)
+        env.pop("DEVHUB_DOWNGRADE_DROPS_DATA", None)
     return subprocess.run(  # noqa: S603  (fixed alembic arguments)
         [sys.executable, "-m", "alembic", *args], cwd=SERVER, env=env, capture_output=True, text=True
     )
@@ -91,9 +91,35 @@ async def test_downgrade_refuses_while_devices_are_connected() -> None:
         f"insert into oauth_grants (id, device_id, client_id, client_name) "
         f"values ('{uuid.uuid4()}', '{device}', 'c1', 'Claude Code')",
     )
-    refused = _alembic("downgrade", "0003", drops_devices=False)
+    refused = _alembic("downgrade", "0003", drops_data=False)
     assert refused.returncode != 0
-    assert "device grants exist" in refused.stderr
+    assert "devices" in refused.stderr and "would be lost" in refused.stderr
+    (version,) = await _sql("select version_num from alembic_version")
+    assert version == [("0004",)]
+
+
+@pytest.mark.parametrize("kept", ["invitation", "role"])
+async def test_downgrade_refuses_while_roles_or_invitations_exist(kept: str) -> None:
+    """Without any device, a pending invitation or a user's role in a project would still be lost (review, T15)."""
+    ws, user, project = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    rows = [
+        f"insert into workspaces (id, name) values ('{ws}', 'w')",
+        f"insert into users (id, workspace_id, email, display_name, password_hash) "
+        f"values ('{user}', '{ws}', 'an-{kept}@example.com', 'An Tran', 'x')",
+        f"insert into projects (id, workspace_id, name, created_by) values ('{project}', '{ws}', 'p-{kept}', 'An Tran')",
+    ]
+    if kept == "invitation":
+        rows.append(
+            f"insert into invitations (id, project_id, email, role, invited_by_name, token_hash, state, link_created_at, "
+            f"expires_at) values ('{uuid.uuid4()}', '{project}', 'chi@example.com', 'member', 'An Tran', "
+            f"'{uuid.uuid4().hex * 2}', 'pending', now(), now() + interval '7 days')"
+        )
+    else:
+        rows.append(f"insert into project_members (project_id, user_id, role) values ('{project}', '{user}', 'owner')")
+    await _sql(*rows)
+    refused = _alembic("downgrade", "0003", drops_data=False)
+    assert refused.returncode != 0
+    assert "would be lost" in refused.stderr
     (version,) = await _sql("select version_num from alembic_version")
     assert version == [("0004",)]
 

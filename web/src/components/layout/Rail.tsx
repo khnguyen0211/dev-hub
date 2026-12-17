@@ -44,7 +44,9 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
     { to: "/invitations", icon: "users", en: "Invitations", vi: "Lời mời", count: useMyInvitations().data?.length || undefined },
     { to: "/devices", icon: "laptop", en: "My devices", vi: "Thiết bị của tôi", count: useMyDevices().data?.length || undefined },
   ];
-  items.push({ to: "/projects", icon: "layers", en: "Projects", vi: "Dự án", count: projects.length });
+  // The project being looked at stays selected on the projects page (it would otherwise show the first one by name).
+  const projectsPage = current ? `/projects?project=${encodeURIComponent(current)}` : "/projects";
+  items.push({ to: projectsPage, icon: "layers", en: "Projects", vi: "Dự án", count: projects.length });
 
   return (
     <aside className="rail" aria-label={t("Main navigation", "Điều hướng chính")}>

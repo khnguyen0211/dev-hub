@@ -1,51 +1,46 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 22:27 (plan 003 G2 done, G3 in progress).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 23:25 (plan 003 T1–T15 done).
 
 ## Phase
-Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress, T1–T17 done, waiting for
-AC-7 and the first VPS deploy. Plan 002 `plans/002-object-storage/`: In progress, T1–T11 done, waiting for AC-9 on
-staging. Plan 003 `plans/003-users-and-agent-sign-in/`: In progress, **T1–T9 done, T10–T12 written but not closed**.
+Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). Plan 001 `plans/001-mvp-context-exchange/`: In progress, T1–T17
+done, waiting for AC-7 and the first VPS deploy. Plan 002 `plans/002-object-storage/`: In progress, T1–T11 done, waiting
+for AC-9 on staging. Plan 003 `plans/003-users-and-agent-sign-in/`: **Waiting for owner check**, T1–T15 done.
 
 ## Now
 Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not needed). Branch flow ADR 0009.
-- Server: users, roles per project, invitations, devices, OAuth 2.1 sign-in, migration 0004 (b1506b6). 237 tests passed
-  before the last unit tests and the migration shortening; only part of the suite re-run since.
-- Web (T11): all code written: `/invitations`, `/devices`, `/join/:token`, `/connect`, Users panel, `WhoTag`, rail "You"
-  group. 43 unit tests pass. **Never opened in a browser.**
-- Plugin 0.2.0 (T12): `devhub login/logout/whoami`, `credentials.py`, `loopback.py`, `auth.py`; `.mcp.json` removed.
-  40 unit tests pass (1 skipped on Windows) against a stand-in. **Never run against the real server.**
-- Proxy (T10): Caddyfile, Vite proxy and `DEVHUB_PUBLIC_URL` of dev changed. **Not started or curled.**
-- `python scripts/check.py` GREEN (fast checks). `--full`, e2e and scenario evals not run since G2.
-- `scripts/e2e.py` and the seeding of `scripts/dev`, `scripts/stg` are **broken until T14**: they still call
-  `/api/v1/machines` and set `DEVHUB_TOKEN`. `start-empty` should work (not tried).
+- Users hold roles per project, invitations and join links, devices signed in through OAuth 2.1 (`/connect`), CLI
+  `devhub login`, plugin 0.2.0 without `.mcp.json`. No machine left (naming check enforced, `scripts/checks/naming_checks.py`).
+- `python scripts/check.py --full` GREEN (integration tests, web and Storybook builds).
+- `DEVHUB_HTTP_PORT=8090 python scripts/e2e.py --down` GREEN: S1–S15 as An @ dev-pc and Binh @ test-rig-1, signed in
+  through `devhub login` and the connect flow (no token in any environment), Playwright S11 and S13 light and dark.
+  Port 8080 is taken on this PC by another program: use 8090.
+- Browser evidence: `plans/003-users-and-agent-sign-in/evidence/` (42 screenshots, 6 pages × 3 widths × 2 themes).
+- Scenario evals by hand (2 headless Claude Code sessions with a device token) passed; `evals/run.py` does not exist.
+- Reviewer findings: answered in plan 003 `tasks.md` §3 I32 (downgrade guard widened), I33 (not taken, with reasons).
+- `scripts/dev` and `scripts/stg` seed users An (admin, `an@example.com`) and Binh through the e2e; not run end to end
+  here (`devhub-stg` holds old data: migration 0004 there is a stop point).
 
 ## Next
-1. T12 texts: `clients/claude-code-plugin/skills/dev-hub/SKILL.md` (setup still says `DEVHUB_URL`/`DEVHUB_TOKEN`: connect
-   with `claude mcp add --transport http --scope user dev-hub <url>/mcp`, then `/mcp`; CLI with `devhub login <url>`;
-   never print tokens), `CHANGELOG.md` 0.2.0, `clients/CLAUDE.md`. Then `claude plugin validate`.
-2. T13: 8 lines left, listed by `naming_checks.check_naming`: SKILL.md ×2, `.claude/rules/mcp-tools.md`,
-   `.claude/rules/trust-boundary.md`, skills `mcp-tool-design`, `plan` (template), `scenario-eval` ×2; also the token text
-   of `.claude/rules/plugin.md`. Then `ENFORCE = True` in `scripts/checks/naming_checks.py`. Commit as `fix(harness)`.
-   Same commit: `session_context.py` picks the newest journal by file name and shows an old one
-   (`2026-12-17-2340-…`); order by git add time, with a hook test.
-3. T14 before the browser check (it makes the data): `scripts/e2e_support/oauth_client.py` (D9.1: run `devhub login
-   <url> --no-browser --device X`, read the `Open:` line on stderr, allow through the API), `clients.py`, `scenarios.py` as
-   users An and Binh, `scenarios_users.py` S13–S15, `web/e2e/s11-review.spec.ts`, `web/e2e/s13-users.spec.ts`; then
-   `review-common.ps1` and the seed URL in `scripts/dev/start.ps1` (I21). `python scripts/e2e.py --down`.
-4. Close T10 (curl `/.well-known/*`, `POST /register` through Caddy and Vite) and T11 (each page against the mockup at
-   1280/1440/1920, light and dark, screenshots in `plans/003-users-and-agent-sign-in/evidence/`).
-5. `python scripts/check.py --full` → tick T10–T14 with evidence. T15: docs, `reviewer` subagent, scenario evals
-   (`evals/` does not exist yet), AC-4 steps for the owner.
-Stop points: migration 0004 on staging (`devhub-stg` holds old data), any change to D4.2 or D6, a new runtime
-dependency, anything on the VPS.
+1. Owner: AC-4 (plan 003 `tasks.md` §2): `scripts/dev/start-empty.cmd` (or `reset` + `start`), then
+   `claude mcp add --transport http --scope user dev-hub http://localhost:5173/mcp`, `/mcp` → Authenticate → Allow,
+   "list my dev-hub projects", `/devices` → Revoke. Then plan 003 status `Done`.
+2. Owner decides the open questions below; then merge `plan/003-users-and-agent-sign-in` into `develop` when asked.
+3. Staging: back up `devhub-stg`, then `scripts/stg/reset` + `start` (migration 0004 drops machines; owner's go first).
+   Then plan 002 AC-9 on staging.
+4. First VPS deploy (owner) → plan 001 AC-7. `deploy/CLAUDE.md` "Deploy to the VPS" has the connect steps.
+5. Later plan: `evals/run.py` (scenario runner with device sign-in), the §4 items of plan 003 `tasks.md`.
 
 ## Waiting for the owner
-- AC-4 (real Claude Code signs in) after T15; AC-9, first VPS deploy, AC-7; VPS disk size (10 GB cache).
-- Review of the agent decisions I1–I22, plan 003 `tasks.md` §3 (notably I11 a second admin, I13 registration limits).
+- AC-4 (real Claude Code signs in); AC-9, first VPS deploy, AC-7; VPS disk size (10 GB cache).
+- Review of the agent decisions I1–I33, plan 003 `tasks.md` §3 (notably I11 a second admin, I13 registration limits,
+  I27 the 401 console line on signed-out public pages, I32 the downgrade guard).
+- The word "account" stays in the join and connect pages and in the reason `has_account` (contract, mockup round 1),
+  while `docs/glossary.md` says "account" is not used: rename (contract change) or allow it in the glossary.
 - Sign-in page on the 16" laptop; rate-limit wait as fixed text or in `details`; npm `overrides` vs TS 5.9; in-house
   Markdown renderer vs `react-markdown`.
 - Rename `claude-cloud/` to `dev-hub/` in the docs; trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6).
 
 ## Recent decisions
 - ADR 0011 users, devices and OAuth; ADR 0010 delete project; ADR 0009 branches; ADR 0008 storage (owner).
+- Plan 003 I23–I33 (agent, this session): `tasks.md` §3.

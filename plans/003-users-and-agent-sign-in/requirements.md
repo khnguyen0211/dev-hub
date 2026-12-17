@@ -1,4 +1,4 @@
-**Status:** In progress — approved 2026-12-17 — owner: "Duyệt plan, triển khai đi, đừng quên review, bám sát plan, rồi test & verify cẩn thận"; builds ADR 0011
+**Status:** Waiting for owner check — 2026-12-17 — T1–T15 done; AC-4 (real Claude Code) and staging are the owner's
 
 # Plan 003: Users, project roles, invitations and device sign-in — Requirements
 
