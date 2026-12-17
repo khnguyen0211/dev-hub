@@ -48,6 +48,25 @@ class SecretFiles(unittest.TestCase):
         cmd = "cat > page.tsx <<'EOF'\nonKeyDown={(e) => e.key === \"Enter\"}\nkeep secrets/ out\nEOF\necho ok"
         self.assertIsNone(kind("Bash", command=cmd))
 
+    def test_heredoc_written_after_other_commands_is_content(self):
+        cmd = "cd web && cat > src/a.tsx <<'EOF'\nconst k = e.key; // secrets/ stay out\nEOF\nnpx tsc"
+        self.assertIsNone(kind("Bash", command=cmd))
+
+    def test_heredoc_fed_to_a_shell_or_interpreter_is_still_checked(self):
+        # Review finding: the body is commands here, not content.
+        for cmd in ("bash <<EOF\ncat .env\nEOF", "python - <<EOF\nprint(open('.env').read())\nEOF",
+                    "cat <<EOF | bash\ncat .env\nEOF", "sh <<'X'\ncat secrets/db.txt\nX"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "deny")
+        self.assertEqual(kind("Bash", command="bash <<EOF\ngit push origin main\nEOF"), "deny")
+
+    def test_double_angle_that_is_not_a_heredoc_strips_nothing(self):
+        for cmd in ("cat <<< x\ncat .env", "echo $((1<<2))\ncat .env", 'echo "a<<b"\ncat secrets/db.txt',
+                    "cat > f <<EOF\nno closing line\ncat .env"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "deny")
+        self.assertEqual(kind("Bash", command="echo $((1<<2))\ngit push"), "deny")
+
     def test_heredoc_into_or_after_a_secret_is_still_denied(self):
         for cmd in ("cat > .env <<'EOF'\nA=1\nEOF", "cat <<EOF > x.txt\nhello\nEOF\ncat .env"):
             with self.subTest(cmd=cmd):

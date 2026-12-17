@@ -114,15 +114,54 @@ def _mentions_secret(command: str, masked: str) -> bool:
     return False
 
 
-_HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n(.*?)(?:\n[ \t]*\2[ \t]*(?=\n|$)|\Z)", re.DOTALL)
+_HEREDOC_OP = re.compile(r"<<(-?)[ \t]*(['\"]?)([A-Za-z_]\w*)\2")
+_WRITERS = {"cat", "tee"}
+
+
+def _heredoc_into_file(line: str) -> tuple[str, bool] | None:
+    """(delimiter, tabs allowed) when `line` starts a heredoc that `cat` or `tee` writes into a file.
+
+    Anything else (a shell or interpreter reading the body, a pipe after it, `<<<`, `$((1<<2))`, `<<` inside
+    quotes) returns None, so its body stays checked: the guard fails closed.
+    """
+    if "<<<" in line:
+        return None
+    found = _HEREDOC_OP.search(line)
+    if not found:
+        return None
+    before, after = mask_quotes(line[: found.start()]), mask_quotes(line[found.end() :])
+    if "'" in before or '"' in before or "|" in after or "$((" in before:
+        return None
+    words = re.split(r"[;&|]", before)[-1].split()
+    if not words or words[0] not in _WRITERS:
+        return None
+    rest = " ".join(words[1:]) + " " + after
+    writes = ">" in rest if words[0] == "cat" else bool(re.search(r"(^|\s)[^\s>-]", rest))
+    return (found.group(3), found.group(1) == "-") if writes else None
 
 
 def strip_heredoc_bodies(command: str) -> str:
-    """Drop heredoc bodies: they are content written somewhere (code, docs), not commands that touch files.
+    """Drop the bodies of heredocs that `cat`/`tee` write into a file: that text is content (code, docs).
 
-    The line that starts the heredoc (with its redirect target) and every line after its end stay checked.
+    The starting line (with its target) and every line after the closing delimiter stay checked. A heredoc
+    without its closing line keeps its whole text.
     """
-    return _HEREDOC.sub(lambda m: m.group(0)[: m.start(3) - m.start(0)], command)
+    lines = command.split("\n")
+    out: list[str] = []
+    index = 0
+    while index < len(lines):
+        out.append(lines[index])
+        start = _heredoc_into_file(lines[index])
+        if start:
+            delimiter, tabs = start
+            for end in range(index + 1, len(lines)):
+                candidate = lines[end].rstrip("\r")
+                if (candidate.lstrip("\t") if tabs else candidate) == delimiter:
+                    out.append(lines[end])
+                    index = end
+                    break
+        index += 1
+    return "\n".join(out)
 
 
 def check_shell(command: str) -> Decision | None:
