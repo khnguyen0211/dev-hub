@@ -12,7 +12,8 @@ PLAN_FILES = {"requirements.md", "tech-design.md", "tasks.md"}
 PLAN_STATUSES = ("Draft", "Waiting for approval", "Approved", "In progress", "Waiting for owner check", "Done",
                  "Dropped")
 CODE_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".ps1", ".sh"}
-SKIP_DIRS = {".git", "node_modules", ".venv", "dist", "build", "__pycache__", "mockups", "test-output", "data"}
+SKIP_DIRS = {".git", "node_modules", ".venv", "dist", "build", "__pycache__", "mockups", "test-output", "data",
+             "storybook-static", "playwright-report"}
 MAX_CODE_LINES = 300
 MAX_CLAUDE_MD = 200
 MAX_STATE = 60
@@ -36,6 +37,13 @@ def _lines(path: Path) -> int:
     return len(path.read_text(encoding="utf-8", errors="replace").splitlines())
 
 
+def _generated(path: Path) -> bool:
+    """A file a tool wrote (it says so in its first lines) is not hand-written code: no size limit."""
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        head = "".join(handle.readline() for _ in range(5)).lower()
+    return "auto-generated" in head or "@generated" in head
+
+
 def check_sizes(root: Path) -> list[str]:
     problems = []
     if _lines(root / "CLAUDE.md") >= MAX_CLAUDE_MD:
@@ -48,7 +56,7 @@ def check_sizes(root: Path) -> list[str]:
     for path in root.rglob("*"):
         if path.suffix in CODE_SUFFIXES and path.is_file() and not SKIP_DIRS.intersection(path.relative_to(root).parts):
             count = _lines(path)
-            if count > MAX_CODE_LINES:
+            if count > MAX_CODE_LINES and not _generated(path):
                 problems.append(f"{path.relative_to(root).as_posix()} has {count} lines (limit {MAX_CODE_LINES})")
     return problems
 
