@@ -1,23 +1,27 @@
 /* Sign-in page, ported from mockup round 5 (login.css). Round 4 tokens and components only; every class here is
    prefixed `login-` (or scoped under one) so nothing collides with the app's components or Tailwind. */
-.login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr); }
+.login-page { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr); }
 
 /* ---------- Stage: what the hub carries ---------- */
-.login-stage { position: relative; display: flex; flex-direction: column; padding: 28px 48px 24px;
+.login-stage { position: relative; display: flex; flex-direction: column; padding: clamp(16px, 3.2vh, 28px) 48px clamp(14px, 2.8vh, 24px);
   border-right: 1px solid var(--line); background-color: var(--sunken); overflow: hidden; }
 .login-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .login-brand b { font: 600 16px var(--mono); letter-spacing: -.01em; }
 .login-brand .ver { font: 500 11px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 0 5px; border-radius: var(--r); }
-.login-stage-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 30px; max-width: 760px; }
-.login-claim { font: 600 40px/1.12 var(--sans); letter-spacing: -.025em; max-width: 16ch; }
+/* The stage is sized by the viewport height as well as its width, so it fits a laptop screen without a scroll bar;
+   below the height tiers at the end of this file the decorative parts step out, the form never does. */
+.login-stage-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center;
+  gap: clamp(14px, 3vh, 30px); max-width: 760px; padding: clamp(12px, 2.4vh, 24px) 0; }
+.login-claim { font: 600 clamp(28px, min(2.8vw, 5vh), 40px)/1.12 var(--sans); letter-spacing: -.025em; max-width: 16ch; }
 .login-claim .k { font-family: var(--mono); font-weight: 500; font-size: .9em; letter-spacing: -.04em; }
 .login-claim .k.dev { color: var(--dev); } .login-claim .k.test { color: var(--test); }
 .login-sub { color: var(--ink-2); font-size: 15px; max-width: 52ch; }
 
-.login-relay { margin: 0; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); }
+/* The diagram's height follows the viewport; the frame narrows with it (viewBox 720 x 196) so it never letterboxes. */
+.login-relay { --relay-h: clamp(120px, 24vh, 240px); max-width: calc(var(--relay-h) * 720 / 196); margin: 0; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); }
 .login-relay-h { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px; border-bottom: 1px solid var(--line); }
 .login-relay-h .live { font: 500 11px var(--mono); color: var(--muted); }
-.login-relay svg { display: block; width: 100%; height: auto; }
+.login-relay svg { display: block; width: 100%; height: auto; max-height: var(--relay-h); }
 .login-node rect.box { fill: var(--surface); stroke: var(--line-strong); }
 .login-node.hub rect.box { fill: var(--ink); stroke: var(--ink); }
 .login-node text { font: 600 13px var(--mono); fill: var(--ink); }
@@ -40,7 +44,7 @@
 @keyframes login-b { 0%, 30% { transform: translateX(-130px); opacity: 0; } 36% { opacity: 1; } 58%, 100% { transform: translateX(0); opacity: 1; } }
 @keyframes login-c { 0%, 56% { transform: translateX(130px); opacity: 0; } 62% { opacity: 1; } 86%, 100% { transform: translateX(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .login-wire, .login-pk { animation: none; } }
-.login-relay-f { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.login-relay-f { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
 .login-relay-f .lineage > * { cursor: default; }
 
 .login-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
@@ -89,9 +93,20 @@
 }
 @media (max-width: 600px) { .login-card .btn.go .kb { display: none; } .login-side-body { place-items: start center; padding-top: 12px; } }
 @media (min-width: 1600px) {
-  .login-stage { padding: 32px 64px 28px; }
-  .login-stage-body { align-self: center; width: 100%; max-width: 860px; gap: 34px; }
-  .login-claim { font-size: 48px; }
+  .login-stage { padding: clamp(16px, 3.2vh, 32px) 64px clamp(14px, 2.8vh, 28px); }
+  .login-stage-body { align-self: center; width: 100%; max-width: 860px; gap: clamp(14px, 3vh, 34px); }
+  .login-claim { font-size: clamp(28px, min(2.8vw, 5vh), 48px); }
   .login-sub { font-size: 16px; }
   .login-card { width: 420px; }
 }
+/* Height tiers (two-column layout only): a short screen drops the decorative parts, most decorative first. */
+@media (min-width: 1101px) and (max-height: 760px) {
+  .login-facts { display: none; }
+  .login-side-body { padding: 12px 0; }
+}
+@media (min-width: 1101px) and (max-height: 600px) {
+  .login-sub { display: none; }
+  .login-side { padding-top: 14px; padding-bottom: 14px; }
+}
+@media (min-width: 1101px) and (max-height: 540px), (max-width: 1100px) and (max-height: 680px) { .login-side-foot { display: none; } }
+@media (min-width: 1101px) and (max-height: 480px) { .login-relay { display: none; } }

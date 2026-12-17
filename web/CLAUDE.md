@@ -27,7 +27,7 @@ Look and components: `docs/design-system.md`.
 | `npm run build` | Typecheck and production build to `dist/` |
 | `npm run gen:api` | Regenerate `src/api/api-types.ts` after the OpenAPI snapshot changed |
 | `npm run storybook`, `npm run build-storybook` | Component workshop on :6006 / static build |
-| `npm run e2e` | Playwright S11 (`e2e/`); run through `python scripts/e2e.py`, which provides the data and the owner |
+| `npm run e2e` | Playwright S11 (`e2e/`); run through `python scripts/e2e.py`, which provides the data and the owner. `e2e/login-fit.spec.ts` (sign-in fits the viewport) needs only a running stack: `DEVHUB_E2E_URL=http://localhost:5173 npx playwright test e2e/login-fit.spec.ts` |
 
 ## Rules of this folder
 
