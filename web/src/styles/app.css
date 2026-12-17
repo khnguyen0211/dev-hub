@@ -1,0 +1,20 @@
+/* App-only additions on top of the mockup look (page helpers; sign-in is login.css). Same tokens, same shapes. */
+/* Until main.tsx sets data-theme, the page follows the system colour scheme (no light flash on a dark system). */
+:root:not([data-theme]) { color-scheme: light dark; }
+:root:not([data-theme]) body { background: Canvas; }
+.page-scroll { flex: 1; min-height: 0; overflow: auto; }
+.tbl tbody tr[tabindex] { cursor: pointer; }
+.tbl tbody tr.on td { background: var(--surface-2); }
+.tbl tbody tr.on td:first-child { box-shadow: inset 3px 0 var(--ink); }
+.token-box { font: 12.5px var(--mono); word-break: break-all; background: var(--sunken); border: 1px solid var(--line); padding: 8px 10px; }
+.road-card { border: 1.5px dashed var(--line-strong); padding: 16px; background: var(--surface); }
+.search-hits a { display: block; padding: 6px 10px; border-bottom: 1px solid var(--line); text-decoration: none; font-size: 12.5px; }
+.search-hits a:hover { background: var(--sunken); }
+.tbl td { white-space: nowrap; }
+.tbl td.wrap, .tbl td .wrap { white-space: normal; }
+.panel-flush { overflow-x: auto; }
+.tree .tree { padding: 0; }
+.flt > .with-icon, .flt > .input { flex: 1; }
+.shelf-h .sel { margin-left: auto; height: 22px; font: 500 11.5px var(--mono); }
+.vrow.cur b { justify-self: start; }
+.shelf-h select.sel { max-width: 96px; flex: none; }

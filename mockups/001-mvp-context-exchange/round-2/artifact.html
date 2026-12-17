@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>service.log · DEMO-142 · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .meta { display: flex; gap: 28px; flex-wrap: wrap; font-size: 12.5px; margin-top: 10px; }
+  .meta div { display: flex; flex-direction: column; gap: 2px; }
+  .viewer { display: grid; grid-template-rows: auto minmax(0, 1fr); height: calc(100vh - 52px - 190px); min-height: 460px; }
+  .vbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .vbody { display: grid; grid-template-columns: minmax(0, 1fr) 16px; min-height: 0; }
+  .log { overflow: auto; background: var(--sunken); font: 12.5px/21px var(--mono); }
+  .ln { display: grid; grid-template-columns: 78px minmax(0, 1fr); }
+  .ln .no { text-align: right; padding-right: 12px; color: var(--faint); user-select: none; border-right: 1px solid var(--line); }
+  .ln .tx { padding: 0 14px; white-space: pre; color: var(--ink-2); }
+  .ln.e .tx { color: var(--fail); } .ln.w .tx { color: var(--wait); } .ln.d .tx { color: var(--muted); }
+  .ln.e .no { color: var(--fail); }
+  .ln.target { background: var(--hl-soft); } .ln.target .no { color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--ink); }
+  mark { background: var(--hl); color: inherit; padding: 0 1px; }
+  .cite { display: grid; grid-template-columns: 78px minmax(0, 1fr); font-family: var(--sans); }
+  .cite > div { margin: 4px 14px 8px; border: 1px solid var(--line); border-left: 3px solid var(--dev); background: var(--surface); padding: 6px 10px; font-size: 12.5px; display: flex; align-items: center; gap: 8px; border-radius: var(--r); max-width: 760px; }
+  .cite.test > div { border-left-color: var(--test); }
+  .gap { padding: 3px 0 3px 92px; font: 12px var(--sans); color: var(--muted); border-block: 1px dashed var(--line); background: var(--bg); }
+  .mini { position: relative; border-left: 1px solid var(--line); background: var(--surface); }
+  .mini i { position: absolute; left: 3px; right: 3px; height: 2px; }
+  .mini .e { background: var(--fail); } .mini .w { background: var(--wait); } .mini .c { background: var(--dev); height: 4px; }
+  .mini .vp { position: absolute; left: 0; right: 0; border: 1px solid var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+</style>
+</head>
+<body data-states="normal,indexing,index failed">
+<div class="app">
+  <aside class="rail" data-active="threads"></aside>
+  <main class="main">
+    <div class="top">
+      <div class="crumbs"><a href="threads.html">Threads</a><span class="sep">/</span><a class="mono" href="thread.html">DEMO-142</a><span class="sep">/</span><b class="mono">service.log</b></div>
+      <span class="grow"></span>
+      <button class="btn sm"><svg class="icon s"><use href="#i-download"/></svg>Download</button>
+    </div>
+    <div class="page" style="padding-bottom:24px">
+      <div class="row" style="align-items:flex-start;margin-bottom:14px">
+        <div class="grow">
+          <div class="row"><svg class="icon"><use href="#i-file"/></svg><h1 class="mono" style="font-size:19px">service.log</h1>
+            <span class="chip pass sq" data-state="normal">indexed</span><span class="chip wait sq" data-state="indexing">indexing 62 %</span><span class="chip fail sq" data-state="index failed">index failed</span></div>
+          <div class="meta">
+            <div><span class="lbl">From</span><span><a href="thread.html#e2">Test run e2</a> · <span class="m test">test-rig-1</span></span></div>
+            <div><span class="lbl">Uploaded</span><span class="tnum">Dec 14, 18:38</span></div>
+            <div><span class="lbl">Size</span><span class="tnum">18.2 MB · 213,904 lines</span></div>
+            <div><span class="lbl">Levels</span><span class="tnum"><span style="color:var(--fail)">41 error</span> · <span style="color:var(--wait)">388 warn</span></span></div>
+            <div><span class="lbl">Cited by</span><span>2 entries</span></div>
+            <div><span class="lbl">SHA-256</span><span class="mono">9f2c41e0…a17b</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note wait" data-state="indexing" style="margin-bottom:12px"><svg class="icon"><use href="#i-refresh"/></svg><p>Stored and readable now. Find inside the file and workspace search include it when indexing ends, in about 20 s. Agents that call <span class="mono">search_logs</span> get the same notice.</p></div>
+      <div class="note fail" data-state="index failed" style="margin-bottom:12px"><svg class="icon"><use href="#i-alert"/></svg><div class="grow"><b>Indexing failed:</b> not valid UTF-8 at byte 1,048,577. The file is stored and can be downloaded; search is not available for it.</div><button class="btn sm">Retry indexing</button></div>
+
+      <div class="panel viewer">
+        <div class="vbar">
+          <div class="with-icon" style="width:300px"><svg class="icon s"><use href="#i-search"/></svg><input class="input mono" value="exit code" aria-label="Find in file"></div>
+          <div class="seg"><button class="on">Text</button><button class="mono">.*</button></div>
+          <span class="small muted tnum">3 of 12</span>
+          <button class="btn sm icon-only" aria-label="Previous match"><svg class="icon s"><use href="#i-up"/></svg></button>
+          <button class="btn sm icon-only" aria-label="Next match"><svg class="icon s"><use href="#i-down"/></svg></button>
+          <div class="seg" aria-label="Level"><button class="on">All</button><button>Warn+</button><button>Error</button><button>Cited</button></div>
+          <span class="grow"></span>
+          <label class="small muted" for="goto">Line</label><input id="goto" class="input mono" style="width:90px" value="48213">
+          <button class="btn sm" title="Copy a reference agents understand"><svg class="icon s"><use href="#i-link"/></svg><span class="mono">#L48213</span></button>
+        </div>
+        <div class="vbody">
+          <div class="log" id="log" role="region" aria-label="Log content" tabindex="0"></div>
+          <div class="mini" id="mini" aria-label="Errors and warnings across the file"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+<script>
+  // Sample log around line 48213. Levels: e error, w warn, d debug. Lines are rendered as text, never as HTML.
+  const rows = [
+    [48196,'d','2026-12-14 18:36:02.114 INFO  FirmwareManager::Start version 1.4.2-rc3 (x64)'],
+    [48197,'','2026-12-14 18:36:02.140 INFO  Devices: base B-200 fw 3.1.0, wheel W-30 fw 1.2.4'],
+    [48198,'','2026-12-14 18:36:05.503 INFO  BaseUpdate::Begin target 3.2.0, payload 412 KB'],
+    [48199,'','2026-12-14 18:36:05.511 INFO  BaseUpdate::ClearDisplay sent, waiting for ack'],
+    [48200,'','2026-12-14 18:36:06.498 INFO  BaseUpdate::ClearDisplay ack received (result 0)'],
+    [48201,'','2026-12-14 18:36:06.502 INFO  BaseUpdate::Launch fw\\BaseUpdater.exe --port 4 --file base_3.2.0.bin'],
+    [48202,'w','2026-12-14 18:36:06.610 WARN  Process 8812 started: BaseUpdater.exe 1.4.1.0 (x86), service is 1.4.2.0', 'dev'],
+    [48203,'','2026-12-14 18:36:06.890 INFO  BaseUpdater: entering bootloader'],
+    [48204,'w','2026-12-14 18:36:07.244 WARN  BaseUpdater: device re-enumerated as PID 0x1F21'],
+    'gap:4 lines hidden · show',
+    [48209,'w','2026-12-14 18:36:07.512 WARN  BaseUpdater: SDK handle is x64, updater is x86, retry 1/3'],
+    [48210,'w','2026-12-14 18:36:07.712 WARN  BaseUpdater: SDK handle is x64, updater is x86, retry 2/3'],
+    [48211,'w','2026-12-14 18:36:07.912 WARN  BaseUpdater: SDK handle is x64, updater is x86, retry 3/3'],
+    [48212,'e','2026-12-14 18:36:08.004 ERROR BaseUpdater: could not open device'],
+    [48213,'e target','2026-12-14 18:36:08.006 ERROR BaseUpdate::Launch updater ended with exit code 2', 'test'],
+    [48214,'','2026-12-14 18:36:08.010 INFO  BaseUpdate::Rollback base stays in bootloader, manual recovery needed'],
+    [48215,'d','2026-12-14 18:36:08.022 DEBUG UI notify: UpdateFailed(code=2)'],
+    [48216,'','2026-12-14 18:36:09.140 INFO  FirmwareManager::Inventory refresh requested'],
+    [48217,'w','2026-12-14 18:36:09.402 WARN  Inventory: base in bootloader, version unknown'],
+    [48218,'','2026-12-14 18:36:12.015 INFO  Service: heartbeat ok, 2 devices, 1 in bootloader'],
+    'gap:lines 48,219 – 213,904 load as you scroll',
+  ];
+  const cites = {
+    dev: '<span class="m dev">dev-pc</span><b>Question e3</b><span class="muted">"Which updater binary ran?"</span><a href="thread.html#e3" style="margin-left:auto">Open</a>',
+    test: '<span class="m test">test-rig-1</span><b>Test run e2</b><span class="muted">C1 fail evidence</span><a href="thread.html#e2" style="margin-left:auto">Open</a>',
+  };
+  const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const log = document.getElementById('log');
+  log.innerHTML = rows.map(r => {
+    if (typeof r === 'string') return `<div class="gap">${r.slice(4)}</div>`;
+    const [n, cls, text, cite] = r;
+    let tx = esc(text).replace('exit code', '<mark>exit code</mark>');
+    let html = `<div class="ln ${cls}" id="L${n}"><span class="no tnum">${n.toLocaleString('en-US')}</span><span class="tx">${tx}</span></div>`;
+    if (cite) html += `<div class="cite ${cite}"><span></span><div>${icon('pin','s')}<span class="muted">Cited by</span>${cites[cite]}</div></div>`;
+    return html;
+  }).join('');
+  // Minimap: where errors, warnings and cited lines sit in the whole file.
+  const mini = document.getElementById('mini'); let m = '';
+  [3,4,9,11,12,22,22.4,22.6,23,23.2,41,57,58,71,88,89].forEach((p, i) => m += `<i class="${i % 3 ? 'w' : 'e'}" style="top:${p}%"></i>`);
+  m += '<i class="c" style="top:22.5%"></i><div class="vp" style="top:21.4%;height:4%"></div>';
+  mini.innerHTML = m;
+  document.getElementById('L48213').scrollIntoView({ block: 'center' }); scrollTo(0, 0);
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builds · sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="ide-page" data-states="normal">
+<div class="app">
+  <aside class="rail" data-active="builds"></aside>
+  <main class="main">
+    <div class="top">
+      <div class="crumbs"><span>sample-project</span><span class="sep">/</span><b data-vi="Build">Builds</b></div>
+      <span class="grow"></span>
+      <div class="with-icon gsearch"><svg class="icon s"><use href="#i-search"/></svg><input class="input" placeholder="Search build files and release notes" data-ph-vi="Tìm trong file build và release notes"><kbd>Ctrl K</kbd></div>
+      <button class="chip test sq" data-pop="tpl-notpulled" data-tip="Run files dev-pc has not pulled yet" data-tip-vi="File test mà dev-pc chưa kéo về"><span data-vi="3 file chưa kéo">3 not pulled</span></button>
+    </div>
+
+    <div class="ide blds" data-state="normal">
+      <section class="explorer">
+        <div class="pane-h"><span class="lbl" data-vi="Build">Builds</span><span class="xs muted mono">4 · 612 MB</span><span class="grow"></span><button class="help" data-pop="tpl-k-build" aria-label="What is a build"><svg class="icon s"><use href="#i-help"/></svg></button></div>
+        <div class="scroll"><table class="tbl blist"><thead><tr><th data-vi="Phiên bản">Version</th><th data-vi="Revision">Files</th><th data-vi="Run">Runs</th><th data-vi="Lỗi">Errors</th></tr></thead><tbody>
+          <tr class="on" data-file="build"><td class="mono"><b>1.4.2-rc4</b><span class="xs muted" style="display:block">Dec 16 · 228 MB</span></td><td class="mono small">rev r9</td><td class="mono small">2</td><td><span class="chip fail sq">2</span></td></tr>
+<tr><td class="mono"><b>1.4.2-rc3</b><span class="xs muted" style="display:block">Dec 14 · 226 MB</span></td><td class="mono small">rev r4</td><td class="mono small">2</td><td><span class="chip wait sq">1</span></td></tr>
+<tr><td class="mono"><b>1.4.2-rc2</b><span class="xs muted" style="display:block">Dec 11 · —</span></td><td class="mono small">rev r1</td><td class="mono small">1</td><td><span class="mono muted">0</span></td></tr>
+<tr><td class="mono"><b>1.4.1</b> <span class="pin" data-tip="Pinned: never removed by retention" data-tip-vi="Đã ghim: không bị xoá theo hạn lưu">●</span><span class="xs muted" style="display:block">Dec 10 · 158 MB</span></td><td class="mono small">rev r1</td><td class="mono small">0</td><td><span class="mono muted">0</span></td></tr>
+        </tbody></table>
+        <p class="xs muted" style="padding:10px 12px" data-vi="Giữ 10 bản mới nhất, cộng bản được ghim.">Newest 10 kept, plus pinned ones.</p></div>
+      </section>
+      <section class="viewer">
+        <!-- Build -->
+        <div class="vbar" data-fpane="build"><span class="path">builds/<b>1.4.2-rc4</b></span><span class="m dev">dev-pc</span><span class="xs muted mono">Dec 16 20:05</span><span class="grow"></span>
+          <button class="btn sm" data-tip="Never removed by retention" data-tip-vi="Không bị xoá theo hạn lưu"><span data-vi="Ghim">Pin</span></button>
+          <button class="btn sm ink"><svg class="icon s"><use href="#i-download"/></svg><span data-vi="Tải về">Download</span></button></div>
+        <div class="scroll" data-fpane="build"><div class="bview">
+          <div class="chain dev-c">
+            <div><span class="lbl">Commit</span><b>9f2c1ab</b><span class="xs muted">main · Dec 16</span></div>
+            <div><span class="lbl" data-vi="Tệp">Files</span><b><button class="link" data-href="files.html?file=md3">r9</button></b><span class="xs muted" data-vi="revision lúc phát hành">revision at publish time</span></div>
+            <div><span class="lbl">Build</span><b>1.4.2-rc4</b><span class="xs muted">3 files · 228 MB</span></div>
+            <div style="box-shadow:inset 0 3px var(--test)"><span class="lbl" data-vi="Run">Runs</span><b><button class="link" data-href="runs.html">rc4-bench-run</button></b><b>rc4-smoke</b><span class="xs muted">test-pc</span></div>
+          </div>
+          <div class="panel"><table class="tbl">
+            <thead><tr><th data-vi="File">File</th><th data-vi="Dung lượng">Size</th><th>SHA-256</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="mono">SampleSetup-1.4.2-rc4-x64.msi</td><td class="mono">186 MB</td><td class="mono xs" data-tip="The plugin checks this after every pull" data-tip-vi="Plugin kiểm tra mã này sau mỗi lần kéo về">7d0a…e41b</td><td><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-download"/></svg></button></td></tr>
+              <tr><td class="mono">symbols-1.4.2-rc4.zip</td><td class="mono">42 MB</td><td class="mono xs">b19c…0f72</td><td><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-download"/></svg></button></td></tr>
+              <tr><td class="mono">release-notes.md</td><td class="mono">3 KB</td><td class="mono xs">55e0…a3d9</td><td><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-download"/></svg></button></td></tr>
+            </tbody></table></div>
+          <div class="panel"><div class="panel-h"><span class="lbl">release-notes.md</span></div><div class="panel-b doc" style="padding:12px 16px">
+            <ul><li>Updater retries <code>ClearDisplay</code> once before flashing (R2).</li><li>Installer writes <code>env.json</code> next to the service log.</li></ul></div></div>
+        </div></div>
+      </section>
+      <!-- Inspector -->
+      <section class="inspector">
+        <div class="pane-h"><span class="lbl" data-vi="Chi tiết">Details</span></div>
+        <div class="scroll">
+          <!-- build -->
+          <div data-fpane="build">
+            <div class="isec"><dl class="kv tight">
+              <dt data-vi="Loại">Kind</dt><dd><span class="chip ink">Build</span></dd>
+              <dt data-vi="Phát hành bởi">Published by</dt><dd><span class="m dev">dev-pc</span></dd>
+              <dt data-vi="Lúc">At</dt><dd class="mono" data-tip="Dec 16, 2026 20:05:31 (UTC+7)">Dec 16 20:05</dd>
+              <dt>Commit</dt><dd class="mono">9f2c1ab</dd>
+              <dt data-vi="Tệp">Files</dt><dd class="mono"><button class="link" data-href="files.html?file=md3">r9</button></dd>
+              <dt data-vi="Hạn lưu">Kept</dt><dd class="xs" data-vi="1 trong 10 bản mới nhất">one of the 10 newest</dd>
+            </dl></div>
+            <div class="isec"><div class="lbl" data-vi="Đã kéo về">Pulled by</div>
+              <div class="acc"><span class="k t"></span><span><span class="m test">test-pc</span> <span class="ok"><svg class="icon s"><use href="#i-check"/></svg>sha256</span><code>pull_build</code></span><time>20:31</time></div></div>
+            <div class="isec"><div class="lbl" data-vi="Lần test trên build này">Runs on this build</div>
+              <div class="hits"><a href="#" data-href="runs.html"><span class="muted">Dec 16</span><span>rc4-bench-run · <b style="color:var(--fail)">2 errors</b></span></a><a href="#"><span class="muted">Dec 16</span><span>rc4-smoke · 0 errors</span></a></div></div>
+            <div class="isec"><div class="lbl" data-vi="Agent gọi build này">For an agent</div>
+              <div class="cp"><span>pull_build("1.4.2-rc4")</span><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-copy"/></svg></button></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sbar">
+      <span class="live-tag">live</span>
+      <span data-tip="Agents connected through the Claude connector, bound to this project" data-tip-vi="Agent kết nối qua connector, đã gắn với project này"><span class="m dev">dev-pc</span> &nbsp;<span class="m test">test-pc</span></span>
+      <span>project <b>sample-project</b></span>
+      <span>rev <b>r14</b> · build <b>1.4.2-rc4</b> · <b>12</b> runs</span>
+      <span class="grow"></span>
+      <span>hub.example.com</span><span>MCP 0.1</span>
+    </div>
+  </main>
+</div>
+
+<template id="tpl-k-build"><b data-vi="Build là gì">What a build is</b>
+  <p class="small muted" style="margin-top:6px" data-vi="File cài đặt (.msi, .exe, .zip) không bao giờ bị sửa. Ghi lại commit và revision của project lúc phát hành. Server không chạy file; plugin kiểm tra SHA-256 sau khi kéo về.">Install files (.msi, .exe, .zip) that never change. Records the commit and the project revision at publish time. The server never runs them; the plugin checks SHA-256 after a pull.</p></template>
+
+<script src="assets/app.js"></script>
+<script>
+  /* Open a sample record: tree rows, tabs and links switch the viewer and the inspector.
+     "md3" is the same file at project revision r9 (when build rc4 was published). */
+  const openFile = k => {
+    const base = k === 'md3' ? 'md' : k;
+    document.querySelectorAll('.tree [data-file], .ftabs [data-file]').forEach(el => el.classList.toggle('on', el.dataset.file === base));
+    document.querySelectorAll('[data-fpane]').forEach(el => el.classList.toggle('hidden', !el.dataset.fpane.split(' ').includes(k)));
+  };
+  document.addEventListener('click', e => { const f = e.target.closest('[data-file]'); if (f) { e.preventDefault(); openFile(f.dataset.file); } });
+  openFile(new URLSearchParams(location.search).get('file') || 'build');
+</script>
+<script>document.addEventListener("click", e => { const h = e.target.closest("[data-href]"); if (h) { e.preventDefault(); location.href = h.dataset.href; } });</script>
+</body>
+</html>

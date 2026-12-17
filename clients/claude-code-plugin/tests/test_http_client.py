@@ -1,0 +1,106 @@
+"""HTTP client tests against a local stdlib server: multipart body and length, error mapping, verified downloads."""
+
+import hashlib
+import json
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+from devhub_cli.config import CliError, Server
+from devhub_cli.http import ApiError, Client, Upload
+
+PAYLOAD = b"MZ installer bytes\n" * 1000
+
+
+class Handler(BaseHTTPRequestHandler):
+    seen: dict[str, Any] = {}
+
+    def log_message(self, *args: Any) -> None:  # keep test output quiet
+        pass
+
+    def do_POST(self) -> None:  # noqa: N802 (http.server naming)
+        length = int(self.headers["Content-Length"])
+        body = self.rfile.read(length)
+        Handler.seen = {"length": length, "body": body, "type": self.headers["Content-Type"],
+                        "auth": self.headers["Authorization"], "agent": self.headers["User-Agent"]}
+        self._json(201, {"ok": True})
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path.startswith("/api/v1/missing"):
+            self._json(404, {"error": {"code": "not_found", "message": "No such build.", "details": {}}})
+        elif self.path.startswith("/file"):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(PAYLOAD)))
+            self.end_headers()
+            self.wfile.write(PAYLOAD)
+        else:
+            self._json(200, {"path": self.path})
+
+    def _json(self, status: int, data: dict[str, Any]) -> None:
+        raw = json.dumps(data).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+
+class ClientTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.client = Client(Server(url=f"http://127.0.0.1:{cls.server.server_port}", token="dh_test_token"))
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_multipart_sends_meta_and_files_with_exact_length(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "Setup.msi"
+            path.write_bytes(PAYLOAD)
+            self.client.multipart("/api/v1/x", "meta", {"version": "1.0"}, [Upload("file0", "Setup.msi", path)])
+        seen = Handler.seen
+        self.assertEqual(seen["length"], len(seen["body"]))
+        self.assertIn(b'name="meta"', seen["body"])
+        self.assertIn(b'{"version": "1.0"}', seen["body"])
+        self.assertIn(b'name="file0"; filename="Setup.msi"', seen["body"])
+        self.assertIn(PAYLOAD, seen["body"])
+        self.assertTrue(seen["type"].startswith("multipart/form-data; boundary=devhub-"))
+        self.assertEqual(seen["auth"], "Bearer dh_test_token")
+        self.assertTrue(seen["agent"].startswith("devhub-cli/"))
+
+    def test_query_values_are_encoded_and_none_dropped(self) -> None:
+        answer = self.client.get("/api/v1/q", path="a b/c.md", build=None, has_errors=True)
+        self.assertEqual(answer["path"], "/api/v1/q?path=a+b%2Fc.md&has_errors=true")
+
+    def test_server_error_becomes_api_error_with_code(self) -> None:
+        with self.assertRaises(ApiError) as caught:
+            self.client.get("/api/v1/missing")
+        self.assertEqual((caught.exception.status, caught.exception.error_code), (404, "not_found"))
+
+    def test_download_keeps_file_only_when_sha_matches(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "good.msi"
+            sha = self.client.download("/file", good, hashlib.sha256(PAYLOAD).hexdigest())
+            self.assertEqual((good.read_bytes(), sha), (PAYLOAD, hashlib.sha256(PAYLOAD).hexdigest()))
+            bad = Path(tmp) / "bad.msi"
+            with self.assertRaises(CliError):
+                self.client.download("/file", bad, "0" * 64)
+            self.assertFalse(bad.exists())
+            self.assertEqual(list(Path(tmp).glob("*.devhub-part")), [])
+
+    def test_unreachable_server_is_a_cli_error(self) -> None:
+        client = Client(Server(url="http://127.0.0.1:1", token="dh_x"))
+        with self.assertRaises(CliError):
+            client.get("/api/v1/meta")
+
+
+if __name__ == "__main__":
+    unittest.main()

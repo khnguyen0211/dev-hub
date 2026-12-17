@@ -24,7 +24,12 @@ Rules: `docs/workflow.md` sections 1–3. Templates: [requirements](templates/re
      errors, limits) and marked additive or breaking;
    - security: the impact section answers every threat row of `docs/security.md` that the plan touches;
    - tests: happy path and common failures per task; e2e and scenario evals named where they apply;
-   - stop points: where the implementer must stop and ask the owner.
+   - stop points: where the implementer must stop and ask the owner;
+   - enforcement: every structural rule in D2 (files per module, layers, where code goes) names the check or
+     test that enforces it (`scripts/checks/architecture_checks.py`, a test). A rule no check enforces gets a
+     task that adds the check, before the code it governs;
+   - runtime: every page or header the plan adds is covered by a browser or HTTP check that reads errors
+     (console, CSP, status), not only by a build.
 6. **Register.** Status `Waiting for approval` in `requirements.md` and the same word in the plan table of
    `docs/roadmap.md`. `python scripts/check.py` green.
 7. **Report** (Vietnamese): the folder, a short summary, the decisions the owner must make, open questions

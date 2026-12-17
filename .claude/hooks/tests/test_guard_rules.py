@@ -43,6 +43,35 @@ class SecretFiles(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertIsNone(kind("Bash", command=cmd))
 
+    def test_heredoc_body_written_to_a_file_is_not_a_secret_access(self):
+        # Code written through a heredoc mentions `e.key`, "secrets/" in prose and so on: that is content.
+        cmd = "cat > page.tsx <<'EOF'\nonKeyDown={(e) => e.key === \"Enter\"}\nkeep secrets/ out\nEOF\necho ok"
+        self.assertIsNone(kind("Bash", command=cmd))
+
+    def test_heredoc_written_after_other_commands_is_content(self):
+        cmd = "cd web && cat > src/a.tsx <<'EOF'\nconst k = e.key; // secrets/ stay out\nEOF\nnpx tsc"
+        self.assertIsNone(kind("Bash", command=cmd))
+
+    def test_heredoc_fed_to_a_shell_or_interpreter_is_still_checked(self):
+        # Review finding: the body is commands here, not content.
+        for cmd in ("bash <<EOF\ncat .env\nEOF", "python - <<EOF\nprint(open('.env').read())\nEOF",
+                    "cat <<EOF | bash\ncat .env\nEOF", "sh <<'X'\ncat secrets/db.txt\nX"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "deny")
+        self.assertEqual(kind("Bash", command="bash <<EOF\ngit push origin main\nEOF"), "deny")
+
+    def test_double_angle_that_is_not_a_heredoc_strips_nothing(self):
+        for cmd in ("cat <<< x\ncat .env", "echo $((1<<2))\ncat .env", 'echo "a<<b"\ncat secrets/db.txt',
+                    "cat > f <<EOF\nno closing line\ncat .env"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "deny")
+        self.assertEqual(kind("Bash", command="echo $((1<<2))\ngit push"), "deny")
+
+    def test_heredoc_into_or_after_a_secret_is_still_denied(self):
+        for cmd in ("cat > .env <<'EOF'\nA=1\nEOF", "cat <<EOF > x.txt\nhello\nEOF\ncat .env"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "deny")
+
 
 class GitRules(unittest.TestCase):
     def test_every_form_of_push_is_denied(self):
@@ -75,12 +104,16 @@ class ProductionAndData(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(kind("Bash", command=cmd), "ask")
 
-    def test_destructive_data_commands_ask(self):
+    def test_local_data_commands_are_allowed_while_developing(self):
+        # Owner, 2026-12-17: local dev and test data is disposable; asking for each command blocks the work.
         for cmd in ("docker compose down -v", "docker volume rm devhub_pg", "docker system prune -a",
                     "rm -rf data/", "Remove-Item -Recurse data", 'psql -c "DROP TABLE entries"',
-                    "psql -c 'truncate artifacts'"):
+                    "psql -c 'truncate artifacts'", 'docker exec db psql -c "DROP DATABASE devhub_e2e"'):
             with self.subTest(cmd=cmd):
-                self.assertEqual(kind("Bash", command=cmd), "ask")
+                self.assertIsNone(kind("Bash", command=cmd))
+
+    def test_production_compose_still_asks(self):
+        self.assertEqual(kind("Bash", command="docker compose -f deploy/compose.prod.yaml down -v"), "ask")
 
     def test_local_docker_work_is_allowed(self):
         for cmd in ("docker compose up -d", "docker compose down", "docker compose logs server",

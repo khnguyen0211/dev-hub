@@ -15,7 +15,7 @@ only (ADR 0001); other agents (Codex, Cursor) are a later extension.
 | Independent workers | `.claude/agents/<name>.md` | When spawned | Worker |
 | Knowledge | `docs/`, `plans/`, `mockups/` | When read | Context |
 | Hard limits | `permissions.deny` + `.claude/hooks/guard.py` (fails closed) | Before every tool call | Guard |
-| Sensors | `scripts/check.py`, tests, `check_on_stop.py` | On demand and at every stop with changed code | Check |
+| Sensors | `scripts/check.py` (incl. architecture and plan conformance checks, `scripts/checks/`), tests, `check_on_stop.py` | On demand and at every stop with changed code | Check |
 | State | `docs/STATE.md`, `docs/journal/`, git | SessionStart hook, `/resume` | State |
 
 ## 2. Where new content goes
@@ -40,6 +40,11 @@ Ask in order and stop at the first yes:
 3. Is it a step people forget? → a skill, or a step in an existing one.
 4. Is it design knowledge? → the right doc.
 5. Only if none fits → one short line in `CLAUDE.md`.
+
+Lesson (2026-12-17, ADR 0007): a rule written only in words drifted for a whole plan (no repository layer
+in 5 modules, files named in ticked tasks that never existed, a CSP that blocked fonts on every page). The
+fix was question 1: the architecture check, the plan conformance check and S11 failing on console errors.
+When a design states a structural rule, ask at once how a machine will notice when it breaks.
 
 ## 4. Context budget
 

@@ -2,7 +2,9 @@
 
 `check(tool_name, tool_input)` returns None (no objection) or a Decision:
   deny  secrets (.env files, secrets/, keys) and any `git push`
-  ask   production access, destructive data commands, git history rewrites
+  ask   production access, git history rewrites
+Local data commands (DROP/TRUNCATE, `docker compose down -v`, volume removal) pass: the owner decided on
+2026-12-17 that local dev and test data is disposable and prompts for it block the work.
 The deny rules in settings.json catch the common forms; these rules catch the variants they miss
 (for example `git -C . push`, which a `Bash(git push *)` rule does not match).
 """
@@ -98,27 +100,6 @@ def _check_remote(words: list[str], masked_line: str) -> Decision | None:
     return None
 
 
-_SQL_DESTRUCTIVE = re.compile(r"\b(drop\s+(database|schema|table)|truncate\s+(table\s+)?\w)", re.IGNORECASE)
-
-
-def _check_destructive(words: list[str], line: str) -> Decision | None:
-    lowered = [w.lower() for w in words]
-    head = lowered[0].rsplit("/", 1)[-1]
-    if head == "docker":
-        if "down" in lowered and ("-v" in lowered or "--volumes" in lowered):
-            return Decision("ask", "`docker compose down -v` deletes the database volume.")
-        if "volume" in lowered and ("rm" in lowered or "prune" in lowered):
-            return Decision("ask", "This deletes docker volumes (data).")
-        if "system" in lowered and "prune" in lowered:
-            return Decision("ask", "docker system prune can delete volumes and images.")
-    recursive = any(w in ("-r", "-rf", "-fr", "-R", "-recurse") or w.startswith("-r") for w in lowered[1:])
-    if head in ("rm", "remove-item", "rmdir") and recursive and any(re.search(r"(^|[\\/])data([\\/]|$)", w) for w in lowered[1:]):
-        return Decision("ask", "This deletes the data/ folder.")
-    if _SQL_DESTRUCTIVE.search(line):
-        return Decision("ask", "Destructive SQL (DROP/TRUNCATE).")
-    return None
-
-
 def _mentions_secret(command: str, masked: str) -> bool:
     """A secret path outside quotes, or a quoted string that is itself a path (no spaces).
 
@@ -133,14 +114,65 @@ def _mentions_secret(command: str, masked: str) -> bool:
     return False
 
 
+_HEREDOC_OP = re.compile(r"<<(-?)[ \t]*(['\"]?)([A-Za-z_]\w*)\2")
+_WRITERS = {"cat", "tee"}
+
+
+def _heredoc_into_file(line: str) -> tuple[str, bool] | None:
+    """(delimiter, tabs allowed) when `line` starts a heredoc that `cat` or `tee` writes into a file.
+
+    Anything else (a shell or interpreter reading the body, a pipe after it, `<<<`, `$((1<<2))`, `<<` inside
+    quotes) returns None, so its body stays checked: the guard fails closed.
+    """
+    if "<<<" in line:
+        return None
+    found = _HEREDOC_OP.search(line)
+    if not found:
+        return None
+    before, after = mask_quotes(line[: found.start()]), mask_quotes(line[found.end() :])
+    if "'" in before or '"' in before or "|" in after or "$((" in before:
+        return None
+    words = re.split(r"[;&|]", before)[-1].split()
+    if not words or words[0] not in _WRITERS:
+        return None
+    rest = " ".join(words[1:]) + " " + after
+    writes = ">" in rest if words[0] == "cat" else bool(re.search(r"(^|\s)[^\s>-]", rest))
+    return (found.group(3), found.group(1) == "-") if writes else None
+
+
+def strip_heredoc_bodies(command: str) -> str:
+    """Drop the bodies of heredocs that `cat`/`tee` write into a file: that text is content (code, docs).
+
+    The starting line (with its target) and every line after the closing delimiter stay checked. A heredoc
+    without its closing line keeps its whole text.
+    """
+    lines = command.split("\n")
+    out: list[str] = []
+    index = 0
+    while index < len(lines):
+        out.append(lines[index])
+        start = _heredoc_into_file(lines[index])
+        if start:
+            delimiter, tabs = start
+            for end in range(index + 1, len(lines)):
+                candidate = lines[end].rstrip("\r")
+                if (candidate.lstrip("\t") if tabs else candidate) == delimiter:
+                    out.append(lines[end])
+                    index = end
+                    break
+        index += 1
+    return "\n".join(out)
+
+
 def check_shell(command: str) -> Decision | None:
+    command = strip_heredoc_bodies(command)
     masked = mask_quotes(command)
     if _mentions_secret(command, masked):
         return Decision("deny", "The command touches a secret file (.env, secrets/, keys). Use .env.example; "
                                 "ask the owner for any value you need.")
     asks: list[Decision] = []
     for words in segments(command):
-        for rule in (_check_git(words), _check_remote(words, masked), _check_destructive(words, command)):
+        for rule in (_check_git(words), _check_remote(words, masked)):
             if rule and rule.kind == "deny":
                 return rule
             if rule:

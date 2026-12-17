@@ -8,6 +8,8 @@
 
 > One row per task, in order. "Design" names the D-section it implements. "Check" is the command or test
 > that proves it. "Evidence" is filled when done (command + result, screenshot path, commit).
+> "Files" are real paths: `scripts/checks/plan_checks.py` fails a ticked task whose file does not exist,
+> unless the difference is recorded in §3 or a `Changed:` note in tech-design.md.
 
 | # | Task | Files | Design | Check | Status | Evidence |
 |---|---|---|---|---|---|---|

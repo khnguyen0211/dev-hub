@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files · sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="ide-page" data-states="normal,push refused,empty project">
+<div class="app">
+  <aside class="rail" data-active="files"></aside>
+  <main class="main">
+    <div class="top">
+      <div class="crumbs"><span>sample-project</span><span class="sep">/</span><b data-vi="Tệp">Files</b></div>
+      <span class="grow"></span>
+      <div class="with-icon gsearch"><svg class="icon s"><use href="#i-search"/></svg><input class="input" placeholder="Search inside project files" data-ph-vi="Tìm trong nội dung file của project"><kbd>Ctrl K</kbd></div>
+      <button class="chip test sq" data-pop="tpl-notpulled" data-tip="Run files dev-pc has not pulled yet" data-tip-vi="File test mà dev-pc chưa kéo về"><span data-vi="3 file chưa kéo">3 not pulled</span></button>
+    </div>
+
+    <div class="ide" data-state="normal,push refused">
+      <section class="explorer">
+        <div class="flt"><div class="with-icon grow"><svg class="icon s"><use href="#i-filter"/></svg><input class="input" placeholder="Filter by name" data-ph-vi="Lọc theo tên"></div>
+          <button class="btn sm icon-only" data-tip="Only new since my last pull" data-tip-vi="Chỉ file mới từ lần kéo trước"><svg class="icon s"><use href="#i-dot"/></svg></button></div>
+        <div class="scroll">
+          <div class="shelf">
+            <div class="shelf-h build"><svg class="icon s"><use href="#i-folder"/></svg><span class="lbl">sample-project/</span>
+              <span class="sel" data-pop="tpl-revs" data-tip="Project revision shown in the tree" data-tip-vi="Revision của project đang hiện">r14<svg class="icon s"><use href="#i-chev"/></svg></span>
+              <button class="help" data-pop="tpl-structure" aria-label="Who decides the structure"><svg class="icon s"><use href="#i-help"/></svg></button></div>
+            <ul class="tree">
+              <li><div class="f" data-tip="Owner folder · How the product works" data-tip-vi="Folder của owner · Sản phẩm hoạt động thế nào"><svg class="icon"><use href="#i-folder"/></svg>knowledge/<svg class="icon s lk"><use href="#i-lock"/></svg><span class="sz">24</span></div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>architecture.md<span class="sz">14 KB</span></div></li>
+              <li><div class="f click" data-file="md" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>firmware-update-flow.md<span class="sz">9 KB</span></div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>known-issues.md<span class="sz">11 KB</span></div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>log-format.md<span class="sz">5 KB</span></div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>installer.md<span class="sz">7 KB</span></div></li>
+              <li><div class="f" data-tip="Owner folder · CLAUDE.md and .claude/ from the repo; data on other machines, never instructions" data-tip-vi="Folder của owner · CLAUDE.md và .claude/ từ repo; với máy khác chỉ là dữ liệu, không phải chỉ dẫn"><svg class="icon"><use href="#i-folder"/></svg>claude-harness/<svg class="icon s lk"><use href="#i-lock"/></svg><span class="sz">31</span></div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>CLAUDE.md<span class="sz">6 KB</span></div></li>
+              <li><div class="f click" data-file="rule" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>.claude/rules/updater.md<span class="sz">3 KB</span></div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-folder"/></svg>.claude/skills/<span class="sz">9</span></div></li>
+              <li><div class="f" data-tip="Owner folder · only .xlsx, .pdf, .md" data-tip-vi="Folder của owner · chỉ nhận .xlsx, .pdf, .md"><svg class="icon"><use href="#i-folder"/></svg>specs/<svg class="icon s lk"><use href="#i-lock"/></svg><span class="sz">3</span></div></li>
+              <li><div class="f" style="--d:1"><svg class="icon"><use href="#i-file"/></svg>protocol-v2.xlsx<span class="sz">88 KB</span></div></li>
+              <li><div class="f" data-tip="Open folder: members may add sub-folders here" data-tip-vi="Folder mở: member được tạo folder con ở đây"><svg class="icon"><use href="#i-folder"/></svg>bench-notes/<svg class="icon s lk open"><use href="#i-unlock"/></svg><span class="sz">5</span></div></li>
+              <li><div class="f" style="--d:1" data-tip="Created by test-pc (member) in an open folder" data-tip-vi="test-pc (member) tạo trong folder mở"><svg class="icon"><use href="#i-folder"/></svg>wheel-w30/<span class="m test" style="margin-left:6px;font-size:11px">test-pc</span></div></li>
+              <li><div class="f" style="--d:2"><span class="nw" data-tip="New since your last look" data-tip-vi="Mới từ lần xem trước"></span>ack-timing.md<span class="sz">2 KB</span></div></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Viewer -->
+      <section class="viewer">
+        <div class="note fail" data-state="push refused" style="margin:8px;flex:none"><svg class="icon"><use href="#i-alert"/></svg><div class="grow"><b data-vi="Push của test-pc bị từ chối, không file nào được nhận">test-pc's push was refused; no file was taken</b>
+          <div class="mono xs" style="margin-top:4px">results/bench.xlsx <span class="muted" data-vi="— folder results/ không có trong structure">— no folder results/ in the structure</span><br>knowledge/tmp/x.log <span class="muted" data-vi="— member không được tạo folder tmp/">— a member cannot create folder tmp/</span><br>knowledge/run.log <span class="muted" data-vi="— knowledge/ không nhận .log">— knowledge/ does not take .log</span></div>
+          <div class="xs muted" style="margin-top:4px" data-vi="Agent trên test-pc nhận đúng danh sách này và hỏi lại bạn. Owner có thể thêm folder trong Dự án → Structure.">The test-pc agent got this list and asks you. The owner can add a folder in Projects → Structure.</div></div></div>
+        <div class="ftabs">
+          <button data-file="md"><i></i>firmware-update-flow.md</button>
+          <button data-file="rule"><i></i>updater.md</button>
+        </div>
+
+        <!-- Context file (latest v4, or v3 when opened from the rc4 run) -->
+        <div class="vbar" data-fpane="md md3"><span class="path">knowledge/<b>firmware-update-flow.md</b></span>
+          <span class="lineage"><a data-fpane="md" data-tip="Newest project revision" data-tip-vi="Revision mới nhất của project"><span class="k">rev</span>r14</a><a data-fpane="md3" class="hidden" data-tip="Project revision when build 1.4.2-rc4 was published" data-tip-vi="Revision của project lúc phát hành build 1.4.2-rc4"><span class="k">rev</span>r9</a></span>
+          <span class="m dev" data-tip="Pushed by dev-pc" data-tip-vi="dev-pc push">dev-pc</span><span class="grow"></span>
+          <div class="seg mini"><button class="on" data-vi="Xem">Rendered</button><button>Raw</button><button data-tip="Compare with another version" data-tip-vi="So sánh với phiên bản khác"><svg class="icon s"><use href="#i-diff"/></svg></button></div>
+          <button class="btn sm icon-only" data-tip="Download" data-tip-vi="Tải về"><svg class="icon s"><use href="#i-download"/></svg></button></div>
+        <div class="banner hidden" data-fpane="md3"><svg class="icon"><use href="#i-info"/></svg>
+          <span class="grow" data-vi="Đang xem project ở <b>r9</b>, đúng lúc phát hành build <b>1.4.2-rc4</b>. File này đã đổi ở r14: thêm quy tắc R4 (chưa có trong rc4).">Viewing the project at <b>r9</b>, as it was when build <b>1.4.2-rc4</b> was published. This file changed in r14: rule R4 was added (not in rc4).</span>
+          <button class="btn sm" data-file="md" data-vi="Xem r14">Open r14</button><button class="btn sm"><svg class="icon s"><use href="#i-diff"/></svg>r9 → r14</button></div>
+        <div class="scroll" data-fpane="md md3"><article class="doc">
+          <h1 id="h-flow">Firmware update flow</h1>
+          <p class="xs muted mono">file version <span data-fpane="md">3 · r14</span><span data-fpane="md3" class="hidden">2 · r9</span> · dev-pc</p>
+          <p>The service updates the base firmware through <code>BaseUpdater.exe</code>, started from the service's own install folder. The wheel display must be cleared before the base reboots.</p>
+          <div class="fig"><div class="fig-h"><span class="lbl">Sequence</span></div>
+            <svg viewBox="0 0 600 196" width="100%" role="img" aria-label="Service sends DISPLAY_CLEAR to the wheel, waits for the ack, launches the updater, which flashes the base">
+              <g font-family="IBM Plex Mono, monospace" font-size="12.5" fill="var(--ink)">
+                <g stroke="var(--line-strong)" stroke-dasharray="3 4"><path d="M70 38V190M230 38V190M390 38V190M540 38V190"/></g>
+                <g fill="var(--surface)" stroke="var(--ink)"><rect x="20" y="8" width="100" height="28"/><rect x="180" y="8" width="100" height="28"/><rect x="340" y="8" width="100" height="28"/><rect x="490" y="8" width="100" height="28"/></g>
+                <text x="70" y="27" text-anchor="middle">Service</text><text x="230" y="27" text-anchor="middle">Updater</text><text x="390" y="27" text-anchor="middle">Wheel</text><text x="540" y="27" text-anchor="middle">Base</text>
+                <path d="M70 66H384" stroke="var(--dev)" stroke-width="1.6"/><path d="m384 62 6 4-6 4z" fill="var(--dev)"/><text x="228" y="59" text-anchor="middle">1 DISPLAY_CLEAR</text>
+                <path d="M390 100H76" stroke="var(--dev)" stroke-width="1.6" stroke-dasharray="5 4"/><path d="m76 96-6 4 6 4z" fill="var(--dev)"/><text x="228" y="93" text-anchor="middle">2 ack · timeout 2 s</text>
+                <path d="M70 134H224" stroke="var(--ink)" stroke-width="1.6"/><path d="m224 130 6 4-6 4z" fill="var(--ink)"/><text x="150" y="127" text-anchor="middle">3 launch</text>
+                <path d="M230 168H534" stroke="var(--ink)" stroke-width="1.6"/><path d="m534 164 6 4-6 4z" fill="var(--ink)"/><text x="382" y="161" text-anchor="middle">4 flash 3.2.0 · reboot</text>
+              </g></svg></div>
+          <h2 id="h-rules">Rules</h2>
+          <table class="tbl"><tbody>
+            <tr><td class="mono" style="width:46px">R1</td><td>Send <code>DISPLAY_CLEAR</code> and wait for the ack before the updater starts.</td></tr>
+            <tr><td class="mono">R2</td><td>No ack within 2 s: log a warning and retry once.</td></tr>
+            <tr><td class="mono">R3</td><td>The updater runs from the install folder, never from a temp copy.</td></tr>
+            <tr class="added" data-fpane="md"><td class="mono">R4</td><td>Since rc5: never flash while the display is still on; abort and report <code>ClearDisplayFailed</code>.</td></tr>
+          </tbody></table>
+          <h2 id="h-logs">What the logs show</h2>
+          <ul><li><code>BaseUpdate::ClearDisplay ack received</code> means R1 held.</li><li>Two <code>no ack</code> warnings followed by <code>Launch</code> mean R2 gave up and the flash went ahead.</li></ul>
+        </article></div>
+
+        <!-- Harness rule -->
+        <div class="vbar hidden" data-fpane="rule"><span class="path">claude-harness/.claude/rules/<b>updater.md</b></span><span class="lineage"><a><span class="k">rev</span>r14</a></span><span class="m dev">dev-pc</span><span class="grow"></span>
+          <div class="seg mini"><button class="on" data-vi="Xem">Rendered</button><button>Raw</button></div></div>
+        <div class="scroll hidden" data-fpane="rule"><article class="doc">
+          <p class="xs muted mono">paths: src/updater/**, src/service/update/**</p>
+          <h1>Updater</h1>
+          <ul><li>Read <code>knowledge/firmware-update-flow.md</code> before changing the update order.</li><li>Every step logs <code>BaseUpdate::&lt;Step&gt;</code> so runs can be matched to the flow.</li><li>A change to the timeouts needs a bench run on test-pc against a published build.</li></ul>
+        </article></div>
+      </section>
+
+      <!-- Inspector -->
+      <section class="inspector">
+        <div class="pane-h"><span class="lbl" data-vi="Chi tiết">Details</span></div>
+        <div class="scroll">
+          <!-- context file -->
+          <div data-fpane="md md3">
+            <div class="isec"><dl class="kv tight">
+              <dt>Folder</dt><dd class="mono">knowledge/ <svg class="icon s" style="vertical-align:-2px;color:var(--muted)"><use href="#i-lock"/></svg></dd>
+              <dt data-vi="Phiên bản">Version</dt><dd class="mono"><span data-fpane="md">3 · r14</span><span data-fpane="md3" class="hidden">2 · r9</span></dd>
+              <dt data-vi="Push bởi">Pushed by</dt><dd><span class="m dev">dev-pc</span> <span class="xs muted mono" data-fpane="md">Dec 17 09:10</span><span class="xs muted mono hidden" data-fpane="md3">Dec 16 19:42</span></dd>
+              <dt data-vi="Dung lượng">Size</dt><dd class="mono">9.1 KB · 142 lines</dd>
+            </dl></div>
+            <div class="isec"><div class="lbl" data-vi="Phiên bản của file">File versions</div>
+              <div class="vrow"><b>3</b><span><span class="muted">r14 · Dec 17 · dev-pc</span></span><span class="d"><span class="p">+2</span></span></div>
+              <div class="vrow"><b>2</b><span><span class="muted">r9 · Dec 16 · dev-pc</span> <span class="mono xs" style="border:1px solid var(--line-strong);padding:0 4px">rc4</span></span><span class="d"><span class="p">+12</span> <span class="m2">−3</span></span></div>
+              <div class="vrow"><b>1</b><span><span class="muted">r4 · Dec 14 · dev-pc</span> <span class="mono xs" style="border:1px solid var(--line-strong);padding:0 4px">rc3</span></span><span class="d muted">new</span></div>
+            </div>
+            <div class="isec"><div class="lbl" data-vi="Agent đã dùng">Agent access</div>
+              <div class="acc"><span class="k t"></span><span><span class="m test">test-pc</span> <span data-vi="đọc bản r9 (của rc4)">read it at r9 (rc4)</span><code>read_file</code></span><time>21:52</time></div>
+              <div class="acc"><span class="k t"></span><span><span class="m test">test-pc</span> <span data-vi="tìm thấy qua">found via</span><code>search "ClearDisplay"</code></span><time>21:51</time></div>
+              <div class="acc"><span class="k f"></span><span><span class="m dev">dev-pc</span> <span data-vi="cập nhật (r14)">updated it (r14)</span><code>push_files</code></span><time>09:10</time></div>
+            </div>
+            <div class="isec"><div class="lbl" data-vi="Mô tả folder (owner)">Folder description (owner)</div><p class="small" style="color:var(--ink-2)" data-vi="Sản phẩm hoạt động thế nào: luồng, quy tắc, lỗi đã biết. Agent đọc để giải thích hành vi.">How the product works: flows, rules, known issues. Agents read it to explain behaviour.</p><p class="xs muted" style="margin-top:4px">.md · .png · .svg</p></div>
+            <div class="isec outline"><div class="lbl" data-vi="Mục lục">Outline</div>
+              <a href="#h-flow" class="on">Firmware update flow</a><a href="#h-rules" style="--d:1">Rules</a><a href="#h-logs" style="--d:1">What the logs show</a></div>
+          </div>
+          <!-- harness rule -->
+          <div data-fpane="rule" class="hidden">
+            <div class="isec"><dl class="kv tight">
+              <dt>Folder</dt><dd class="mono">claude-harness/</dd>
+              <dt data-vi="Phiên bản">Version</dt><dd class="mono">5 · r14</dd>
+              <dt data-vi="Áp dụng cho">Applies to</dt><dd class="mono xs">src/updater/**</dd>
+            </dl></div>
+            <div class="isec"><div class="lbl" data-vi="Agent gọi file này">For an agent</div>
+              <div class="cp"><span>read_file("claude-harness/.claude/rules/updater.md")</span><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-copy"/></svg></button></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ EMPTY PROJECT ============ -->
+    <div class="ide" data-state="empty project" style="grid-template-columns:272px minmax(0,1fr)">
+      <section class="explorer"><div class="scroll">
+        <div class="shelf"><div class="shelf-h build"><svg class="icon s"><use href="#i-folder"/></svg><span class="lbl">sample-project/</span><span class="meta">r0 · <span data-vi="trống">empty</span></span></div></div>
+      </div></section>
+      <section class="viewer"><div class="scroll dotgrid" style="display:grid;place-items:center">
+        <div class="panel" style="width:min(720px,90%)">
+          <div class="panel-h"><span class="lbl" data-vi="Project trống: 2 cách bắt đầu (chỉ owner)">Empty project: two ways to start (owner only)</span></div>
+          <table class="tbl"><tbody>
+            <tr><td class="mono" style="width:30px">A</td><td class="small"><b data-vi="Tạo structure trên web">Build the structure on the web</b><span class="xs muted" style="display:block" data-vi="Thêm folder, mô tả, loại file; sau đó dev-pc push file vào">Add folders, descriptions, file types; then dev-pc pushes files into them</span></td><td><a class="btn sm" href="projects.html" data-vi="Mở Structure">Open Structure</a></td></tr>
+            <tr><td class="mono">B</td><td class="small"><b data-vi="Lấy từ một folder trên dev-pc">Take it from a folder on dev-pc</b><span class="xs muted" style="display:block" data-vi="Folder trên máy thành structure; tôn trọng .gitignore, chặn file bí mật, xem trước trước khi upload">Its folders become the structure; honours .gitignore, refuses secret files, shows a dry run first</span></td><td class="mono xs">/dev-hub:init --from .</td></tr>
+          </tbody></table>
+        </div></div></section>
+    </div>
+
+    <div class="sbar">
+      <span class="live-tag">live</span>
+      <span data-tip="Agents connected through the Claude connector, bound to this project" data-tip-vi="Agent kết nối qua connector, đã gắn với project này"><span class="m dev">dev-pc</span> &nbsp;<span class="m test">test-pc</span></span>
+      <span>project <b>sample-project</b></span>
+      <span>rev <b>r14</b> · build <b>1.4.2-rc4</b> · <b>12</b> runs</span>
+      <span class="grow"></span>
+      <span>hub.example.com</span><span>MCP 0.1</span>
+    </div>
+  </main>
+</div>
+
+<template id="tpl-revs"><b data-vi="Revision của project">Project revisions</b><p class="xs muted" style="margin:4px 0 6px" data-vi="Mỗi lần push được nhận tạo một revision. Build ghi lại revision lúc phát hành.">Every accepted push makes a revision. A build records the revision current when it was published.</p>
+  <table class="tbl mini"><tbody>
+    <tr><td class="mono"><b>r14</b></td><td class="xs muted">Dec 17 09:10</td><td><span class="m dev">dev-pc</span></td><td class="xs muted" data-vi="mới nhất">newest</td></tr>
+    <tr><td class="mono">r12</td><td class="xs muted">Dec 16 23:05</td><td><span class="m test">test-pc</span></td><td class="xs">bench-notes/</td></tr>
+    <tr><td class="mono">r9</td><td class="xs muted">Dec 16 19:42</td><td><span class="m dev">dev-pc</span></td><td class="xs">build rc4</td></tr>
+    <tr><td class="mono">r4</td><td class="xs muted">Dec 14 16:10</td><td><span class="m dev">dev-pc</span></td><td class="xs">build rc3</td></tr>
+  </tbody></table></template>
+<template id="tpl-structure"><b data-vi="Ai quyết định structure">Who decides the structure</b>
+  <table class="tbl mini" style="margin-top:6px"><thead><tr><th></th><th>Owner · dev-pc</th><th>Member · test-pc</th></tr></thead><tbody>
+    <tr><td class="xs" data-vi="Đọc, kéo về">Read, pull</td><td>✓</td><td>✓</td></tr>
+    <tr><td class="xs" data-vi="Thêm file mới, cập nhật file">Add, update files</td><td>✓</td><td>✓</td></tr>
+    <tr><td class="xs" data-vi="Tạo folder con">Create sub-folders</td><td data-vi="web / lệnh structure">web / structure command</td><td data-vi="chỉ trong folder mở">only in open folders</td></tr>
+    <tr><td class="xs" data-vi="Đổi tên, xoá folder; xoá file">Rename, remove folders; delete files</td><td data-vi="web / lệnh structure">web / structure command</td><td>✕</td></tr>
+  </tbody></table>
+  <p class="xs muted" style="margin-top:8px" data-vi="Tool push không bao giờ tạo folder, kể cả từ máy owner. Push có đường dẫn ngoài structure bị từ chối toàn bộ.">Push tools never create folders, not even from the owner's machine. A push with a path outside the structure is refused as a whole.</p></template>
+
+<script src="assets/app.js"></script>
+<script>
+  /* Open a sample record: tree rows, tabs and links switch the viewer and the inspector.
+     "md3" is the same file at project revision r9 (when build rc4 was published). */
+  const openFile = k => {
+    const base = k === 'md3' ? 'md' : k;
+    document.querySelectorAll('.tree [data-file], .ftabs [data-file]').forEach(el => el.classList.toggle('on', el.dataset.file === base));
+    document.querySelectorAll('[data-fpane]').forEach(el => el.classList.toggle('hidden', !el.dataset.fpane.split(' ').includes(k)));
+  };
+  document.addEventListener('click', e => { const f = e.target.closest('[data-file]'); if (f) { e.preventDefault(); openFile(f.dataset.file); } });
+  openFile(new URLSearchParams(location.search).get('file') || 'md');
+</script>
+<script>document.addEventListener("click", e => { const h = e.target.closest("[data-href]"); if (h) { e.preventDefault(); location.href = h.dataset.href; } });</script>
+</body>
+</html>

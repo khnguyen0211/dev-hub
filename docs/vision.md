@@ -26,8 +26,8 @@ each project harness, and the harnesses themselves as templates to fork for a ne
 | User | Uses dev-hub through | Needs |
 |---|---|---|
 | Owner (developer) | Web UI, Claude Code on the dev machine | See and steer what agents exchange, review evidence |
-| Agent on the dev machine | MCP (Claude Code plugin) | Publish what a build changed and what to test; read test results and logs |
-| Agent on the test machine | MCP (Claude Code plugin) + collector | Understand what to test and why; submit results, logs, environment |
+| Agent on the dev machine (owner) | MCP (Claude Code plugin) | Push project files and builds; pull runs and find causes |
+| Agent on the test machine (member) | MCP (Claude Code plugin) | Pull builds; push runs; read the project files of the build under test to explain odd behaviour |
 | Teammates (phase 2) | Web UI, MCP | Reference the same context and knowledge |
 | Other apps, e.g. cad-app (phase 3) | REST API | Read summaries quickly |
 
@@ -37,7 +37,7 @@ Each phase ends when its exit criteria hold. A plan outside the current phase wa
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **1. MVP: context exchange** | Workspaces and projects, threads per ticket or topic, typed entries (brief, test run, question, answer, note), artifacts (logs, screenshots) with log search, machine and agent identity with tokens, MCP server, web UI to review, Claude Code plugin, deploy on the VPS with Docker | A real ticket goes dev → test → dev through dev-hub only, on two machines, with no copy by hand; the owner reviews it in the web UI |
+| **1. MVP: shared project files, builds and runs** | Projects as folders whose structure the owner sets (ADR 0005); machines take part as owner or member; files with revisions and versions, pushed one-way, never deleted by a push; builds (.msi/.exe, SHA-256) and runs (logs, environment) as their own menus, linked run → build → project revision; agents read, search and push text through MCP and move files, builds and logs with the plugin's CLI, each machine with its own token (ADR 0006); web UI; Claude Code plugin; deploy on the VPS with Docker | The test machine's agent explains odd behaviour with the project files as they were for the build under test, and the dev machine's agent finds the cause from that run's logs, with no copy by hand |
 | 2. Team | Users, roles, invitations, per-workspace access, audit log, admin screens | A teammate joins and works on a shared thread with only the rights given |
 | 3. External clients | API keys with scopes for apps, webhooks, read summaries (cad-app) | cad-app shows dev-hub data through the public API |
 | 4. Knowledge | Index the knowledge of project harnesses (from git), search across projects (full text, then semantic) | An agent in project A finds and cites a fact from project B's harness |
@@ -56,5 +56,6 @@ Each phase ends when its exit criteria hold. A plan outside the current phase wa
 
 ## Not goals
 
+- Not a router of work: the MVP does not model tickets or turns (ADR 0003 to ADR 0005).
 - Not a chat app between people, not an issue tracker (Jira stays where tickets live), not a CI system.
 - Not a replacement for each project's harness: dev-hub connects them.

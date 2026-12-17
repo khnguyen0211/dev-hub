@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log search · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .q { display: flex; gap: 8px; align-items: center; }
+  .q .input { height: 40px; font-size: 15px; }
+  .q .btn { height: 40px; }
+  .agent-eq { margin-top: 8px; font: 12px var(--mono); color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; margin-top: 20px; align-items: start; }
+  .facet { display: flex; flex-direction: column; gap: 2px; margin-bottom: 18px; }
+  .facet .lbl { margin-bottom: 6px; }
+  .facet label { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 6px; border-radius: var(--r); cursor: pointer; }
+  .facet label:hover { background: var(--surface-2); }
+  .facet label .n { margin-left: auto; font: 500 11.5px var(--mono); color: var(--muted); }
+  .facet input { accent-color: var(--ink); margin: 0; }
+  .res { margin-bottom: 14px; }
+  .ctx { font: 12.5px/21px var(--mono); background: var(--sunken); }
+  .ctx .ln { display: grid; grid-template-columns: 78px minmax(0, 1fr); }
+  .ctx .no { text-align: right; padding-right: 12px; color: var(--faint); border-right: 1px solid var(--line); }
+  .ctx .tx { padding: 0 14px; white-space: pre; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  .ctx .hit { background: var(--hl-soft); } .ctx .hit .no { color: var(--ink); font-weight: 600; }
+  .ctx .sep { height: 1px; background: var(--line); }
+  mark { background: var(--hl); color: inherit; }
+</style>
+</head>
+<body data-states="normal,no results">
+<div class="app">
+  <aside class="rail" data-active="search"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>sample-project</span><span class="sep">/</span><b>Log search</b></div></div>
+    <div class="page">
+      <div class="page-head"><div class="grow"><h1>Log search</h1><p class="sub">Every indexed log and text file uploaded by your machines. Agents run the same search.</p></div></div>
+
+      <div class="q">
+        <div class="with-icon grow"><svg class="icon"><use href="#i-search"/></svg><input class="input mono" value="exit code 2" aria-label="Search logs"></div>
+        <div class="seg" style="height:40px"><button class="on" style="height:38px">Text</button><button style="height:38px">Regex</button></div>
+        <button class="btn ink">Search</button>
+      </div>
+      <div class="agent-eq"><svg class="icon s"><use href="#i-bot"/></svg>same as <span style="color:var(--ink-2)">search_logs(query="exit code 2", since="30d")</span> · <span data-state="normal">14 matches in 3 files · 0.21 s</span><span data-state="no results">0 matches in 37 files</span></div>
+
+      <div class="layout">
+        <aside>
+          <div class="facet"><span class="lbl">Thread</span>
+            <label><input type="checkbox" checked> All threads</label>
+            <label><input type="checkbox"> <span class="mono">DEMO-142</span><span class="n">12</span></label>
+            <label><input type="checkbox"> <span class="mono">DEMO-151</span><span class="n">1</span></label>
+            <label><input type="checkbox"> <span class="mono">DEMO-148</span><span class="n">1</span></label>
+          </div>
+          <div class="facet"><span class="lbl">Uploaded by</span>
+            <label><input type="checkbox"> <span class="m test">test-rig-1</span><span class="n">13</span></label>
+            <label><input type="checkbox"> <span class="m test">test-rig-2</span><span class="n">1</span></label>
+            <label><input type="checkbox"> <span class="m dev">dev-pc</span><span class="n">0</span></label>
+          </div>
+          <div class="facet"><span class="lbl">Line level</span>
+            <label><input type="checkbox" checked> Any</label>
+            <label><input type="checkbox"> <span style="color:var(--fail)">Error</span><span class="n">13</span></label>
+            <label><input type="checkbox"> <span style="color:var(--wait)">Warn</span><span class="n">1</span></label>
+          </div>
+          <div class="facet"><span class="lbl">Time</span>
+            <select class="input"><option>Last 30 days</option><option>Last 7 days</option><option>Any time</option></select>
+          </div>
+        </aside>
+
+        <div>
+          <div data-state="normal">
+            <div class="panel res">
+              <div class="panel-h"><svg class="icon s"><use href="#i-file"/></svg><a class="mono" href="artifact.html">service.log</a><span class="muted small">in <a class="mono" href="thread.html">DEMO-142</a> · <span class="m test xs">test-rig-1</span> · Dec 14 · rc3 run</span><span class="grow"></span><span class="chip xs plain">12 matches</span></div>
+              <div class="ctx">
+                <div class="ln"><span class="no">48,212</span><span class="tx">2026-12-14 18:36:08.004 ERROR BaseUpdater: could not open device</span></div>
+                <div class="ln hit"><span class="no">48,213</span><span class="tx">2026-12-14 18:36:08.006 ERROR BaseUpdate::Launch updater ended with <mark>exit code 2</mark></span></div>
+                <div class="ln"><span class="no">48,214</span><span class="tx">2026-12-14 18:36:08.010 INFO  BaseUpdate::Rollback base stays in bootloader, manual recovery needed</span></div>
+                <div class="sep"></div>
+                <div class="ln"><span class="no">52,870</span><span class="tx">2026-12-14 18:41:19.301 INFO  BaseUpdate::Retry requested by user</span></div>
+                <div class="ln hit"><span class="no">52,871</span><span class="tx">2026-12-14 18:41:21.884 ERROR BaseUpdate::Launch updater ended with <mark>exit code 2</mark></span></div>
+                <div class="ln"><span class="no">52,872</span><span class="tx">2026-12-14 18:41:21.890 INFO  BaseUpdate::Rollback base stays in bootloader, manual recovery needed</span></div>
+              </div>
+              <div class="panel-b small" style="padding:8px 14px"><a href="artifact.html">All 12 matches in this file</a> <span class="muted">· cited by Test run e2</span></div>
+            </div>
+            <div class="panel res">
+              <div class="panel-h"><svg class="icon s"><use href="#i-file"/></svg><span class="mono">installer-repair.log</span><span class="muted small">in <span class="mono">DEMO-151</span> · <span class="m test xs">test-rig-2</span> · Dec 16</span><span class="grow"></span><span class="chip xs plain">1 match</span></div>
+              <div class="ctx">
+                <div class="ln"><span class="no">1,904</span><span class="tx">MSI (s) (A4:18) [10:22:41:902]: Executing op: ServiceControl(Name=SampleService,Action=2)</span></div>
+                <div class="ln hit"><span class="no">1,905</span><span class="tx">MSI (s) (A4:18) [10:22:43:117]: Custom action StopHelper returned <mark>exit code 2</mark></span></div>
+                <div class="ln"><span class="no">1,906</span><span class="tx">MSI (s) (A4:18) [10:22:43:120]: Product: SampleApp -- Repair continued with warnings</span></div>
+              </div>
+            </div>
+            <div class="panel res">
+              <div class="panel-h"><svg class="icon s"><use href="#i-file"/></svg><span class="mono">updater-console.txt</span><span class="muted small">in <span class="mono">DEMO-148</span> · <span class="m test xs">test-rig-1</span> · Dec 15</span><span class="grow"></span><span class="chip xs plain">1 match</span></div>
+              <div class="ctx"><div class="ln hit"><span class="no">88</span><span class="tx">[updater] bootloader 2.0.7 rejected image, <mark>exit code 2</mark> (signature)</span></div></div>
+            </div>
+            <p class="muted small" style="text-align:center">End of results · 14 of 14 matches</p>
+          </div>
+
+          <div class="panel" data-state="no results"><div class="empty">
+            <svg class="icon" style="width:28px;height:28px;color:var(--muted)"><use href="#i-search"/></svg>
+            <h2>No matches for "exit code 2"</h2>
+            <p class="muted" style="max-width:520px;margin:0 auto">Searched 37 indexed files from the last 30 days. Try "Any time", Regex, or a shorter text. One file is still indexing and is not searched yet.</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

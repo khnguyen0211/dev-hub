@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home · sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .hero { padding: 0; overflow: hidden; }
+  .hero-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .flow { display: block; width: 100%; height: auto; }
+  .flow text { font-family: var(--sans); fill: var(--ink); }
+  .flow .mono { font-family: var(--mono); }
+  .flow svg[x] { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .flow .mut { fill: var(--muted); }
+  .flow .node { fill: var(--surface); stroke: var(--line-strong); }
+  .flow .hot { cursor: pointer; }
+  .flow .hot:hover .node, .flow .hot:focus .node { stroke: var(--ink); }
+  .flow .hot:hover .shelf, .flow .hot:focus .shelf { stroke-width: 2; }
+  .flow .wire { fill: none; stroke-width: 2; }
+  .flow .dash { stroke-dasharray: 6 6; animation: flowdash 1.2s linear infinite; }
+  @keyframes flowdash { to { stroke-dashoffset: -12; } }
+  .flow .pill rect { fill: var(--surface); stroke: var(--line-strong); }
+  .flow .pill text { font: 600 11px var(--sans); }
+  .legend { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+  .lg { display: inline-flex; align-items: center; gap: 7px; }
+  .lg svg { width: 30px; height: 8px; }
+  .shelfcard { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+  .act { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; }
+  .act .ai { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
+  .mrow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .steps3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .st { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .st .num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--mono); background: var(--surface-2); }
+  .st.done .num { background: var(--pass); color: #fff; }
+</style>
+</head>
+<body data-states="normal,just deployed">
+<div class="app">
+  <aside class="rail" data-active="home"></aside>
+  <main class="main">
+    <div class="top">
+      <div class="crumbs"><span>sample-project</span><span>/</span><b data-vi="Tổng quan">Home</b></div>
+      <span class="grow"></span>
+      <span class="live" data-tip="Updates appear without reloading" data-tip-vi="Tự cập nhật, không cần tải lại"><span data-vi="Trực tiếp">Live</span></span>
+    </div>
+    <div class="page">
+      <div class="page-head">
+        <div class="grow"><h1 data-vi="Một kệ chung cho cả 2 máy">One shared shelf for both machines</h1>
+          <p class="sub" data-vi="Máy dev để tri thức và harness lên kệ. Máy test để log lên. Agent mỗi bên lấy thứ mình cần.">dev-pc puts knowledge and harness on it. test-pc puts logs on it. Each agent takes what it needs.</p></div>
+        <a class="btn" href="how.html">
+          <svg class="icon s"><use href="#i-play"/></svg><span data-vi="Xem cách hoạt động">See how it works</span></a>
+      </div>
+
+      <!-- FLOW DIAGRAM (signature) -->
+      <div class="card hero" style="margin-bottom:16px">
+        <div class="hero-h"><span class="eyebrow" data-vi="Luồng của project">Project flow</span><button class="help" data-pop="tpl-flowhelp" aria-label="How to read this"><svg class="icon"><use href="#i-help"/></svg></button><span class="grow"></span><span class="xs muted" data-vi="Rê chuột để xem nhanh · click để xem chi tiết">Hover for a hint · click for details</span></div>
+        <div class="dotgrid" data-state="normal">
+          <svg class="flow" viewBox="0 0 1100 340" role="img" aria-label="dev-pc pushes knowledge and harness, test-pc pushes logs; test-pc reads knowledge, dev-pc pulls logs">
+            <defs>
+              <path id="p-dk" d="M250 150 C 330 150, 330 112, 410 112"/>
+              <path id="p-dh" d="M250 175 C 330 175, 330 182, 410 182"/>
+              <path id="p-tl" d="M850 180 C 770 180, 770 258, 690 258"/>
+              <path id="p-kt" d="M690 112 C 770 112, 770 150, 850 150"/>
+              <path id="p-ht" d="M690 182 C 770 182, 770 165, 850 165"/>
+              <path id="p-ld" d="M410 268 C 330 268, 330 200, 250 200"/>
+              <marker id="ah-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--dev)"/></marker>
+              <marker id="ah-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--test)"/></marker>
+            </defs>
+            <!-- wires: solid = push, dashed = read / pull -->
+            <use href="#p-dk" class="wire" stroke="var(--dev)" marker-end="url(#ah-d)"/>
+            <use href="#p-dh" class="wire" stroke="var(--dev)" marker-end="url(#ah-d)"/>
+            <use href="#p-tl" class="wire" stroke="var(--test)" marker-end="url(#ah-t)"/>
+            <use href="#p-kt" class="wire dash" stroke="var(--dev)" marker-end="url(#ah-d)" opacity=".75"/>
+            <use href="#p-ht" class="wire dash" stroke="var(--dev)" marker-end="url(#ah-d)" opacity=".75"/>
+            <use href="#p-ld" class="wire dash" stroke="var(--test)" marker-end="url(#ah-t)" opacity=".75"/>
+            <!-- moving files -->
+            <g class="anim-only">
+              <rect width="12" height="14" x="-6" y="-7" rx="2" fill="var(--dev)"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#p-dk"/></animateMotion></rect>
+              <rect width="12" height="14" x="-6" y="-7" rx="2" fill="var(--test)"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#p-tl"/></animateMotion></rect>
+              <circle r="4" fill="var(--dev)"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#p-kt"/></animateMotion></circle>
+              <circle r="4" fill="var(--test)"><animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#p-ld"/></animateMotion></circle>
+            </g>
+            <!-- verb pills -->
+            <g class="pill hot" data-pop="tpl-push" data-tip="Push: upload files to the project" data-tip-vi="Push: đẩy file lên project" tabindex="0"><rect x="296" y="122" width="56" height="22" rx="11"/><text x="324" y="137" text-anchor="middle" style="fill:var(--dev)">push ↑</text></g>
+            <g class="pill hot" data-pop="tpl-push" data-tip="Push: upload files to the project" data-tip-vi="Push: đẩy file lên project" tabindex="0"><rect x="742" y="205" width="56" height="22" rx="11"/><text x="770" y="220" text-anchor="middle" style="fill:var(--test)">push ↑</text></g>
+            <g class="pill hot" data-pop="tpl-read" data-tip="Read: an agent opens a file without copying it" data-tip-vi="Read: agent mở file, không cần tải về" tabindex="0"><rect x="744" y="118" width="52" height="22" rx="11"/><text x="770" y="133" text-anchor="middle" style="fill:var(--dev)">read</text></g>
+            <g class="pill hot" data-pop="tpl-pull" data-tip="Pull: download files to this machine" data-tip-vi="Pull: kéo file về máy này" tabindex="0"><rect x="298" y="226" width="56" height="22" rx="11"/><text x="326" y="241" text-anchor="middle" style="fill:var(--test)">pull ↓</text></g>
+
+            <!-- dev-pc -->
+            <g class="hot" data-pop="tpl-dev" data-tip="dev-pc · online · Claude Code connected" data-tip-vi="dev-pc · online · Claude Code đã kết nối" tabindex="0">
+              <rect class="node" x="30" y="108" width="220" height="120" rx="14"/>
+              <rect x="30" y="108" width="6" height="120" rx="3" fill="var(--dev)"/>
+              <rect x="52" y="126" width="34" height="34" rx="9" fill="var(--dev-soft)"/>
+              <svg x="60" y="134" width="18" height="18" style="color:var(--dev)"><use href="#i-laptop"/></svg>
+              <text x="98" y="140" class="mono" font-size="15" font-weight="600">dev-pc</text>
+              <text x="98" y="157" class="mut" font-size="12" data-vi="máy dev · của bạn">dev machine · you</text>
+              <circle cx="56" cy="194" r="4" fill="var(--pass)"/><text x="66" y="198" font-size="12" data-vi="Claude Code đang kết nối">Claude Code connected</text>
+              <text x="52" y="216" class="mut" font-size="11.5" data-vi="source · harness · fix bug">source · harness · fixes bugs</text>
+            </g>
+            <!-- project shelf -->
+            <g>
+              <rect x="410" y="40" width="280" height="270" rx="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+              <text x="430" y="68" class="mono" font-size="14" font-weight="600">sample-project</text>
+              <text x="670" y="68" text-anchor="end" class="mut" font-size="11.5" data-vi="trên server">on the server</text>
+              <g class="hot" data-pop="tpl-knowledge" data-tip="Knowledge · 24 files · v3" data-tip-vi="Tri thức · 24 file · v3" tabindex="0">
+                <rect class="shelf" x="428" y="86" width="244" height="54" rx="10" fill="var(--dev-soft)" stroke="var(--dev)"/>
+                <svg x="442" y="102" width="20" height="20" style="color:var(--dev)"><use href="#i-book"/></svg>
+                <text x="472" y="110" font-size="13.5" font-weight="600" data-vi="Tri thức">Knowledge</text><text x="472" y="127" class="mut" font-size="11.5" data-vi="24 file · v3 · 2 giờ trước">24 files · v3 · 2 h ago</text>
+              </g>
+              <g class="hot" data-pop="tpl-harness" data-tip="Harness · 31 files · v5" data-tip-vi="Harness · 31 file · v5" tabindex="0">
+                <rect class="shelf" x="428" y="156" width="244" height="54" rx="10" fill="var(--dev-soft)" stroke="var(--dev)"/>
+                <svg x="442" y="172" width="20" height="20" style="color:var(--dev)"><use href="#i-layers"/></svg>
+                <text x="472" y="180" font-size="13.5" font-weight="600">Harness</text><text x="472" y="197" class="mut" font-size="11.5" data-vi="31 file · v5 · hôm qua">31 files · v5 · yesterday</text>
+              </g>
+              <g class="hot" data-pop="tpl-logs" data-tip="Logs · 31 files · 412 MB" data-tip-vi="Log · 31 file · 412 MB" tabindex="0">
+                <rect class="shelf" x="428" y="236" width="244" height="54" rx="10" fill="var(--test-soft)" stroke="var(--test)"/>
+                <svg x="442" y="252" width="20" height="20" style="color:var(--test)"><use href="#i-terminal"/></svg>
+                <text x="472" y="260" font-size="13.5" font-weight="600" data-vi="Log">Logs</text><text x="472" y="277" class="mut" font-size="11.5" data-vi="31 file · 3 mới · 12 phút trước">31 files · 3 new · 12 min ago</text>
+              </g>
+            </g>
+            <!-- test-pc -->
+            <g class="hot" data-pop="tpl-test" data-tip="test-pc · online · Claude Code connected" data-tip-vi="test-pc · online · Claude Code đã kết nối" tabindex="0">
+              <rect class="node" x="850" y="108" width="220" height="120" rx="14"/>
+              <rect x="1064" y="108" width="6" height="120" rx="3" fill="var(--test)"/>
+              <rect x="872" y="126" width="34" height="34" rx="9" fill="var(--test-soft)"/>
+              <svg x="880" y="134" width="18" height="18" style="color:var(--test)"><use href="#i-flask"/></svg>
+              <text x="918" y="140" class="mono" font-size="15" font-weight="600">test-pc</text>
+              <text x="918" y="157" class="mut" font-size="12" data-vi="máy test">test machine</text>
+              <circle cx="876" cy="194" r="4" fill="var(--pass)"/><text x="886" y="198" font-size="12" data-vi="Claude Code đang kết nối">Claude Code connected</text>
+              <text x="872" y="216" class="mut" font-size="11.5" data-vi="thiết bị · build · log">devices · builds · logs</text>
+            </g>
+          </svg>
+        </div>
+        <div class="dotgrid" data-state="just deployed">
+          <svg class="flow" viewBox="0 0 1100 340" role="img" aria-label="Empty project, no machine connected">
+            <rect x="30" y="108" width="220" height="120" rx="14" fill="none" stroke="var(--line-strong)" stroke-dasharray="6 5"/>
+            <text x="140" y="172" text-anchor="middle" class="mut" font-size="13" data-vi="máy dev chưa kết nối">dev machine not connected</text>
+            <rect x="410" y="40" width="280" height="270" rx="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="430" y="68" class="mono" font-size="14" font-weight="600">sample-project</text>
+            <rect x="428" y="86" width="244" height="54" rx="10" fill="none" stroke="var(--line-strong)" stroke-dasharray="5 4"/><text x="550" y="118" text-anchor="middle" class="mut" font-size="12" data-vi="Tri thức · trống">Knowledge · empty</text>
+            <rect x="428" y="156" width="244" height="54" rx="10" fill="none" stroke="var(--line-strong)" stroke-dasharray="5 4"/><text x="550" y="188" text-anchor="middle" class="mut" font-size="12" data-vi="Harness · trống">Harness · empty</text>
+            <rect x="428" y="236" width="244" height="54" rx="10" fill="none" stroke="var(--line-strong)" stroke-dasharray="5 4"/><text x="550" y="268" text-anchor="middle" class="mut" font-size="12" data-vi="Log · trống">Logs · empty</text>
+            <rect x="850" y="108" width="220" height="120" rx="14" fill="none" stroke="var(--line-strong)" stroke-dasharray="6 5"/>
+            <text x="960" y="172" text-anchor="middle" class="mut" font-size="13" data-vi="máy test chưa kết nối">test machine not connected</text>
+          </svg>
+        </div>
+        <div class="legend">
+          <span class="lg"><svg viewBox="0 0 30 8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--ink-2)" stroke-width="2"/></svg><span data-vi="đẩy lên (push)">push</span></span>
+          <span class="lg"><svg viewBox="0 0 30 8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--ink-2)" stroke-width="2" stroke-dasharray="5 4"/></svg><span data-vi="đọc / kéo về (read / pull)">read / pull</span></span>
+          <span class="lg"><span class="dotm dev"></span><span data-vi="từ máy dev">from dev-pc</span></span>
+          <span class="lg"><span class="dotm test"></span><span data-vi="từ máy test">from test-pc</span></span>
+        </div>
+      </div>
+
+      <!-- NORMAL: bento -->
+      <div class="bento" data-state="normal">
+        <a class="card click shelfcard s4" href="files.html?tab=knowledge" data-tip="Open Knowledge" data-tip-vi="Mở Tri thức">
+          <div class="row"><span class="ico dev"><svg class="icon l"><use href="#i-book"/></svg></span><div class="grow"><h2 data-vi="Tri thức">Knowledge</h2><span class="xs muted">dev-pc → test-pc</span></div><span class="chip dev">v3</span></div>
+          <div class="row" style="align-items:flex-end"><span class="big tnum">24</span><span class="muted small" data-vi="file · 1,2 MB">files · 1.2 MB</span><span class="grow"></span>
+            <div class="bars" style="width:120px;color:var(--dev)" data-tip="Pushes, last 7 days" data-tip-vi="Số lần push, 7 ngày qua"><i style="height:20%"></i><i style="height:0"></i><i style="height:40%"></i><i style="height:20%"></i><i style="height:0"></i><i style="height:60%"></i><i style="height:100%"></i></div></div>
+          <span class="xs muted" data-vi="Đọc gần nhất bởi agent test-pc · 40 phút trước">Last read by the test-pc agent · 40 min ago</span>
+        </a>
+        <a class="card click shelfcard s4" href="files.html?tab=harness" data-tip="Open Harness" data-tip-vi="Mở Harness">
+          <div class="row"><span class="ico dev"><svg class="icon l"><use href="#i-layers"/></svg></span><div class="grow"><h2>Harness</h2><span class="xs muted">dev-pc → test-pc</span></div><span class="chip dev">v5</span></div>
+          <div class="row" style="align-items:flex-end"><span class="big tnum">31</span><span class="muted small" data-vi="file · 380 KB">files · 380 KB</span><span class="grow"></span>
+            <div class="bars" style="width:120px;color:var(--dev)"><i style="height:40%"></i><i style="height:20%"></i><i style="height:0"></i><i style="height:0"></i><i style="height:80%"></i><i style="height:100%"></i><i style="height:0"></i></div></div>
+          <span class="xs muted" data-vi="Rules, skills, CLAUDE.md của project">Rules, skills and CLAUDE.md of the project</span>
+        </a>
+        <a class="card click shelfcard s4" href="files.html?tab=logs" data-tip="Open Logs" data-tip-vi="Mở Log">
+          <div class="row"><span class="ico test"><svg class="icon l"><use href="#i-terminal"/></svg></span><div class="grow"><h2 data-vi="Log">Logs</h2><span class="xs muted">test-pc → dev-pc</span></div><span class="chip test"><span data-vi="3 mới">3 new</span></span></div>
+          <div class="row" style="align-items:flex-end"><span class="big tnum">31</span><span class="muted small" data-vi="file · 412 MB">files · 412 MB</span><span class="grow"></span>
+            <div class="bars" style="width:120px;color:var(--test)"><i style="height:30%"></i><i style="height:50%"></i><i style="height:10%"></i><i style="height:70%"></i><i style="height:40%"></i><i style="height:90%"></i><i style="height:100%"></i></div></div>
+          <span class="xs muted" data-vi="3 file chưa được dev-pc kéo về">3 files not pulled by dev-pc yet</span>
+        </a>
+
+        <div class="card s7" style="padding-bottom:4px">
+          <div class="card-h" style="padding-bottom:10px"><h2 data-vi="Gần đây">Recent</h2><span class="grow"></span><a class="small muted" href="files.html?tab=history" data-vi="Lịch sử push">Push history</a></div>
+          <div class="act"><span class="ai" style="background:var(--test-soft);color:var(--test)"><svg class="icon s"><use href="#i-up"/></svg></span><span class="ellip"><span class="m test">test-pc</span> <span data-vi="đã push 3 log">pushed 3 logs</span> · <span class="mono small">rc4-bench-run</span></span><span class="xs muted" data-vi="12 phút">12 min</span></div>
+          <div class="act"><span class="ai" style="background:var(--dev-soft);color:var(--dev)"><svg class="icon s"><use href="#i-eye"/></svg></span><span class="ellip"><span class="m test">test-pc</span> <span data-vi="agent đã đọc">agent read</span> <span class="mono small">harness/rules/updater.md</span></span><span class="xs muted" data-vi="40 phút">40 min</span></div>
+          <div class="act"><span class="ai" style="background:var(--test-soft);color:var(--test)"><svg class="icon s"><use href="#i-down"/></svg></span><span class="ellip"><span class="m dev">dev-pc</span> <span data-vi="đã kéo về">pulled</span> <span class="mono small">logs/2026-12-16/service.log</span></span><span class="xs muted" data-vi="2 giờ">2 h</span></div>
+          <div class="act"><span class="ai" style="background:var(--dev-soft);color:var(--dev)"><svg class="icon s"><use href="#i-up"/></svg></span><span class="ellip"><span class="m dev">dev-pc</span> <span data-vi="đã push tri thức v3 · 24 file">pushed knowledge v3 · 24 files</span></span><span class="xs muted" data-vi="2 giờ">2 h</span></div>
+        </div>
+
+        <div class="card s5">
+          <div class="card-h" style="padding-bottom:10px"><h2 data-vi="Máy">Machines</h2><span class="grow"></span><a class="small muted" href="machines.html" data-vi="Quản lý">Manage</a></div>
+          <div class="mrow"><span class="ico dev" style="width:34px;height:34px"><svg class="icon"><use href="#i-laptop"/></svg></span><div class="grow"><b class="mono">dev-pc</b><div class="xs muted">sample-project</div></div><span class="live">online</span><button class="btn sm" data-pop="tpl-try-dev"><svg class="icon s"><use href="#i-bot"/></svg><span data-vi="Thử nói">Try saying</span></button></div>
+          <div class="mrow"><span class="ico test" style="width:34px;height:34px"><svg class="icon"><use href="#i-flask"/></svg></span><div class="grow"><b class="mono">test-pc</b><div class="xs muted">sample-project</div></div><span class="live">online</span><button class="btn sm" data-pop="tpl-try-test"><svg class="icon s"><use href="#i-bot"/></svg><span data-vi="Thử nói">Try saying</span></button></div>
+        </div>
+      </div>
+
+      <!-- JUST DEPLOYED -->
+      <div class="steps3" data-state="just deployed">
+        <div class="card st done"><span class="num">✓</span><h2 data-vi="Tạo project">Create the project</h2><span class="muted small mono">sample-project</span></div>
+        <a class="card st click" href="machines.html?state=token%20created"><span class="num">2</span><h2 data-vi="Kết nối máy dev">Connect the dev machine</h2><span class="muted small" data-vi="Tạo token, cài plugin">Create a token, install the plugin</span></a>
+        <a class="card st click" href="machines.html?state=token%20created"><span class="num">3</span><h2 data-vi="Kết nối máy test">Connect the test machine</h2><span class="muted small" data-vi="Giống bước 2">Same as step 2</span></a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Click details -->
+<template id="tpl-flowhelp"><h3 data-vi="Đọc sơ đồ">Reading the diagram</h3><p class="small muted" style="margin-top:6px" data-vi="Giữa là kệ của project trên server. Nét liền: máy đẩy file lên. Nét đứt: agent đọc hoặc kéo file về. Màu cho biết file đến từ máy nào.">The middle is the project's shelf on the server. Solid line: a machine pushes files. Dashed line: an agent reads or pulls them. Colour tells which machine the files came from.</p></template>
+<template id="tpl-dev"><div class="row"><span class="ico dev"><svg class="icon l"><use href="#i-laptop"/></svg></span><div><b class="mono">dev-pc</b><div class="xs muted" data-vi="máy dev · online">dev machine · online</div></div></div>
+  <dl class="kv" style="margin-top:12px"><dt data-vi="Project">Project</dt><dd class="mono">sample-project</dd><dt data-vi="Đẩy lên">Pushes</dt><dd data-vi="Tri thức, harness">Knowledge, harness</dd><dt data-vi="Lấy về">Takes</dt><dd data-vi="Log (pull)">Logs (pull)</dd><dt>Plugin</dt><dd class="mono">dev-hub 0.1.0</dd></dl>
+  <a class="btn sm" style="margin-top:12px" href="machines.html" data-vi="Mở Máy">Open Machines</a></template>
+<template id="tpl-test"><div class="row"><span class="ico test"><svg class="icon l"><use href="#i-flask"/></svg></span><div><b class="mono">test-pc</b><div class="xs muted" data-vi="máy test · online">test machine · online</div></div></div>
+  <dl class="kv" style="margin-top:12px"><dt>Project</dt><dd class="mono">sample-project</dd><dt data-vi="Đẩy lên">Pushes</dt><dd data-vi="Log, ảnh chụp">Logs, screenshots</dd><dt data-vi="Lấy về">Takes</dt><dd data-vi="Tri thức, harness (đọc)">Knowledge, harness (read)</dd><dt>Plugin</dt><dd class="mono">dev-hub 0.1.0</dd></dl>
+  <a class="btn sm" style="margin-top:12px" href="machines.html" data-vi="Mở Máy">Open Machines</a></template>
+<template id="tpl-knowledge"><div class="row"><span class="ico dev"><svg class="icon l"><use href="#i-book"/></svg></span><div><b data-vi="Tri thức">Knowledge</b><div class="xs muted" data-vi="24 file · bản v3 · dev-pc · 2 giờ trước">24 files · version v3 · dev-pc · 2 h ago</div></div></div>
+  <p class="small muted" style="margin-top:10px" data-vi="Agent máy dev rút tri thức của project (kiến trúc, luồng, lỗi đã biết) thành file Markdown. Mỗi lần push là một bản mới; agent luôn đọc bản mới nhất.">The dev agent writes what it knows about the project (architecture, flows, known issues) as Markdown files. Each push is a new version; agents always read the latest.</p>
+  <a class="btn sm" style="margin-top:12px" href="files.html?tab=knowledge" data-vi="Xem file">Browse files</a></template>
+<template id="tpl-harness"><div class="row"><span class="ico dev"><svg class="icon l"><use href="#i-layers"/></svg></span><div><b>Harness</b><div class="xs muted" data-vi="31 file · bản v5 · dev-pc · hôm qua">31 files · version v5 · dev-pc · yesterday</div></div></div>
+  <p class="small muted" style="margin-top:10px" data-vi="CLAUDE.md, rules, skills của project, để agent máy test hiểu logic như agent máy dev.">The project's CLAUDE.md, rules and skills, so the test agent understands the logic the way the dev agent does.</p>
+  <a class="btn sm" style="margin-top:12px" href="files.html?tab=harness" data-vi="Xem file">Browse files</a></template>
+<template id="tpl-logs"><div class="row"><span class="ico test"><svg class="icon l"><use href="#i-terminal"/></svg></span><div><b data-vi="Log">Logs</b><div class="xs muted" data-vi="31 file · 412 MB · test-pc · 12 phút trước">31 files · 412 MB · test-pc · 12 min ago</div></div></div>
+  <p class="small muted" style="margin-top:10px" data-vi="Log, ảnh chụp và thông tin môi trường sau mỗi lần test, xếp theo ngày. Tìm được nội dung bên trong log.">Logs, screenshots and environment info from each test session, by date. Their content is searchable.</p>
+  <a class="btn sm" style="margin-top:12px" href="files.html?tab=logs" data-vi="Xem file">Browse files</a></template>
+<template id="tpl-push"><b>push ↑</b><p class="small muted" style="margin-top:6px" data-vi="Agent gom file và đẩy lên project đang active. Không cần copy tay.">The agent collects files and uploads them to the active project. No copying by hand.</p><pre class="code" style="margin-top:10px">push_files(shelf, files)</pre></template>
+<template id="tpl-read"><b>read</b><p class="small muted" style="margin-top:6px" data-vi="Agent mở file trên server khi cần, ví dụ để giải thích một behavior lạ.">The agent opens a file on the server when it needs it, for example to explain odd behaviour.</p><pre class="code" style="margin-top:10px">search_files(query) · read_file(path)</pre></template>
+<template id="tpl-pull"><b>pull ↓</b><p class="small muted" style="margin-top:6px" data-vi="Agent kéo file về máy để phân tích bằng tool local.">The agent downloads files to this machine to analyse them with local tools.</p><pre class="code" style="margin-top:10px">pull_files(shelf="logs", since="last pull")</pre></template>
+<template id="tpl-try-dev"><div class="eyebrow" data-vi="Nói với Claude Code trên dev-pc">Say to Claude Code on dev-pc</div>
+  <pre class="code" style="margin-top:10px;white-space:pre-wrap">"Extract the project knowledge and harness and push them to dev-hub."</pre>
+  <pre class="code" style="margin-top:8px;white-space:pre-wrap">"Pull the latest logs from dev-hub and find why the update fails."</pre></template>
+<template id="tpl-try-test"><div class="eyebrow" data-vi="Nói với Claude Code trên test-pc">Say to Claude Code on test-pc</div>
+  <pre class="code" style="margin-top:10px;white-space:pre-wrap">"Push today's test logs to dev-hub."</pre>
+  <pre class="code" style="margin-top:8px;white-space:pre-wrap">"The wheel display stays on during the update. Use the dev-hub knowledge to explain why."</pre></template>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -9,6 +9,10 @@ Full principles: `docs/architecture.md`. Conventions: `docs/conventions.md`. Fol
 - **Layers.** Routes and MCP tools are adapters: parse input, call one application service, map the result.
   No business rule, query or transaction in an adapter. The domain has no I/O. Only infrastructure touches
   the database, the file system, the network or the clock.
+- **Repository per module (ADR 0007).** A module with `models.py` has `repository.py`: every statement and
+  every row built there. The service authorizes, applies rules, commits; no SQLAlchemy import but session
+  types; races through `app.infra.db.write_or_conflict` / `commit_or_conflict` (expected SQLSTATE only). Never import another module's models or repository.
+  Enforced by `scripts/checks/architecture_checks.py`.
 - **One rule, one place.** REST and MCP call the same application service; never re-implement a check in
   the second adapter.
 - **Workspace scope.** Every query on business data filters by workspace inside the application service or

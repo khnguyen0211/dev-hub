@@ -15,4 +15,7 @@ Folder map: `web/CLAUDE.md` (from plan 001). Approved look: the newest approved 
 - Times shown in the viewer's time zone with an absolute value on hover; sizes human-readable.
 - Log and evidence viewers render stored text as text, never as HTML.
 - Keyboard reachable, visible focus, contrast AA, reduced motion respected; light and dark checked together.
+- A count next to a noun goes through `countOf` from `lib/format.ts` (checked). Assets the CSP must allow
+  (fonts, images) are served from `'self'`, never inlined as `data:` unless the CSP in `deploy/Caddyfile` allows it.
+- The console stays clean: S11 fails on any console error, so a CSP or React error is a failing test.
 - A screen change is checked in a real browser against its mockup, and the screenshots are looked at.

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .line { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; padding-top: 44px; }
+  .line::before { content: ""; position: absolute; top: 19px; left: 10%; right: 10%; border-top: 2px dashed var(--line-strong); }
+  .line::after { content: ""; position: absolute; top: 18px; left: 10%; width: 0; border-top: 4px solid var(--ink); }
+  .st { position: relative; }
+  .st .stop { position: absolute; top: -36px; left: 50%; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--bg); border: 2px dashed var(--line-strong); display: grid; place-items: center; font: 600 11px var(--mono); color: var(--muted); z-index: 1; }
+  .st.now .stop { background: var(--ink); border: 2px solid var(--ink); color: var(--on-ink); box-shadow: 0 0 0 5px var(--bg), 0 0 0 6px var(--ink); }
+  .st .card { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r); padding: 14px; height: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .st.now .card { border: 1.5px solid var(--ink); }
+  .st h2 { font-size: 15px; }
+  .st ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
+  .st .exit { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; margin-top: auto; }
+  .st .opens { display: flex; gap: 4px; flex-wrap: wrap; }
+  .here { position: absolute; top: -40px; left: calc(50% + 22px); font: 600 11px var(--cond); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .who { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .who .panel-b { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" data-active="vision"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>dev-hub</span><span class="sep">/</span><b>Vision</b></div></div>
+    <div class="page">
+      <div class="page-head" style="margin-bottom:8px">
+        <div class="grow" style="max-width:820px"><span class="lbl">Where the MVP sits</span><h1 style="margin-top:6px">The shared memory of a developer and their agents</h1>
+          <p class="sub">Every machine, every agent session and later every teammate reads from and writes to dev-hub: agents through MCP, apps such as cad-app through the REST API, people through this web UI. It starts with one job: moving a ticket between a dev machine and a test machine with no copy by hand.</p></div>
+      </div>
+
+      <div class="line" style="margin:26px 0 28px">
+        <div class="st now"><span class="stop">1</span><span class="here">you are here · plan 001</span><div class="card">
+          <div><span class="lbl">Phase 1 · MVP</span><h2>Context exchange</h2></div>
+          <ul><li>Threads per ticket, typed entries</li><li>Logs and screenshots, log search</li><li>Machines, tokens, MCP server</li><li>Claude Code plugin, web review</li><li>Docker deploy on the VPS</li></ul>
+          <div class="opens"><a class="chip xs" href="overview.html">Overview</a><a class="chip xs" href="threads.html">Threads</a><a class="chip xs" href="search.html">Log search</a><a class="chip xs" href="machines.html">Machines</a></div>
+          <p class="exit"><b>Done when</b> a real ticket goes dev → test → dev on two machines through dev-hub only, and you review it here.</p></div></div>
+        <div class="st"><span class="stop">2</span><div class="card">
+          <div><span class="lbl">Phase 2</span><h2>Team & access</h2></div>
+          <ul><li>Users, roles, invitations</li><li>Access per workspace</li><li>Audit log, admin screens</li></ul>
+          <div class="opens"><a class="chip xs plain" href="preview.html#team">Preview</a></div>
+          <p class="exit"><b>Done when</b> a teammate joins and works on a shared thread with only the rights given.</p></div></div>
+        <div class="st"><span class="stop">3</span><div class="card">
+          <div><span class="lbl">Phase 3</span><h2>Apps & API</h2></div>
+          <ul><li>API keys with scopes for apps</li><li>Webhooks on events</li><li>Thread summaries for cad-app</li></ul>
+          <div class="opens"><a class="chip xs plain" href="preview.html#apps">Preview</a></div>
+          <p class="exit"><b>Done when</b> cad-app shows dev-hub data through the public API.</p></div></div>
+        <div class="st"><span class="stop">4</span><div class="card">
+          <div><span class="lbl">Phase 4</span><h2>Knowledge</h2></div>
+          <ul><li>Index each project harness from git</li><li>Search across projects: full text, then semantic</li></ul>
+          <div class="opens"><a class="chip xs plain" href="preview.html#knowledge">Preview</a></div>
+          <p class="exit"><b>Done when</b> an agent in project A finds and cites a fact from project B's harness.</p></div></div>
+        <div class="st"><span class="stop">5</span><div class="card">
+          <div><span class="lbl">Phase 5</span><h2>Harness registry</h2></div>
+          <ul><li>Catalog of harness templates</li><li>Fork and adapt into a new project</li></ul>
+          <div class="opens"><a class="chip xs plain" href="preview.html#harness">Preview</a></div>
+          <p class="exit"><b>Done when</b> a new project starts from a template in minutes.</p></div></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-h"><h2>What the MVP already lays down for each phase</h2><span class="muted small">built now at small scope, extended later, never replaced</span></div>
+        <table class="tbl">
+          <thead><tr><th style="width:170px">Phase</th><th>It will need</th><th>Already in the MVP</th></tr></thead>
+          <tbody>
+            <tr><td><b>2 · Team</b></td><td>People with roles, per-workspace rights, an audit trail</td><td>Workspace members table (one owner today); every write carries an actor, person or machine; the events table records every action</td></tr>
+            <tr><td><b>3 · Apps & API</b></td><td>Keys for apps, push on change, short summaries</td><td>Scoped tokens with expiry and revoke; REST <span class="mono">/api/v1</span> with an OpenAPI contract; the events cursor that webhooks will read; the server-rendered summary shown in Agent view</td></tr>
+            <tr><td><b>4 · Knowledge</b></td><td>Indexed text from many sources, search across projects</td><td>Text index of uploaded files behind a search port; the context packet format that knowledge entries will reuse</td></tr>
+            <tr><td><b>5 · Harness registry</b></td><td>A way to ship a harness to a machine</td><td>The Claude Code plugin and its marketplace, the same channel templates will use</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="who">
+        <div class="panel"><div class="panel-h"><svg class="icon s"><use href="#i-bot"/></svg><h2>Agents</h2><span class="grow"></span><span class="chip xs ink">MVP</span></div><div class="panel-b"><span class="mono">/mcp</span><span class="muted">Claude Code on each machine, through the dev-hub plugin. Task-shaped tools, bounded answers.</span></div></div>
+        <div class="panel"><div class="panel-h"><svg class="icon s"><use href="#i-users"/></svg><h2>People</h2><span class="grow"></span><span class="chip xs ink">MVP</span></div><div class="panel-b"><span class="mono">web UI</span><span class="muted">The owner today; teammates in phase 2.</span></div></div>
+        <div class="panel"><div class="panel-h"><svg class="icon s"><use href="#i-plug"/></svg><h2>Apps</h2><span class="grow"></span><span class="chip xs plain">phase 3</span></div><div class="panel-b"><span class="mono">/api/v1</span><span class="muted">cad-app and others, any language, through the REST API or MCP. Separate apps, separate repositories.</span></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

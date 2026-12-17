@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machines · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .mc { padding: 0; overflow: hidden; }
+  .mc-h { display: flex; align-items: center; gap: 14px; padding: 18px; }
+  .mc-h .ico { width: 48px; height: 48px; border-radius: 13px; }
+  .mc.dev { border-top: 4px solid var(--dev); } .mc.test { border-top: 4px solid var(--test); }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .stats > div { padding: 14px 18px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .stats > div:last-child { border-right: 0; }
+  .stats b { font-size: 18px; }
+  .tok { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--sunken); }
+  .connect { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; position: relative; }
+  .cstep { padding: 22px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; cursor: pointer; border-radius: var(--r); }
+  .cstep:hover { background: var(--surface-2); }
+  .cstep .ci { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); position: relative; z-index: 1; }
+  .cline { position: absolute; top: 50px; left: 18%; right: 18%; border-top: 2px dashed var(--line-strong); }
+  .copy { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 6px 6px 6px 12px; font: 13px var(--mono); background: var(--sunken); }
+  .copy span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body data-states="normal,token created">
+<div class="app">
+  <aside class="rail" data-active="machines"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>sample-project</span><span>/</span><b data-vi="Máy">Machines</b></div></div>
+    <div class="page">
+      <div class="page-head"><div class="grow"><h1 data-vi="Máy">Machines</h1><p class="sub" data-vi="Mỗi máy có token riêng và làm việc trên project đang active.">Each machine has its own token and works on the active project.</p></div>
+        <button class="btn" data-open="add"><svg class="icon s"><use href="#i-plus"/></svg><span data-vi="Thêm máy">Add machine</span></button></div>
+
+      <div class="bento">
+        <div class="card mc dev s6">
+          <div class="mc-h"><span class="ico dev"><svg class="icon l"><use href="#i-laptop"/></svg></span>
+            <div class="grow"><div class="row"><b class="mono" style="font-size:17px">dev-pc</b><span class="chip dev" data-tip="Pushes knowledge and harness; pulls logs" data-tip-vi="Push tri thức, harness; kéo log về">dev</span></div><span class="small muted" data-vi="Máy của bạn: source, harness">Your machine: source, harness</span></div>
+            <span class="live">online</span></div>
+          <div class="stats">
+            <div><span class="xs muted" data-vi="Project">Project</span><b class="mono" style="font-size:13.5px">sample-project</b></div>
+            <div data-tip="Pushes this week" data-tip-vi="Số lần push tuần này"><span class="xs muted">push ↑</span><b class="tnum">6</b></div>
+            <div data-tip="Pulls this week" data-tip-vi="Số lần kéo về tuần này"><span class="xs muted">pull ↓</span><b class="tnum">4</b></div>
+          </div>
+          <div class="tok"><svg class="icon s muted"><use href="#i-key"/></svg><span class="mono small">dh_dev_3Hx••••</span><span class="xs muted" data-vi="hết hạn 10/3">expires Mar 10</span><span class="grow"></span>
+            <span class="xs muted mono" data-tip="Claude Code and plugin versions on this machine" data-tip-vi="Phiên bản Claude Code và plugin trên máy này">plugin 0.1.0</span>
+            <button class="btn sm" data-open="tc-wrap" data-tip="Make a new token; the old one stops working" data-tip-vi="Tạo token mới; token cũ ngừng hoạt động"><span data-vi="Đổi token">Rotate</span></button></div>
+        </div>
+        <div class="card mc test s6">
+          <div class="mc-h"><span class="ico test"><svg class="icon l"><use href="#i-flask"/></svg></span>
+            <div class="grow"><div class="row"><b class="mono" style="font-size:17px">test-pc</b><span class="chip test" data-tip="Pushes logs; reads knowledge and harness" data-tip-vi="Push log; đọc tri thức và harness">test</span></div><span class="small muted" data-vi="Thiết bị, build, log">Devices, builds, logs</span></div>
+            <span class="live">online</span></div>
+          <div class="stats">
+            <div><span class="xs muted">Project</span><b class="mono" style="font-size:13.5px">sample-project</b></div>
+            <div data-tip="Pushes this week" data-tip-vi="Số lần push tuần này"><span class="xs muted">push ↑</span><b class="tnum">9</b></div>
+            <div data-tip="Files read by its agent this week" data-tip-vi="Số file agent đã đọc tuần này"><span class="xs muted">read</span><b class="tnum">23</b></div>
+          </div>
+          <div class="tok"><svg class="icon s muted"><use href="#i-key"/></svg><span class="mono small">dh_tst_Kq7••••</span><span class="xs muted" data-vi="hết hạn 16/3">expires Mar 16</span><span class="grow"></span>
+            <span class="xs muted mono">plugin 0.1.0</span>
+            <button class="btn sm" data-open="tc-wrap"><span data-vi="Đổi token">Rotate</span></button></div>
+        </div>
+
+        <div class="card s12">
+          <div class="card-h"><h2 data-vi="Kết nối một máy">Connect a machine</h2><span class="xs muted" data-vi="· click từng bước để xem lệnh">· click a step for the command</span></div>
+          <div class="connect">
+            <div class="cline"></div>
+            <div class="cstep" data-pop="tpl-c1"><span class="ci"><svg class="icon xl"><use href="#i-key"/></svg></span><b data-vi="1 · Tạo token">1 · Create a token</b><span class="xs muted" data-vi="Ở trang này">On this page</span></div>
+            <div class="cstep" data-pop="tpl-c2"><span class="ci"><svg class="icon xl"><use href="#i-terminal"/></svg></span><b data-vi="2 · Cài plugin">2 · Install the plugin</b><span class="xs muted" data-vi="Trên máy đó, 2 lệnh">On that machine, 2 commands</span></div>
+            <div class="cstep" data-pop="tpl-c3"><span class="ci" style="background:var(--pass-soft);color:var(--pass)"><svg class="icon xl"><use href="#i-check"/></svg></span><b data-vi="3 · Kiểm tra">3 · Check</b><span class="xs muted" data-vi="Thẻ máy chuyển sang online">The card turns online</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<template id="tpl-c1"><b data-vi="Tạo token">Create a token</b><p class="small muted" style="margin-top:6px" data-vi="Thêm máy hoặc đổi token. Token chỉ hiện 1 lần; server chỉ giữ bản hash.">Add the machine or rotate its token. The token is shown once; the server keeps only a hash.</p></template>
+<template id="tpl-c2"><b data-vi="Cài plugin">Install the plugin</b><pre class="code" style="margin-top:10px">claude plugin marketplace add &lt;dev-hub repo&gt;
+claude plugin install dev-hub@dev-hub</pre><p class="xs muted" style="margin-top:8px" data-vi="Claude Code hỏi server URL và token, rồi cất token trong kho bí mật của nó.">Claude Code asks for the server URL and the token and keeps the token in its credential store.</p></template>
+<template id="tpl-c3"><b data-vi="Kiểm tra">Check</b><pre class="code" style="margin-top:10px">/dev-hub:status
+→ connected as test-pc · project sample-project</pre></template>
+
+<div class="overlay hidden" id="add"><div class="dialog" role="dialog" aria-modal="true">
+  <div class="card-h" style="padding-bottom:14px;border-bottom:1px solid var(--line)"><h2 class="grow" data-vi="Thêm máy">Add machine</h2><button class="btn ghost sm icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="card-b col" style="gap:14px">
+    <div class="field"><label data-vi="Tên">Name</label><input class="input mono" placeholder="test-pc-2"></div>
+    <div class="field"><label data-vi="Vai trò">Role</label><div class="seg"><button class="on">dev</button><button>test</button></div></div>
+  </div>
+  <div class="foot"><button class="btn" data-close data-vi="Huỷ">Cancel</button><button class="btn ink" data-close data-vi="Thêm và tạo token">Add and create token</button></div>
+</div></div>
+
+<div class="overlay" id="tc-wrap" data-state="token created"><div class="dialog" role="dialog" aria-modal="true" style="width:min(600px,100%)">
+  <div class="card-h" style="padding-bottom:14px;border-bottom:1px solid var(--line)"><span class="ico test" style="width:32px;height:32px"><svg class="icon"><use href="#i-key"/></svg></span><h2 class="grow"><span data-vi="Token mới cho">New token for</span> <span class="mono">test-pc</span></h2><button class="btn ghost sm icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="card-b col" style="gap:14px">
+    <div class="note warn"><svg class="icon"><use href="#i-alert"/></svg><p data-vi="<b>Chỉ hiện 1 lần.</b> Dán vào lúc cài plugin trên test-pc. Không lưu vào file.">Shown <b>once</b>. Paste it when the plugin asks on test-pc. Never save it in a file.</p></div>
+    <div class="copy"><span>dh_tst_Kq7v2mR8xW4nYp0aZc3LbE6sTq9uHf1J</span><button class="btn sm ink"><svg class="icon s"><use href="#i-copy"/></svg>Copy</button></div>
+    <pre class="code">claude plugin install dev-hub@dev-hub
+  Server URL: https://hub.example.com
+  Token:      (paste)</pre>
+  </div>
+  <div class="foot"><button class="btn ink" data-close data-vi="Đã copy">I copied it</button></div>
+</div></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

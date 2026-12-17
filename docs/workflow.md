@@ -71,7 +71,11 @@ until green.
 
 - Every task of the step is done with evidence, or moved with the reason.
 - The diff contains only this step's change: no debug leftovers, no secrets, no unrelated formatting.
-- Layers respected (`docs/architecture.md`), no duplicated logic, no dead code left behind.
+- Layers respected (`docs/architecture.md`, ADR 0007: `python scripts/check.py` runs the architecture
+  check), no duplicated logic, no dead code left behind.
+- The code matches the plan: the files of each ticked task exist, and any part built differently from
+  `tech-design.md` has a `Changed:` note in the same commit (the plan conformance check fails otherwise).
+- A web change was opened in a browser with the console read; e2e (S11) fails on any console error.
 - Failure paths: what happens when the database, the storage or the network fails mid-way.
 - Docs and snapshots updated in the same commit.
 

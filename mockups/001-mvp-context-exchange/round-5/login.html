@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/login.css">
+</head>
+<body class="login-page" data-states="normal,wrong password,rate limited,signing in,caps lock">
+<div class="lg">
+
+  <!-- Left: what the hub carries. An illustration with sample names, never live data before sign-in. -->
+  <section class="stage dotgrid" aria-label="About dev-hub">
+    <a class="brand" href="index.html"><span id="glyph"></span><b>dev-hub</b><span class="ver">0.1</span></a>
+
+    <div class="stage-body">
+      <div class="col" style="gap:14px">
+        <span class="lbl" data-vi="Hub ngữ cảnh tự host">Self-hosted context hub</span>
+        <h2 class="claim" data-vi="Tệp, build và run, chuyển từ máy <span class='k dev'>dev</span> sang máy <span class='k test'>test</span>.">Files, builds and runs, relayed from <span class="k dev">dev</span> to <span class="k test">test</span>.</h2>
+        <p class="sub" data-vi="Máy dev đẩy tệp dự án và build. Máy test kéo build về và đẩy run kèm log. Agent Claude Code ở mỗi máy đọc cùng một nguồn.">The dev machine pushes project files and builds. The test machine pulls a build and pushes the run with its logs. The Claude Code agent on each machine reads the same source.</p>
+      </div>
+
+      <figure class="relay" style="margin:0">
+        <div class="relay-h"><span class="lbl" data-vi="Phả hệ: revision → build → run">Lineage: files revision → build → run</span><span class="grow"></span><span class="live" data-vi="minh họa">illustration</span></div>
+        <svg viewBox="0 0 720 196" role="img" aria-label="dev-pc pushes files revision 14 and build 0.4.2 through dev-hub to test-rig-1, which sends run 12 back">
+          <path class="wire dev wire-flow" d="M180 98H290"/>
+          <path class="wire test wire-flow" d="M430 98H540"/>
+          <g class="node"><rect class="box" x="20" y="62" width="160" height="72"/><rect x="20" y="62" width="4" height="72" fill="var(--dev)"/>
+            <text class="role" x="38" y="86">owner · dev</text><text x="38" y="112">dev-pc</text></g>
+          <g class="node hub"><rect class="box" x="290" y="62" width="140" height="72"/>
+            <text class="role" x="306" y="86">hub</text><text x="306" y="112">dev-hub</text>
+            <rect x="398" y="74" width="8" height="8" fill="var(--dev)"/><rect x="410" y="74" width="8" height="8" fill="var(--test)"/></g>
+          <g class="node"><rect class="box" x="540" y="62" width="160" height="72"/><rect x="696" y="62" width="4" height="72" fill="var(--test)"/>
+            <text class="role" x="556" y="86">member · test</text><text x="556" y="112">test-rig-1</text></g>
+          <g class="pk dev a"><rect x="190" y="26" width="90" height="22"/><text x="200" y="41">files r14 →</text></g>
+          <g class="pk dev b"><rect x="440" y="26" width="98" height="22"/><text x="450" y="41">build 0.4.2 →</text></g>
+          <g class="pk pass c"><rect x="182" y="150" width="104" height="22"/><text x="192" y="165">← run #12 pass</text></g>
+        </svg>
+        <figcaption class="relay-f"><span class="lineage"><span><span class="k">rev</span>r14</span><span><span class="k">build</span>0.4.2</span><span><span class="k">run</span>#12</span></span>
+          <span class="chip pass sq">pass</span><span class="grow"></span><span class="m dev">dev-pc</span><span class="m test">test-rig-1</span></figcaption>
+      </figure>
+
+      <div class="facts">
+        <div><b><svg class="icon s" aria-hidden="true"><use href="#i-folder"/></svg><span data-vi="Cấu trúc do owner đặt">Structure set by the owner</span></b>
+          <span data-vi="Member đọc, kéo và thêm file mới, không xóa.">Members read, pull and add new files; nothing is deleted.</span></div>
+        <div><b><svg class="icon s" aria-hidden="true"><use href="#i-plug"/></svg><span data-vi="Agent qua MCP">Agents over MCP</span></b>
+          <span data-vi="Mỗi máy kết nối bằng token riêng, thu hồi được.">Each machine connects with its own token, revocable.</span></div>
+        <div><b><svg class="icon s" aria-hidden="true"><use href="#i-server"/></svg><span data-vi="Trên server của bạn">On your server</span></b>
+          <span data-vi="Postgres và blob trên VPS của bạn; không gửi đi đâu.">Postgres and blobs on your VPS; nothing leaves it.</span></div>
+      </div>
+    </div>
+
+    <div class="stage-foot"><span>self-hosted</span><span>·</span><span>REST /api/v1</span><span>·</span><span>MCP /mcp</span></div>
+  </section>
+
+  <!-- Right: the owner signs in. -->
+  <main class="side">
+    <div class="side-top">
+      <div class="seg mini" role="group" aria-label="Theme">
+        <button data-theme-set="light" aria-label="Light"><svg class="icon s" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <button data-theme-set="dark" aria-label="Dark"><svg class="icon s" aria-hidden="true"><use href="#i-moon"/></svg></button>
+        <button data-theme-set="system" aria-label="Follow the system"><svg class="icon s" aria-hidden="true"><use href="#i-system"/></svg></button>
+      </div>
+      <div class="seg mini" role="group" aria-label="Language"><button data-lang-set="en">EN</button><button data-lang-set="vi">VI</button></div>
+    </div>
+
+    <div class="side-body">
+      <form class="panel card" aria-labelledby="t" onsubmit="return false">
+        <div class="panel-h"><svg class="icon s" aria-hidden="true"><use href="#i-lock"/></svg><span class="lbl" data-vi="Owner đăng nhập">Owner sign-in</span><span class="grow"></span>
+          <span class="chip pass sq" data-vi="server sẵn sàng">server ready</span></div>
+        <div class="panel-b">
+          <div>
+            <h1 id="t" data-vi="Đăng nhập">Sign in</h1>
+            <p class="lead" data-vi="Xem tệp, build và run mà các máy của bạn đã chia sẻ.">Review the files, builds and runs your machines shared.</p>
+          </div>
+
+          <!-- The server's message, shown as it comes (the UI does not count tries). -->
+          <div class="note fail" role="alert" data-state="wrong password"><svg class="icon s" aria-hidden="true"><use href="#i-alert"/></svg>
+            <span data-vi="Email hoặc mật khẩu không đúng.">The email or the password is wrong.</span></div>
+          <div class="note wait" role="alert" data-state="rate limited"><svg class="icon s" aria-hidden="true"><use href="#i-history"/></svg>
+            <span data-vi="Đăng nhập sai quá nhiều lần; chờ năm phút rồi thử lại.">Too many failed sign-ins; wait five minutes and try again.</span></div>
+
+          <div class="field">
+            <label for="email">Email</label>
+            <div class="with-icon"><svg class="icon s" aria-hidden="true"><use href="#i-users"/></svg>
+              <input id="email" class="input" type="email" autocomplete="username" value="owner@example.com" required></div>
+          </div>
+          <div class="field" data-state="normal,signing in,caps lock">
+            <label for="pw" data-vi="Mật khẩu">Password</label>
+            <div class="pw with-icon"><svg class="icon s" aria-hidden="true"><use href="#i-key"/></svg>
+              <input id="pw" class="input" type="password" autocomplete="current-password" value="sample-password" required aria-describedby="caps">
+              <button type="button" class="reveal" aria-label="Show password" aria-pressed="false" onclick="const i=document.getElementById('pw');const s=i.type==='password';i.type=s?'text':'password';this.setAttribute('aria-pressed',s)"><svg class="icon s" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+            <span id="caps" class="hint warn" data-state="caps lock"><svg class="icon s" aria-hidden="true"><use href="#i-alert"/></svg><span data-vi="Caps Lock đang bật">Caps Lock is on</span></span>
+          </div>
+          <div class="field bad" data-state="wrong password,rate limited">
+            <label for="pw2" data-vi="Mật khẩu">Password</label>
+            <div class="pw with-icon"><svg class="icon s" aria-hidden="true"><use href="#i-key"/></svg>
+              <input id="pw2" class="input" type="password" autocomplete="current-password" value="" required aria-invalid="true">
+              <button type="button" class="reveal" aria-label="Show password" aria-pressed="false"><svg class="icon s" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          </div>
+
+          <button class="btn ink go" type="submit" data-state="normal,wrong password,rate limited,caps lock"><span data-vi="Đăng nhập">Sign in</span><span class="row" style="gap:8px"><span class="kb">Enter</span><svg class="icon s" aria-hidden="true"><use href="#i-right"/></svg></span></button>
+          <button class="btn ink go" type="submit" aria-busy="true" disabled data-state="signing in"><span data-vi="Đang đăng nhập…">Signing in…</span><span class="spin" aria-hidden="true"></span></button>
+        </div>
+        <div class="foot"><svg class="icon s" aria-hidden="true"><use href="#i-bot"/></svg>
+          <span data-vi="Agent và máy không đăng nhập ở đây: chúng dùng <code>DEVHUB_TOKEN</code> do owner tạo trong Projects.">Agents and machines don't sign in here: they use a <code>DEVHUB_TOKEN</code> the owner creates in Projects.</span></div>
+      </form>
+    </div>
+
+    <div class="side-foot"><span>dev-hub 0.1</span><span data-vi="Chỉ owner đăng nhập web">Web sign-in is for the owner only</span></div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+<script>document.getElementById('glyph').outerHTML = glyph(22);</script>
+</body>
+</html>

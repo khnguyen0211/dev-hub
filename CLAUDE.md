@@ -2,8 +2,8 @@
 
 dev-hub is the place where developers and their Claude Code agents share context across machines and projects:
 a self-hosted server (Python API + MCP + web UI on Postgres, deployed with Docker on a VPS) plus a Claude Code
-plugin that every machine installs. First use: a dev machine (source, harness) and a test machine (devices,
-builds, logs) exchange briefs, test runs, evidence and questions about one ticket. Vision and phases:
+plugin that every machine installs. First use: projects are folders whose structure the owner sets; a dev
+machine pushes files and builds, a test machine pulls builds and pushes runs (logs) linked to them. Vision:
 `docs/vision.md`. Working name; the folder is still `claude-cloud/` until the owner renames it.
 
 **Where things stand is never written in this file.** It is in `docs/STATE.md`, which the SessionStart hook
@@ -86,11 +86,13 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 
 | Command | Does |
 |---|---|
-| `python scripts/check.py` | Fast checks: harness guardrails, hook tests, and (once they exist) lint, types and unit tests |
-| `python scripts/check.py --full` | Fast checks plus integration, contract and e2e tests |
+| `python scripts/check.py` | Fast checks: harness guardrails, hook tests, lint, types and unit tests of server, plugin and web, contract snapshots |
+| `python scripts/check.py --full` | Fast checks plus server integration tests against Postgres (`deploy/compose.test.yaml`), web and Storybook builds |
 | `python scripts/extract_transcript.py --list` | Lists recent sessions of this project (used by `/recover`) |
+| `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S12 with CLI, MCP and Playwright (`DEVHUB_HTTP_PORT` if 8080 is taken) |
+| `docker compose up -d --build --wait` | Local stack on :8080 (`.env` from `.env.example`); runbook `deploy/CLAUDE.md` |
 
-Code commands (server, web, Docker) are added here by plan 001 when the code exists.
+Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.
 
 ## The harness (`.claude/`)
 
@@ -99,7 +101,7 @@ Code commands (server, web, Docker) are added here by plan 001 when the code exi
 | `.claude/settings.json` | Deny rules (secrets, `git push`) and the hooks below |
 | `.claude/hooks/session_context.py` | SessionStart (`startup`, `resume`, `clear`, `compact`): prints STATE, git state, newest journal entry |
 | `.claude/hooks/pre_compact.py` | PreCompact: tells the compaction summary what it must keep |
-| `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`, asks before production, data deletion and history rewrites |
+| `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`, asks before production and history rewrites |
 | `.claude/hooks/check_on_stop.py` | Stop: code changed → runs the fast checks, blocks once if red; reminds to `/checkpoint` when commits are newer than `STATE.md` |
 | `.claude/rules/*.md` | Path-scoped rules, loaded when you read or edit a matching file |
 | `.claude/skills/` | `/resume`, `/checkpoint`, `/recover`, `/mockup`, `/plan`, `/adr`, `/mcp-tool-design`, `/scenario-eval` |

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .map { position: relative; height: 260px; border-bottom: 1px solid var(--line); }
+  .map svg { width: 100%; height: 100%; display: block; }
+  .map text { font-family: var(--mono); fill: var(--ink); }
+  .map .t-muted { fill: var(--muted); font-family: var(--sans); }
+  .map .node { fill: var(--surface); stroke: var(--line-strong); }
+  .map .wire { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+  .map .pkt-label { font: 500 11px var(--mono); }
+  .legend { display: flex; gap: 16px; align-items: center; padding: 10px 14px; font-size: 12px; color: var(--muted); }
+  .moves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+  .move-col { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+  .move-col > header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .move-col.dev > header { box-shadow: inset 0 3px 0 var(--dev); }
+  .move-col.test > header { box-shadow: inset 0 3px 0 var(--test); }
+  .move-col.you > header { box-shadow: inset 0 3px 0 var(--ink); }
+  .move-col > header .count { margin-left: auto; font: 600 13px var(--mono); }
+  .tcard { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .tcard:last-child { border-bottom: 0; }
+  .tcard:hover { background: var(--sunken); }
+  .tcard .title { font-weight: 500; margin: 3px 0 6px; line-height: 1.35; }
+  .tcard .why { font-size: 12.5px; color: var(--muted); }
+  .feed { margin-top: 20px; }
+  .feed .ln { display: grid; grid-template-columns: 64px 140px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .feed .ln:last-child { border-bottom: 0; }
+  .feed time { font: 500 12px var(--mono); color: var(--muted); }
+</style>
+</head>
+<body data-states="normal,first run">
+<div class="app">
+  <aside class="rail" data-active="overview"></aside>
+  <main class="main">
+    <div class="top">
+      <div class="crumbs"><span>sample-project</span><span class="sep">/</span><b>Overview</b></div>
+      <span class="grow"></span>
+      <span class="live-tag">live · events stream</span>
+    </div>
+    <div class="page">
+      <div class="page-head">
+        <div class="grow"><h1>Overview</h1><p class="sub">What is moving between your machines, and whose move it is.</p></div>
+        <a class="btn" href="threads.html">All threads</a>
+      </div>
+
+      <!-- NORMAL -->
+      <div data-state="normal">
+        <div class="panel">
+          <div class="map dotgrid">
+            <svg viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Machine map: dev-pc sends a brief to test-rig-1 through dev-hub; test-rig-2 offline">
+              <defs>
+                <path id="w-dev" d="M262 140 L418 140"/>
+                <path id="w-r1" d="M582 140 C 660 140, 660 78, 738 78"/>
+                <path id="w-r1-back" d="M738 78 C 660 78, 660 140, 582 140 L 418 140 L 262 140"/>
+              </defs>
+              <!-- owner -->
+              <line x1="500" y1="54" x2="500" y2="108" stroke="var(--ink)" stroke-dasharray="3 3"/>
+              <circle cx="500" cy="40" r="13" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+              <text x="500" y="44" text-anchor="middle" font-size="10" font-weight="600">OW</text>
+              <text x="522" y="38" font-size="12">Owner</text><text x="522" y="52" class="t-muted" font-size="11">web · reviewing DEMO-142</text>
+              <!-- wires -->
+              <use href="#w-dev" class="wire" stroke="var(--dev)"/>
+              <use href="#w-r1" class="wire"/>
+              <path d="M582 140 C 660 140, 660 202, 738 202" class="wire" stroke-dasharray="4 4" opacity=".7"/>
+              <!-- dev-pc -->
+              <rect x="40" y="100" width="222" height="80" class="node"/><rect x="40" y="100" width="222" height="4" fill="var(--dev)"/>
+              <rect x="56" y="120" width="9" height="9" fill="var(--dev)"/><text x="72" y="129" font-size="14" font-weight="600">dev-pc</text>
+              <text x="56" y="150" class="t-muted" font-size="11.5">dev · source, harness</text>
+              <circle cx="60" cy="166" r="3.5" fill="var(--pass)"/><text x="70" y="170" font-size="11">MCP live · listening</text>
+              <!-- hub -->
+              <rect x="418" y="108" width="164" height="64" fill="var(--ink)"/>
+              <text x="500" y="136" text-anchor="middle" font-size="14" font-weight="600" style="fill:var(--on-ink)">dev-hub</text>
+              <text x="500" y="156" text-anchor="middle" font-size="11" style="fill:var(--on-ink);opacity:.7">sample-project</text>
+              <!-- test-rig-1 -->
+              <rect x="738" y="38" width="222" height="80" class="node"/><rect x="956" y="38" width="4" height="80" fill="var(--test)"/>
+              <rect x="754" y="58" width="9" height="9" fill="var(--test)"/><text x="770" y="67" font-size="14" font-weight="600">test-rig-1</text>
+              <text x="754" y="88" class="t-muted" font-size="11.5">test · B-200, W-30, W-12</text>
+              <circle cx="758" cy="104" r="3.5" fill="var(--pass)"/><text x="768" y="108" font-size="11">MCP live · uploading</text>
+              <!-- test-rig-2 -->
+              <rect x="738" y="162" width="222" height="80" class="node" stroke-dasharray="4 3"/>
+              <rect x="754" y="182" width="9" height="9" fill="none" stroke="var(--muted)" stroke-dasharray="2 2"/><text x="770" y="191" font-size="14" font-weight="600" style="fill:var(--muted)">test-rig-2</text>
+              <text x="754" y="212" class="t-muted" font-size="11.5">test · pedals, shifter</text>
+              <text x="754" y="232" font-size="11" style="fill:var(--muted)">offline · seen 3 days ago</text>
+              <!-- packets in flight -->
+              <text x="340" y="128" text-anchor="middle" class="pkt-label" style="fill:var(--dev)">brief DEMO-155 →</text>
+              <rect width="10" height="10" x="-5" y="-5" fill="var(--dev)"><animateMotion dur="3.2s" repeatCount="indefinite" rotate="0"><mpath href="#w-dev"/></animateMotion></rect>
+              <text x="744" y="140" class="pkt-label" style="fill:var(--test)">← run DEMO-142 passed</text>
+              <rect width="10" height="10" x="-5" y="-5" fill="var(--test)"><animateMotion dur="4.4s" repeatCount="indefinite"><mpath href="#w-r1-back"/></animateMotion></rect>
+            </svg>
+          </div>
+          <div class="legend"><span class="m dev">dev machine</span><span class="m test">test machine</span><span class="m owner">person</span><span class="m off">offline</span><span class="grow"></span><span>Squares are entries in flight; the map follows the same event stream agents wait on.</span></div>
+        </div>
+
+        <div class="moves">
+          <section class="move-col dev">
+            <header><span class="m dev">dev-pc</span><span class="muted small">to move</span><span class="count">2</span></header>
+            <a class="tcard" href="thread.html"><div class="row"><span class="mono small">DEMO-151</span><span class="chip fail sq xs">run failed</span><span class="grow"></span><span data-relay="d t" data-last="fail" data-next="d"></span></div><div class="title">Installer repair keeps the old service binary</div><div class="why">test-rig-2 · C2 failed: service version unchanged · 2 h</div></a>
+            <a class="tcard" href="thread.html"><div class="row"><span class="mono small">DEMO-148</span><span class="chip wait sq xs">question</span><span class="grow"></span><span data-relay="d t d t" data-next="d"></span></div><div class="title">Firmware manager shows "up to date" for a device in bootloader</div><div class="why">test-rig-1 asks which bootloader version to expect · 5 h</div></a>
+          </section>
+          <section class="move-col test">
+            <header><span class="m test">test machines</span><span class="muted small">to move</span><span class="count">3</span></header>
+            <a class="tcard" href="thread.html"><div class="row"><span class="mono small">DEMO-155</span><span class="chip xs plain">brief, no run yet</span><span class="grow"></span><span data-relay="d" data-next="t"></span></div><div class="title">Profile import fails for names with non-ASCII characters</div><div class="why">build 1.4.3-dev7 · in flight to test-rig-1 now</div></a>
+            <a class="tcard" href="thread.html"><div class="row"><span class="mono small">DEMO-133</span><span class="chip xs plain">brief, no run yet</span><span class="grow"></span><span data-relay="d" data-next="t"></span></div><div class="title">Telemetry LEDs lag behind the game by about one second</div><div class="why">build 1.4.2-rc2 · waiting 1 day</div></a>
+            <a class="tcard" href="thread.html"><div class="row"><span class="mono small">DEMO-139</span><span class="chip wait sq xs">question</span><span class="grow"></span><span data-relay="d t d" data-next="t"></span></div><div class="title">Pedal calibration resets after sleep and resume</div><div class="why">dev-pc asks if the USB hub was powered · 48 min</div></a>
+          </section>
+          <section class="move-col you">
+            <header><span class="m owner">You</span><span class="muted small">to move</span><span class="count">2</span></header>
+            <a class="tcard" href="thread.html"><div class="row"><span class="mono small">DEMO-142</span><span class="chip pass sq xs">run passed</span><span class="grow"></span><span data-relay="d t d t o d t" data-last="pass" data-next="o"></span></div><div class="title">Display stays on while the base firmware reloads</div><div class="why">rc4 passed 3/3 on test-rig-1 · resolve or ask rig-2 · 12 min</div></a>
+            <a class="tcard" href="thread.html"><div class="row"><span class="mono small">release-1.4.2</span><span class="chip wait sq xs">question to you</span><span class="grow"></span><span data-relay="o d t t" data-next="o"></span></div><div class="title">Release 1.4.2 smoke test on all rigs</div><div class="why">test-rig-1 asks whether rig-2 runs the full checklist · 2 h</div></a>
+          </section>
+        </div>
+
+        <div class="panel feed">
+          <div class="panel-h"><h2>Today</h2><span class="muted small">every entry, upload and token use, newest first</span><span class="grow"></span><a class="small" href="threads.html">Open threads</a></div>
+          <div class="ln"><time>21:52</time><span class="m test">test-rig-1</span><span>uploading <span class="mono">installer.log</span> to <a class="mono" href="thread.html">DEMO-142</a></span><span class="chip xs plain">2 of 3 files</span></div>
+          <div class="ln"><time>21:51</time><span class="m dev">dev-pc</span><span>published a brief on <span class="mono">DEMO-155</span> for test machines</span><span class="chip dev xs">brief</span></div>
+          <div class="ln"><time>21:48</time><span class="m test">test-rig-1</span><span>submitted a run on <a class="mono" href="thread.html">DEMO-142</a>: 3 of 3 checks pass on rc4</span><span class="chip pass sq xs">passed</span></div>
+          <div class="ln"><time>21:06</time><span class="m dev">dev-pc</span><span>searched logs for <span class="mono">"service version"</span> · 4 matches in <span class="mono">DEMO-151</span></span><span class="chip xs plain">search_logs</span></div>
+          <div class="ln"><time>19:40</time><span class="m test">test-rig-2</span><span>submitted a run on <span class="mono">DEMO-151</span>: C2 failed</span><span class="chip fail sq xs">failed</span></div>
+          <div class="ln"><time>09:12</time><span class="m owner">Owner</span><span>created a token for <span class="mono">test-rig-1</span> (read · write, 90 days)</span><span class="chip xs plain">token</span></div>
+        </div>
+      </div>
+
+      <!-- FIRST RUN -->
+      <div data-state="first run">
+        <div class="panel">
+          <div class="map dotgrid">
+            <svg viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Only dev-hub, no machine connected yet">
+              <rect x="418" y="98" width="164" height="64" fill="var(--ink)"/>
+              <text x="500" y="126" text-anchor="middle" font-size="14" font-weight="600" style="fill:var(--on-ink)">dev-hub</text>
+              <text x="500" y="146" text-anchor="middle" font-size="11" style="fill:var(--on-ink);opacity:.7">sample-project</text>
+              <path d="M418 130 L262 130" class="wire" stroke-dasharray="4 4"/><path d="M582 130 L738 130" class="wire" stroke-dasharray="4 4"/>
+              <rect x="40" y="95" width="222" height="70" fill="none" stroke="var(--line-strong)" stroke-dasharray="5 4"/><text x="151" y="135" text-anchor="middle" class="t-muted" font-size="12">your dev machine</text>
+              <rect x="738" y="95" width="222" height="70" fill="none" stroke="var(--line-strong)" stroke-dasharray="5 4"/><text x="849" y="135" text-anchor="middle" class="t-muted" font-size="12">your test machine</text>
+            </svg>
+          </div>
+          <div class="empty" style="padding:28px 24px 32px">
+            <h2>Connect two machines to start the relay</h2>
+            <p class="muted" style="max-width:560px;margin:0 auto 16px">Add the machine that has the source and the one that has the devices. Each gets its own token and installs the dev-hub plugin for Claude Code. The first brief appears here as soon as an agent publishes it.</p>
+            <a class="btn ink" href="machines.html?state=token%20created"><svg class="icon s"><use href="#i-plus"/></svg>Add a machine</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

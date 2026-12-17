@@ -35,3 +35,8 @@ Each with the reason it lost.
 |---|---|---|
 | 0001 | [Build the harness for Claude Code only](0001-claude-code-only-harness.md) | Accepted |
 | 0002 | [Stack: FastAPI + PostgreSQL + React/Vite, Docker on a VPS](0002-tech-stack.md) | Accepted |
+| 0003 | [Scope the MVP as shared project files between two machines](0003-mvp-shared-project-files.md) | Superseded by 0004 |
+| 0004 | [Model a project as context snapshots, builds and test runs, bound to folders](0004-project-model-context-builds-runs.md) | Accepted, partly superseded by 0005 |
+| 0005 | [A project is a folder whose structure only its owner changes](0005-project-is-a-folder-owned-structure.md) | Accepted |
+| 0006 | [Machines authenticate with tokens, the owner with a web session; files move through a CLI](0006-auth-machine-tokens-owner-session-cli-transfer.md) | Accepted |
+| 0007 | [Every server module with tables has a repository; layer rules are enforced by checks](0007-every-module-has-a-repository-layer-rules-are-checked.md) | Accepted |

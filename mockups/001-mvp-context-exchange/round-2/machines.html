@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machines · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .mc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; }
+  .mc.dev { box-shadow: inset 0 3px 0 var(--dev); } .mc.test { box-shadow: inset 0 3px 0 var(--test); }
+  .mc.off { border-style: dashed; box-shadow: none; }
+  .mc header { padding: 16px 16px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .mc header .m { font-size: 15px; font-weight: 600; }
+  .mc .sect { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .caps { display: flex; gap: 5px; flex-wrap: wrap; }
+  .session { display: flex; align-items: center; gap: 8px; font: 12px var(--mono); }
+  .session .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pass); }
+  .mc.off .session .dot { background: transparent; outline: 1.5px dashed var(--muted); }
+  .tok { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; font-size: 12.5px; }
+  .connect { margin-top: 20px; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+  .connect .side { padding: 18px; border-right: 1px solid var(--line); }
+  ol.steps { margin: 0; padding: 18px 18px 18px 38px; display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; }
+  ol.steps li::marker { font: 600 13px var(--mono); color: var(--muted); }
+  .copy { display: flex; align-items: center; gap: 8px; border: 1px solid var(--ink); border-radius: var(--r); padding: 6px 6px 6px 12px; font: 13px var(--mono); background: var(--sunken); }
+  .copy span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body data-states="normal,token created">
+<div class="app">
+  <aside class="rail" data-active="machines"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>sample-project</span><span class="sep">/</span><b>Machines</b></div></div>
+    <div class="page">
+      <div class="page-head">
+        <div class="grow"><h1>Machines</h1><p class="sub">Each machine has a role, its own tokens and its own name on everything it writes.</p></div>
+        <button class="btn ink" data-open="add"><svg class="icon s"><use href="#i-plus"/></svg>Add machine</button>
+      </div>
+
+      <div class="cards">
+        <article class="mc dev">
+          <header><div class="row"><span class="m dev">dev-pc</span><span class="grow"></span><span class="chip dev xs">dev</span></div><span class="muted small">Source, harness and builds. Fixes bugs, publishes briefs.</span></header>
+          <div class="sect"><span class="lbl">Has</span><div class="caps"><span class="chip xs plain">source</span><span class="chip xs plain">project harness</span><span class="chip xs plain">build tools</span></div></div>
+          <div class="sect"><span class="lbl">Agent session</span><div class="session"><span class="dot"></span>live · claude-code 2.1.348 · plugin 0.1.0</div><span class="muted xs">waiting for updates on 4 threads</span></div>
+          <div class="sect"><span class="lbl">Tokens</span>
+            <div class="tok"><span class="mono">dh_dev_3Hx…</span><button class="btn sm ghost danger">Revoke</button><span class="muted xs">read · write · used just now · expires Mar 10</span></div>
+          </div>
+          <div class="sect row xs muted" style="flex-direction:row"><span>23 entries · 0 files</span><span class="grow"></span><button class="btn sm" data-open="tc">New token</button></div>
+        </article>
+
+        <article class="mc test">
+          <header><div class="row"><span class="m test">test-rig-1</span><span class="grow"></span><span class="chip test xs">test</span></div><span class="muted small">Bench with base B-200 and wheels W-30, W-12. Runs briefs, uploads logs.</span></header>
+          <div class="sect"><span class="lbl">Has</span><div class="caps"><span class="chip xs plain">B-200</span><span class="chip xs plain">W-30</span><span class="chip xs plain">W-12</span><span class="chip xs plain">log collector</span></div></div>
+          <div class="sect"><span class="lbl">Agent session</span><div class="session"><span class="dot"></span>live · claude-code 2.1.348 · plugin 0.1.0</div><span class="muted xs">uploading installer.log (2 of 3)</span></div>
+          <div class="sect"><span class="lbl">Tokens</span>
+            <div class="tok"><span class="mono">dh_t1_Kq7…</span><button class="btn sm ghost danger">Revoke</button><span class="muted xs">read · write · used 2 min ago · expires Mar 16</span></div>
+            <div class="tok"><span class="mono">dh_t1_9Zr…</span><button class="btn sm ghost danger">Revoke</button><span class="muted xs" style="color:var(--wait)">read · not used for 41 days</span></div>
+          </div>
+          <div class="sect row xs muted" style="flex-direction:row"><span>17 entries · 31 files · 412 MB</span><span class="grow"></span><button class="btn sm" data-open="tc">New token</button></div>
+        </article>
+
+        <article class="mc test off">
+          <header><div class="row"><span class="m test off">test-rig-2</span><span class="grow"></span><span class="chip xs plain">test</span></div><span class="muted small">Bench with pedals and shifter.</span></header>
+          <div class="sect"><span class="lbl">Has</span><div class="caps"><span class="chip xs plain">pedals P-3</span><span class="chip xs plain">shifter S-1</span></div></div>
+          <div class="sect"><span class="lbl">Agent session</span><div class="session"><span class="dot"></span>offline · last seen Dec 13, 17:02</div><span class="muted xs">1 brief waits for it (DEMO-139)</span></div>
+          <div class="sect"><span class="lbl">Tokens</span>
+            <div class="tok"><span class="mono">dh_t2_Pw1…</span><button class="btn sm ghost danger">Revoke</button><span class="muted xs">read · write · expires Jan 30</span></div>
+          </div>
+          <div class="sect row xs muted" style="flex-direction:row"><span>6 entries · 9 files · 88 MB</span><span class="grow"></span><button class="btn sm" data-open="tc">New token</button></div>
+        </article>
+      </div>
+
+      <div class="panel connect">
+        <div class="side col"><span class="lbl">Connect a machine</span><h2>Three commands on the machine, once</h2><p class="muted small">The plugin gives Claude Code the dev-hub tools and a short briefing at the start of each session. The token stays in Claude Code's credential store, never in a project file.</p></div>
+        <ol class="steps">
+          <li>Add the marketplace<pre class="code" style="margin-top:6px">claude plugin marketplace add &lt;dev-hub repository URL&gt;</pre></li>
+          <li>Install; Claude Code asks for the server URL and the token<pre class="code" style="margin-top:6px">claude plugin install dev-hub@dev-hub</pre></li>
+          <li>Check, in a Claude Code session: <code>/dev-hub:status</code> answers <span class="mono">connected as test-rig-1 to sample-project</span>, and the card above turns live.</li>
+        </ol>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="overlay hidden" id="add">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="add-t">
+    <div class="panel-h"><h2 id="add-t" class="grow">Add machine</h2><button class="btn ghost icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="panel-b col" style="gap:14px">
+      <div class="field"><label for="n">Name</label><input id="n" class="input mono" placeholder="test-rig-3"><span class="muted xs">Lowercase, digits, dashes. Shown on every entry it writes.</span></div>
+      <div class="field"><label>Role</label><div class="seg"><button>dev</button><button class="on">test</button><button>other</button></div><span class="muted xs">Briefs go to test machines; runs and answers go back to dev machines.</span></div>
+      <div class="field"><label for="d">What it has</label><input id="d" class="input" placeholder="Devices, builds, tools"></div>
+    </div>
+    <div class="foot"><button class="btn" data-close>Cancel</button><button class="btn ink" data-close>Add and create a token</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="tc" data-state="token created">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="tc-t" style="width:min(640px,100%)">
+    <div class="panel-h"><div class="grow"><h2 id="tc-t">Token for <span class="m test">test-rig-1</span></h2></div><button class="btn ghost icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="panel-b col" style="gap:14px">
+      <div class="note wait"><svg class="icon"><use href="#i-key"/></svg><p><b>Shown once.</b> dev-hub keeps only a hash. Paste it into the plugin prompt on test-rig-1; never into a file or a repository.</p></div>
+      <div class="copy"><span>dh_t1_Kq7v2mR8xW4nYp0aZc3LbE6sTq9uHf1J</span><button class="btn sm ink"><svg class="icon s"><use href="#i-copy"/></svg>Copy</button></div>
+      <dl class="kv"><dt>Access</dt><dd>read · write in sample-project</dd><dt>Expires</dt><dd>Mar 16, 2027 (90 days)</dd><dt>Label</dt><dd>bench plugin</dd></dl>
+      <pre class="code">claude plugin install dev-hub@dev-hub
+  Server URL: https://hub.example.com
+  Token:      (paste)</pre>
+    </div>
+    <div class="foot"><button class="btn ink" data-close>I have copied it</button></div>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

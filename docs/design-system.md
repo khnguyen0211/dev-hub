@@ -1,0 +1,57 @@
+# Design system
+
+The look accepted by the owner in mockup round 4 (`mockups/001-mvp-context-exchange/round-4/`; sign-in: round 5), as built in
+`web/`. Storybook (`cd web && npm run storybook`) shows every component in light and dark, EN and VI.
+
+## Principles
+
+- An engineering tool, not a marketing page: dense, square corners, hairline borders, mono for identifiers.
+- Two machine colours carry meaning everywhere: **teal** = owner (dev) machine, **orange** = member (test)
+  machine. Status colours: pass green, fail red, wait amber. Nothing else is coloured.
+- The lineage revision → build → run is the signature: it appears as the Overview chart, the Builds chain and
+  the run's lineage chip, always in that order.
+- Every value an agent or the server produced is shown as text; times in the viewer's zone with the absolute
+  value on hover; sizes human-readable.
+
+## Tokens (`web/src/styles/tokens.css`)
+
+| Group | Tokens |
+|---|---|
+| Surfaces | `--bg`, `--surface`, `--surface-2`, `--sunken`, `--line`, `--line-strong` |
+| Ink | `--ink`, `--ink-2`, `--muted`, `--faint`, `--on-ink` |
+| Machines | `--dev`, `--dev-soft`, `--test`, `--test-soft` |
+| Status | `--pass`, `--fail`, `--wait` and their `-soft` backgrounds |
+| Type | `--sans` IBM Plex Sans, `--mono` IBM Plex Mono, `--cond` IBM Plex Sans Condensed (labels), self-hosted |
+| Shape | `--r` (radius 2px), `--shadow` |
+
+Dark theme: the same names under `[data-theme="dark"]`; the theme follows the system unless the user picks one
+(`dh-theme` in localStorage). Tailwind's theme maps to these tokens (`main.css`, `@theme inline`).
+
+## Components (`web/src/components/ui/`)
+
+| Component | Use |
+|---|---|
+| `Button`, `IconButton` | Actions; `ink` = the one primary action of a view; icon-only buttons always have a label |
+| `Input`, `Seg` | Fields (label, hint, icon) and one-of-few choices (filters, theme, language) |
+| `Chip`, `StatusChip` | Short facts; `sq` for counts and refusals; status uses pass/fail/wait |
+| `MachineTag` | Machine name with its role square (teal owner, orange member, dashed when revoked) |
+| `Panel`, `KeyValue`, `DataTable` | Sections, label/value lists, tables with keyboard row selection |
+| `Tree` | Files and runs explorers: folders first, keyboard reachable, filter by name |
+| `LineageChip` | files rN → build → run links in a viewer bar |
+| `CodeView` | Numbered text lines; marks ERROR/WARN, gap markers, highlight of a filter term; text only |
+| `Note`, `EmptyState`, `ErrorState`, `Skeleton` | Messages and the loading, empty and error states every list has |
+| `Tooltip`, `HelpPopover`, `Dialog` | Radix primitives with the mockup look |
+| `Icon`, `Kbd` | 47 line icons from the mockup sprite; keyboard keys |
+
+Layout (`components/layout/`): `AppShell` (rail + main; IDE pages fill the viewport and show the `StatusBar`),
+`Rail` (project picker, pages with counts, roadmap, theme and language, the signed-in owner), `TopBar`
+(breadcrumbs and page actions).
+
+## Pages
+
+Sign-in (`features/auth/`, mockup round 5): the relay stage (an illustration with sample names, no server data)
+and the owner form; styles in `styles/login.css`, every class prefixed `login-`. Defaults for everyone: English
+and the system theme until the user picks (`dh-lang`, `dh-theme`).
+
+IDE pages (Overview, Files, Builds, Runs, Projects) use the three-pane `.ide` grid: explorer | viewer |
+inspector. Activity and Roadmap are document pages (`.page`). Each page lives in `web/src/features/<page>/`.

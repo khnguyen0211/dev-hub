@@ -1,0 +1,41 @@
+# server/
+
+The dev-hub server: one FastAPI process serving REST (`/api/v1`), MCP (`/mcp`) and health (`/api/health`,
+`/api/ready`). Architecture and data model: `docs/architecture.md`. Security: `docs/security.md`.
+
+## Map
+
+| Path | What |
+|---|---|
+| `app/main.py`, `services.py`, `config.py` | App factory (`uvicorn app.main:create_app --factory`), service wiring, `DEVHUB_*` settings |
+| `app/api/` | REST: `routes/` (system, projects, files, builds_runs), `deps.py` (actor, CSRF, client address), `uploads.py` (streaming limits), `downloads.py`, `errors.py` |
+| `app/mcp/` | MCP server (`server.py`), tools (`tools_files.py`, `tools_runs.py`), `presenters.py` (stored text inside origin blocks) |
+| `app/modules/<name>/` | identity, projects, files, builds, runs, activity: `models.py` (tables), `repository.py` (every statement, ADR 0007), `service.py` (use cases, authorization, transaction), `schemas.py` (contract), `domain.py` (rules, no I/O); overview is a read model (`schemas.py`, `service.py`) |
+| `app/infra/db.py` | Engine, base, `ping`, `write_or_conflict` / `commit_or_conflict`: the expected violation (by SQLSTATE) becomes a conflict the service answers; any other integrity error is raised. Used by push, run, build and folder delete; the other check-then-insert paths (create project, machine, member) still answer a race with a 500 |
+| `app/shared/`, `app/infra/` | Actor and permissions, errors, paging, content wrapping / database, blob store, clock, logging |
+| `app/contracts.py` | Writes `contracts/openapi.json` and `contracts/mcp-tools.json` |
+| `app/cli.py` | `python -m app.cli create-owner --email …` (password from `DEVHUB_OWNER_PASSWORD` or a prompt) |
+| `migrations/` | Alembic; run at container start |
+| `tests/unit`, `tests/integration` | Pure tests / tests against Postgres from `deploy/compose.test.yaml` (`DEVHUB_TEST_DATABASE_URL` overrides) |
+
+## Commands (in `server/`)
+
+| Command | Does |
+|---|---|
+| `uv sync` | Install the locked environment |
+| `uv run uvicorn app.main:create_app --factory --port 8765` | Run locally (needs `DEVHUB_DATABASE_URL`) |
+| `uv run ruff check app tests migrations`, `uv run mypy app` | Lint, types |
+| `uv run pytest tests/unit` / `tests/integration` | Tests (integration: `docker compose -f ../deploy/compose.test.yaml up -d --wait` first) |
+| `uv run python -m app.contracts write` | Regenerate the contract snapshots after an intended contract change (owner decides); then `npm run gen:api` in `web/` |
+| `uv run alembic revision --autogenerate -m "…"` | New migration; a migration that drops data needs the owner |
+
+## Rules of this folder
+
+- REST and MCP call the same application service; a rule or permission is written once, in the service.
+- Statements live in the module's `repository.py` only; the service never imports SQLAlchemy (but session
+  types) and never builds a row. `python scripts/check.py` fails otherwise (ADR 0007).
+- A route or tool authorizes before it reads a request body or touches storage.
+- Machine-written text returned over MCP goes through `mcp/presenters.py` (origin wrapping); REST stays plain.
+- Writes from agents take a `client_key`; re-check it after taking the project lock.
+- A change to a schema in `schemas.py` or a tool signature is a contract change: update the snapshot in the
+  same commit, additive only (CLAUDE.md rule 6).

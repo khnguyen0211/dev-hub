@@ -1,0 +1,76 @@
+# dev-hub stack (tech design D8): db, server, proxy. Local: `docker compose up -d --build --wait`, then
+# http://localhost:8080. Production adds deploy/compose.prod.yaml. Variables: .env (see .env.example).
+name: devhub
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: devhub
+      POSTGRES_DB: devhub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required, see .env.example}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devhub -d devhub"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  server:
+    build: ./server
+    image: devhub-server:0.1.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DEVHUB_DATABASE_URL: postgresql+asyncpg://devhub:${POSTGRES_PASSWORD}@db:5432/devhub
+      DEVHUB_PUBLIC_URL: ${DEVHUB_PUBLIC_URL:-http://localhost:${DEVHUB_HTTP_PORT:-8080}}
+      DEVHUB_MAX_FILE_BYTES: ${DEVHUB_MAX_FILE_BYTES:-104857600}
+      DEVHUB_MAX_BUILD_FILE_BYTES: ${DEVHUB_MAX_BUILD_FILE_BYTES:-2147483648}
+      DEVHUB_MAX_RUN_FILE_BYTES: ${DEVHUB_MAX_RUN_FILE_BYTES:-524288000}
+      DEVHUB_TEXT_MAX_BYTES: ${DEVHUB_TEXT_MAX_BYTES:-2097152}
+      DEVHUB_MAX_REQUEST_BYTES: ${DEVHUB_MAX_REQUEST_BYTES:-4294967296}
+      DEVHUB_SESSION_DAYS: ${DEVHUB_SESSION_DAYS:-14}
+      DEVHUB_LOG_LEVEL: ${DEVHUB_LOG_LEVEL:-INFO}
+      # Upload parts spool to disk next to the blobs, not to the container's /tmp (a 2 GB build).
+      TMPDIR: /data/tmp
+    volumes:
+      - blobs:/data
+    read_only: true
+    networks: [internal]
+
+  proxy:
+    build: ./web
+    image: devhub-proxy:0.1.0
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    environment:
+      DEVHUB_SITE_ADDRESS: ${DEVHUB_SITE_ADDRESS:-:80}
+    ports:
+      - "${DEVHUB_HTTP_PORT:-8080}:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+networks:
+  internal: {}
+
+volumes:
+  pgdata: {}
+  blobs: {}
+  caddy_data: {}
+  caddy_config: {}

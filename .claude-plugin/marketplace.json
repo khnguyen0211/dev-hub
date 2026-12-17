@@ -1,0 +1,12 @@
+{
+  "name": "dev-hub",
+  "owner": { "name": "dev-hub" },
+  "description": "The dev-hub Claude Code plugin, served from this repository.",
+  "plugins": [
+    {
+      "name": "dev-hub",
+      "source": "./clients/claude-code-plugin",
+      "description": "Share project files, builds and test runs between machines through dev-hub."
+    }
+  ]
+}

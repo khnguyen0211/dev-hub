@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machines · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px; align-items: start; max-width: 1280px; }
+  tr.sel td { background: hsl(var(--accent) / .55) !important; }
+  .online { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: hsl(var(--success)); }
+  .offline { background: hsl(var(--muted-foreground) / .5); }
+  ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+  ol.steps li::marker { font-weight: 650; color: hsl(var(--muted-foreground)); }
+</style>
+</head>
+<body data-states="normal,token created">
+<div class="app">
+  <aside class="sidebar" data-active="machines"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>sample-project</span><span>/</span><b>Machines</b></div>
+      <div class="grow"></div>
+      <button class="btn icon-only" data-theme-toggle></button>
+    </div>
+    <div class="content">
+      <div class="page-head" style="max-width:1280px">
+        <div class="grow"><h1>Machines</h1><p class="muted sub">Each machine has its own tokens. Entries and uploads show the machine that made them.</p></div>
+        <button class="btn primary" data-open="new-machine"><svg class="icon"><use href="#i-plus"/></svg>Add machine</button>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <table class="table">
+            <thead><tr><th>Machine</th><th>Role</th><th>Last seen</th><th>Tokens</th><th>Entries</th></tr></thead>
+            <tbody>
+              <tr><td><div class="row"><span class="online"></span><b>dev-pc</b></div><div class="muted small">Source, harness, builds</div></td><td><span class="badge accent">dev</span></td><td class="small tnum">just now</td><td class="tnum">1</td><td class="tnum">23</td></tr>
+              <tr class="sel"><td><div class="row"><span class="online"></span><b>test-rig-1</b></div><div class="muted small">Bench with base DD-2, wheels RS-1 and GT-3</div></td><td><span class="badge info">test</span></td><td class="small tnum">2 min ago</td><td class="tnum">2</td><td class="tnum">17</td></tr>
+              <tr><td><div class="row"><span class="online offline"></span><b>test-rig-2</b></div><div class="muted small">Bench with pedals and shifter</div></td><td><span class="badge info">test</span></td><td class="small tnum">3 days ago</td><td class="tnum">1</td><td class="tnum">6</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="grow"><h2>test-rig-1</h2><div class="muted small">Tokens</div></div><button class="btn sm" data-open="token-created"><svg class="icon"><use href="#i-key"/></svg>New token</button></div>
+          <table class="table compact">
+            <thead><tr><th>Token</th><th>Access</th><th>Last used</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><div class="mono">dh_t1_Kq7…</div><div class="muted small">bench plugin · expires Mar 16</div></td><td><span class="badge outline">read · write</span></td><td class="small tnum">2 min ago</td><td><button class="btn sm ghost danger">Revoke</button></td></tr>
+              <tr><td><div class="mono">dh_t1_9Zr…</div><div class="muted small">old laptop · no expiry</div></td><td><span class="badge outline">read</span></td><td class="small tnum">41 days ago</td><td><button class="btn sm ghost danger">Revoke</button></td></tr>
+            </tbody>
+          </table>
+          <div class="card-body" style="border-top:1px solid hsl(var(--border))">
+            <dl class="kv"><dt>Role</dt><dd>test</dd><dt>Created</dt><dd class="tnum">Dec 10 by Owner</dd><dt>Plugin</dt><dd class="mono">dev-hub 0.1.0 (seen 2 min ago)</dd></dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="overlay hidden" id="new-machine">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="nm-title">
+    <div class="card-head"><h2 id="nm-title" class="grow">Add machine</h2><button class="btn ghost icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="card-body stack">
+      <div class="field"><label for="nm-name">Name</label><input id="nm-name" class="input mono" placeholder="test-rig-3"><span class="muted small">Lowercase letters, digits and dashes. Shown on every entry this machine writes.</span></div>
+      <div class="field"><label>Role</label><div class="seg"><button class="on">dev</button><button>test</button><button>other</button></div><span class="muted small">Briefs are addressed to test machines; test runs to dev machines.</span></div>
+      <div class="field"><label for="nm-desc">Description</label><input id="nm-desc" class="input" placeholder="What this machine has: devices, builds, tools"></div>
+    </div>
+    <div class="dialog-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Add machine</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="token-created" data-state="token created">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="tc-title" style="width:min(660px,100%)">
+    <div class="card-head"><div class="grow"><h2 id="tc-title">Token created for test-rig-1</h2><div class="muted small">bench plugin · read and write · expires Mar 16, 2027</div></div><button class="btn ghost icon-only" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="card-body stack" style="gap:16px">
+      <div class="alert warning"><svg class="icon"><use href="#i-alert"/></svg><p><b>Copy it now.</b> dev-hub stores only a hash: this is the only time the token is shown. Never put it in a file or a repository.</p></div>
+      <div class="copy-field"><span>dh_t1_Kq7v2mR8xW4nYp0aZc3LbE6sTq9uHf1J</span><button class="btn sm"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+      <div>
+        <h3 style="margin-bottom:10px">Connect Claude Code on test-rig-1</h3>
+        <ol class="steps small">
+          <li>Add the dev-hub plugin marketplace (once per machine):<pre class="code" style="margin-top:6px">claude plugin marketplace add &lt;dev-hub repository URL&gt;</pre></li>
+          <li>Install the plugin. Claude Code asks for the server URL and the token, and keeps the token in its credential store:<pre class="code" style="margin-top:6px">claude plugin install dev-hub@dev-hub
+  Server URL: https://hub.example.com
+  Token:      (paste the token above)</pre></li>
+          <li>Check the connection in a Claude Code session: <code>/dev-hub:status</code> should answer "connected as test-rig-1 to sample-project".</li>
+        </ol>
+      </div>
+    </div>
+    <div class="dialog-foot"><button class="btn primary" data-close>I have copied the token</button></div>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

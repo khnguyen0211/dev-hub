@@ -1,7 +1,7 @@
 """The one check command of dev-hub (Definition of Done, Stop hook).
 
-  python scripts/check.py           fast: harness guardrails + hook tests (+ code lint/unit once code exists)
-  python scripts/check.py --full    fast + integration, contract and e2e suites (registered by plan 001)
+  python scripts/check.py           fast: harness guardrails, hook tests, lint, types, unit tests, contracts
+  python scripts/check.py --full    fast + integration tests against Postgres (deploy/compose.test.yaml)
 
 Exit code 0 = green. Each step prints PASS or FAIL with its problems.
 """
@@ -15,14 +15,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from checks import code_checks as cc  # noqa: E402
 from checks import harness_checks as hc  # noqa: E402
 
 
-def run_hook_tests() -> list[str]:
-    done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / ".claude" / "hooks" / "tests"),
+def _unittest(folder: Path, top: Path) -> list[str]:
+    done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(folder), "-t", str(top),
                            "-p", "test_*.py"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
                           errors="replace")
     return [] if done.returncode == 0 else [done.stderr.strip()[-3000:]]
+
+
+def run_hook_tests() -> list[str]:
+    return _unittest(ROOT / ".claude" / "hooks" / "tests", ROOT / ".claude" / "hooks" / "tests")
+
+
+def run_check_tests() -> list[str]:
+    """Tests of the checks themselves (scripts/checks/tests), so a check that passes everything is caught."""
+    return _unittest(ROOT / "scripts" / "checks" / "tests", ROOT / "scripts")
 
 
 def harness_steps() -> list[tuple[str, callable]]:
@@ -34,13 +44,14 @@ def harness_steps() -> list[tuple[str, callable]]:
         ("plans and roadmap", lambda: hc.check_plans(ROOT)),
         ("decisions", lambda: hc.check_decisions(ROOT)),
         ("hook tests", run_hook_tests),
+        ("check tests", run_check_tests),
     ]
 
 
-# Plan 001 registers the code steps here (server lint/types/unit; web lint/types/unit) and FULL_STEPS
-# (integration against Postgres, contract snapshots, e2e). Each is a (label, callable) pair.
-CODE_STEPS: list[tuple[str, callable]] = []
-FULL_STEPS: list[tuple[str, callable]] = []
+# Code steps (server lint/types/unit, contracts, plugin, web) and full steps (integration against Postgres).
+# Each is a (label, callable) pair; see scripts/checks/code_checks.py.
+CODE_STEPS: list[tuple[str, callable]] = cc.code_steps()
+FULL_STEPS: list[tuple[str, callable]] = cc.full_steps()
 
 
 def main() -> int:

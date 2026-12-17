@@ -1,0 +1,14 @@
+# Production override (VPS): `docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d --build --wait`.
+# Publishes 80 and 443 only; Caddy gets TLS for DEVHUB_SITE_ADDRESS (a domain). Postgres and the server stay on
+# the internal network. Run only with the owner (see deploy/CLAUDE.md).
+services:
+  server:
+    environment:
+      DEVHUB_PUBLIC_URL: ${DEVHUB_PUBLIC_URL:?DEVHUB_PUBLIC_URL is required in production, e.g. https://hub.example.com}
+  proxy:
+    environment:
+      DEVHUB_SITE_ADDRESS: ${DEVHUB_SITE_ADDRESS:?DEVHUB_SITE_ADDRESS is required in production, e.g. hub.example.com}
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"

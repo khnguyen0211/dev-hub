@@ -22,8 +22,13 @@ htmlcov/
 node_modules/
 dist/
 .vite/
+storybook-static/
+playwright-report/
 
 # Runtime data and output
 data/
+.local/
+backups/
 test-output/
 *.log
+.playwright-mcp/
