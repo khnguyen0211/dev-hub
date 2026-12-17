@@ -11,7 +11,9 @@ Decided by the owner (2026-12-17): sign-up only through an invitation; the invit
 service yet); roles owner / member per user; the connect page signs the person in and names the device; the
 contracts break before the first deploy.
 
-## Round 1 (status: Waiting for review)
+## Round 1 (status: Approved)
+
+Owner, 2026-12-17: "OK , mockup looks good". Plan: `plans/003-users-and-agent-sign-in/`.
 
 Entry: `round-1/index.html`. Same design system as the approved rounds 4 and 5 of plan 001 (`assets/app.css`,
 `assets/login.css` unchanged copies); `assets/users.css` adds what this round needs; `assets/app.js` is the

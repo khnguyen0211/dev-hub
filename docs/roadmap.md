@@ -11,6 +11,7 @@ The status word is copied from the first line of each plan's `requirements.md` (
 |---|---|---|---|
 | 001 | [MVP: shared project files, builds and runs](../plans/001-mvp-context-exchange/requirements.md) | 1 | In progress |
 | 002 | [Remote object storage (R2 first, S3-compatible) with local fallback](../plans/002-object-storage/requirements.md) | 1 | In progress |
+| 003 | [Users, project invitations and agent sign-in](../plans/003-users-and-agent-sign-in/requirements.md) | 1 | Waiting for approval |
 
 ## Backlog
 
