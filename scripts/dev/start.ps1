@@ -41,7 +41,9 @@ Invoke-Guarded {
     Write-Step "Server and web in the background (logs in $Logs)"
     $uv = (Get-Command uv).Source
     $server = Start-Hidden $uv @("run", "uvicorn", "app.main:create_app", "--factory", "--host", "127.0.0.1",
-        "--port", "8765", "--reload") (Join-Path $Root "server") $Logs "server"
+        "--port", "8765", "--reload", "--timeout-graceful-shutdown", "3") (Join-Path $Root "server") $Logs "server"
+    # A reload waits for open connections to close; the Vite proxy keeps the MCP clients' connections open, so without
+    # a limit a reload hangs and every call waits (owner's local test, 2026-12-18: /mcp calls of 34 s and 140 s).
     $web = Start-Hidden "cmd.exe" @("/c", "npm", "run", "dev", "--", "--strictPort") (Join-Path $Root "web") $Logs "web"
     Set-Content -Path $PidFile -Value @($server.Id, $web.Id)
 

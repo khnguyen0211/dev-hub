@@ -1,4 +1,4 @@
-**Status:** Waiting for owner check — 2026-12-18 — T1–T21 done; AC-4 (real Claude Code) and staging are the owner's
+**Status:** Done — 2026-12-18 — T1–T21 done, AC-4 by the owner on dev (revoke step shown by e2e S15); merged into develop
 
 # Plan 003: Users, project roles, invitations and device sign-in — Requirements
 

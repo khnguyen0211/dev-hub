@@ -68,6 +68,11 @@ Stop points (ask the owner):
      another terminal only reported "Needs authentication")
   3. ask Claude "list my dev-hub projects" → `list_projects` answers with the user's projects
   4. `/devices` in the web shows `dev-pc` with the client Claude Code registered; Revoke → the next call asks to sign in.
+- AC-4 result (owner, 2026-12-18, dev on `http://localhost:5173`): Claude Code 2.1.351 signed in through the connect
+  page, `list_projects` answered, one session pushed `test.txt` (dry run, then the real push) and a second session
+  read it back; owner: "OK good rồi đó", "ok ổn rồi đó". Step 4 (revoke) was not part of the owner's run; e2e
+  S15 shows it. Found on the way: I39 (sign-in is started by the user), I40 (device name hint), and a dev reload that
+  hung on the Vite proxy's open MCP connections (`scripts/dev/start.ps1` `--timeout-graceful-shutdown 3`).
 
 ## 3. Decided during implementation
 - I1 (agent, T2): the naming check matches `machine` anywhere (case-insensitive), not `\bmachines?\b`: the word
