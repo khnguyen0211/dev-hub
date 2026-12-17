@@ -95,5 +95,13 @@ def code_steps() -> list[tuple[str, object]]:
     return steps
 
 
+def web_builds() -> list[str]:
+    """AC-1 and AC-6: the production bundle and the Storybook build both succeed."""
+    return _run(["npm", "run", "-s", "build"], WEB) + _run(["npm", "run", "-s", "build-storybook"], WEB)
+
+
 def full_steps() -> list[tuple[str, object]]:
-    return [("server integration tests (Postgres)", server_integration)]
+    steps: list[tuple[str, object]] = [("server integration tests (Postgres)", server_integration)]
+    if WEB.is_dir():
+        steps.append(("web build and Storybook build", web_builds))
+    return steps
