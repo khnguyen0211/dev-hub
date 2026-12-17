@@ -14,6 +14,7 @@ import { Note } from "../../components/ui/Note";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { countOf, initials } from "../../lib/format";
 import { useT } from "../../lib/i18n";
+import { DeleteProjectPanel } from "./delete-project-panel";
 import { MachinesPanel } from "./machines-panel";
 import { MembersPanel } from "./members-panel";
 import { StructurePanel } from "./structure-panel";
@@ -76,6 +77,7 @@ export function ProjectsPage() {
                   </div>
                   <MembersPanel project={selected} canManage={permissions.includes("manage_members")} isOwnerUser={isOwnerUser} />
                   <StructurePanel project={selected} canManage={permissions.includes("manage_structure")} />
+                  {isOwnerUser && <DeleteProjectPanel project={selected} onDeleted={() => setParams({})} />}
                 </>
               )}
             {isOwnerUser && <MachinesPanel />}

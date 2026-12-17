@@ -4,18 +4,15 @@ import { useState } from "react";
 import type { Folder } from "../../api/types";
 import { useCreateFolder, useDeleteFolder, useFolders, useUpdateFolder } from "../../api/use-projects";
 import { Button } from "../../components/ui/Button";
-import { Dialog } from "../../components/ui/Dialog";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Icon } from "../../components/ui/Icon";
-import { Input } from "../../components/ui/Input";
 import { Note } from "../../components/ui/Note";
 import { Panel } from "../../components/ui/Panel";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { useT } from "../../lib/i18n";
 import { EmptyRow } from "../../components/ui/DataTable";
+import { emptyDraft as empty, FolderDialog, type FolderDraft } from "./folder-dialog";
 
-type Draft = { id?: string; path: string; description: string; types: string; open: boolean };
-const empty: Draft = { path: "", description: "", types: "", open: false };
 
 export function StructurePanel({ project, canManage }: { project: string; canManage: boolean }) {
   const t = useT();
@@ -23,16 +20,27 @@ export function StructurePanel({ project, canManage }: { project: string; canMan
   const create = useCreateFolder(project);
   const update = useUpdateFolder(project);
   const remove = useDeleteFolder(project);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<FolderDraft | null>(null);
+  const [creating, setCreating] = useState(false);
   const error = create.error ?? update.error ?? remove.error;
-  const save = () => {
+  const save = async () => {
     if (!draft) return;
-    const extensions = draft.types.split(/[\s,]+/).filter(Boolean);
-    const done = { onSuccess: () => setDraft(null) };
-    if (draft.id) update.mutate({ id: draft.id, description: draft.description, allowed_extensions: extensions, is_open: draft.open }, done);
-    else create.mutate({ path: draft.path, description: draft.description, allowed_extensions: extensions, is_open: draft.open }, done);
+    const extensions = (types: string) => types.split(/[\s,]+/).filter(Boolean);
+    if (draft.id) {
+      update.mutate({ id: draft.id, description: draft.description, allowed_extensions: extensions(draft.types), is_open: draft.open }, { onSuccess: () => setDraft(null) });
+      return;
+    }
+    const root = draft.path.trim().replace(/^\/+|\/+$/g, "");
+    const subs = draft.withSubfolders ? draft.subfolders : [];
+    setCreating(true);
+    try { // one folder after another, parents first: the server refuses a folder whose parent is missing
+      await create.mutateAsync({ path: root, description: draft.description, allowed_extensions: extensions(draft.types), is_open: draft.open });
+      for (const sub of subs) await create.mutateAsync({ path: `${root}/${sub.path}`, description: "", allowed_extensions: sub.extensions, is_open: draft.open });
+      setDraft(null);
+    } catch { /* create.error shows the server's message in the dialog; folders made so far stay */ }
+    finally { setCreating(false); }
   };
-  const edit = (f: Folder) => setDraft({ id: f.id, path: f.path, description: f.description, types: f.allowed_extensions.join(" "), open: f.is_open });
+  const edit = (f: Folder) => setDraft({ ...empty, id: f.id, path: f.path, description: f.description, types: f.allowed_extensions.join(" "), open: f.is_open });
   return (
     <Panel flush title={t("Structure (folders)", "Cấu trúc (thư mục)")}
       actions={canManage && <Button size="sm" icon="plus" onClick={() => setDraft(empty)}>{t("Folder", "Thư mục")}</Button>}>
@@ -62,25 +70,8 @@ export function StructurePanel({ project, canManage }: { project: string; canMan
           </tbody>
         </table>
       )}
-      <Dialog open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}
-        title={draft?.id ? t("Edit folder", "Sửa thư mục") : t("New folder", "Thư mục mới")}
-        footer={<><Button onClick={() => setDraft(null)}>{t("Cancel", "Huỷ")}</Button>
-          <Button variant="ink" onClick={save} disabled={create.isPending || update.isPending}>{t("Save", "Lưu")}</Button></>}>
-        {draft && <>
-          {error && <Note tone="fail">{error.message}</Note>}
-          <Input label={t("Path", "Đường dẫn")} value={draft.path} disabled={Boolean(draft.id)} placeholder="bench-notes"
-            onChange={(e) => setDraft({ ...draft, path: e.target.value })} />
-          <div className="field">
-            <label htmlFor="folder-desc">{t("Description (agents read it to choose where a file goes)", "Mô tả (agent đọc để chọn nơi đặt tệp)")}</label>
-            <textarea id="folder-desc" className="input" rows={3} value={draft.description}
-              onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
-          </div>
-          <Input label={t("Allowed types (empty = any)", "Loại tệp cho phép (trống = mọi loại)")} placeholder=".md .txt" value={draft.types}
-            onChange={(e) => setDraft({ ...draft, types: e.target.value })} />
-          <label className="row small"><input type="checkbox" checked={draft.open} onChange={(e) => setDraft({ ...draft, open: e.target.checked })} />
-            {t("Open: members may create sub-folders inside", "Mở: member được tạo thư mục con bên trong")}</label>
-        </>}
-      </Dialog>
+      <FolderDialog draft={draft} setDraft={setDraft} onSave={save} busy={creating || create.isPending || update.isPending}
+        error={create.error ?? update.error} />
     </Panel>
   );
 }

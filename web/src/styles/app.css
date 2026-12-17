@@ -18,3 +18,11 @@
 .shelf-h .sel { margin-left: auto; height: 22px; font: 500 11.5px var(--mono); }
 .vrow.cur b { justify-self: start; }
 .shelf-h select.sel { max-width: 96px; flex: none; }
+
+/* Folder dialog: the sub-folders a picked folder will create */
+.folder-preview { max-height: 140px; overflow: auto; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sunken); list-style: none; }
+.folder-preview li { padding: 1px 0; white-space: nowrap; }
+
+/* Destructive confirm (delete project): filled with the fail colour */
+.btn.ink.danger-fill { background: var(--fail); border-color: var(--fail); color: #fff; }
+.btn.ink.danger-fill:hover { filter: brightness(1.08); background: var(--fail); }

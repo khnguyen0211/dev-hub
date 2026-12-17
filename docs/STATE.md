@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 20:30.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 22:00.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done;
@@ -19,7 +19,7 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
 - Plugin `clients/claude-code-plugin/`: `.mcp.json`, skill, `devhub` CLI (stdlib). `clients/CLAUDE.md`.
 - Web `web/`: React 19 + Vite, all pages of mockup round 4, sign-in from round 5, Storybook, Playwright S11.
   `web/CLAUDE.md`, `docs/design-system.md`.
-- Sign-in fits the viewport (b530baa, `web/e2e/login-fit.spec.ts`, journal 2026-12-17-1810).
+- Owner feedback (journal 2026-12-17-2200): empty states, folder Browse… (names only), delete project (ADR 0010).
 - Deploy: `compose.yaml` (db, server, proxy = Caddy + web), `deploy/compose.prod.yaml`, `.env.example`.
   Scripts: `scripts/dev/` (hot reload, :5173), `scripts/stg/` (production images, :8088, seeded),
   `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
@@ -30,16 +30,15 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
   request with `scripts/dev/start-empty.cmd` (b266ff9); stop dev before switching branches (Vite).
 
 ## Next
-1. Plan 002 AC-9 (owner, or the agent with approval): staging on R2 with `scripts/stg/start.cmd` (reads `.env`
-   itself), push a file, see it in the R2 dashboard under `devhub/stg/`, `GET /api/v1/storage` up, waiting 0.
-   Then the owner sets plan 002 Done (requirements.md first line + roadmap row). Not verified yet: real R2
-   multipart, wrong credentials against R2, push latency with the remote down (AC-2 "within 10 %").
-2. Owner: first VPS deploy with `deploy/CLAUDE.md` "Deploy to the VPS" (DNS, ports 80/443, `.env`, R2 keys,
-   `scripts/prod/start.sh`, create-owner, backup schedule). Agent only with approval.
-3. Owner: AC-7 against the deployed server (install plugin, `DEVHUB_URL`, `DEVHUB_TOKEN`, list projects);
-   then plan 001 status Done (requirements.md first line + roadmap row).
-4. Not verified yet: scenario evals with a real Claude Code session (`/scenario-eval`), other pages at widths
-   under 1280 (lineage and run tables scroll sideways at 1024), disk-full handling, production TLS.
+1. Plan 003 "users, project invitations, agent sign-in" (owner 2026-12-17, supersedes ADR 0006): users are the
+   subject of roles and tokens, machines only a device label; project owner/member per user; invite by email,
+   invitations shown at login (approve/reject); sign-up only through an invitation (copyable link, no SMTP);
+   Claude Code connects by MCP OAuth (sign in, name the device, Allow). Breaks REST/MCP before the first
+   deploy; dev/stg data reset. Steps: `/mockup` round 6 → `/plan` 003 → owner approves → branch
+   `plan/003-…` from `develop`.
+2. After plan 003: AC-9 on staging with R2, first VPS deploy (`deploy/CLAUDE.md`), AC-7 (connect from a machine);
+   then plans 001 and 002 Done. Not verified yet: real R2 multipart and wrong credentials, push latency with the
+   remote down, scenario evals, pages under 1280 px, disk full, production TLS.
 Stop points: any contract change, anything on the VPS, a new runtime dependency.
 
 ## Waiting for the owner
@@ -54,6 +53,7 @@ Stop points: any contract change, anything on the VPS, a new runtime dependency.
 - Rename the folder `claude-cloud/` to `dev-hub/`; trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6).
 
 ## Recent decisions
+- Plan 003 scope (owner, above); ADR 0010 delete project (owner, name typed, rows go, blobs stay).
 - ADR 0009 branches: work branches from `develop` → `develop` → `main` (owner).
 - ADR 0008 remote-first storage (owner); plan 002 delegated decisions: requirements §9, tasks §3 (agent).
 - ADR 0007 repository layer (owner). ADR 0004–0006 project model, folders, auth (owner).

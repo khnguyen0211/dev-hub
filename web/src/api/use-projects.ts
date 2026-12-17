@@ -135,3 +135,18 @@ export function useRevokeMachine() {
     onSuccess: () => client.invalidateQueries({ queryKey: keys.machines }),
   });
 }
+
+/** Owner only: deletes the project with its files, builds and runs; `confirm` is the name typed again. */
+export function useDeleteProject() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ project, confirm }: { project: string; confirm: string }) =>
+      unwrap(await api.DELETE("/api/v1/projects/{project}", { params: { path: { project }, query: { confirm } } })),
+    onSuccess: (_, { project }) => {
+      // Drop it from the list first so the page moves to another project; its own queries are then unused and
+      // expire (removing them while its panels are still shown would refetch them and get 404s).
+      client.setQueryData(keys.projects, (old: { name: string }[] | undefined) => old?.filter((x) => x.name !== project));
+      return client.invalidateQueries({ queryKey: keys.projects, exact: true });
+    },
+  });
+}
