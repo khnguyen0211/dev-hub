@@ -1,4 +1,4 @@
-**Status:** Waiting for approval — 2026-12-17 — remote-first storage (Cloudflare R2 first, S3-compatible) with local fallback
+**Status:** In progress — 2026-12-17 — approved by the owner; remote-first storage (Cloudflare R2 first, S3-compatible) with local fallback
 
 # Plan 002: Remote object storage (R2 first, S3-compatible) with local fallback — Requirements
 
@@ -134,11 +134,19 @@ Not applicable: no screen changes. The status is a REST answer; its web display 
 - AC-9 Owner, manual: fill the R2 keys in `.env`, restart, push a file, see it in the R2 dashboard and
   `remote.state = "up"` with 0 waiting.
 
-## 9. Decisions waiting for the owner
+## 9. Decisions
+Owner, 2026-12-17: "plan 002 tôi approved rồi, giờ thì triển khai đi … 5 decision, bạn cứ chọn ra best option,
+dựa trên hiểu biết của bạn về vision, target, mục đích của project này" and "đây là dự án cá nhân, thử nghiệm,
+nên dùng 1 key duy nhất cho các môi trường". The agent's choices, recorded in tasks.md §3, are marked below.
+
 1. Remote-first with local fallback — decided by the owner (quoted above).
-2. New runtime dependency for the S3 adapter: `boto3==1.45.2` (recommended) vs `aioboto3` vs `obstore` (D10.2).
-3. Local cache budget default `DEVHUB_STORAGE_CACHE_MAX_GB=20` (D8).
-4. The additive contract: `GET /api/v1/storage` and the error code `storage_unavailable` (503) on reads (D4).
-5. Dev dependency `moto[server]` for the integration tests (S3 server in process, no container) (D10.5).
-6. Switching provider with rclone + `storage verify` instead of an in-app move job (D10.8, recommended).
-7. VPS disk size (still open): it sets the cache budget and how long an R2 outage the fallback can absorb.
+2. Runtime dependency: `boto3==1.45.2` — chosen (agent, delegated).
+3. Local cache budget default: 10 GB — chosen (agent, delegated; VPS disk size unknown).
+4. Additive contract `GET /api/v1/storage` and `storage_unavailable` (503) — accepted (agent, delegated).
+5. Dev dependency `moto[server]==5.2.7` — chosen (agent, delegated).
+6. Switching provider with rclone + `storage verify` — chosen (agent, delegated).
+7. One bucket (`dev-hub-server-bucket`) and one token for every environment — owner. Environments are kept
+   apart by the object key prefix `<DEVHUB_S3_KEY_PREFIX>/<DEVHUB_ENVIRONMENT>/…` (agent).
+8. Environment variable prefix stays `DEVHUB_`; a spell-check dictionary (`cspell.json`) stops IDE warnings —
+   owner, after the agent's recommendation.
+9. Still open: the VPS disk size (cache budget, how long an outage the fallback absorbs).
