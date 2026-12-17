@@ -1,11 +1,12 @@
 # dev-hub
 
-The place where developers and their Claude Code agents share context across machines and projects.
+The place where users and their Claude Code agents share context across devices and projects.
 
-A project is a folder whose structure its owner sets. The dev machine pushes project files (knowledge,
-harness, specs) and builds; the test machine pulls a build, pushes the run's logs, and reads the project files
-as they were for that build. No copying by hand. Later, teammates join, other apps read it through an API, and it holds the knowledge of every project
-harness.
+A project is a folder whose structure its owners set. Each user holds a role in a project, `owner` or `member`,
+and agents act with their user's role. From the dev machine a user pushes project files (knowledge, harness,
+specs) and builds; from the test machine a user pulls a build, pushes the run's logs, and reads the project files
+as they were for that build. No copying by hand. Later, teams join, other apps read it through an API, and it holds
+the knowledge of every project harness. Terms: `docs/glossary.md`.
 
 | Part | What |
 |---|---|

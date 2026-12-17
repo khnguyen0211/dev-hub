@@ -1,10 +1,11 @@
 # dev-hub
 
-dev-hub is the place where developers and their Claude Code agents share context across machines and projects:
-a self-hosted server (Python API + MCP + web UI on Postgres, deployed with Docker on a VPS) plus a Claude Code
-plugin that every machine installs. First use: projects are folders whose structure the owner sets; a dev
-machine pushes files and builds, a test machine pulls builds and pushes runs (logs) linked to them. Vision:
-`docs/vision.md`. Working name; the folder is still `claude-cloud/` until the owner renames it.
+dev-hub is the place where users and their Claude Code agents share context across devices and projects: a
+self-hosted server (Python API + MCP + web UI on Postgres, deployed with Docker on a VPS) plus a Claude Code
+plugin. Each user holds a role (`owner` or `member`) per project; agents act with their user's role. First use:
+projects are folders whose structure their owners set; from the dev machine a user pushes files and builds, from
+the test machine a user pulls builds and pushes runs (logs) linked to them. Vision: `docs/vision.md`; terms:
+`docs/glossary.md`. Working name; the folder is still `claude-cloud/` until the owner renames it.
 
 **Where things stand is never written in this file.** It is in `docs/STATE.md`, which the SessionStart hook
 prints at the start of every session and after every compaction.
@@ -14,6 +15,7 @@ prints at the start of every session and after every compaction.
 | You are about to | Read first |
 |---|---|
 | Do anything (new session) | `docs/STATE.md` (printed for you), then what its "Next" names |
+| Name a concept (code, API, UI, docs) | `docs/glossary.md`: one word per concept, no synonym |
 | Plan or build a feature | `docs/workflow.md`, `docs/architecture.md`, the active `plans/NNN-*/` |
 | Change an MCP tool or REST endpoint | `docs/workflow.md` section "Contracts", skill `mcp-tool-design` |
 | Touch auth, tokens, uploads, deploy, secrets | `docs/security.md` |

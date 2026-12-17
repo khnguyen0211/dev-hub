@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 23:40.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 00:30.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done;
@@ -30,12 +30,11 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
   request with `scripts/dev/start-empty.cmd` (b266ff9); stop dev before switching branches (Vite).
 
 ## Next
-1. Plan 003 "users, project invitations, agent sign-in" (owner 2026-12-17, supersedes ADR 0006): users are the
-   subject of roles and tokens, machines only a device label; project owner/member per user; invite by email,
-   invitations shown at login (approve/reject); sign-up only through an invitation (copyable link, no SMTP);
-   Claude Code connects by MCP OAuth (sign in, name the device, Allow). Breaks REST/MCP before the first
-   deploy. Branch `plan/003-users-and-agent-sign-in`; mockup round 1 Approved; plan
-   `plans/003-users-and-agent-sign-in/` Waiting for approval + answers to requirements §9 → then T1 (ADR 0011).
+1. Plan 003 `plans/003-users-and-agent-sign-in/` (ADR 0011, supersedes 0006): users hold a role (owner/member)
+   per project, devices are labels, invitations by copied link, Claude Code and the CLI sign in through the browser
+   (MCP OAuth). Rewritten 2026-12-18 after the owner fixed the terms (`docs/glossary.md`: user, role, device; no
+   account/people/person) and a reviewer pass (28 findings, tech design D12); rules A1–A12 each with a check.
+   Status Waiting for approval + requirements §9.8 (refresh grace window) → then T1. Mockup round 1 Approved.
 2. After plan 003: AC-9 on staging with R2, first VPS deploy (`deploy/CLAUDE.md`), AC-7 (connect from a machine);
    then plans 001 and 002 Done. Not verified yet: real R2 multipart and wrong credentials, push latency with the
    remote down, scenario evals, pages under 1280 px, disk full, production TLS.

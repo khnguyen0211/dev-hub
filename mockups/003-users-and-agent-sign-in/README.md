@@ -1,5 +1,10 @@
 # Mockups for plan 003: users, project invitations, agent sign-in
 
+> **Terms (owner, 2026-12-17, after approval):** this round was drawn before `docs/glossary.md`. Where it says
+> person, people, account or members, the build uses **user**, **users of a project** (panel "Users", counts "3
+> users") and **role** (`owner` / `member`); the pages themselves are kept as approved. Plan 003 requirements §7.
+
+
 ## Request
 Owner, 2026-12-17: "chuẩn hóa khái niệm, ko dùng machine để phân quyền & role nữa mà dùng user. 1 projects có
 nhiều users. token & api cũng đi theo user. còn machine thì có thể xem như một khái niệm phụ, detail information
