@@ -11,11 +11,24 @@ function systemDark(): boolean {
   return typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
+/** The saved choice; "system" (follow the OS) unless the user picked light or dark. */
+export function storedTheme(): ThemeChoice {
+  const saved = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
+  return saved === "light" || saved === "dark" ? saved : "system";
+}
+
+/** The theme to paint for a choice: "system" follows the OS. */
+export function resolveTheme(choice: ThemeChoice, dark: boolean): "light" | "dark" {
+  return choice === "system" ? (dark ? "dark" : "light") : choice;
+}
+
+/** Paints the stored theme on <html> before the first render (the page before it: app.css `Canvas` fallback). */
+export function applyStoredTheme(): void {
+  document.documentElement.dataset.theme = resolveTheme(storedTheme(), systemDark());
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [choice, setChoiceState] = useState<ThemeChoice>(() => {
-    const saved = localStorage.getItem(KEY);
-    return saved === "light" || saved === "dark" ? saved : "system";
-  });
+  const [choice, setChoiceState] = useState<ThemeChoice>(storedTheme);
   const [dark, setDark] = useState(systemDark);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
@@ -23,7 +36,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const resolved = choice === "system" ? (dark ? "dark" : "light") : choice;
+  const resolved = resolveTheme(choice, dark);
   useEffect(() => {
     document.documentElement.dataset.theme = resolved;
   }, [resolved]);

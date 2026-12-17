@@ -2,6 +2,7 @@
 export const keys = {
   me: ["me"] as const,
   meta: ["meta"] as const,
+  ready: ["ready"] as const,
   machines: ["machines"] as const,
   projects: ["projects"] as const,
   project: (p: string) => ["project", p] as const,

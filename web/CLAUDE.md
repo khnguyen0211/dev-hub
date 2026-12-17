@@ -8,13 +8,13 @@ Look and components: `docs/design-system.md`.
 
 | Path | What |
 |---|---|
-| `src/main.tsx`, `src/app.tsx`, `src/routes.tsx` | Entry (self-hosted fonts), providers, routes (`/login`, `/p/:project/*`, `/projects`, `/roadmap`) |
+| `src/main.tsx`, `src/app.tsx`, `src/routes.tsx` | Entry (self-hosted fonts, stored theme painted before the first render; defaults EN + system), providers, routes (`/login`, `/p/:project/*`, `/projects`, `/roadmap`) |
 | `src/api/api-types.ts` | Generated from `contracts/openapi.json` (`npm run gen:api`); never edit by hand |
 | `src/api/use-*.ts`, `keys.ts`, `types.ts` | The only way to reach the server: one TanStack Query hook per call |
 | `src/lib/` | `api.ts` (client, CSRF, errors, download URLs), `i18n.tsx` (EN/VI), `theme.tsx`, `format.ts`, `markdown.tsx` (safe renderer) |
-| `src/styles/` | `tokens.css`, `base.css`, `components-*.css` (mockup, verbatim), `app.css` (app-only additions), `main.css` |
+| `src/styles/` | `tokens.css`, `base.css`, `components-*.css` (mockup, verbatim), `app.css` (app-only additions), `login.css` (sign-in, round 5), `main.css` |
 | `src/components/ui/` | Shared components, one story each (`*.stories.tsx`) |
-| `src/components/layout/` | `AppShell`, `Rail`, `TopBar`, `StatusBar`, `ProjectPicker` |
+| `src/components/layout/` | `AppShell`, `Rail`, `TopBar`, `StatusBar`, `ProjectPicker`, `BrandMark`, `PreferenceControls` (theme + language, rail and sign-in) |
 | `src/features/<page>/` | One folder per page: overview, files, builds, runs, activity, projects, roadmap, auth |
 | `.storybook/` | Storybook config; toolbar switches theme and language |
 

@@ -14,8 +14,10 @@ async function shot(page: Page, name: string) {
 test.beforeEach(async ({ page }) => {
   test.skip(!email || !password, "DEVHUB_E2E_EMAIL and DEVHUB_E2E_PASSWORD are set by scripts/e2e.py");
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await expect(page.getByText("server ready")).toBeVisible(); // the sign-in page reaches /api/ready
+  await shot(page, "login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`/p/${project}/overview`));
 });

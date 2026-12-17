@@ -1,5 +1,5 @@
 // EN/VI as inline pairs next to their use (D10.8): t("Files", "Tệp"). Language kept in localStorage `dh-lang`.
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Lang = "en" | "vi";
 const KEY = "dh-lang";
@@ -7,16 +7,19 @@ const KEY = "dh-lang";
 type I18n = { lang: Lang; setLang: (lang: Lang) => void; t: (en: string, vi: string) => string };
 const Ctx = createContext<I18n | null>(null);
 
-function initial(): Lang {
+/** The saved language; English unless the user picked Vietnamese. */
+export function storedLang(): Lang {
   const saved = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
   return saved === "vi" ? "vi" : "en";
 }
 
 export function I18nProvider({ children, lang: forced }: { children: ReactNode; lang?: Lang }) {
-  const [lang, setState] = useState<Lang>(forced ?? initial);
+  const [lang, setState] = useState<Lang>(forced ?? storedLang);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   const setLang = useCallback((next: Lang) => {
     localStorage.setItem(KEY, next);
-    document.documentElement.lang = next;
     setState(next);
   }, []);
   const value = useMemo<I18n>(() => ({ lang, setLang, t: (en, vi) => (lang === "vi" ? vi : en) }), [lang, setLang]);

@@ -1,6 +1,6 @@
 # Design system
 
-The look accepted by the owner in mockup round 4 (`mockups/001-mvp-context-exchange/round-4/`), as built in
+The look accepted by the owner in mockup round 4 (`mockups/001-mvp-context-exchange/round-4/`; sign-in: round 5), as built in
 `web/`. Storybook (`cd web && npm run storybook`) shows every component in light and dark, EN and VI.
 
 ## Principles
@@ -48,6 +48,10 @@ Layout (`components/layout/`): `AppShell` (rail + main; IDE pages fill the viewp
 (breadcrumbs and page actions).
 
 ## Pages
+
+Sign-in (`features/auth/`, mockup round 5): the relay stage (an illustration with sample names, no server data)
+and the owner form; styles in `styles/login.css`, every class prefixed `login-`. Defaults for everyone: English
+and the system theme until the user picks (`dh-lang`, `dh-theme`).
 
 IDE pages (Overview, Files, Builds, Runs, Projects) use the three-pane `.ide` grid: explorer | viewer |
 inspector. Activity and Roadmap are document pages (`.page`). Each page lives in `web/src/features/<page>/`.

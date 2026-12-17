@@ -6,6 +6,7 @@
 @import "./components-core.css" layer(components);
 @import "./components-layout.css" layer(components);
 @import "./app.css" layer(components);
+@import "./login.css" layer(components);
 
 /* Tokens exposed to Tailwind utilities (text-ink, bg-surface, border-line, font-mono …). */
 @theme inline {

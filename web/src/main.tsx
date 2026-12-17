@@ -12,6 +12,9 @@ import "./styles/main.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
+import { applyStoredTheme } from "./lib/theme";
+
+applyStoredTheme(); // before the first render: the default is the system theme
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

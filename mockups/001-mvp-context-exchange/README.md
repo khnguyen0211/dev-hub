@@ -188,7 +188,7 @@ rail search label wrapping, a login animation square parked at the origin. Kept 
 | 4d | "mockup đã ổn, dựa vào đó mà phát triển, enhance feature" | Approved; plan 001 |
 
 
-## Round 5: sign-in page (Waiting for review)
+## Round 5: sign-in page (Approved)
 
 Owner (2026-12-17): "thiết kế lại page login cho đẹp và bắt mắt hơn tí, hiện tịa nhìn basic và thô sơ quá, nhớ
 follow vibe & theme project, đừng để xảy tình trạng mỗi page 1 style". Entry: `round-5/login.html`.
@@ -207,4 +207,5 @@ Only round 4 tokens and components (`assets/app.css`, unchanged copy); `assets/l
 | L8 | Under 1100 px the stage shrinks to a brand strip; at 1600 px and wider it is centred and a step larger | Checked at 390, 1280, 1440, 1920 |
 
 States: normal, wrong password, rate limited, signing in, caps lock. Screenshots: `round-5/screenshots/`.
-Open for the owner: L6 adds one public request (`/api/ready`) to the sign-in page; drop the chip if unwanted.
+Owner (2026-12-17): "OK good, mockup khá đẹp và đúng expect rồi đó … default của các ngôn ngữ là EN, và default
+theme là SYSTEM … tôi approve mockup, update code REACT trực tiếp đi". Built in `web/src/features/auth/`.

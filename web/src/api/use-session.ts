@@ -1,4 +1,4 @@
-// Who is signed in, sign in and sign out, server meta.
+// Who is signed in, sign in and sign out, server meta and readiness.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "../lib/api";
 import { keys } from "./keys";
@@ -20,6 +20,16 @@ export function useMe() {
 
 export function useMeta() {
   return useQuery({ queryKey: keys.meta, queryFn: async () => unwrap(await api.GET("/api/v1/meta")), staleTime: Infinity });
+}
+
+/** Whether the server can reach its database (`/api/ready`, public); shown on the sign-in page. */
+export function useReady() {
+  return useQuery({
+    queryKey: keys.ready,
+    queryFn: async () => unwrap(await api.GET("/api/ready")),
+    retry: false,
+    staleTime: 30_000,
+  });
 }
 
 export function useLogin() {

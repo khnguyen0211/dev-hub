@@ -86,6 +86,10 @@
 | `PlannedFile.version` typed `int` (was `int \| None`, never None) | Found by mypy once the repository took typed rows | agent |
 | Harness: architecture check, plan conformance check, check tests, reviewer step 0 (conformance) and 5 (runtime), plan skill enforcement and runtime self-review | Pre-deploy review: rules that lived only in words drifted; see `docs/harness.md` lesson and ADR 0007 | agent |
 | `scripts/dev`, `scripts/stg`, `scripts/prod` (start/stop/reset/backup per environment); backups named with date and time and never overwritten | One command per environment for the owner; a second backup the same day overwrote the first | agent |
+| Sign-in page redesigned from mockup round 5 (approved: "mockup khá đẹp và đúng expect rồi đó … tôi approve mockup"): relay stage + form, server messages (Vietnamese for the codes `unauthenticated` and `rate_limited`), password reveal, Caps Lock hint, `/api/ready` chip; `BrandMark` and `PreferenceControls` shared with the rail | Owner: the old page looked "basic và thô sơ"; one style for every page | owner |
+| Differences from mockup round 5: a rate limit is a `status` note (alert icon) and does not mark the password invalid (the password was not the problem); the brand is not a link (signed out, there is nowhere to go); the reveal button keeps one label and toggles `aria-pressed` | Reviewer, 2026-12-17; WAI-ARIA toggle pattern | agent |
+| `scripts/shared/review-common.ps1`: `Invoke-Native` / `Get-NativeOutput` judge docker, uv, npm and python by exit code; stop and reset run under `Invoke-Guarded` (popup on failure) | Windows PowerShell 5.1 under `Stop` turned docker's stderr progress into "Start failed" when a caller redirected the streams | agent |
+| Defaults English and the system theme ("default của các ngôn ngữ là EN, và default theme là SYSTEM"); the stored theme is painted before the first render (`applyStoredTheme` in `main.tsx`) and `<html lang>` follows the language | A dark system saw a light flash from `data-theme="light"` in `index.html` | owner |
 
 ## 4. For a later plan
 
