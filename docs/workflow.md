@@ -79,7 +79,23 @@ until green.
 - Failure paths: what happens when the database, the storage or the network fails mid-way.
 - Docs and snapshots updated in the same commit.
 
-## 6. Checkpoints and context
+## 6. Branches
+
+ADR 0009 (owner, 2026-12-17):
+
+| Branch | Holds | Changes by |
+|---|---|---|
+| `main` | What is deployed or ready to deploy | Merging `develop` only |
+| `develop` | Finished work waiting for a release | Merging a work branch only |
+| `plan/NNN-<slug>` | The work of one plan | Commits; started from `develop` |
+| `feat/<slug>`, `fix/<slug>` | Work outside a plan (harness, small fixes, docs) | Commits; started from `develop` |
+
+- Start: `git checkout develop`, then `git checkout -b plan/NNN-<slug>` (or `feat/…`, `fix/…`).
+- Finish: the step is checkpointed, then `git checkout develop` and `git merge --no-ff <branch>`; release:
+  `git checkout main` and `git merge --no-ff develop`. The agent merges only when the owner asks.
+- Never commit on `develop` or `main`. A long branch takes `develop` in by a merge, never a rebase.
+
+## 7. Checkpoints and context
 
 A session can end at any time (usage limit, compaction, a closed terminal). So:
 

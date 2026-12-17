@@ -56,8 +56,10 @@ prints at the start of every session and after every compaction.
     a second responsibility. Docs, plans, mockups and data files are exempt.
 12. **Git.** Commit at the end of every step (`/checkpoint`), `git add` by explicit path, Conventional Commits
     in English; changes in `.claude/` use `feat(harness)` / `fix(harness)`, never `chore` or `docs`. Work of a
-    plan happens on the branch `plan/NNN-<slug>`. Never push, amend, rebase, reset or force (the guard denies
-    push). The owner pushes and merges.
+    plan happens on the branch `plan/NNN-<slug>`. Branches (ADR 0009): work branches (`plan/NNN-<slug>`,
+    `feat/<slug>`, `fix/<slug>`) start from `develop` and merge into it; `develop` merges into `main`; never
+    commit on `develop` or `main`. Never push, amend, rebase, reset or force (the guard denies push). The owner
+    pushes; the agent merges only when the owner asks for that merge.
 13. **Cost.** At most 2 subagents at once; prefer reading files yourself. Use the `reviewer` subagent for a
     diff that touches contracts, auth, uploads or migrations.
 
