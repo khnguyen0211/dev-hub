@@ -1,7 +1,8 @@
 # Helpers shared by scripts/dev and scripts/stg (dot-sourced). Windows PowerShell 5.1 compatible.
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$OwnerEmail = "owner@example.com"
+$OwnerEmail = "an@example.com"  # the admin An Tran, as in scripts/e2e.py
+$OwnerName = "An Tran"
 
 function Invoke-Native([scriptblock]$Command, [string]$Failure) {
     # Runs a native command (docker, uv, npm, python) and judges it by its exit code only. Under "Stop", Windows
@@ -60,11 +61,12 @@ function New-LocalPassword {
 }
 
 function Invoke-SeedData([string]$Base, [string]$OwnerCommand, [string]$LoginFile) {
-    # First start only: create the owner and fill project sample-project with the e2e scenarios S1-S12
-    # (two machines, files, a build, a run with errors, refusals), so every page has data to review.
+    # First start only: create the admin and fill the projects with the e2e scenarios S1-S15 (users An and
+    # Binh with one device each, files, a build, a run with errors, refusals, invitations), so every page has data.
+    # $Base must be the server's DEVHUB_PUBLIC_URL: devices sign in there (plan 003 I21).
     $password = New-LocalPassword
     $env:DEVHUB_E2E_OWNER_PASSWORD = $password
-    Write-Step "Seeding sample data (owner, sample-project, builds, runs)"
+    Write-Step "Seeding sample data (users, sample-project, builds, runs, invitations)"
     Invoke-Native { & python (Join-Path $Root "scripts\e2e.py") --url $Base --owner-command $OwnerCommand --no-browser } `
         "Seeding failed (see above). Run reset, then start again."
     New-Item -ItemType Directory -Force (Split-Path $LoginFile) | Out-Null
@@ -72,11 +74,11 @@ function Invoke-SeedData([string]$Base, [string]$OwnerCommand, [string]$LoginFil
 }
 
 function Invoke-OwnerOnly([scriptblock]$CreateOwner, [string]$LoginFile) {
-    # First start with -Empty: only the owner account, no project, machine or file, to try the app from scratch.
+    # First start with -Empty: only the admin user, no project, device or file, to try the app from scratch.
     $password = New-LocalPassword
     $env:DEVHUB_OWNER_PASSWORD = $password
-    Write-Step "Creating the owner only (no sample data)"
-    try { Invoke-Native $CreateOwner "Creating the owner failed (see above). Run reset, then start again." }
+    Write-Step "Creating the admin only (no sample data)"
+    try { Invoke-Native $CreateOwner "Creating the admin failed (see above). Run reset, then start again." }
     finally { Remove-Item Env:DEVHUB_OWNER_PASSWORD -ErrorAction SilentlyContinue }
     New-Item -ItemType Directory -Force (Split-Path $LoginFile) | Out-Null
     Set-Content -Encoding utf8 -Path $LoginFile -Value "email: $OwnerEmail`r`npassword: $password"

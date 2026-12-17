@@ -104,3 +104,25 @@ async def commit_or_conflict(session: AsyncSession, expected: tuple[str, ...] = 
             return False
         raise
     return True
+
+
+async def insert_or_conflict(
+    session: AsyncSession, write: Callable[[], Awaitable[T]], expected: tuple[str, ...] = (UNIQUE_VIOLATION,)
+) -> T | None:
+    """In the caller's transaction: run `write` inside a SAVEPOINT and never commit (plan 003, rule A4).
+
+    For composable steps of a larger use case (create a user while joining, reuse a device while allowing). On a
+    violation whose SQLSTATE is in `expected` only the savepoint is rolled back and None is returned: the caller
+    re-reads the winner and the outer transaction goes on. Any other integrity error rolls back the savepoint and
+    is raised.
+    """
+    savepoint = await session.begin_nested()
+    try:
+        result = await write()
+        await savepoint.commit()  # releases the savepoint; the outer transaction stays open
+    except IntegrityError as error:
+        await savepoint.rollback()
+        if _expected(error, expected):
+            return None
+        raise
+    return result

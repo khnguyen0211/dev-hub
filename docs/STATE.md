@@ -1,60 +1,50 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 22:00.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 00:49 (owner's local test of AC-4 under way; I39, I40).
 
 ## Phase
-Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done;
-reviewed by the owner ("2 plan đã clear"); waiting for AC-7 and the first VPS deploy. Plan 002 `plans/002-object-storage/`:
-In progress — T1–T11 done and verified; reviewed by the owner; waiting for AC-9 on staging, then status Done.
+Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). Plan 001 `plans/001-mvp-context-exchange/`: In progress, T1–T17
+done, waiting for AC-7 and the first VPS deploy. Plan 002 `plans/002-object-storage/`: In progress, T1–T11 done, waiting
+for AC-9 on staging. Plan 003 `plans/003-users-and-agent-sign-in/`: **Waiting for owner check**, T1–T21 done.
 
 ## Now
-Plans 001 and 002 merged into `main` (84f5f2d, `--no-ff`); `develop` from `main`; not pushed. Branch flow
-ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `main`; no commits on either.
-- Server `server/`: FastAPI REST `/api/v1` + MCP `/mcp` (10 tools), Postgres. Map: `server/CLAUDE.md`.
-  Contracts: `contracts/openapi.json`, `contracts/mcp-tools.json`.
-- Storage (plan 002, ADR 0008): S3-compatible remote first (Cloudflare R2), local fallback; `modules/storage/`
-  (RemoteGuard, sync/probe/cache jobs), `infra/object_store_s3.py`, migration `0003_blobs`, `GET /api/v1/storage`
-  (additive), `storage check` / `storage verify [--deep]` CLI; review fixes `tasks.md` §3 I15–I22 (e8e6970).
-  Evidence `plans/002-object-storage/tasks.md` §1. Runbook (R2 setup, switching provider): `deploy/CLAUDE.md`.
-- Plugin `clients/claude-code-plugin/`: `.mcp.json`, skill, `devhub` CLI (stdlib). `clients/CLAUDE.md`.
-- Web `web/`: React 19 + Vite, all pages of mockup round 4, sign-in from round 5, Storybook, Playwright S11.
-  `web/CLAUDE.md`, `docs/design-system.md`.
-- Owner feedback (journal 2026-12-17-2200): empty states, folder Browse… (names only), delete project (ADR 0010).
-- Deploy: `compose.yaml` (db, server, proxy = Caddy + web), `deploy/compose.prod.yaml`, `.env.example`.
-  Scripts: `scripts/dev/` (hot reload, :5173), `scripts/stg/` (production images, :8088, seeded),
-  `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
-- Repository layer (ADR 0007) and storage boundaries (plan 002 T1) enforced by `scripts/checks/`.
-- Verified 2026-12-17, plan 002 T10: `check.py --full` GREEN; e2e S1–S12 GREEN with no remote and with `--unreachable-remote`;
-  server tests 117 passed. Real R2: `storage check` PASS (list, write + verify, read back) under `devhub/stg/`.
-- Local: port 8080 taken, use `DEVHUB_HTTP_PORT=8088/8089`. Dev reset to empty (owner only) on the owner's
-  request with `scripts/dev/start-empty.cmd` (b266ff9); stop dev before switching branches (Vite).
+Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not needed). Branch flow ADR 0009.
+- Users hold roles per project, invitations and join links, devices signed in through OAuth 2.1 (`/connect`), CLI
+  `devhub login`, plugin 0.2.0 without `.mcp.json`. No machine left (naming check enforced, `scripts/checks/naming_checks.py`).
+- `python scripts/check.py --full` GREEN (integration tests, web and Storybook builds).
+- `DEVHUB_HTTP_PORT=8090 python scripts/e2e.py --down` GREEN: S1–S16 as An @ dev-pc and Binh @ test-rig-1, signed in
+  through `devhub login` and the connect flow (no token in any environment), Playwright S11 and S13 light and dark.
+  Port 8080 is taken on this PC by another program: use 8090.
+- Browser evidence: `plans/003-users-and-agent-sign-in/evidence/` (42 screenshots, 6 pages × 3 widths × 2 themes).
+- Scenario evals by hand (2 headless Claude Code sessions with a device token) passed; `evals/run.py` does not exist.
+- G5 (owner's review of I23–I33): `GET /api/v1/auth/session` (web console clean), outage = 503 + `Retry-After` on
+  REST, OAuth routes and `/mcp` (S16 stops the real database), CLI checks `--device`, harness clock and UTF-8 output.
+  Reviewer findings of G5 fixed: `tasks.md` §3 I34–I38. Owner's local test: setup texts use `claude mcp login`
+  (I39, Claude Code never opens the sign-in itself); the connect page no longer suggests `dev-hub` as the device (I40).
+- `scripts/dev` and `scripts/stg` seed users An (admin, `an@example.com`) and Binh through the e2e; not run end to end
+  here (`devhub-stg` holds old data: migration 0004 there is a stop point).
 
 ## Next
-1. Plan 003 "users, project invitations, agent sign-in" (owner 2026-12-17, supersedes ADR 0006): users are the
-   subject of roles and tokens, machines only a device label; project owner/member per user; invite by email,
-   invitations shown at login (approve/reject); sign-up only through an invitation (copyable link, no SMTP);
-   Claude Code connects by MCP OAuth (sign in, name the device, Allow). Breaks REST/MCP before the first
-   deploy; dev/stg data reset. Steps: `/mockup` round 6 → `/plan` 003 → owner approves → branch
-   `plan/003-…` from `develop`.
-2. After plan 003: AC-9 on staging with R2, first VPS deploy (`deploy/CLAUDE.md`), AC-7 (connect from a machine);
-   then plans 001 and 002 Done. Not verified yet: real R2 multipart and wrong credentials, push latency with the
-   remote down, scenario evals, pages under 1280 px, disk full, production TLS.
-Stop points: any contract change, anything on the VPS, a new runtime dependency.
+1. Owner: AC-4 (plan 003 `tasks.md` §2): `scripts/dev/start-empty.cmd` (or `reset` + `start`), then
+   `claude mcp add --transport http --scope user dev-hub http://localhost:5173/mcp`, `claude mcp login dev-hub` → Allow,
+   "list my dev-hub projects", `/devices` → Revoke. Then plan 003 status `Done`.
+2. Owner decides the open questions below; then merge `plan/003-users-and-agent-sign-in` into `develop` when asked.
+3. Staging: back up `devhub-stg`, then `scripts/stg/reset` + `start` (migration 0004 drops machines; owner's go first).
+   Then plan 002 AC-9 on staging.
+4. First VPS deploy (owner) → plan 001 AC-7. `deploy/CLAUDE.md` "Deploy to the VPS" has the connect steps.
+5. Later plan: `evals/run.py` (scenario runner with device sign-in), the §4 items of plan 003 `tasks.md`.
 
 ## Waiting for the owner
-- AC-9, first VPS deploy, AC-7 (above); VPS disk size (10 GB cache); probe object `devhub/stg/_probe/check`.
-- Review the sign-in page on the 16" laptop (`/login`): no scroll bar expected; agree with dropping decorative
-  parts on short screens rather than shrinking everything.
-- The rate-limit wait ("five minutes") is fixed text on server and web; send it in `details` (contract)?
-- Should create project / machine / member races answer 409 instead of 500 (response-code change)?
-- Open questions: npm `overrides` for openapi-typescript on TS 6 vs pin TS 5.9; in-house Markdown renderer
-  vs `react-markdown`; contract fields for mockup parts with no data (pulled by, storage, retention, lineage
-  range, not-pulled count, per-line error level, `/me` allowed actions).
-- Rename the folder `claude-cloud/` to `dev-hub/`; trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6).
+- OAuth metadata lists `client_secret_post`/`basic`, not `none` (SDK default, D4.2): add `none`? (I39)
+- AC-4 (real Claude Code signs in); AC-9, first VPS deploy, AC-7; VPS disk size (10 GB cache).
+- Review of the agent decisions I1–I22 and I34–I40, plan 003 `tasks.md` §3 (notably I11 a second admin, I13
+  registration limits, I34 which database errors mean "try again"); I23–I33 reviewed by the owner 2026-12-17.
+- The word "account" stays in the join and connect pages and in the reason `has_account` (contract, mockup round 1),
+  while `docs/glossary.md` says "account" is not used: rename (contract change) or allow it in the glossary.
+- Sign-in page on the 16" laptop; rate-limit wait as fixed text or in `details`; npm `overrides` vs TS 5.9; in-house
+  Markdown renderer vs `react-markdown`.
+- Rename `claude-cloud/` to `dev-hub/` in the docs; trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6).
 
 ## Recent decisions
-- Plan 003 scope (owner, above); ADR 0010 delete project (owner, name typed, rows go, blobs stay).
-- ADR 0009 branches: work branches from `develop` → `develop` → `main` (owner).
-- ADR 0008 remote-first storage (owner); plan 002 delegated decisions: requirements §9, tasks §3 (agent).
-- ADR 0007 repository layer (owner). ADR 0004–0006 project model, folders, auth (owner).
-- Sign-in fit: height tiers and fluid sizing in `web/src/styles/login.css` (agent, journal 2026-12-17-1810).
+- ADR 0011 users, devices and OAuth; ADR 0010 delete project; ADR 0009 branches; ADR 0008 storage (owner).
+- Plan 003 I23–I33 accepted by the owner (2026-12-17), built in G5; I34–I40 agent (G5 review, owner's local test).

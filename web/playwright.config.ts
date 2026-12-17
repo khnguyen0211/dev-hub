@@ -8,6 +8,7 @@ export default defineConfig({
   reporter: [["list"]],
   timeout: 60_000,
   fullyParallel: false,
+  workers: 1, // S11 reads the data S13 changes (invitations, projects): one spec at a time, in file order
   use: {
     baseURL: process.env.DEVHUB_E2E_URL ?? "http://localhost:8080",
     viewport: { width: 1440, height: 900 },

@@ -1,6 +1,6 @@
 # 0006. Machines authenticate with tokens, the owner with a web session; files move through a CLI
 
-- Status: Accepted
+- Status: Superseded by 0011
 - Date: 2026-12-17
 - Decided by: agent, under the owner's waiver of approvals for plan 001 ("từ giờ bạn sẽ đc auto approve
   trong quá trình viết plan, implement và test … sáng mai tôi sẽ back lại review"). The owner reviews it.

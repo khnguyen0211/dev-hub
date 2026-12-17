@@ -93,7 +93,8 @@ class BuildsService:
             notes=meta.notes,
             revision_number=revision,
             actor_label=actor.label,
-            machine_id=actor.machine_id,
+            user_id=actor.user_id,
+            device_id=actor.device_id,
             client_key=meta.client_key,
         )
         count = len(uploads)

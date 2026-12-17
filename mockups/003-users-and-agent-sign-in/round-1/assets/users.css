@@ -1,0 +1,82 @@
+/* Plan 003 round 1: additions to the round 4/5 design system (app.css, login.css unchanged). */
+
+/* Signature: who @ where. The person in ink, the device after an "@" in the machine colour. */
+.who { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
+.who .av { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font: 600 9.5px var(--mono); flex: none; }
+.who b { font-weight: 600; }
+.who .at { color: var(--faint, var(--muted)); font: 500 12px var(--mono); }
+.who .m { font-size: 12px; }
+.who.lg .av { width: 28px; height: 28px; font-size: 11px; }
+.who.lg { font-size: 14px; }
+
+/* Rail: a second group for "You" sits right under the MVP group. */
+.nav-group + .nav-group:not(.road) { margin-top: 4px; }
+
+/* Invitation cards: one per project, the decision on the right. */
+.inv-list { display: flex; flex-direction: column; gap: 10px; }
+.inv { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ink); border-radius: var(--r); }
+.inv .mark { width: 44px; height: 44px; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font: 600 14px var(--mono); }
+.inv h3 { margin: 0 0 4px; font: 600 15px var(--mono); }
+.inv .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.inv .acts { display: flex; gap: 8px; }
+.inv.done { border-left-color: var(--pass); opacity: .75; }
+.inv.gone { border-left-color: var(--line-strong); border-style: dashed; }
+
+/* A page that is not the IDE layout: a centred column inside the main area. */
+.page { flex: 1; min-height: 0; overflow: auto; padding: 24px 28px 40px; }
+.page-in { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.page-head { display: flex; align-items: flex-end; gap: 16px; }
+.page-head h1 { margin: 0; font: 600 22px var(--sans); letter-spacing: -.01em; }
+.page-head p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+
+/* Copyable value: an invite link, a command. */
+.copy { display: flex; align-items: stretch; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--sunken); }
+.copy code { flex: 1; min-width: 0; padding: 8px 10px; font: 12.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; }
+.copy .btn { border: 0; border-left: 1px solid var(--line-strong); border-radius: 0; height: auto; }
+
+/* Inline invite form in the members panel. */
+.invite-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--sunken); }
+
+/* Toast: the result of an action, top right, for a few seconds. */
+.toast { position: fixed; right: 20px; top: 16px; z-index: 60; display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--ink); color: var(--on-ink); border-radius: var(--r); font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
+.toast .icon { color: var(--pass); }
+
+/* Devices: one row per device token of the person. */
+.dev-ic { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--sunken); }
+.dev-ic.dev { color: var(--dev); } .dev-ic.test { color: var(--test); } .dev-ic.plain { color: var(--muted); }
+
+/* Connect page: the relay reduced to this device and the hub, with the badge on the wire. */
+.handshake { margin: 0; }
+.handshake svg { display: block; width: 100%; height: auto; }
+.handshake .badge rect { fill: var(--surface); stroke: var(--ink); }
+.handshake .badge text { font: 600 12px var(--mono); fill: var(--ink); }
+.handshake .badge { animation: hs 3.2s ease-in-out infinite; }
+@keyframes hs { 0%, 15% { transform: translateX(0); opacity: 0; } 25% { opacity: 1; } 75% { transform: translateX(250px); opacity: 1; } 90%, 100% { transform: translateX(250px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .handshake .badge { animation: none; transform: translateX(125px); } }
+.grant { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.grant li { display: flex; gap: 8px; align-items: flex-start; }
+.grant li .icon { margin-top: 2px; flex: none; }
+.grant li.no { color: var(--muted); }
+.grant li.yes .icon { color: var(--pass); }
+
+/* Index page of the round. */
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.flow a { display: block; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; color: inherit; }
+.flow a:hover { border-color: var(--ink); }
+.flow a b { display: block; font: 600 14px var(--sans); margin-bottom: 4px; }
+.flow a span { font-size: 12.5px; color: var(--muted); }
+.flow a .n { font: 600 11px var(--mono); color: var(--muted); display: block; margin-bottom: 8px; }
+
+/* Destructive confirm button (same as web/src/styles/app.css). */
+.btn.ink.danger-fill { background: var(--fail); border-color: var(--fail); color: #fff; }
+.empty > .icon { margin-inline: auto; display: block; color: var(--muted); }
+.empty > b { display: block; margin-top: 10px; font-size: 15px; }
+.hint { font-size: 12px; color: var(--muted); }
+td .m + .m { margin-left: 12px; }
+.claim .k { white-space: nowrap; }
+.toast { top: 60px; }
+td .mail { display: block; margin: 2px 0 0 26px; font: 11.5px var(--mono); color: var(--muted); }
+.tbl td:has(.mail) { padding-top: 6px; padding-bottom: 6px; }
+/* The badge is the signature: always visible, it slides from the device to the hub and back. */
+.handshake .badge { animation: hs 4s ease-in-out infinite alternate; opacity: 1; }
+@keyframes hs { 0%, 10% { transform: translateX(0); } 90%, 100% { transform: translateX(250px); } }

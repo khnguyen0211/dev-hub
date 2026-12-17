@@ -97,7 +97,7 @@ def _item_problem(item: PushItem, folders: dict[str, FolderRule], max_bytes: int
         return Problem(
             item.path,
             "outside_structure",
-            f"folder {target}/ is not in the project structure; only the owner adds folders",
+            f"folder {target}/ is not in the project structure; only an owner adds folders",
         )
     if not extension_allowed(item.path, folder.allowed_extensions):
         allowed = " ".join(folder.allowed_extensions)

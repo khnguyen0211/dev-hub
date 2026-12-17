@@ -1,18 +1,25 @@
-"""Public and identity routes: health, readiness, meta, login, logout, me, machines, storage status."""
-
-from uuid import UUID
+"""Public and user routes: health, readiness, meta, login, logout, session, me, storage status."""
 
 from fastapi import APIRouter, Request, Response
 
-from app.api.deps import SESSION_COOKIE, ActorDep, ServicesDep, client_address
+from app.api.deps import (
+    PUBLIC_CHANGE,
+    SESSION_COOKIE,
+    ActorDep,
+    ServicesDep,
+    WebSessionDep,
+    set_session_cookie,
+    web_session_of,
+)
 from app.config import MIN_PLUGIN_VERSION, SERVER_VERSION
-from app.modules.identity.schemas import LoginIn, MachineIn, MachineOut, MachineWithToken, MeOut
+from app.infra.request_context import client_address
 from app.modules.storage.schemas import StorageStatusOut
-from app.shared.actor import OwnerUser
+from app.modules.users.schemas import LoginIn, MeOut, SessionOut
 from app.shared.errors import NotFound, Unavailable
 
 public = APIRouter(tags=["system"])
-router = APIRouter(prefix="/api/v1", tags=["identity"])
+router = APIRouter(prefix="/api/v1", tags=["users"])
+NO_STORE = "no-store"  # who is signed in, with an e-mail: never kept by a cache
 api_fallback = APIRouter(include_in_schema=False)
 
 
@@ -40,60 +47,40 @@ async def meta() -> dict[str, str]:
     return {"server_version": SERVER_VERSION, "min_plugin_version": MIN_PLUGIN_VERSION, "mcp_path": "/mcp"}
 
 
-@public.post("/api/v1/auth/login", response_model=MeOut)
-async def login(data: LoginIn, request: Request, response: Response, services: ServicesDep) -> MeOut:
-    session_id, owner = await services.identity.login(data.email, data.password, client_address(request))
-    settings = services.ctx.settings
-    response.set_cookie(
-        SESSION_COOKIE,
-        session_id,
-        max_age=settings.session_days * 86400,
-        httponly=True,
-        secure=settings.secure_cookies,
-        samesite="lax",
-        path="/",
-    )
-    return MeOut(kind="user", name=owner.name, email=data.email.strip().lower(), workspace_role="owner")
+@public.post("/api/v1/auth/login", response_model=MeOut, dependencies=PUBLIC_CHANGE)
+async def login(data: LoginIn, response: Response, services: ServicesDep) -> MeOut:
+    session_id, user = await services.users.login(data.email, data.password, client_address())
+    set_session_cookie(response, services.ctx, session_id)
+    return services.users.me(user)
+
+
+@public.get("/api/v1/auth/session", response_model=SessionOut)
+async def session(request: Request, response: Response, services: ServicesDep) -> SessionOut:
+    """Who is signed in on this browser: the session cookie only, never a device token. Signed out or ended answers
+    200 with no user, so a public page (join, connect) never logs a 401; `GET /me` keeps the 401 for devices. An
+    ended session's cookie is cleared."""
+    response.headers["Cache-Control"] = NO_STORE
+    actor = await web_session_of(request, services)
+    if actor is None and request.cookies.get(SESSION_COOKIE):
+        response.delete_cookie(SESSION_COOKIE, path="/")
+    return SessionOut(user=services.users.me(actor) if actor else None)
 
 
 @router.post("/auth/logout", status_code=204)
-async def logout(request: Request, response: Response, actor: ActorDep, services: ServicesDep) -> None:
+async def logout(request: Request, response: Response, actor: WebSessionDep, services: ServicesDep) -> None:
     cookie = request.cookies.get(SESSION_COOKIE)
     if cookie:
-        await services.identity.logout(cookie)
+        await services.users.logout(cookie)
     response.delete_cookie(SESSION_COOKIE, path="/")
 
 
 @router.get("/me", response_model=MeOut)
-async def me(actor: ActorDep, services: ServicesDep) -> MeOut:
-    if isinstance(actor, OwnerUser):
-        return MeOut(
-            kind="user", name=actor.name, email=await services.identity.owner_email(actor), workspace_role="owner"
-        )
-    return MeOut(kind="machine", name=actor.name, workspace_role=actor.workspace_role)
+async def me(actor: ActorDep, response: Response, services: ServicesDep) -> MeOut:
+    response.headers["Cache-Control"] = NO_STORE
+    return services.users.me(actor)
 
 
 @router.get("/storage", response_model=StorageStatusOut, tags=["storage"])
 async def storage_status(actor: ActorDep, services: ServicesDep) -> StorageStatusOut:
-    """Where files are kept: the server's disk, the remote bucket and its state (owner only)."""
+    """Where files are kept: the server's disk, the remote bucket and its state (admin only)."""
     return await services.storage.status(actor)
-
-
-@router.get("/machines", response_model=list[MachineOut])
-async def list_machines(actor: ActorDep, services: ServicesDep) -> list[MachineOut]:
-    return await services.identity.list_machines(actor)
-
-
-@router.post("/machines", response_model=MachineWithToken, status_code=201)
-async def create_machine(data: MachineIn, actor: ActorDep, services: ServicesDep) -> MachineWithToken:
-    return await services.identity.create_machine(actor, data.name, data.workspace_role)
-
-
-@router.post("/machines/{machine_id}/rotate-token", response_model=MachineWithToken)
-async def rotate_token(machine_id: UUID, actor: ActorDep, services: ServicesDep) -> MachineWithToken:
-    return await services.identity.rotate_token(actor, machine_id)
-
-
-@router.post("/machines/{machine_id}/revoke", response_model=MachineOut)
-async def revoke_machine(machine_id: UUID, actor: ActorDep, services: ServicesDep) -> MachineOut:
-    return await services.identity.revoke_machine(actor, machine_id)

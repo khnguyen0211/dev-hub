@@ -25,7 +25,8 @@ class NewBuild:
     notes: str | None
     revision_number: int
     actor_label: str
-    machine_id: UUID | None
+    user_id: UUID
+    device_id: UUID | None
     client_key: str
 
 
@@ -69,7 +70,8 @@ class BuildsRepository:
             notes=build.notes,
             revision_number=build.revision_number,
             actor_label=build.actor_label,
-            machine_id=build.machine_id,
+            user_id=build.user_id,
+            device_id=build.device_id,
             client_key=build.client_key,
         )
         self.session.add(row)

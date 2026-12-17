@@ -27,7 +27,7 @@ words; quote them in the plan.
 |---|---|
 | `requirements.md` | Status line, the owner's request quoted, goals, users and scenarios, functional and non-functional requirements, out of scope, acceptance criteria, link to the mockup round |
 | `tech-design.md` | Architecture, components, data model, contracts (MCP tools, REST, packet), security impact, failure behaviour, decisions `D1…Dn` with who decided, risks |
-| `tasks.md` | §0 conventions and stop points, then ordered tasks, each naming the files it touches, the design section it covers (`D<n>` or a heading), its check, and its evidence once done |
+| `tasks.md` | §0 conventions and stop points, then ordered tasks, each naming the files it touches (a file it removes as `` `path` (deleted) ``; `scripts/checks/plan_checks.py` checks both once the task is ticked), the design section it covers (`D<n>` or a heading), its check, and its evidence once done |
 
 **Status** is the first line of `requirements.md`: `**Status:** <word> — <date> — <note>`, one of
 `Draft` → `Waiting for approval` → `Approved` → `In progress` → `Waiting for owner check` → `Done` (or `Dropped`).

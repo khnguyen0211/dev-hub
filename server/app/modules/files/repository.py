@@ -35,7 +35,8 @@ class NewRevision:
     number: int
     message: str
     actor_label: str
-    machine_id: UUID | None
+    user_id: UUID
+    device_id: UUID | None
     client_key: str | None
 
 
@@ -51,7 +52,8 @@ class FilesRepository:
             number=revision.number,
             message=revision.message,
             actor_label=revision.actor_label,
-            machine_id=revision.machine_id,
+            user_id=revision.user_id,
+            device_id=revision.device_id,
             client_key=revision.client_key,
         )
         self.session.add(row)

@@ -71,7 +71,7 @@ export function useLogSlice(project: string, number: number | undefined, file: s
   });
 }
 
-export type ActivityFilters = { machine?: string; kind?: string; refused?: boolean };
+export type ActivityFilters = { who?: string; kind?: string; refused?: boolean };
 
 export function useActivity(project: string, filters: ActivityFilters) {
   return useQuery({

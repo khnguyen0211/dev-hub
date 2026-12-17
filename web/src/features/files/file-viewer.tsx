@@ -1,4 +1,4 @@
-import { ProjectMachineTag } from "../../components/project-machine-tag";
+import { WhoTag } from "../../components/ui/WhoTag";
 // Middle pane of Files: path bar, Rendered / Raw switch for Markdown, numbered lines for other text, and a
 // download for binaries. Stored text is rendered as React text only (lib/markdown.tsx, CodeView).
 import { useState } from "react";
@@ -31,7 +31,7 @@ export function FileViewer({ project, file, version }: { project: string; file?:
       <div className="vbar">
         <span className="path">{file.path.slice(0, cut + 1)}<b>{file.path.slice(cut + 1)}</b></span>
         <span className="chip mono">v{version ?? file.version}</span>
-        <ProjectMachineTag name={file.pushed_by} />
+        <WhoTag who={file.pushed_by} />
         <span className="grow" />
         {isMarkdown && file.is_text && (
           <Seg mini label={t("View", "Chế độ xem")} value={mode} onChange={setMode}

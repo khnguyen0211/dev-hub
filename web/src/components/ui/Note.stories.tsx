@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Note } from "./Note";
 
-const meta = { title: "UI/Note", component: Note, args: { children: "Shown once. Set it on that machine." } } satisfies Meta<typeof Note>;
+const meta = { title: "UI/Note", component: Note, args: { children: "Shown once. Send it to the invited user." } } satisfies Meta<typeof Note>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

@@ -23,7 +23,7 @@ from app.modules.storage.remote_config import Tuning
 from app.modules.storage.remote_guard import Outcome, RemoteGuard
 from app.modules.storage.repository import StorageRepository
 from app.modules.storage.schemas import LocalStorageOut, RemoteStorageOut, StorageStatusOut
-from app.shared.actor import Actor, MachineActor
+from app.shared.actor import Actor
 from app.shared.errors import Forbidden, StorageFailed, StorageUnavailable
 from app.shared.ports import Clock, StoredBlob
 
@@ -31,7 +31,7 @@ log = logging.getLogger("devhub.storage")
 UNAVAILABLE = (
     "This file is kept in remote storage, which cannot be reached now; nothing is lost. Try again in a few minutes."
 )
-MISSING = "The stored file is missing on the server; tell the owner (storage)."
+MISSING = "The stored file is missing on the server; tell the admin (storage)."
 
 
 class StorageService:
@@ -102,9 +102,9 @@ class StorageService:
         return await asyncio.to_thread(_read_head, path, max_bytes)
 
     async def status(self, actor: Actor) -> StorageStatusOut:
-        """Owner only: the web owner or a machine with the workspace role owner. Counts of its workspace."""
-        if isinstance(actor, MachineActor) and actor.workspace_role != "owner":
-            raise Forbidden("Only the owner sees the storage status.")
+        """Admin only (FR-13). Counts of the admin's workspace."""
+        if not actor.is_admin:
+            raise Forbidden("Only the admin sees the storage status.")
         async with self.sessions() as session:
             counts = await StorageRepository(session).counts(actor.workspace_id)
         free = await asyncio.to_thread(_free_bytes, self.local.root)
@@ -130,7 +130,7 @@ class StorageService:
         )
 
     async def check_remote(self) -> list[tuple[str, bool, str]]:
-        """Connection check for the owner (`python -m app.cli storage check`): list, write, read back and compare
+        """Connection check for the admin (`python -m app.cli storage check`): list, write, read back and compare
         one small fixed object `<key root>/_probe/check`. Nothing is deleted; the same key is overwritten."""
         if not self.guard.configured:
             return [("configured", False, "DEVHUB_STORAGE_REMOTE is empty: files stay on this disk")]
@@ -205,18 +205,18 @@ class StorageService:
         try:
             temp = self.local.temp_path(workspace_id)
         except OSError as exc:
-            raise StorageFailed("The server's disk cannot take the file now; tell the owner (storage).") from exc
+            raise StorageFailed("The server's disk cannot take the file now; tell the admin (storage).") from exc
         outcome = await self.guard.fetch(self.key(workspace_id, sha256), temp, row.size)
         if not outcome.ok:
             temp.unlink(missing_ok=True)
             if outcome.code == "local_io":
-                raise StorageFailed("The server's disk cannot take the file now; tell the owner (storage).")
+                raise StorageFailed("The server's disk cannot take the file now; tell the admin (storage).")
             raise StorageUnavailable(UNAVAILABLE)
         try:
             matches = await self.local.put_from_file(workspace_id, sha256, temp)
         except OSError as exc:
             temp.unlink(missing_ok=True)
-            raise StorageFailed("The server's disk cannot take the file now; tell the owner (storage).") from exc
+            raise StorageFailed("The server's disk cannot take the file now; tell the admin (storage).") from exc
         if not matches:
             log.error("remote object does not match its sha256; not served", extra={"fields": {"sha256": sha256}})
             raise StorageUnavailable(UNAVAILABLE)

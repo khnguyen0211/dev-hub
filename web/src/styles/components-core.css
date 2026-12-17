@@ -80,7 +80,7 @@ kbd { font: 500 11px var(--mono); border: 1px solid var(--line-strong); border-b
 .chip.test { color: var(--test); background: var(--test-soft); border-color: transparent; }
 .chip.ink { color: var(--on-ink); background: var(--ink); border-color: var(--ink); }
 .chip.plain { background: transparent; }
-/* Machine name: role square + mono name */
+/* Device name: square + mono name */
 .m { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--mono); white-space: nowrap; color: var(--ink); }
 .m::before { content: ""; width: 8px; height: 8px; flex: none; background: var(--ink); }
 .m.dev::before { background: var(--dev); }

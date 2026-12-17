@@ -33,7 +33,8 @@ class NewRun:
     environment: dict[str, str]
     error_count: int
     actor_label: str
-    machine_id: UUID | None
+    user_id: UUID
+    device_id: UUID | None
     client_key: str
 
 
@@ -101,7 +102,8 @@ class RunsRepository:
             environment=run.environment,
             error_count=run.error_count,
             actor_label=run.actor_label,
-            machine_id=run.machine_id,
+            user_id=run.user_id,
+            device_id=run.device_id,
             client_key=run.client_key,
         )
         self.session.add(row)
@@ -128,13 +130,13 @@ class RunsRepository:
     async def file(self, run_id: UUID, name: str) -> RunFile | None:
         return await self.session.scalar(select(RunFile).where(RunFile.run_id == run_id, RunFile.name == name))
 
-    async def mark_pulled(self, run_id: UUID, machine_id: UUID, at: datetime) -> None:
-        """ON CONFLICT: two parallel reads by the same machine must not fail on the primary key."""
+    async def mark_pulled(self, run_id: UUID, device_id: UUID, at: datetime) -> None:
+        """ON CONFLICT: two parallel reads by the same device must not fail on the primary key."""
         await self.session.execute(
             pg_insert(RunPull)
-            .values(run_id=run_id, machine_id=machine_id, pulled_at=at)
-            .on_conflict_do_nothing(index_elements=["run_id", "machine_id"])
+            .values(run_id=run_id, device_id=device_id, pulled_at=at)
+            .on_conflict_do_nothing(index_elements=["run_id", "device_id"])
         )
 
     async def pulled_by(self, run_id: UUID) -> list[UUID]:
-        return list((await self.session.scalars(select(RunPull.machine_id).where(RunPull.run_id == run_id))).all())
+        return list((await self.session.scalars(select(RunPull.device_id).where(RunPull.run_id == run_id))).all())

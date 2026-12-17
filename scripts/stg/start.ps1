@@ -32,7 +32,7 @@ Invoke-Guarded {
     $base = "http://localhost:$Port"
     Wait-Ready $base
     if ($first) {
-        Invoke-SeedData $base "docker compose -p devhub-stg exec -T -e DEVHUB_OWNER_PASSWORD server python -m app.cli create-owner --email $OwnerEmail" $LoginFile
+        Invoke-SeedData $base "docker compose -p devhub-stg exec -T -e DEVHUB_OWNER_PASSWORD server python -m app.cli create-owner --email $OwnerEmail --name `"$OwnerName`"" $LoginFile
     }
     Show-Login $base $LoginFile $first
 } "docker compose -p devhub-stg logs"

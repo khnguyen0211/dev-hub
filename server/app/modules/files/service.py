@@ -94,7 +94,7 @@ class FilesService:
         stored = await self._stored_parts(ref, manifest, plan, staged)
         number = await self.repo.newest_revision(ref.id) + 1
         folders = {f.path: f.id for f in await self.projects.folder_rows(ref.id)}
-        revision = NewRevision(ref.id, number, manifest.message, actor.label, actor.machine_id, manifest.client_key)
+        revision = _new_revision(ref, number, manifest.message, actor, manifest.client_key)
         versions = [
             NewVersion(planned.path, folders[planned.folder_path], planned.version, stored[planned.path])
             for planned in plan.changed
@@ -156,7 +156,7 @@ class FilesService:
             raise NotFound(f"Not in the newest revision: {', '.join(missing[:10])}.")
         number = await self.repo.newest_revision(ref.id) + 1
         await self.repo.add_revision(
-            NewRevision(ref.id, number, data.message or "delete", actor.label, actor.machine_id, data.client_key),
+            _new_revision(ref, number, data.message or "delete", actor, data.client_key),
             [
                 NewVersion(path, old.folder_id, old.version + 1, StoredContent(None, 0, old.content_type))
                 for path, old in current.items()
@@ -253,6 +253,10 @@ class FilesService:
                 for v in versions
             ],
         )
+
+
+def _new_revision(ref: ProjectRef, number: int, message: str, actor: Actor, client_key: str) -> NewRevision:
+    return NewRevision(ref.id, number, message, actor.label, actor.user_id, actor.device_id, client_key)
 
 
 def _results(plan: PushPlan) -> list[PushFileResult]:

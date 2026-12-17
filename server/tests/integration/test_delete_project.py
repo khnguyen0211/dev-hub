@@ -1,5 +1,5 @@
 """Deleting a project (owner decision 2026-12-17: hard delete of the project's rows, blobs kept for a later
-clean-up): only the owner person, only with the project name typed as confirmation."""
+clean-up): only an owner, in a web session, with the project name typed as confirmation."""
 
 from tests.integration.conftest import Hub
 from tests.integration.helpers import P, publish, push, push_run, standard_project
@@ -36,15 +36,15 @@ async def test_delete_needs_the_exact_project_name(hub: Hub) -> None:
     assert (await owner.get(P)).status_code == 200
 
 
-async def test_machines_cannot_delete_a_project_even_its_owner_machine(hub: Hub) -> None:
+async def test_devices_cannot_delete_a_project_even_an_owners_device(hub: Hub) -> None:
     _, dev, test = await _filled_project(hub)
-    for machine in (dev, test):
-        refused = await machine.delete(P, params={"confirm": "sample-project"})
+    for device in (dev, test):
+        refused = await device.delete(P, params={"confirm": "sample-project"})
         assert refused.status_code == 403, refused.text
     assert (await dev.get(P)).status_code == 200
 
 
 async def test_delete_unknown_project_is_not_found(hub: Hub) -> None:
-    owner = await hub.owner()
+    owner = await hub.admin()
     response = await owner.delete("/api/v1/projects/nothing-here", params={"confirm": "nothing-here"})
     assert response.status_code == 404

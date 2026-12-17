@@ -2,7 +2,7 @@
 import { useNavigate, useParams } from "react-router";
 import type { ReadinessCheck, Run } from "../../api/types";
 import { useOverview } from "../../api/use-projects";
-import { ProjectMachineTag } from "../../components/project-machine-tag";
+import { WhoTag } from "../../components/ui/WhoTag";
 import { TopBar } from "../../components/layout/TopBar";
 import { StatusChip } from "../../components/ui/Chip";
 import { DataTable } from "../../components/ui/DataTable";
@@ -61,7 +61,7 @@ export function OverviewPage() {
                 { key: "name", header: "Run", cell: (r) => <span className="mono">#{r.number} {r.name}</span> },
                 { key: "build", header: "Build", cell: (r) => <span className="mono">{r.build ?? "–"}</span> },
                 { key: "rev", header: t("Files", "Tệp"), cell: (r) => <span className="mono">{r.build_revision ? `r${r.build_revision}` : "–"}</span> },
-                { key: "machine", header: t("Machine", "Máy"), cell: (r) => <ProjectMachineTag name={r.pushed_by} /> },
+                { key: "who", header: t("Pushed by", "Đẩy bởi"), cell: (r) => <WhoTag who={r.pushed_by} /> },
                 { key: "status", header: t("Status", "Kết quả"), cell: (r) => <StatusChip status={r.status} label={r.status} /> },
                 { key: "err", header: t("Errors", "Lỗi"), cell: (r) => r.error_count > 0
                   ? <span className="chip fail sq mono">{r.error_count}</span> : <span className="mono tnum muted">0</span> },

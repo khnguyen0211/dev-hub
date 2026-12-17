@@ -5,7 +5,7 @@ nothing noticed; the design drifted silently. For every plan that is being or ha
 path in the Files column of a ticked task (`[x]`) must exist, unless that path is named in the plan's
 "Decided during implementation" section of tasks.md or in a `Changed:` note (to the next blank line) of
 tech-design.md.
-Globs (`*`) are not checked; `{a,b}` is expanded.
+A path followed by `(deleted)` must not exist. Globs (`*`) are not checked; `{a,b}` is expanded.
 """
 
 from __future__ import annotations
@@ -61,8 +61,14 @@ def check_plan_files(root: Path, plan: Path, status: str) -> list[str]:
         if "[x]" not in cells[5].lower():
             continue
         task_files = [p for span in re.findall(r"`([^`]+)`", cells[2]) for p in expand(span)]
+        # `path` (deleted): the task removes the file, so it must be gone (plan 003 removed the machines code).
+        deleted = {p for span in re.findall(r"`([^`]+)`\s*\(deleted\)", cells[2]) for p in expand(span)}
         for path in task_files:
             if "*" in path or " " in path:
+                continue
+            if path in deleted:
+                if (root / path).exists():
+                    problems.append(f"plans/{plan.name} {cells[0]}: `{path}` is marked deleted but still exists")
                 continue
             if not _exists(root, path, task_files) and path not in written and path.split("/")[-1] not in written:
                 problems.append(f"plans/{plan.name} {cells[0]}: `{path}` does not exist; build it or record the "

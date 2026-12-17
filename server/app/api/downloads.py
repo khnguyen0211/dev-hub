@@ -10,7 +10,7 @@ INLINE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 
 def file_response(raw: RawFile) -> FileResponse:
     if not raw.path.is_file():
-        raise NotFound("The stored content is missing on the server; tell the owner.")
+        raise NotFound("The stored content is missing on the server; tell the admin.")
     inline = raw.content_type in INLINE_TYPES
     return FileResponse(
         raw.path,

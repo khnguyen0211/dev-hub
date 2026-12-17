@@ -9,7 +9,7 @@ owner's approval in the prompt.
 | File | What |
 |---|---|
 | `../compose.yaml` | `db` (postgres:18.7-alpine, volume `pgdata`), `server` (`server/Dockerfile`, volume `blobs` at `/data`), `proxy` (`web/Dockerfile`: web app + Caddy) |
-| `Caddyfile` | Proxy: security headers, `/api/*` and `/mcp` to `server:8000`, the web app with SPA fallback; TLS when `DEVHUB_SITE_ADDRESS` is a domain |
+| `Caddyfile` | Proxy: security headers, `/api/*`, `/mcp` and the OAuth paths (`/.well-known/*`, `/register`, `/authorize`, `/token`, `/revoke`) to `server:8000`, the web app with SPA fallback; TLS when `DEVHUB_SITE_ADDRESS` is a domain |
 | `compose.prod.yaml` | Production override: publishes 80/443 only, requires `DEVHUB_PUBLIC_URL` and `DEVHUB_SITE_ADDRESS` |
 | `compose.test.yaml` | Postgres on 127.0.0.1:55432 (tmpfs) for integration tests and local development |
 | `../.env.example` | Every variable with a comment; copy to `.env` (never committed) |
@@ -24,7 +24,7 @@ migration stops the container.
 ```sh
 cp .env.example .env            # set POSTGRES_PASSWORD; DEVHUB_HTTP_PORT if 8080 is taken
 docker compose up -d --build --wait
-docker compose exec server python -m app.cli create-owner --email you@example.com   # asks for a password
+docker compose exec server python -m app.cli create-owner --email you@example.com --name "Your Name"   # asks for a password
 # open http://localhost:8080 (or the DEVHUB_HTTP_PORT you chose)
 ```
 
@@ -38,7 +38,10 @@ End-to-end check against a fresh stack (project `devhub-e2e`, its own volumes):
    and `DEVHUB_SITE_ADDRESS=<domain>`.
 3. `docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d --build --wait`
 4. First time only: `docker compose exec server python -m app.cli create-owner --email <owner email>`.
-5. Check: `curl -fsS https://<domain>/api/ready`, then sign in and create machines (tokens shown once).
+5. Check: `curl -fsS https://<domain>/api/ready`, then sign in, create a project and invite users (Users panel).
+6. Connect Claude Code on each computer: `claude mcp add --transport http --scope user dev-hub https://<domain>/mcp`,
+   then `claude mcp login dev-hub` (opens the browser; inside a session: `/mcp` → Authenticate). `DEVHUB_PUBLIC_URL` must be exactly the origin users open: it is the OAuth issuer,
+   and the address given to `claude mcp add` must be `<DEVHUB_PUBLIC_URL>/mcp` (the resource check refuses others).
 
 ## Remote storage (Cloudflare R2 or any S3-compatible service)
 
@@ -94,8 +97,17 @@ docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine tar czf /backup/b
 ```
 
 Scripts for each environment: `scripts/dev/` (hot reload on the host; the first start after `reset` seeds
-sample data, `start-empty.cmd` creates only the owner), `scripts/stg/` (the production images
-on this machine, port 8088), `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
+sample data as users An and Binh, `start-empty.cmd` creates only the admin An; `DEVHUB_PUBLIC_URL` is the Vite
+origin `http://localhost:5173`, so connect Claude Code to `http://localhost:5173/mcp`), `scripts/stg/` (the
+production images on this machine, port 8088), `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
+The sign-in of the seeded users is in `.local/<env>/login.txt` (gitignored).
+
+Migration 0004 (plan 003) drops the plan 001 machines and their tokens: after it runs on a server that held data,
+every user is an owner of every existing project, and each computer connects again (`claude mcp login dev-hub`,
+`devhub login`). Run it on staging or production only with the owner (backup first). Going back from plan 003 is
+restoring that backup (below), not `alembic downgrade`: the downgrade of 0004 refuses while any device,
+invitation or role exists, since machines cannot hold them (plan 003 I32); only an empty test database passes
+`DEVHUB_DOWNGRADE_DROPS_DATA=1`.
 
 Restore into a stopped stack: recreate the volumes, `pg_restore -U devhub -d devhub --clean` from the dump,
 untar the blobs into `devhub_blobs`, start. Never run `docker compose down -v` on the VPS: it deletes the data.

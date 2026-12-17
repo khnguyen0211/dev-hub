@@ -28,7 +28,8 @@ class Run(Base):
     environment: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
     error_count: Mapped[int] = mapped_column(Integer, default=0)
     actor_label: Mapped[str] = mapped_column(Text)
-    machine_id: Mapped[UUID | None] = mapped_column(ForeignKey("machines.id", ondelete="SET NULL"))
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    device_id: Mapped[UUID | None] = mapped_column(ForeignKey("devices.id", ondelete="SET NULL"))
     client_key: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = created_at_column()
 
@@ -50,5 +51,5 @@ class RunFile(Base):
 class RunPull(Base):
     __tablename__ = "run_pulls"
     run_id: Mapped[UUID] = mapped_column(ForeignKey("runs.id", ondelete="CASCADE"), primary_key=True)
-    machine_id: Mapped[UUID] = mapped_column(ForeignKey("machines.id", ondelete="CASCADE"), primary_key=True)
+    device_id: Mapped[UUID] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), primary_key=True)
     pulled_at: Mapped[datetime] = created_at_column()

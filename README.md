@@ -1,20 +1,35 @@
 # dev-hub
 
-The place where developers and their Claude Code agents share context across machines and projects.
+The place where users and their Claude Code agents share context across devices and projects.
 
-A project is a folder whose structure its owner sets. The dev machine pushes project files (knowledge,
-harness, specs) and builds; the test machine pulls a build, pushes the run's logs, and reads the project files
-as they were for that build. No copying by hand. Later, teammates join, other apps read it through an API, and it holds the knowledge of every project
-harness.
+A project is a folder whose structure its owners set. Each user holds a role in a project, `owner` or `member`,
+and agents act with their user's role. From the dev machine a user pushes project files (knowledge, harness,
+specs) and builds; from the test machine a user pulls a build, pushes the run's logs, and reads the project files
+as they were for that build. No copying by hand. Later, teams join, other apps read it through an API, and it holds
+the knowledge of every project harness. Terms: `docs/glossary.md`.
 
 | Part | What |
 |---|---|
 | Server | Python (FastAPI) on PostgreSQL; REST API for apps and an MCP server for agents |
-| Web | React single-page app: files, builds, runs, activity, projects and machines |
-| Plugin | Claude Code plugin each machine installs: skills, hooks and the MCP connection |
+| Web | React single-page app: files, builds, runs, activity, projects and their users, invitations, my devices, the connect page |
+| Plugin | Claude Code plugin each user installs: the `dev-hub` skill and the `devhub` CLI |
 | Deploy | Docker Compose on a VPS behind TLS |
 
-Status: harness ready, MVP being planned. See `docs/STATE.md`.
+Status: MVP built, before the first deploy. See `docs/STATE.md`.
+
+## Connect a computer
+
+No token to copy and no environment variable: a device signs in through the browser.
+
+1. A project owner invites your e-mail (project page, Users panel) and sends you the link; open it, set a display
+   name and a password. (The first user of a server is created with `python -m app.cli create-owner`.)
+2. Claude Code, once per computer, in a terminal:
+   `claude mcp add --transport http --scope user dev-hub <dev-hub address>/mcp`, then `claude mcp login dev-hub`,
+   which opens dev-hub's connect page in the browser at once: sign in, name the device (`dev-pc`), Allow. Claude Code
+   never starts this sign-in by itself: a server that is added but not signed in shows "Needs authentication" and
+   gives no tools. Inside a session, `/mcp` → dev-hub → Authenticate does the same.
+3. The plugin's CLI, for files on disk, builds and logs: `devhub login <dev-hub address>` (same page).
+4. My devices on the web lists every connected device; Revoke cuts one off at its next call.
 
 ## Documents
 

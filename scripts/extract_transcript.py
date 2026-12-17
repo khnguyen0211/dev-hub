@@ -20,6 +20,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from checks.console import use_utf8_console  # noqa: E402
+
 NOISE = ("<local-command", "<command-name", "<command-message", "<system-reminder", "<task-notification",
          "Base directory for this skill", "[Request interrupted")
 COMPACT = "This session is being continued from a previous conversation"
@@ -135,7 +138,7 @@ def list_sessions(limit: int) -> None:
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8")
+    use_utf8_console()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("session", nargs="?")
     parser.add_argument("--list", nargs="?", const=8, type=int)

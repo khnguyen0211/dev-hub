@@ -49,7 +49,7 @@ export function StructurePanel({ project, canManage }: { project: string; canMan
         <table className="tbl" aria-label={t("Folders", "Thư mục")}>
           <thead><tr><th>{t("Folder", "Thư mục")}</th><th>{t("Description", "Mô tả")}</th><th>{t("Types", "Loại tệp")}</th><th /></tr></thead>
           <tbody>
-            {!folders.data.some((f) => f.path) && <EmptyRow cols={4}>{t("No folder yet. Add one with + Folder, or run devhub init <name> --from . on an owner machine.", "Chưa có thư mục. Bấm + Thư mục, hoặc chạy devhub init <name> --from . trên máy owner.")}</EmptyRow>}
+            {!folders.data.some((f) => f.path) && <EmptyRow cols={4}>{t("No folder yet. Add one with + Folder, or run devhub init <name> --from . on your dev machine.", "Chưa có thư mục. Bấm + Thư mục, hoặc chạy devhub init <name> --from . trên máy dev.")}</EmptyRow>}
             {folders.data.filter((f) => f.path).map((f) => (
               <tr key={f.id}>
                 <td className="mono">

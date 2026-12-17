@@ -46,8 +46,8 @@ async def test_file_part_over_limit_is_refused_while_streaming(hub: Hub) -> None
 
 
 async def test_upload_from_non_member_is_refused_before_the_body_is_read(hub: Hub) -> None:
-    owner, _, _, _, _ = await standard_project(hub)
-    stranger, _, _ = await hub.machine(owner, "stranger-pc", "member")
+    await standard_project(hub)
+    stranger, _ = await hub.device(await hub.user("chi@example.com", "Chi Pham"), "chi-pc")
     response = await stranger.post(f"{P}/pushes", files=manifest_parts({"knowledge/a.md": (b"x", None)}))
     assert response.status_code == 404
 

@@ -31,7 +31,7 @@ SESSION_CALLS = {"add", "add_all", "begin", "begin_nested", "connection", "delet
 ADAPTER_SESSION_CALLS = SESSION_CALLS | {"commit", "rollback"}
 SESSION_OWNERS = {"self", "services", "ctx"}  # `self.session`, `services.session`: not `request.session`
 ADAPTER_SQLALCHEMY_OK = {"server/app/api/errors.py": ("sqlalchemy.exc",)}
-PLURAL_NOUNS = r"(files|runs|builds|errors|lines|machines|projects|members|folders|versions|revisions)"
+PLURAL_NOUNS = r"(files|runs|builds|errors|lines|users|devices|invitations|projects|members|folders|versions|revisions)"
 # `{n} files` in JSX text and `${n} files` in a template literal; not a prop such as `files={items}`.
 PLURAL_PATTERN = re.compile(r"(?<![\w$])\$?\{[^{}\n]+\}\s+" + PLURAL_NOUNS + r"\b(?!\s*=)")
 

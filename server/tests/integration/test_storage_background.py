@@ -6,8 +6,9 @@ import uuid
 
 from sqlalchemy import text
 
-from app.modules.storage.background import cache_once, start_jobs, stop_jobs, supervise, sync_once
-from app.shared.actor import OwnerUser
+from app.infra.jobs import JobStep, start_jobs, stop_jobs, supervise
+from app.modules.storage.background import cache_once, job_steps, sync_once
+from app.shared.actor import UserActor
 from tests.integration.helpers import publish, standard_project
 from tests.integration.storage_support import SwitchableStore, all_keys
 from tests.integration.test_storage_remote import MSI, rows
@@ -64,9 +65,9 @@ async def test_cache_keeps_fallback_files_and_drops_remote_copies(switch_hub, sw
 
 
 async def test_supervisor_restarts_a_failing_job(monkeypatch) -> None:
-    import app.modules.storage.background as background
+    import app.infra.jobs as jobs_module
 
-    monkeypatch.setattr(background, "RESTART_SECONDS", 0.01)
+    monkeypatch.setattr(jobs_module, "RESTART_SECONDS", 0.01)
     calls = {"n": 0}
 
     async def flaky() -> int:
@@ -75,7 +76,7 @@ async def test_supervisor_restarts_a_failing_job(monkeypatch) -> None:
             raise RuntimeError("job bug")
         return 0
 
-    task = asyncio.create_task(supervise("test", flaky, 0.01))
+    task = asyncio.create_task(supervise(JobStep("test", flaky, 0.01)))
     await asyncio.sleep(0.2)
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
@@ -85,7 +86,7 @@ async def test_supervisor_restarts_a_failing_job(monkeypatch) -> None:
 async def test_jobs_start_and_stop_with_the_app(switch_hub) -> None:
     storage = switch_hub.app.state.ctx.storage
     leftover = storage.local.temp_path(await _workspace_or_new(switch_hub))
-    jobs = start_jobs(storage)
+    jobs = start_jobs(job_steps(storage))
     assert len(jobs) == 2 and not leftover.exists()  # the start sweeps unfinished temp files
     await stop_jobs(jobs)
     assert all(job.done() for job in jobs)
@@ -104,4 +105,4 @@ async def _workspace_or_new(hub):  # type: ignore[no-untyped-def]
 
 def _owner_actor(hub, workspace):  # type: ignore[no-untyped-def]
 
-    return OwnerUser(uuid.uuid4(), workspace, "Owner")
+    return UserActor(uuid.uuid4(), workspace, "An Tran", "an@example.com", True)

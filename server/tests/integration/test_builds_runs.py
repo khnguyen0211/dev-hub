@@ -52,7 +52,7 @@ async def test_not_pulled_filter_and_pull_record(hub: Hub) -> None:
     assert len((await dev.get(f"{P}/runs", params={"not_pulled": True})).json()["runs"]) == 1
     await dev.get(f"{P}/runs/1/files/smoke.log")
     assert (await dev.get(f"{P}/runs", params={"not_pulled": True})).json()["runs"] == []
-    assert (await dev.get(f"{P}/runs/1")).json()["pulled_by"] == ["dev-pc"]
+    assert (await dev.get(f"{P}/runs/1")).json()["pulled_by"] == ["An Tran @ dev-pc"]
 
 
 async def test_overview_composes_lineage_and_readiness(hub: Hub) -> None:

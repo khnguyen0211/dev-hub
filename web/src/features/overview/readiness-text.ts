@@ -14,11 +14,11 @@ export function readinessText(check: ReadinessCheck, data: Overview, lang: Lang)
   const newestRevision = data.lineage.builds.find((b) => b.version === newest)?.revision;
   switch (check.key) {
     case "files":
-      return { label: "Dự án đã có tệp", detail: ok ? `r${data.revision}` : "Đẩy tệp lên từ máy owner" };
+      return { label: "Dự án đã có tệp", detail: ok ? `r${data.revision}` : "Đẩy tệp lên từ một thiết bị đã kết nối" };
     case "member":
       return {
-        label: "Có máy test là thành viên",
-        detail: ok ? "Thành viên đọc, kéo về và đẩy run" : "Thêm một máy làm thành viên",
+        label: "Project đã được chia sẻ",
+        detail: ok ? "Người dùng của project đọc, kéo về và đẩy run" : "Mời người sẽ test các build",
       };
     case "build":
       // The detail of a passed check is data only ("1.4.2-rc4 → r2"): kept as sent.

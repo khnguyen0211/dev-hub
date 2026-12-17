@@ -6,9 +6,9 @@ from pathlib import Path
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.2.0"
 # The oldest plugin (CLI and skill) this server still serves correctly.
-MIN_PLUGIN_VERSION = "0.1.0"
+MIN_PLUGIN_VERSION = "0.2.0"
 
 
 class Settings(BaseSettings):
@@ -41,6 +41,16 @@ class Settings(BaseSettings):
     s3_key_prefix: str = "devhub"
     storage_cache_max_gb: str = "10"
     storage_min_upload_mbps: str = "2"
+
+    @property
+    def base_url(self) -> str:
+        """The exact origin users open, without a trailing slash: the OAuth issuer and the start of every link."""
+        return self.public_url.rstrip("/")
+
+    @property
+    def mcp_resource(self) -> str:
+        """The OAuth resource device tokens are issued for (RFC 8707)."""
+        return f"{self.base_url}/mcp"
 
     @property
     def secure_cookies(self) -> bool:

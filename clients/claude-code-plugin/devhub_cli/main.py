@@ -6,10 +6,10 @@ import argparse
 import sys
 from pathlib import Path
 
-from devhub_cli import __version__
+from devhub_cli import __version__, auth
 from devhub_cli import commands_builds_runs as br
 from devhub_cli import commands_files as cf
-from devhub_cli.config import CliError, server_from
+from devhub_cli.config import CliError
 from devhub_cli.http import ApiError, Client
 from devhub_cli.output import Out
 
@@ -17,10 +17,16 @@ from devhub_cli.output import Out
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="devhub", description="Move project files, builds and runs to dev-hub.")
     parser.add_argument("--version", action="version", version=f"devhub {__version__}")
-    parser.add_argument("--url", help="dev-hub address (default: $DEVHUB_URL)")
-    parser.add_argument("--token", help="machine token (default: $DEVHUB_TOKEN; prefer the variable)")
     parser.add_argument("--json", action="store_true", help="print one JSON document on stdout")
     sub = parser.add_subparsers(dest="command", required=True, metavar="command")
+
+    p = sub.add_parser("login", help="sign in through the browser and name this device")
+    p.add_argument("url", help="the dev-hub address, e.g. https://hub.example.com")
+    p.add_argument("--device", help="name suggested for this device (default: this computer's name)")
+    p.add_argument("--no-browser", action="store_true", help="print the address to open instead of opening it")
+
+    sub.add_parser("logout", help="sign this computer out and forget its sign-in")
+    sub.add_parser("whoami", help="the signed-in user, the device and the server")
 
     p = sub.add_parser("bind", help="bind this folder to a project (writes .dev-hub.json)")
     p.add_argument("project")
@@ -81,8 +87,15 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def dispatch(args: argparse.Namespace, client: Client, out: Out, cwd: Path) -> int:
+def dispatch(args: argparse.Namespace, out: Out, cwd: Path) -> int:
+    if args.command == "login":
+        return auth.cmd_login(out, args.url, args.device, args.no_browser)
+    if args.command == "logout":
+        return auth.cmd_logout(out)
+    client = Client(auth.open_session())
     match args.command:
+        case "whoami":
+            return auth.cmd_whoami(client, out)
         case "bind":
             return cf.cmd_bind(client, out, args.project, args.folder)
         case "status":
@@ -112,8 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     out = Out(args.json)
     try:
-        client = Client(server_from(args.url, args.token))
-        return dispatch(args, client, out, Path.cwd())
+        return dispatch(args, out, Path.cwd())
     except ApiError as exc:
         out.error(str(exc), {"code": exc.error_code, "details": exc.details})
         return exc.code

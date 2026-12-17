@@ -9,7 +9,7 @@ function Demo() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open dialog</Button>
-      <Dialog open={open} onOpenChange={setOpen} title="New machine" description="Its token is shown once."
+      <Dialog open={open} onOpenChange={setOpen} title="New project" description="You become its owner."
         footer={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="ink">Create</Button></>}>
         <Input label="Name" placeholder="test-pc" />
       </Dialog>

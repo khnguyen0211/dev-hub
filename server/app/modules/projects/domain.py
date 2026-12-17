@@ -2,11 +2,11 @@
 
 import re
 from enum import StrEnum
+from uuid import UUID
 
 from app.shared.errors import InvalidInput
 
 PROJECT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
-MACHINE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 SEGMENT = re.compile(r"^[^\x00-\x1f/\\:*?\"<>|]+$")
 EXTENSION = re.compile(r"^\.[a-z0-9][a-z0-9._-]{0,15}$")
 MAX_PATH = 400
@@ -24,8 +24,9 @@ class Permission(StrEnum):
     PUSH_RUN = "push_run"
     MANAGE_STRUCTURE = "manage_structure"
     DELETE_FILES = "delete_files"
-    MANAGE_MEMBERS = "manage_members"
+    MANAGE_USERS = "manage_users"
     PIN_BUILD = "pin_build"
+    DELETE_PROJECT = "delete_project"
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
@@ -34,19 +35,30 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 }
 
 
+# Done only in a web session, whatever the role (requirements FR-10): never offered to a device.
+WEB_ONLY = frozenset({Permission.MANAGE_USERS, Permission.DELETE_PROJECT})
+
+
 def allows(role: Role, permission: Permission) -> bool:
     return permission in ROLE_PERMISSIONS[role]
+
+
+def permissions_for(role: Role, via_device: bool) -> list[str]:
+    """What the caller may do in the project, for the API answer (the web shows only these actions)."""
+    granted = ROLE_PERMISSIONS[role] - (WEB_ONLY if via_device else frozenset())
+    return sorted(p.value for p in granted)
+
+
+def leaves_no_owner(roles: dict[UUID, str], user_id: UUID, new_role: str | None) -> bool:
+    """Whether giving `user_id` the role `new_role` (None: no role) takes the project's last owner away."""
+    if roles.get(user_id) != Role.OWNER or new_role == Role.OWNER:
+        return False
+    return not any(role == Role.OWNER for other, role in roles.items() if other != user_id)
 
 
 def validate_project_name(name: str) -> str:
     if not PROJECT_NAME.match(name):
         raise InvalidInput("A project name uses 2–63 lowercase letters, digits and dashes, e.g. sample-project.")
-    return name
-
-
-def validate_machine_name(name: str) -> str:
-    if not MACHINE_NAME.match(name):
-        raise InvalidInput("A machine name uses lowercase letters, digits and dashes, e.g. test-pc.")
     return name
 
 

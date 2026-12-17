@@ -5,10 +5,32 @@ import json
 import uuid
 
 import httpx
+from fastapi import FastAPI
+from fastapi.routing import APIRoute
 
 from tests.integration.conftest import Hub
 
 P = "/api/v1/projects/sample-project"
+
+
+def api_routes(app: FastAPI) -> list[APIRoute]:
+    """Every REST route. FastAPI keeps included routers nested, so `app.routes` alone has none of them; the OpenAPI
+    document is the proof that none is missed (a route inventory that finds nothing must not pass)."""
+
+    def walk(routes) -> list[APIRoute]:  # type: ignore[no-untyped-def]
+        found: list[APIRoute] = []
+        for route in routes:
+            if isinstance(route, APIRoute):
+                found.append(route)
+            elif (router := getattr(route, "original_router", None)) is not None:
+                found += walk(router.routes)
+        return found
+
+    routes = walk(app.routes)
+    documented = {(m.upper(), path) for path, item in app.openapi()["paths"].items() for m in item}
+    listed = {(m, r.path_format) for r in routes if r.include_in_schema for m in r.methods or ()}
+    assert listed == documented, sorted(listed ^ documented)
+    return routes
 
 
 def manifest_parts(
@@ -60,16 +82,27 @@ async def push_run(
     return await client.post(f"{P}/runs", files=parts)
 
 
-async def standard_project(hub: Hub):  # type: ignore[no-untyped-def]
-    """Owner, dev-pc (owner machine and project owner), test-pc (member).
+async def add_user(owner: httpx.AsyncClient, user: httpx.AsyncClient, role: str = "member") -> None:
+    """The owner invites the user's e-mail and the user accepts, both on the web."""
+    email = (await user.get("/api/v1/me")).json()["email"]
+    invited = await owner.post(f"{P}/invitations", json={"email": email, "role": role})
+    assert invited.status_code == 201, invited.text
+    accepted = await user.post(f"/api/v1/me/invitations/{invited.json()['invitation']['id']}/accept")
+    assert accepted.status_code == 200, accepted.text
 
-    Folders: knowledge (.md only) and bench-notes (open, .md and .txt).
+
+async def standard_project(hub: Hub):  # type: ignore[no-untyped-def]
+    """An (admin, owner of sample-project) on the web and on device dev-pc; Binh, a member, on device test-pc.
+
+    Folders: knowledge (.md only) and bench-notes (open, .md and .txt). Returns (An's web client, An's device client,
+    Binh's device client, An's device token, Binh's device token).
     """
-    owner = await hub.owner()
-    dev, dev_token, _ = await hub.machine(owner, "dev-pc", "owner")
-    test, test_token, test_id = await hub.machine(owner, "test-pc", "member")
+    an = await hub.admin()
+    dev, dev_token = await hub.device(an, "dev-pc")
     assert (await dev.post("/api/v1/projects", json={"name": "sample-project"})).status_code == 201
-    assert (await dev.put(f"{P}/members/{test_id}", json={"role": "member"})).status_code == 200
+    binh = await hub.user("binh@example.com", "Binh Le")
+    await add_user(an, binh)
+    test, test_token = await hub.device(binh, "test-pc")
     response = await dev.post(
         f"{P}/folders:init",
         json={
@@ -85,4 +118,4 @@ async def standard_project(hub: Hub):  # type: ignore[no-untyped-def]
         },
     )
     assert response.status_code == 201, response.text
-    return owner, dev, test, dev_token, test_token
+    return an, dev, test, dev_token, test_token

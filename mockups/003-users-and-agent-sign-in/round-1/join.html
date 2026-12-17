@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/login.css">
+<link rel="stylesheet" href="assets/users.css">
+</head>
+<body class="login-page" data-states="new account,has an account,expired,other account">
+<div class="lg">
+  <!-- Left: the invitation itself, from the link (/join/inv_…). -->
+  <section class="stage dotgrid" aria-label="The invitation">
+    <a class="brand" href="index.html"><span id="glyph"></span><b>dev-hub</b><span class="ver">0.1</span></a>
+    <div class="stage-body">
+      <div class="col" style="gap:14px">
+        <span class="lbl" data-vi="Lời mời">Invitation</span>
+        <h2 class="claim" data-vi="An Tran mời bạn vào <span class='k dev'>sample-project</span>.">
+          An Tran invites you to <span class="k dev">sample-project</span>.</h2>
+        <p class="sub" data-vi="Bạn sẽ là member: đọc, kéo về và thêm tệp, build, run. Claude Code trên máy của bạn làm việc với project này bằng chính tài khoản bạn tạo ở đây.">You join as a member: read, pull and add files, builds and runs. Claude Code on your machines works on this project with the account you create here.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span class="lbl" data-vi="Chi tiết">Details</span><span class="grow"></span><span class="chip wait sq" data-state="expired" data-vi="hết hạn">expired</span></div>
+        <dl class="kv tight" style="padding:12px 14px;margin:0">
+          <dt>Project</dt><dd class="mono">sample-project</dd>
+          <dt data-vi="Mời bởi">Invited by</dt><dd><span class="who"><span class="av">AT</span><b>An Tran</b><span class="muted small">an@example.com</span></span></dd>
+          <dt data-vi="Cho email">For e-mail</dt><dd class="mono">chi@example.com</dd>
+          <dt data-vi="Vai trò">Role</dt><dd><span class="chip plain xs">member</span></dd>
+          <dt data-vi="Hết hạn">Expires</dt><dd class="mono" data-state="new account,has an account,other account">Dec 24, 2026 · <span class="muted" data-vi="sau 7 ngày">in 7 days</span></dd><dd class="mono" data-state="expired">Dec 10, 2026</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="stage-foot"><span>self-hosted</span><span>·</span><span>hub.example.com</span></div>
+  </section>
+
+  <main class="side">
+    <div class="side-top">
+      <div class="seg mini" role="group" aria-label="Theme">
+        <button data-theme-set="light" aria-label="Light"><svg class="icon s"><use href="#i-sun"/></svg></button>
+        <button data-theme-set="dark" aria-label="Dark"><svg class="icon s"><use href="#i-moon"/></svg></button>
+        <button data-theme-set="system" aria-label="Follow the system"><svg class="icon s"><use href="#i-system"/></svg></button></div>
+      <div class="seg mini" role="group" aria-label="Language"><button data-lang-set="en">EN</button><button data-lang-set="vi">VI</button></div>
+    </div>
+    <div class="side-body">
+      <!-- New account: the e-mail is fixed by the invitation; one step creates the account and accepts. -->
+      <form class="panel card" onsubmit="return false" data-state="new account">
+        <div class="panel-h"><svg class="icon s"><use href="#i-users"/></svg><span class="lbl" data-vi="Tạo tài khoản">Create your account</span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Tham gia sample-project">Join sample-project</h1>
+            <p class="lead" data-vi="Một bước: tạo tài khoản và chấp nhận lời mời.">One step: create the account and accept the invitation.</p></div>
+          <div class="field"><label>E-mail</label><div class="with-icon"><svg class="icon s"><use href="#i-lock"/></svg><input class="input" value="chi@example.com" readonly aria-readonly="true"></div>
+            <span class="hint" data-vi="Cố định theo lời mời.">Fixed by the invitation.</span></div>
+          <div class="field"><label data-vi="Tên hiển thị">Display name</label><input class="input" value="Chi Pham" autocomplete="name"></div>
+          <div class="field"><label data-vi="Mật khẩu">Password</label><div class="pw with-icon"><svg class="icon s"><use href="#i-key"/></svg><input class="input" type="password" value="sample-password-long" autocomplete="new-password"></div>
+            <span class="hint" data-vi="Ít nhất 12 ký tự.">At least 12 characters.</span></div>
+          <button class="btn ink go"><span data-vi="Tạo tài khoản và tham gia">Create account and join</span><svg class="icon s"><use href="#i-right"/></svg></button>
+          <button class="btn" style="width:100%" data-vi="Từ chối lời mời">Decline the invitation</button>
+        </div>
+        <div class="foot"><svg class="icon s"><use href="#i-bot"/></svg><span data-vi="Sau đó, kết nối Claude Code bằng tài khoản này từ trang Thiết bị của tôi.">Then connect Claude Code with this account from My devices.</span></div>
+      </form>
+
+      <!-- The e-mail already has an account: sign in, then the invitation page opens. -->
+      <div class="panel card" data-state="has an account">
+        <div class="panel-h"><svg class="icon s"><use href="#i-lock"/></svg><span class="lbl" data-vi="Đã có tài khoản">You have an account</span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Đăng nhập để trả lời">Sign in to answer</h1>
+            <p class="lead" data-vi="chi@example.com đã có tài khoản. Đăng nhập, lời mời sẽ mở ngay.">chi@example.com already has an account. Sign in and the invitation opens.</p></div>
+          <a class="btn ink go" href="login.html?state=from%20an%20invite"><span data-vi="Đăng nhập">Sign in</span><svg class="icon s"><use href="#i-right"/></svg></a>
+        </div>
+      </div>
+
+      <!-- Expired or withdrawn: nothing to accept, say who to ask. -->
+      <div class="panel card" data-state="expired">
+        <div class="panel-h"><svg class="icon s"><use href="#i-history"/></svg><span class="lbl" data-vi="Lời mời không còn hiệu lực">Invitation no longer valid</span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Link này đã hết hạn">This link has expired</h1>
+            <p class="lead" data-vi="Lời mời hết hạn hoặc đã bị rút lại. Nhờ An Tran (an@example.com) mời lại.">The invitation expired or was withdrawn. Ask An Tran (an@example.com) to invite you again.</p></div>
+          <a class="btn go" href="login.html"><span data-vi="Tới trang đăng nhập">Go to sign-in</span><svg class="icon s"><use href="#i-right"/></svg></a>
+        </div>
+      </div>
+
+      <!-- Signed in as another person: never accept on their behalf. -->
+      <div class="panel card" data-state="other account">
+        <div class="panel-h"><svg class="icon s"><use href="#i-alert"/></svg><span class="lbl" data-vi="Sai tài khoản">Another account</span></div>
+        <div class="panel-b">
+          <div><h1 data-vi="Lời mời này cho người khác">This invitation is for someone else</h1>
+            <p class="lead" data-vi="Bạn đang đăng nhập là <b>binh@example.com</b>; lời mời dành cho <b>chi@example.com</b>. Đăng xuất rồi mở lại link.">You are signed in as <b>binh@example.com</b>; the invitation is for <b>chi@example.com</b>. Sign out, then open the link again.</p></div>
+          <button class="btn ink go"><span data-vi="Đăng xuất">Sign out</span><svg class="icon s"><use href="#i-right"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="side-foot"><span>dev-hub 0.1</span><span data-vi="Đăng ký chỉ qua lời mời">Sign-up by invitation only</span></div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+<script>document.getElementById('glyph').outerHTML = glyph(22);</script>
+</body>
+</html>

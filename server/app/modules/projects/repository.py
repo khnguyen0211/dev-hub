@@ -1,14 +1,15 @@
-"""Queries and rows of the projects module (ADR 0007): projects, members, folders.
+"""Queries and rows of the projects module (ADR 0007): projects, the users' roles, folders.
 
-Project lookups are scoped by workspace; member and folder queries take a project id already checked by
+Project lookups are scoped by workspace; role and folder queries take a project id already checked by
 `ProjectsService.require`. The repository never authorizes.
 """
 
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infra.db import insert_or_conflict
 from app.modules.projects.models import Folder, Project, ProjectMember
 
 
@@ -25,15 +26,16 @@ class ProjectsRepository:
     async def by_id(self, project_id: UUID) -> Project | None:
         return await self.session.get(Project, project_id)
 
-    async def all_in(self, workspace_id: UUID) -> list[Project]:
-        query = select(Project).where(Project.workspace_id == workspace_id).order_by(Project.name)
-        return list((await self.session.scalars(query)).all())
+    async def by_ids(self, ids: list[UUID]) -> list[Project]:
+        if not ids:
+            return []
+        return list((await self.session.scalars(select(Project).where(Project.id.in_(ids)))).all())
 
-    async def of_machine(self, workspace_id: UUID, machine_id: UUID) -> list[tuple[Project, str]]:
+    async def of_user(self, user_id: UUID) -> list[tuple[Project, str]]:
         query = (
             select(Project, ProjectMember.role)
             .join(ProjectMember, ProjectMember.project_id == Project.id)
-            .where(Project.workspace_id == workspace_id, ProjectMember.machine_id == machine_id)
+            .where(ProjectMember.user_id == user_id)
             .order_by(Project.name)
         )
         return [(p, r) for p, r in (await self.session.execute(query)).all()]
@@ -51,29 +53,48 @@ class ProjectsRepository:
         (foreign-key checks take KEY SHARE) are not blocked."""
         await self.session.execute(select(Project.id).where(Project.id == project_id).with_for_update(key_share=True))
 
-    # ---- members --------------------------------------------------------------------------------
-    async def role_of(self, project_id: UUID, machine_id: UUID | None) -> str | None:
+    # ---- users of a project ---------------------------------------------------------------------
+    async def role_of(self, project_id: UUID, user_id: UUID) -> str | None:
         query = select(ProjectMember.role).where(
-            ProjectMember.project_id == project_id, ProjectMember.machine_id == machine_id
+            ProjectMember.project_id == project_id, ProjectMember.user_id == user_id
         )
         return await self.session.scalar(query)
 
-    async def members(self, project_id: UUID) -> list[ProjectMember]:
-        return list(
-            (await self.session.scalars(select(ProjectMember).where(ProjectMember.project_id == project_id))).all()
+    async def roles(self, project_id: UUID) -> dict[UUID, str]:
+        """user id → role, for everyone with a role in the project."""
+        query = select(ProjectMember.user_id, ProjectMember.role).where(ProjectMember.project_id == project_id)
+        return {user_id: role for user_id, role in (await self.session.execute(query)).all()}
+
+    async def user_counts(self, project_ids: list[UUID]) -> dict[UUID, int]:
+        if not project_ids:
+            return {}
+        query = (
+            select(ProjectMember.project_id, func.count())
+            .where(ProjectMember.project_id.in_(project_ids))
+            .group_by(ProjectMember.project_id)
+        )
+        return {project_id: count for project_id, count in (await self.session.execute(query)).all()}
+
+    async def insert_user(self, project_id: UUID, user_id: UUID, role: str) -> bool:
+        """In the caller's transaction: gives the user a role; False when they have one already (it stays)."""
+
+        async def write() -> bool:
+            self.session.add(ProjectMember(project_id=project_id, user_id=user_id, role=role))
+            await self.session.flush()
+            return True
+
+        return bool(await insert_or_conflict(self.session, write))
+
+    async def set_role(self, project_id: UUID, user_id: UUID, role: str) -> None:
+        await self.session.execute(
+            update(ProjectMember)
+            .where(ProjectMember.project_id == project_id, ProjectMember.user_id == user_id)
+            .values(role=role)
         )
 
-    async def set_member(self, project_id: UUID, machine_id: UUID, role: str) -> None:
-        """Adds the machine with `role`, or changes the role of an existing member."""
-        member = await self.session.get(ProjectMember, (project_id, machine_id))
-        if member is not None:
-            member.role = role
-        else:
-            self.session.add(ProjectMember(project_id=project_id, machine_id=machine_id, role=role))
-
-    async def remove_member(self, project_id: UUID, machine_id: UUID) -> None:
+    async def remove_user(self, project_id: UUID, user_id: UUID) -> None:
         await self.session.execute(
-            delete(ProjectMember).where(ProjectMember.project_id == project_id, ProjectMember.machine_id == machine_id)
+            delete(ProjectMember).where(ProjectMember.project_id == project_id, ProjectMember.user_id == user_id)
         )
 
     # ---- folders --------------------------------------------------------------------------------
@@ -120,6 +141,6 @@ class ProjectsRepository:
         await self.session.delete(folder)
 
     async def delete_project(self, project_id: UUID) -> None:
-        """One statement: the database cascades to members, folders, revisions, file versions, builds, runs and the
-        project's activity (ON DELETE CASCADE). Stored blobs are not rows of the project and stay."""
+        """One statement: the database cascades to roles, invitations, folders, revisions, file versions, builds, runs
+        and the project's activity (ON DELETE CASCADE). Stored blobs are not rows of the project and stay."""
         await self.session.execute(delete(Project).where(Project.id == project_id))

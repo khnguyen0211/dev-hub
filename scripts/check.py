@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from checks import code_checks as cc  # noqa: E402
+from checks.console import use_utf8_console  # noqa: E402
 from checks import harness_checks as hc  # noqa: E402
+from checks import naming_checks as nc  # noqa: E402
 
 
 def _unittest(folder: Path, top: Path) -> list[str]:
@@ -59,7 +61,7 @@ def main() -> int:
     parser.add_argument("--full", action="store_true", help="also run integration, contract and e2e suites")
     parser.add_argument("--notes", action="store_true", help="show pending notes (rule globs with no folder yet)")
     args = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
+    use_utf8_console()
 
     steps = harness_steps() + CODE_STEPS + (FULL_STEPS if args.full else [])
     failed = 0
@@ -71,6 +73,8 @@ def main() -> int:
         failed += bool(problems)
     if args.full and not FULL_STEPS:
         print("NOTE  no full-level suites registered yet (plan 001 adds them)")
+    if not nc.ENFORCE:
+        print(f"NOTE  machine identity left (ADR 0011, enforced from plan 003 T13): {len(nc.check_naming(ROOT))} lines")
     if args.notes:
         for note in hc.check_rules(ROOT)[1]:
             print(f"NOTE  {note}")
