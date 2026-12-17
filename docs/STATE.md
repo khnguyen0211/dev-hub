@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 22:00.
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-17 23:00.
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006). Plan 001 `plans/001-mvp-context-exchange/`: In progress — T1–T17 done;
@@ -34,8 +34,8 @@ ADR 0009: work branches from `develop`, merge into `develop`, `develop` into `ma
    subject of roles and tokens, machines only a device label; project owner/member per user; invite by email,
    invitations shown at login (approve/reject); sign-up only through an invitation (copyable link, no SMTP);
    Claude Code connects by MCP OAuth (sign in, name the device, Allow). Breaks REST/MCP before the first
-   deploy; dev/stg data reset. Steps: `/mockup` round 6 → `/plan` 003 → owner approves → branch
-   `plan/003-…` from `develop`.
+   deploy; dev/stg data reset. Branch `plan/003-users-and-agent-sign-in`. Mockup round 1
+   `mockups/003-users-and-agent-sign-in/` Waiting for review (fbdbe66) → `/plan` 003 → owner approves.
 2. After plan 003: AC-9 on staging with R2, first VPS deploy (`deploy/CLAUDE.md`), AC-7 (connect from a machine);
    then plans 001 and 002 Done. Not verified yet: real R2 multipart and wrong credentials, push latency with the
    remote down, scenario evals, pages under 1280 px, disk full, production TLS.
