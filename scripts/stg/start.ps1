@@ -22,12 +22,11 @@ Invoke-Guarded {
     Set-Location $Root
     Show-Notice "dev-hub staging is starting (a first build takes a few minutes); the browser opens when it is ready."
 
-    if ($first) { docker compose -p devhub-stg down -v }
-    $running = docker compose -p devhub-stg ps --status running -q proxy
+    if ($first) { Invoke-Native { docker compose -p devhub-stg down -v } "Could not remove the old staging stack" }
+    $running = Get-NativeOutput { docker compose -p devhub-stg ps --status running -q proxy } "docker compose ps failed. Is Docker Desktop running?"
     if (-not $running) { Assert-PortFree $Port "staging web" }
     Write-Step "Building and starting the stack"
-    docker compose -p devhub-stg up -d --build --wait
-    if ($LASTEXITCODE -ne 0) { throw "The stack did not become healthy: docker compose -p devhub-stg logs" }
+    Invoke-Native { docker compose -p devhub-stg up -d --build --wait } "The stack did not become healthy: docker compose -p devhub-stg logs"
 
     $base = "http://localhost:$Port"
     Wait-Ready $base

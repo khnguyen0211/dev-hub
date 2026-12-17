@@ -19,8 +19,7 @@ Invoke-Guarded {
     Show-Notice ("dev-hub dev is starting" + $(if ($first) { " (first start also seeds sample data)" } else { "" }) + "; the browser opens when it is ready.")
 
     Write-Step "Database (deploy/compose.dev.yaml, port 55433)"
-    docker compose -f (Join-Path $Root "deploy\compose.dev.yaml") up -d --wait
-    if ($LASTEXITCODE -ne 0) { throw "The dev database did not start. Is Docker Desktop running?" }
+    Invoke-Native { docker compose -f (Join-Path $Root "deploy\compose.dev.yaml") up -d --wait } "The dev database did not start. Is Docker Desktop running?"
 
     $env:DEVHUB_DATABASE_URL = "postgresql+asyncpg://devhub:devhub-dev-only@127.0.0.1:55433/devhub_dev"
     $env:DEVHUB_DATA_DIR = Join-Path $Local "data"
@@ -30,11 +29,11 @@ Invoke-Guarded {
     Write-Step "Dependencies and migrations"
     Push-Location (Join-Path $Root "server")
     try {
-        uv sync --quiet; if ($LASTEXITCODE -ne 0) { throw "uv sync failed" }
-        uv run alembic upgrade head; if ($LASTEXITCODE -ne 0) { throw "Migrations failed" }
+        Invoke-Native { uv sync --quiet } "uv sync failed"
+        Invoke-Native { uv run alembic upgrade head } "Migrations failed"
     } finally { Pop-Location }
     if (-not (Test-Path (Join-Path $Root "web\node_modules"))) {
-        Push-Location (Join-Path $Root "web"); try { npm ci } finally { Pop-Location }
+        Push-Location (Join-Path $Root "web"); try { Invoke-Native { npm ci } "npm ci failed" } finally { Pop-Location }
     }
 
     Write-Step "Server and web in the background (logs in $Logs)"

@@ -3,6 +3,30 @@ $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $OwnerEmail = "owner@example.com"
 
+function Invoke-Native([scriptblock]$Command, [string]$Failure) {
+    # Runs a native command (docker, uv, npm, python) and judges it by its exit code only. Under "Stop", Windows
+    # PowerShell 5.1 turns each stderr line of a native command into a terminating error when a PowerShell caller
+    # redirects the script's streams (`& start.ps1 2>&1`, `*> log`), and docker compose and npm write progress
+    # and warnings to stderr. A missing executable still throws.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try { & $Command 2>&1 | ForEach-Object { "$_" } | Out-Host } finally { $ErrorActionPreference = $previous }
+    if ($LASTEXITCODE -ne 0) { throw $Failure }
+}
+
+function Get-NativeOutput([scriptblock]$Command, [string]$Failure) {
+    # Like Invoke-Native, but returns stdout (stderr lines go to the host).
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & $Command 2>&1 | ForEach-Object {
+            if ($_ -is [System.Management.Automation.ErrorRecord]) { Out-Host -InputObject "$_" } else { $_ }
+        }
+    } finally { $ErrorActionPreference = $previous }
+    if ($LASTEXITCODE -ne 0) { throw $Failure }
+    return $out
+}
+
 function Write-Step([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
 
 function Assert-Tool([string]$Name, [string]$Hint) {
@@ -41,8 +65,8 @@ function Invoke-SeedData([string]$Base, [string]$OwnerCommand, [string]$LoginFil
     $password = New-LocalPassword
     $env:DEVHUB_E2E_OWNER_PASSWORD = $password
     Write-Step "Seeding sample data (owner, sample-project, builds, runs)"
-    & python (Join-Path $Root "scripts\e2e.py") --url $Base --owner-command $OwnerCommand --no-browser
-    if ($LASTEXITCODE -ne 0) { throw "Seeding failed (see above). Run reset, then start again." }
+    Invoke-Native { & python (Join-Path $Root "scripts\e2e.py") --url $Base --owner-command $OwnerCommand --no-browser } `
+        "Seeding failed (see above). Run reset, then start again."
     New-Item -ItemType Directory -Force (Split-Path $LoginFile) | Out-Null
     Set-Content -Encoding utf8 -Path $LoginFile -Value "email: $OwnerEmail`r`npassword: $password"
 }
@@ -71,10 +95,11 @@ function Start-Hidden([string]$File, [string[]]$ArgList, [string]$Dir, [string]$
         -RedirectStandardOutput (Join-Path $LogDir "$Name.out.log") -RedirectStandardError (Join-Path $LogDir "$Name.err.log")
 }
 
-function Invoke-Guarded([scriptblock]$Body, [string]$LogDir) {
-    # Runs a start script; any failure becomes a popup that says what failed and where the logs are.
+function Invoke-Guarded([scriptblock]$Body, [string]$LogDir, [string]$Action = "Start") {
+    # Runs a start, stop or reset script; any failure becomes a popup (the .cmd launchers run hidden) that says
+    # what failed and where the logs are, and the exit code is 1.
     try { & $Body }
-    catch { Show-Popup "Start failed: $($_.Exception.Message)`n`nLogs: $LogDir" "dev-hub" "Error" | Out-Null; exit 1 }
+    catch { Show-Popup "$Action failed: $($_.Exception.Message)`n`nLogs: $LogDir" "dev-hub" "Error" | Out-Null; exit 1 }
 }
 
 function Show-Login([string]$Url, [string]$LoginFile, [bool]$FirstTime) {
