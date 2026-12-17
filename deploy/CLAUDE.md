@@ -93,7 +93,8 @@ docker compose exec -T db pg_dump -U devhub -Fc devhub > devhub-$stamp.dump
 docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine tar czf /backup/blobs-$stamp.tgz -C /data .
 ```
 
-Scripts for each environment: `scripts/dev/` (hot reload on the host), `scripts/stg/` (the production images
+Scripts for each environment: `scripts/dev/` (hot reload on the host; the first start after `reset` seeds
+sample data, `start-empty.cmd` creates only the owner), `scripts/stg/` (the production images
 on this machine, port 8088), `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
 
 Restore into a stopped stack: recreate the volumes, `pg_restore -U devhub -d devhub --clean` from the dump,
