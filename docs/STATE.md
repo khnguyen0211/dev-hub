@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 00:49 (owner's local test of AC-4 under way; I39, I40).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 00:54 (plan 003 merged into develop; owner testing locally).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). Plan 001 `plans/001-mvp-context-exchange/`: In progress, T1–T17
@@ -8,7 +8,8 @@ done, waiting for AC-7 and the first VPS deploy. Plan 002 `plans/002-object-stor
 for AC-9 on staging. Plan 003 `plans/003-users-and-agent-sign-in/`: **Waiting for owner check**, T1–T21 done.
 
 ## Now
-Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not needed). Branch flow ADR 0009.
+Plan 003 merged into `develop` (64fb279, owner asked 2026-12-18). Branch `fix/plan-003-local-test` from `develop`
+for issues the owner finds while testing; no remote (owner: not needed). Branch flow ADR 0009.
 - Users hold roles per project, invitations and join links, devices signed in through OAuth 2.1 (`/connect`), CLI
   `devhub login`, plugin 0.2.0 without `.mcp.json`. No machine left (naming check enforced, `scripts/checks/naming_checks.py`).
 - `python scripts/check.py --full` GREEN (integration tests, web and Storybook builds).
@@ -28,7 +29,8 @@ Branch `plan/003-users-and-agent-sign-in`, from `develop`; no remote (owner: not
 1. Owner: AC-4 (plan 003 `tasks.md` §2): `scripts/dev/start-empty.cmd` (or `reset` + `start`), then
    `claude mcp add --transport http --scope user dev-hub http://localhost:5173/mcp`, `claude mcp login dev-hub` → Allow,
    "list my dev-hub projects", `/devices` → Revoke. Then plan 003 status `Done`.
-2. Owner decides the open questions below; then merge `plan/003-users-and-agent-sign-in` into `develop` when asked.
+2. Owner tests locally and reports issues: fix each on `fix/plan-003-local-test` (bug → failing test first), merge
+   into `develop` when the owner asks. Owner decides the open questions below.
 3. Staging: back up `devhub-stg`, then `scripts/stg/reset` + `start` (migration 0004 drops machines; owner's go first).
    Then plan 002 AC-9 on staging.
 4. First VPS deploy (owner) → plan 001 AC-7. `deploy/CLAUDE.md` "Deploy to the VPS" has the connect steps.
