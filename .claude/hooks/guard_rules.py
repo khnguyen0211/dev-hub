@@ -114,7 +114,19 @@ def _mentions_secret(command: str, masked: str) -> bool:
     return False
 
 
+_HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n(.*?)(?:\n[ \t]*\2[ \t]*(?=\n|$)|\Z)", re.DOTALL)
+
+
+def strip_heredoc_bodies(command: str) -> str:
+    """Drop heredoc bodies: they are content written somewhere (code, docs), not commands that touch files.
+
+    The line that starts the heredoc (with its redirect target) and every line after its end stay checked.
+    """
+    return _HEREDOC.sub(lambda m: m.group(0)[: m.start(3) - m.start(0)], command)
+
+
 def check_shell(command: str) -> Decision | None:
+    command = strip_heredoc_bodies(command)
     masked = mask_quotes(command)
     if _mentions_secret(command, masked):
         return Decision("deny", "The command touches a secret file (.env, secrets/, keys). Use .env.example; "

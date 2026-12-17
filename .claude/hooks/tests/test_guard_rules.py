@@ -43,6 +43,16 @@ class SecretFiles(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertIsNone(kind("Bash", command=cmd))
 
+    def test_heredoc_body_written_to_a_file_is_not_a_secret_access(self):
+        # Code written through a heredoc mentions `e.key`, "secrets/" in prose and so on: that is content.
+        cmd = "cat > page.tsx <<'EOF'\nonKeyDown={(e) => e.key === \"Enter\"}\nkeep secrets/ out\nEOF\necho ok"
+        self.assertIsNone(kind("Bash", command=cmd))
+
+    def test_heredoc_into_or_after_a_secret_is_still_denied(self):
+        for cmd in ("cat > .env <<'EOF'\nA=1\nEOF", "cat <<EOF > x.txt\nhello\nEOF\ncat .env"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind("Bash", command=cmd), "deny")
+
 
 class GitRules(unittest.TestCase):
     def test_every_form_of_push_is_denied(self):
