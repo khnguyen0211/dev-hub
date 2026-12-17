@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 from checks import architecture_checks as ac
+from checks import storage_checks as sc
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVER = ROOT / "server"
@@ -88,6 +89,7 @@ def code_steps() -> list[tuple[str, object]]:
     steps: list[tuple[str, object]] = []
     if (SERVER / "app").is_dir():
         steps += [("server layers and module files (ADR 0007)", lambda: ac.check_server(ROOT)),
+                  ("server storage boundaries (plan 002)", lambda: sc.check_storage(ROOT)),
                   ("server lint (ruff)", server_lint), ("server types (mypy)", server_types),
                   ("server unit tests", server_unit), ("contract snapshots", contracts)]
     if (ROOT / "clients" / "claude-code-plugin" / "tests").is_dir():
