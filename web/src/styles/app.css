@@ -15,7 +15,5 @@
 .tree .tree { padding: 0; }
 .flt > .with-icon, .flt > .input { flex: 1; }
 .shelf-h .sel { margin-left: auto; height: 22px; font: 500 11.5px var(--mono); }
-/* Tailwind ships utilities named like mockup classes (.outline): keep the mockup meaning. */
-.isec.outline { outline: none; }
 .vrow.cur b { justify-self: start; }
 .shelf-h select.sel { max-width: 96px; flex: none; }

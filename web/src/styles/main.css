@@ -29,3 +29,7 @@
   --font-cond: var(--cond);
   --radius-sm: var(--r);
 }
+
+/* Tailwind's utility `.outline` has the same name as the mockup's Markdown outline section. Utilities sit in a
+   higher layer than the mockup components, so the reset must be unlayered to win. */
+.isec.outline { outline: none; }

@@ -27,6 +27,7 @@ Look and components: `docs/design-system.md`.
 | `npm run build` | Typecheck and production build to `dist/` |
 | `npm run gen:api` | Regenerate `src/api/api-types.ts` after the OpenAPI snapshot changed |
 | `npm run storybook`, `npm run build-storybook` | Component workshop on :6006 / static build |
+| `npm run e2e` | Playwright S11 (`e2e/`); run through `python scripts/e2e.py`, which provides the data and the owner |
 
 ## Rules of this folder
 
@@ -35,5 +36,6 @@ Look and components: `docs/design-system.md`.
 - Stored text (files, logs, notes, summaries) is rendered as React text only; Markdown goes through
   `lib/markdown.tsx`, which never produces HTML from the source and renders links as text.
 - Every list has loading, empty and error states; every visible string has EN and VI (`t(en, vi)`).
-- Tailwind is loaded for the theme mapping; its utility `.outline` clashes with a mockup class and is reset in
-  `app.css`. Check new mockup class names against Tailwind utilities.
+- Tailwind is loaded for the theme mapping; its utility `.outline` clashes with a mockup class and is reset,
+  unlayered, at the end of `main.css` (utilities outrank the mockup's component layer). Check new mockup class
+  names against Tailwind utilities.

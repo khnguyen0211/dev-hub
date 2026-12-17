@@ -1,0 +1,20 @@
+// Browser e2e (AC-3): walks the S11 pages on a running stack that scripts/e2e.py has filled with data.
+// Needs DEVHUB_E2E_URL, DEVHUB_E2E_EMAIL and DEVHUB_E2E_PASSWORD; scripts/e2e.py sets them.
+import { defineConfig, devices } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "e2e",
+  outputDir: "test-output/playwright-results",
+  reporter: [["list"]],
+  timeout: 60_000,
+  fullyParallel: false,
+  use: {
+    baseURL: process.env.DEVHUB_E2E_URL ?? "http://localhost:8080",
+    viewport: { width: 1440, height: 900 },
+    trace: "retain-on-failure",
+  },
+  projects: [
+    { name: "light", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, colorScheme: "light" } },
+    { name: "dark", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, colorScheme: "dark" } },
+  ],
+});
