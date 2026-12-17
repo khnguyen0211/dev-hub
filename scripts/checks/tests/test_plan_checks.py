@@ -52,6 +52,17 @@ class PlanFilesTest(unittest.TestCase):
             plan = make_plan(Path(tmp), changed="Changed: routes are grouped by family,\nso there is no `builds.py`.\n")
             self.assertEqual(pc.check_plan_files(Path(tmp), plan, "Done"), [])
 
+    def test_a_file_marked_deleted_must_be_gone(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plan = make_plan(root, decided="| `server/app/routes/builds.py` merged |")
+            rows = "| T4 | Drop | `server/app/old.py` (deleted), `server/app/routes/runs.py` (deleted) | D2 | test | [x] | ok |\n"
+            tasks = plan / "tasks.md"
+            tasks.write_text(tasks.read_text(encoding="utf-8").replace("\n## 3.", rows + "\n## 3."), encoding="utf-8")
+            problems = pc.check_plan_files(root, plan, "Done")
+            self.assertEqual(len(problems), 1, problems)  # old.py is gone as planned; runs.py is still there
+            self.assertIn("T4: `server/app/routes/runs.py` is marked deleted but still exists", problems[0])
+
     def test_a_mention_inside_another_name_does_not_count(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             plan = make_plan(Path(tmp), decided="| tools go to `tools_builds.py` |")

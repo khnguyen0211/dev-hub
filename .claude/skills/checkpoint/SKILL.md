@@ -1,6 +1,6 @@
 ---
 name: checkpoint
-description: Close a step of work on dev-hub so any later session (or another machine) can continue without explanation. Verifies the step, runs the checks, reviews the diff, overwrites docs/STATE.md, writes a journal entry in context-packet format, and commits by explicit path. Use at the end of every step (a task group of a plan, a mockup round, a plan draft, a harness change), when the owner says "checkpoint", "commit", "đóng bước", or before a session ends with work in progress.
+description: Close a step of work on dev-hub so any later session (or another computer) can continue without explanation. Verifies the step, runs the checks, reviews the diff, overwrites docs/STATE.md, writes a journal entry in context-packet format, and commits by explicit path. Use at the end of every step (a task group of a plan, a mockup round, a plan draft, a harness change), when the owner says "checkpoint", "commit", "đóng bước", or before a session ends with work in progress.
 argument-hint: "[optional: what the step was, e.g. 'plan 001 tasks T1-T4']"
 ---
 

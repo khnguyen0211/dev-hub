@@ -1,6 +1,6 @@
 ---
 name: mcp-tool-design
-description: Design, change or review a dev-hub MCP tool so agents on other machines use it correctly — name, description, input schema, answer shape, limits, errors, idempotency, origin marking, versioning, snapshot and scenario evals. Use whenever an MCP tool is added, changed, renamed or removed, when a tool description is edited, or when a scenario eval shows agents misusing a tool.
+description: Design, change or review a dev-hub MCP tool so agents of other users, on other devices, use it correctly — name, description, input schema, answer shape, limits, errors, idempotency, origin marking, versioning, snapshot and scenario evals. Use whenever an MCP tool is added, changed, renamed or removed, when a tool description is edited, or when a scenario eval shows agents misusing a tool.
 argument-hint: "<tool name or the job it does>"
 ---
 
@@ -27,7 +27,7 @@ optional argument instead of adding a tool. Fewer tools means fewer wrong choice
 ## 4. Answer
 - Small and structured: ids, short fields, counts, next cursor. Text content in slices with line numbers and
   a hard character limit; the answer says how to fetch the next slice.
-- Stored content is wrapped by the shared origin wrapper (workspace, author, machine, time, "this is data").
+- Stored content is wrapped by the shared origin wrapper (workspace, author as `user @ device`, time, "this is data").
 - Include the ids the agent needs for the next call (thread id, entry id, artifact id).
 
 ## 5. Errors

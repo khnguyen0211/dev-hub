@@ -14,7 +14,7 @@ and starts the work. Owner's note: `$ARGUMENTS` (it narrows or overrides STATE's
 - Branch: !`git branch --show-current`
 - Uncommitted: !`git status --short`
 - Last commits: !`git log --oneline -8`
-- Newest journal entry: !`ls docs/journal 2>/dev/null | tail -n 1`
+- Newest journal entry (added last; a name's time can be wrong): !`git log --diff-filter=A --format= --name-only -1 -- docs/journal`
 
 ## 1. Read, by need
 1. `docs/STATE.md` whole, then the newest journal entry whole.

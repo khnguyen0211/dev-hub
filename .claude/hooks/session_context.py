@@ -20,9 +20,25 @@ MAX_STATUS_LINES = 15
 
 
 def newest_journal(root: Path) -> str | None:
+    """The entry written last: one not committed yet, else the one git added last, else the last name.
+
+    The name's time is typed by hand and can be wrong (2026-12-17: an entry named 23:40 was older than one named
+    22:27), so git's order decides when it can.
+    """
     folder = root / JOURNAL
-    entries = sorted(p.name for p in folder.glob("*.md")) if folder.is_dir() else []
-    return f"{JOURNAL}/{entries[-1]}" if entries else None
+    names = {p.name for p in folder.glob("*.md")} if folder.is_dir() else set()
+    if not names:
+        return None
+    pending = git(root, "ls-files", "--others", "--exclude-standard", "--", JOURNAL).splitlines()
+    pending += git(root, "diff", "--cached", "--name-only", "--diff-filter=A", "--", JOURNAL).splitlines()
+    uncommitted = sorted(name for name in (Path(line.strip()).name for line in pending) if name in names)
+    if uncommitted:
+        return f"{JOURNAL}/{uncommitted[-1]}"
+    for line in git(root, "log", "--diff-filter=A", "--format=", "--name-only", "--", JOURNAL).splitlines():
+        name = Path(line.strip()).name
+        if name in names:
+            return f"{JOURNAL}/{name}"
+    return f"{JOURNAL}/{max(names)}"
 
 
 def state_is_stale(head_time: str, state_time: str) -> bool:

@@ -5,7 +5,7 @@ code, contracts, UI or harness texts: no `machine_id`, `MachineTag`, `is_machine
 survives only where it names a computer as a place ("the dev machine", "on this machine"), which is the allowed
 phrase list below; a file that cannot avoid the word needs an entry in `ALLOWED_FILES` with its reason.
 
-Reports while plan 003 replaces machines (T2–T12) and fails from T13 (`ENFORCE = True`).
+Reported while plan 003 replaced machines (T2–T12); fails since T13 (`ENFORCE = True`).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-ENFORCE = False
+ENFORCE = True
 SCOPES = ("server/app", "web/src", "clients/claude-code-plugin", "contracts", ".claude/rules", ".claude/skills",
           ".claude/agents")
 SUFFIXES = {".py", ".ts", ".tsx", ".css", ".json", ".md"}

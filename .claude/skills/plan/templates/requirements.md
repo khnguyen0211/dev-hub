@@ -11,7 +11,7 @@
 > What must be true when this plan is done, in outcome terms.
 
 ## 3. Users and scenarios
-> Who does what, step by step, on which machine. Number the scenarios (S1, S2…); tests and evals refer to them.
+> Who (which user, with which role) does what, step by step, on which device. Number the scenarios (S1, S2…); tests and evals refer to them.
 
 ## 4. Functional requirements
 > FR-1… Each testable, each linked to a scenario.
