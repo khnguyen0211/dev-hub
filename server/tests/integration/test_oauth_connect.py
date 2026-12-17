@@ -31,7 +31,7 @@ async def test_suggested_device_from_the_client_name_or_the_last_used(hub: Hub) 
     an = await hub.admin()
     first = await _request(hub, client_name="devhub CLI (dev-pc)")
     assert (await an.get(f"/api/v1/connect/{first}")).json()["suggested_device"] == "dev-pc"
-    plain = await _request(hub, client_name="Claude Code")
+    plain = await _request(hub, client_name="Claude Code (dev-hub)")  # what Claude Code registers: server name
     assert (await an.get(f"/api/v1/connect/{plain}")).json()["suggested_device"] is None
     await hub.device(an, "work-pc")
     view = (await an.get(f"/api/v1/connect/{plain}")).json()

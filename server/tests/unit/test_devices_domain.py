@@ -34,6 +34,8 @@ def test_tokens_round_trip_and_reject_garbage() -> None:
         ("x (has space)", None),
         (None, None),
         ("devhub CLI (dev-pc) extra", None),
+        ("Claude Code (dev-hub)", None),  # Claude Code puts the MCP server's name there, not the computer's
+        ("Some App (dev-pc)", None),  # only the devhub CLI names the computer
     ],
 )
 def test_device_hint(client: str | None, hint: str | None) -> None:

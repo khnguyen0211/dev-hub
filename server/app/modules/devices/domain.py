@@ -15,7 +15,9 @@ DEAD_TOKEN_KEPT = timedelta(days=7)
 TOUCH_EVERY = timedelta(minutes=1)  # last_used_at written at most once a minute per device
 ACCESS_FORMAT = secret_format("dha", with_prefix=True)
 REFRESH_FORMAT = secret_format("dhr", with_prefix=True)
-CLIENT_SUFFIX = re.compile(r" \(([^()]+)\)$")
+# Only the devhub CLI puts the computer's name in its client name; Claude Code registers "Claude Code (<MCP server
+# name>)", whose parentheses hold the server, not the computer (owner's local test, plan 003 I40).
+CLI_CLIENT = re.compile(r"^devhub CLI \(([^()]+)\)$")
 
 
 def validate_device_name(name: str) -> str:
@@ -54,7 +56,7 @@ def refresh_use(
 
 def device_hint(client_name: str | None) -> str | None:
     """`dev-pc` from a client registered as `devhub CLI (dev-pc)`; None when the name carries no valid device."""
-    match = CLIENT_SUFFIX.search(client_name or "")
+    match = CLI_CLIENT.match(client_name or "")
     if not match:
         return None
     candidate = match.group(1).strip().lower()

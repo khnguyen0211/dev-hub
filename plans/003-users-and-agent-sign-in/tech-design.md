@@ -268,8 +268,8 @@ Failures: Deny → `redirect_to` with `error=access_denied` and `state`; expired
 "This link cannot connect anything", no redirect; revoked device → refresh `invalid_grant`, Claude Code asks to sign in.
 
 ### D5.4 Device name on the connect page
-A browser cannot read the computer's name. `suggested_device` = `device_hint(client_name)` when the client name ends
-with ` (<name>)` and `<name>` matches `DEVICE_NAME` (the CLI registers as `devhub CLI (dev-pc)` from the host name,
+A browser cannot read the computer's name. `suggested_device` = `device_hint(client_name)` when the client name is
+`devhub CLI (<name>)` and `<name>` matches `DEVICE_NAME` (Changed: I40, any ` (<name>)` suffix before) (the CLI registers as `devhub CLI (dev-pc)` from the host name,
 lowercased, other characters as `-`); else the user's most recently used live device; else empty with the hint "Name
 this computer, for example dev-pc". The field lists the user's live devices (`<datalist>`); an existing name reuses it.
 

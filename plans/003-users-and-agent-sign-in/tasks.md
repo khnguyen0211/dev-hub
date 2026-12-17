@@ -172,6 +172,10 @@ Stop points (ask the owner):
   `claude mcp add`, and the plugin skill tells an agent without dev-hub tools to ask for that one step. Seen on the
   way, not changed (D4.2, owner): the authorization server metadata lists `token_endpoint_auth_methods_supported`
   `client_secret_post`, `client_secret_basic` (the SDK's default) though every client is registered as `none`.
+- I40 (agent, 2026-12-18, owner's local test): Changed: D5.4. The connect page suggested the device name `dev-hub`
+  for Claude Code: it registers as `Claude Code (dev-hub)`, the MCP server's name in parentheses, and the hint took
+  any ` (<name>)` suffix. Only `devhub CLI (<name>)` gives a hint now; Claude Code gets the user's last used device,
+  or an empty field with the example. Tests first (unit cases and `test_oauth_connect.py` with the real name).
 
 ## 4. For a later plan
 - Client ID Metadata Documents; claude.ai connector (https redirect URIs).
