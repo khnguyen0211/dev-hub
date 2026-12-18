@@ -1,0 +1,70 @@
+# dev-hub CI (plan 004 D5.5, ADR 0012): fast checks, shellcheck of the production scripts, the production image
+# build. Runs on every push and pull request; uses no secret and never reaches the VPS (deploy is update.sh, by hand).
+# Actions are pinned to the commit of their release tag (checked with `git ls-remote` on 2026-12-18).
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: fast checks (scripts/check.py)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.7" # same as server/Dockerfile
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Server dependencies
+        working-directory: server
+        run: uv sync --frozen
+      - name: Web dependencies
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+      - name: Fast checks
+        run: python scripts/check.py
+
+  scripts:
+    name: production scripts (shellcheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          shellcheck scripts/prod/*.sh
+      - name: bash -n
+        run: for f in scripts/prod/*.sh; do bash -n "$f"; done
+
+  images:
+    name: production images build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      POSTGRES_PASSWORD: ci-only
+      DEVHUB_PUBLIC_URL: https://hub.example.com
+      DEVHUB_SITE_ADDRESS: hub.example.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Compose configuration is valid
+        run: docker compose --env-file .env.example -f compose.yaml -f deploy/compose.prod.yaml config -q
+      - name: Build the images
+        run: docker compose --env-file .env.example -f compose.yaml -f deploy/compose.prod.yaml build
