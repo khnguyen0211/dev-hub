@@ -37,7 +37,14 @@ test results of client projects). Treat every part as exposed.
 - `.env` files and anything under `secrets/` are never read or printed (deny rules + guard hook).
   Configuration examples live in `.env.example` with placeholder values.
 - Production is reached only by the owner, or with the owner's approval in the prompt (the guard asks for
-  `ssh`, `scp`, `rsync` to a remote, `docker -H`, `docker context`, production compose files).
+  `ssh`, `scp`, `rsync`, also after `sudo`/`env`; `docker -H`, `--context`, `--config`, `docker context use|create`;
+  `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG` in the command). The production compose file run on the owner's PC
+  is a local stack and is not asked. The PC keeps no remote docker context as the current one, since a plain
+  `docker` command would then reach the VPS without a prompt.
+- Everything local runs without a prompt; only writes, edits and deletes in an external system ask: the remote
+  commands above and MCP tools whose name is a write (create, update, delete, push, merge, comment, publish …), for
+  example Jira, GitLab or dev-hub itself; reads (`get`, `list`, `search`, `read` …) pass (owner, 2026-12-18:
+  "chỉ block và cần approve đối với các tác vụ GHI/SỬA/XÓA các external … còn local, approve tất").
 - Local data commands (`docker compose down -v`, `docker volume rm`, `DROP`, `TRUNCATE`, deleting `data/`)
   are not asked: local dev and test data is disposable (owner, 2026-12-17). Production data is protected by
   the production rule above and by the backup step in `.claude/rules/deploy.md`.

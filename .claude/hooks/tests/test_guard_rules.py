@@ -100,9 +100,23 @@ class ProductionAndData(unittest.TestCase):
     def test_remote_access_asks(self):
         for cmd in ("ssh deploy@203.0.113.5", "scp a.tar host:/tmp", "rsync -a dist/ host:/srv",
                     "docker -H ssh://host ps", "docker context use vps", "DOCKER_HOST=ssh://h docker ps",
-                    "docker compose -f deploy/compose.prod.yaml up -d"):
+                    "DOCKER_HOST=ssh://h docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d",
+                    "docker --context vps compose -f deploy/compose.prod.yaml up -d",
+                    # plan 004 review: the context or host may come from the environment or a prefix
+                    "DOCKER_CONTEXT=vps docker compose -f compose.yaml -f deploy/compose.prod.yaml down -v",
+                    "export DOCKER_CONTEXT=vps; docker compose down -v", "export DOCKER_HOST=ssh://h",
+                    '$env:DOCKER_HOST = "ssh://h"', "sudo docker --context vps ps", "env docker -H ssh://h ps",
+                    "sudo ssh root@203.0.113.5", "docker --config /tmp/remote ps", "docker context create vps",
+                    "docker -c vps ps", "docker --context=vps ps"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(kind("Bash", command=cmd), "ask")
+
+    def test_reading_docker_contexts_is_local(self):
+        # Owner, 2026-12-18: everything local runs without a prompt; only writes to other systems ask.
+        for cmd in ("docker context ls", "docker context ls --format '{{.Name}}'", "docker context show",
+                    "docker context inspect default"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(kind("Bash", command=cmd))
 
     def test_local_data_commands_are_allowed_while_developing(self):
         # Owner, 2026-12-17: local dev and test data is disposable; asking for each command blocks the work.
@@ -112,8 +126,15 @@ class ProductionAndData(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertIsNone(kind("Bash", command=cmd))
 
-    def test_production_compose_still_asks(self):
-        self.assertEqual(kind("Bash", command="docker compose -f deploy/compose.prod.yaml down -v"), "ask")
+    def test_production_compose_file_on_this_machine_is_allowed(self):
+        # Owner, 2026-12-18: "đang develop ngay ở local mà cần gì? auto approve hết đi". The production compose
+        # file run here is a local stack (prod-like test, CI replay); production is reached only through the
+        # remote rules above (ssh, scp, rsync, -H, context, DOCKER_HOST).
+        for cmd in ("docker compose -f compose.yaml -f deploy/compose.prod.yaml config -q",
+                    "COMPOSE_PROJECT_NAME=devhub-smoke docker compose -f deploy/compose.prod.yaml up -d --build --wait",
+                    "docker compose -f deploy/compose.prod.yaml down -v"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(kind("Bash", command=cmd))
 
     def test_local_docker_work_is_allowed(self):
         for cmd in ("docker compose up -d", "docker compose down", "docker compose logs server",
@@ -126,6 +147,29 @@ class OtherTools(unittest.TestCase):
     def test_unknown_tools_pass(self):
         self.assertIsNone(kind("WebSearch", query="x"))
         self.assertIsNone(kind("Edit", file_path="docs/STATE.md"))
+
+
+class ExternalTools(unittest.TestCase):
+    """Owner, 2026-12-18: "chỉ block và cần approve đối với các tác vụ GHI/SỬA/XÓA các external, ví dụ thông qua jira,
+    gitlab và các MCP; còn local, approve tất"."""
+
+    def test_mcp_writes_ask(self):
+        for tool in ("mcp__atlassian__createJiraIssue", "mcp__atlassian__editJiraIssue",
+                     "mcp__atlassian__transitionJiraIssue", "mcp__atlassian__addCommentToJiraIssue",
+                     "mcp__gitlab__create_merge_request", "mcp__gitlab__delete_branch", "mcp__gitlab__push_files",
+                     "mcp__gitlab__merge_merge_request", "mcp__dev-hub__push_file", "mcp__dev-hub__submit_run",
+                     "mcp__claude-artifacts__publish_version", "mcp__claude-artifacts__delete_artifact",
+                     "mcp__slack__send_message", "mcp__github__update_issue", "mcp__x__remove-label"):
+            with self.subTest(tool=tool):
+                self.assertEqual(kind(tool), "ask")
+
+    def test_mcp_reads_pass(self):
+        for tool in ("mcp__atlassian__getJiraIssue", "mcp__atlassian__searchJiraIssuesUsingJql",
+                     "mcp__gitlab__get_merge_request", "mcp__gitlab__list_pipelines", "mcp__dev-hub__read_file",
+                     "mcp__dev-hub__search", "mcp__claude-artifacts__read_artifact", "mcp__context7__query-docs",
+                     "mcp__plugin_claude-platform_docs__get_doc"):
+            with self.subTest(tool=tool):
+                self.assertIsNone(kind(tool))
 
 
 if __name__ == "__main__":

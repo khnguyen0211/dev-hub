@@ -31,6 +31,9 @@ No token to copy and no environment variable: a device signs in through the brow
 3. The plugin's CLI, for files on disk, builds and logs: `devhub login <dev-hub address>` (same page).
 4. My devices on the web lists every connected device; Revoke cuts one off at its next call.
 
+Running a server: locally and on the production VPS (Akamai), `deploy/CLAUDE.md`; after a deploy,
+`python scripts/smoke_prod.py https://<dev-hub address>` checks it from outside.
+
 ## Documents
 
 | Read | For |
@@ -40,6 +43,5 @@ No token to copy and no environment variable: a device signs in through the brow
 | `docs/workflow.md` | How work is planned, built and verified |
 | `docs/security.md` | Data classes, threats, rules |
 | `docs/decisions/` | Architecture decisions |
+| `deploy/CLAUDE.md` | Run locally, deploy on Akamai, update, back up, restore, teardown |
 | `CLAUDE.md` | Rules for Claude Code working on this repository |
-
-Setup and run instructions are added with the first code (plan 001).
