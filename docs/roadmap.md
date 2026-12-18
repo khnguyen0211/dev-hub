@@ -23,6 +23,13 @@ Items not yet in a plan, by phase. A plan takes items from here.
 - [ ] Retention job and blob garbage collection.
 - [ ] OAuth connector (ADR 0006).
 - [ ] Resumable uploads; rename of folders and files; realtime web updates.
+- [ ] Sub-folders from agents (found on production 2026-12-18; owner: "note lại đi, chưa làm ngay"). `push_files` to
+  `Logs/FITS-782/x.md` was refused four times for the owner: a push never creates a folder (ADR 0005), MCP has no tool
+  to create one, and the error always says "only an owner adds folders", also to an owner and below an open folder.
+  Agent's proposal, owner to decide: (1) error text per role and open state, naming the web Structure dialog and
+  `devhub mkdir`; (2) a push below an open folder creates the missing sub-folders, inheriting the parent's
+  description and types (behaviour change, contract note); (3) alternative to 2: an MCP tool `create_folder`
+  (contract addition); (4) web Path placeholder `Logs/FITS-782`. Recommended: 1 + 2 + 4.
 - [ ] Mockup parts without server data yet: bound folders and storage on Projects, build "pulled by", lineage range
   switch, "N not pulled" counter, translated readiness labels (contract additions, owner decides).
 - [ ] CLI checks `min_plugin_version`; code-split the web bundle.
