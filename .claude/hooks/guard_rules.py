@@ -2,7 +2,7 @@
 
 `check(tool_name, tool_input)` returns None (no objection) or a Decision:
   deny  secrets (.env files, secrets/, keys) and any `git push`
-  ask   production access, git history rewrites
+  ask   production access (ssh, scp, rsync, docker on another host or context), git history rewrites
 Local data commands (DROP/TRUNCATE, `docker compose down -v`, volume removal) pass: the owner decided on
 2026-12-17 that local dev and test data is disposable and prompts for it block the work.
 The deny rules in settings.json catch the common forms; these rules catch the variants they miss
@@ -84,17 +84,29 @@ def _check_git(words: list[str]) -> Decision | None:
 
 
 _REMOTE_TOOLS = {"ssh", "scp", "sftp", "rsync"}
+_DOCKER_TARGET_OPTS = {"-H", "--host", "-c", "--context"}
+_DOCKER_OPTS_WITH_VALUE = _DOCKER_TARGET_OPTS | {"--config", "-l", "--log-level", "--tlscacert", "--tlscert", "--tlskey"}
+
+
+def _docker_targets_elsewhere(args: list[str]) -> bool:
+    """`docker -H x …`, `docker --context x …`, `docker context …`: only docker's own options, before the
+    subcommand, count (`docker exec db psql -c …` is local)."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        if args[i] in _DOCKER_TARGET_OPTS or args[i].startswith(("--host=", "--context=")):
+            return True
+        i += 2 if args[i] in _DOCKER_OPTS_WITH_VALUE else 1
+    return i < len(args) and args[i] == "context"
 
 
 def _check_remote(words: list[str], masked_line: str) -> Decision | None:
     head = words[0].lower().rsplit("/", 1)[-1].removesuffix(".exe")
     if head in _REMOTE_TOOLS:
         return Decision("ask", f"`{head}` reaches another machine (production?). Only with the owner's approval.")
-    if head == "docker":
-        if any(w in ("-H", "--host", "context") or w.startswith("--host=") for w in words[1:]):
-            return Decision("ask", "This docker command targets another host or context (production?).")
-        if "compose" in words and any("prod" in w.lower() for w in words):
-            return Decision("ask", "Production compose file: only with the owner's approval.")
+    # The production compose file run on this machine is a local stack (owner, 2026-12-18); production is
+    # reached only through another host or context.
+    if head == "docker" and _docker_targets_elsewhere(words[1:]):
+        return Decision("ask", "This docker command targets another host or context (production?).")
     if "DOCKER_HOST=" in masked_line:
         return Decision("ask", "DOCKER_HOST points docker at another host (production?).")
     return None

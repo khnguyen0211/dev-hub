@@ -100,7 +100,8 @@ class ProductionAndData(unittest.TestCase):
     def test_remote_access_asks(self):
         for cmd in ("ssh deploy@203.0.113.5", "scp a.tar host:/tmp", "rsync -a dist/ host:/srv",
                     "docker -H ssh://host ps", "docker context use vps", "DOCKER_HOST=ssh://h docker ps",
-                    "docker compose -f deploy/compose.prod.yaml up -d"):
+                    "DOCKER_HOST=ssh://h docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d",
+                    "docker --context vps compose -f deploy/compose.prod.yaml up -d"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(kind("Bash", command=cmd), "ask")
 
@@ -112,8 +113,15 @@ class ProductionAndData(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertIsNone(kind("Bash", command=cmd))
 
-    def test_production_compose_still_asks(self):
-        self.assertEqual(kind("Bash", command="docker compose -f deploy/compose.prod.yaml down -v"), "ask")
+    def test_production_compose_file_on_this_machine_is_allowed(self):
+        # Owner, 2026-12-18: "đang develop ngay ở local mà cần gì? auto approve hết đi". The production compose
+        # file run here is a local stack (prod-like test, CI replay); production is reached only through the
+        # remote rules above (ssh, scp, rsync, -H, context, DOCKER_HOST).
+        for cmd in ("docker compose -f compose.yaml -f deploy/compose.prod.yaml config -q",
+                    "COMPOSE_PROJECT_NAME=devhub-smoke docker compose -f deploy/compose.prod.yaml up -d --build --wait",
+                    "docker compose -f deploy/compose.prod.yaml down -v"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(kind("Bash", command=cmd))
 
     def test_local_docker_work_is_allowed(self):
         for cmd in ("docker compose up -d", "docker compose down", "docker compose logs server",
