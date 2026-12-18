@@ -1,43 +1,48 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 01:15 (plan 004 drafted, waiting for approval).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 16:14 (plan 004 T1–T8 done, owner's turn).
 
 ## Phase
-Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). Plan 001 `plans/001-mvp-context-exchange/`: In progress, T1–T17
-done, waiting for AC-7 (first VPS deploy). Plan 002 `plans/002-object-storage/`: In progress, T1–T11 done, waiting for
-AC-9. Plan 003: Done, merged into `develop`. Plan 004 `plans/004-deploy-akamai/`: **Waiting for approval**; it closes
-plan 001 AC-7 and plan 002 AC-9 on the real server (no staging, owner 2026-12-18).
+Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). Plans 001 (AC-7) and 002 (AC-9) wait for the first deploy,
+which plan 004 `plans/004-deploy-akamai/` does: **In progress**, agent tasks T1–T8 done, owner tasks T9–T12 open.
+Plan 003: Done, merged into `develop`.
 
 ## Now
-Branch `plan/004-deploy-akamai` from `develop`; no remote yet (the owner will push to a private GitHub repository).
-- Plan 004 = one Akamai VPS (Linode 4 GB, `sg-sin-2`, Ubuntu 24.04), happy case: `scripts/prod/bootstrap.sh`,
-  `scripts/prod/update.sh`, `scripts/smoke_prod.py`, `.github/workflows/check.yml` (fast checks, shellcheck, image
-  build), ADR 0012, Akamai runbook in `deploy/CLAUDE.md`. No application code changes.
-- The agent never touches the VPS or the owner's accounts: tasks T9–T12 are the owner's.
-- Akamai is a trial (credit expires 2027-03-01): teardown before about 2027-02-25 (plan 004 D5.6; auto memory reminds
-  from 2027-02-15).
-- `python scripts/check.py` GREEN on this branch (2026-12-18 01:14).
+Branch `plan/004-deploy-akamai` from `develop`, not merged; no remote yet. Domain `dev-hub.cloud` (owner, bought
+2026-12-18). Everything the owner needs on the server is ready and checked locally:
+- `scripts/prod/bootstrap.sh` (fresh Ubuntu 24.04 VPS, SSH hardening after a typed yes), `update.sh` (backup → pull
+  → start → ready), `start.sh` (waits for `/api/ready`, exits 1), `backup.sh` (keeps 3, cleans up on failure).
+- `scripts/smoke_prod.py <url>` (outside smoke test, standard library), GREEN on a local and a prod-like TLS stack.
+- `.github/workflows/check.yml` (fast checks, shellcheck, image build; pinned actions; no secret), actionlint clean,
+  the `checks` job replayed in `ubuntu:24.04` GREEN.
+- Runbook `deploy/CLAUDE.md` "Deploy on Akamai" (steps 1–9), Update, Back up and restore (restore replayed locally),
+  Teardown. ADR 0012.
+- Guard (owner 2026-12-18): local work runs without prompts; only another machine, history rewrites and MCP writes
+  to external systems ask (`.claude/hooks/guard_rules.py`, `docs/security.md`).
+- `python scripts/check.py --full` GREEN (2026-12-18 16:10).
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner: review plan 004 and set `Approved` (first line of `requirements.md` and the roadmap row), answering its §9.
-2. Agent: T1–T8 in order (`plans/004-deploy-akamai/tasks.md`), `/checkpoint` per group; stop before T9 for the merge
-   `plan/004-deploy-akamai` → `develop` → `main` and the owner's push.
-3. Owner: T9–T12 on GitHub, Akamai, Cloudflare and the VPS (runbook); DNS waits for the domain.
-4. Later: `evals/run.py` (scenario runner), plan 003 `tasks.md` §4 items.
+1. Owner (T9): merge `plan/004-deploy-akamai` → `develop` → `main` (`--no-ff`, or ask the agent to merge), create
+   the private GitHub repository, push `main` and `develop`; the CI run is AC-1.
+2. Owner (T10): Akamai firewall + Linode, `bootstrap.sh`, deploy key, clone, `.env`, `storage check`
+   (`deploy/CLAUDE.md` "Deploy on Akamai" steps 1–5).
+3. Owner (T11): DNS A record `dev-hub.cloud` → the Linode IPv4 (DNS only), `start.sh`, `create-owner`, then
+   `python scripts/smoke_prod.py https://dev-hub.cloud` and AC-3 to AC-6 (steps 6–9).
+4. Owner (T12): `update.sh` once, `backup.sh` + `scp` (AC-7, AC-8). Agent: debug from the output the owner pastes,
+   then set plan 004 (and 001, 002) `Done`.
+5. Later: `evals/run.py` (scenario runner), plan 003 `tasks.md` §4 items.
 
 ## Waiting for the owner
-- Plan 004 approval and its §9: domain name (created later), Akamai Backups on, SSH source, GitHub repository name.
+- Plan 004 §9.2–9.4: Akamai Backups on? SSH from any address? GitHub repository name (recommended `dev-hub`)?
+- The same prompt policy in `~/.claude` for other projects (only this repository's guard was changed).
 - OAuth metadata lists `client_secret_post`/`basic`, not `none` (SDK default, D4.2): add `none`? (plan 003 I39)
-- "account" in the join and connect pages and in `has_account` versus `docs/glossary.md`: allow it or rename
-  (a contract change).
-- Review of the agent decisions I1–I22 and I34–I40 (plan 003 `tasks.md` §3).
-- Sign-in page on the 16" laptop; rate-limit wait as fixed text or in `details`; npm `overrides` vs TS 5.9; in-house
-  Markdown renderer vs `react-markdown`.
+- "account" in the join and connect pages and in `has_account` versus `docs/glossary.md`: allow it or rename.
+- Review of the agent decisions I1–I22 and I34–I40 (plan 003 `tasks.md` §3), plan 004 I1–I8.
 - Rename `claude-cloud/` to `dev-hub/` in the docs; trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6).
+- Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; auto memory reminds from 2027-02-15).
 
 ## Recent decisions
-- Owner 2026-12-18 (plan 004): Akamai trial VPS, code on personal GitHub, R2 on from the start, no staging, CI fast
-  checks only, the owner alone acts on the server.
-- Plan 004 D10.6–D10.9 (agent): read-only deploy key, swap and log rotation, actions pinned by SHA, shellcheck image.
-- ADR 0011 users, devices and OAuth; ADR 0010 delete project; ADR 0009 branches; ADR 0008 storage (owner).
+- Owner 2026-12-18: plan 004 approved with fixes F1–F8 (tech design D12); domain `dev-hub.cloud`; prompts only for
+  external writes (plan 004 tasks §3 I4, I6).
+- ADR 0012 one VPS, manual deploy, CI only checks; ADR 0011 users, devices and OAuth; ADR 0009 branches.

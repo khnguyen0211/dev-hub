@@ -9,19 +9,21 @@ APP_USER=devhub
 SWAP_FILE=/swapfile
 SSH_CONF=/etc/ssh/sshd_config.d/10-devhub.conf
 # A fresh Ubuntu runs unattended-upgrades right after boot; wait for its dpkg lock instead of failing (D12 F5).
-APT=(apt-get -o DPkg::Lock::Timeout=300)
+# Keep the provider's changed config files without asking (a dpkg question would stop the script).
+APT=(apt-get -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 
 step() { printf '\n== %s\n' "$*"; }
 skip() { printf '   already done: %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 # Writes stdin to a file when its content differs; returns 0 when it changed the file, 1 when it was already so.
+# A failed write stops the script: callers use it in `if`, where `set -e` does not apply.
 write_if_changed() {
   local target=$1 mode=$2 tmp
   tmp=$(mktemp)
   cat > "$tmp"
   if [ -f "$target" ] && cmp -s "$tmp" "$target"; then rm -f "$tmp"; return 1; fi
-  install -m "$mode" "$tmp" "$target"
+  install -D -m "$mode" "$tmp" "$target" || { rm -f "$tmp"; die "could not write $target"; }
   rm -f "$tmp"
 }
 
@@ -113,12 +115,15 @@ ssh_is_hard() {
   grep -qx 'permitrootlogin no' <<<"$effective" && grep -qx 'passwordauthentication no' <<<"$effective"
 }
 if [ -f "$SSH_CONF" ] && ssh_is_hard; then
-  skip "$SSH_CONF is in effect"
+  # sshd -T reads the files, not the running daemon: apply them again in case an earlier run stopped before.
+  systemctl reload-or-restart ssh
+  skip "$SSH_CONF is in effect (ssh reloaded)"
 else
   ip=$(hostname -I | awk '{print $1}')
   echo "   Open a SECOND terminal on your PC and run:  ssh $APP_USER@$ip"
   echo "   When you are logged in there, type yes here. Anything else stops with SSH unchanged."
-  read -r -p "   Key login as $APP_USER works? " answer < /dev/tty
+  read -r -p "   Key login as $APP_USER works? " answer < /dev/tty ||
+    die "this step needs an interactive terminal: run 'bash bootstrap.sh' in an ssh session"
   [ "$answer" = yes ] || die "SSH not changed. Fix the key login as $APP_USER, then run this script again."
   # sshd keeps the first value it reads; 10-devhub.conf sorts before 50-cloud-init.conf (D12 F6).
   write_if_changed "$SSH_CONF" 644 <<'EOF' || true
@@ -132,6 +137,9 @@ EOF
   ssh_is_hard || die "sshd -T does not show 'permitrootlogin no' and 'passwordauthentication no'; check $SSH_CONF (Akamai LISH console if locked out)"
   echo "   SSH: root login and passwords are off"
 fi
+
+echo "   Unattended upgrades install Ubuntu security fixes but never reboot, and Docker's own packages update"
+echo "   with 'sudo apt-get update && sudo apt-get -y upgrade' (runbook: monthly, then reboot when asked)."
 
 step "10. Done. Next, as $APP_USER (runbook deploy/CLAUDE.md, \"Deploy on Akamai\" from step 3, deploy key)"
 echo "   ssh $APP_USER@$(hostname -I | awk '{print $1}')"

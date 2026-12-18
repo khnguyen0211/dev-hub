@@ -35,4 +35,6 @@ else
   git log --oneline "$old..$new"
 fi
 sh scripts/prod/start.sh || fail "the new version did not start; see the log, restore from backups/ if needed (runbook \"Restore\")"
+# Each rebuild leaves the previous images behind; remove the unused ones so the disk does not fill (review).
+docker image prune -f >/dev/null || echo "docker image prune failed; run it later by hand." >&2
 echo "Update done: $new"

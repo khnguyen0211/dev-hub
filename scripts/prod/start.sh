@@ -14,10 +14,10 @@ url=$(compose config | grep -m1 'DEVHUB_PUBLIC_URL:' | awk '{print $2}')
 # `up --wait` only waits for the proxy's internal health check; Caddy gets the TLS certificate in the background,
 # so the first https answer can take a while on a new domain. Try every 3 s for up to 90 s.
 tries=0
-until curl -fsS --max-time 5 "$url/api/ready" >/dev/null 2>&1; do
+until last_error=$(curl -fsS --max-time 5 -o /dev/null "$url/api/ready" 2>&1); do
   tries=$((tries + 1))
   if [ "$tries" -ge 30 ]; then
-    echo "dev-hub did not answer $url/api/ready within 90 s." >&2
+    echo "dev-hub did not answer $url/api/ready within 90 s. Last error: $last_error" >&2
     echo "Check DNS (getent hosts <domain>), then the logs:" >&2
     echo "  docker compose -f compose.yaml -f deploy/compose.prod.yaml logs --tail 100 proxy server" >&2
     exit 1

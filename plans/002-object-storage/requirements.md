@@ -132,7 +132,8 @@ Not applicable: no screen changes. The status is a REST answer; its web display 
 - AC-7 `GET /api/v1/storage` shows the states; a member machine gets 403 (integration test, contract snapshot).
 - AC-8 No secret appears in logs or answers (log scan with fake credentials).
 - AC-9 Owner, manual: fill the R2 keys in `.env`, restart, push a file, see it in the R2 dashboard and
-  `remote.state = "up"` with 0 waiting.
+  `remote.state = "up"` with 0 waiting. Verified on the first VPS deploy by plan 004 AC-6
+  (`plans/004-deploy-akamai/requirements.md`).
 
 ## 9. Decisions
 Owner, 2026-12-17: "plan 002 tôi approved rồi, giờ thì triển khai đi … 5 decision, bạn cứ chọn ra best option,

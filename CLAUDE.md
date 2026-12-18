@@ -109,7 +109,7 @@ Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.
 | `.claude/settings.json` | Deny rules (secrets, `git push`) and the hooks below |
 | `.claude/hooks/session_context.py` | SessionStart (`startup`, `resume`, `clear`, `compact`): prints STATE, git state, newest journal entry |
 | `.claude/hooks/pre_compact.py` | PreCompact: tells the compaction summary what it must keep |
-| `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`, asks before production and history rewrites |
+| `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`; asks only before another machine (production), history rewrites and MCP writes to external systems; local work passes |
 | `.claude/hooks/check_on_stop.py` | Stop: code changed → runs the fast checks, blocks once if red; reminds to `/checkpoint` when commits are newer than `STATE.md` |
 | `.claude/rules/*.md` | Path-scoped rules, loaded when you read or edit a matching file |
 | `.claude/skills/` | `/resume`, `/checkpoint`, `/recover`, `/mockup`, `/plan`, `/adr`, `/mcp-tool-design`, `/scenario-eval` |

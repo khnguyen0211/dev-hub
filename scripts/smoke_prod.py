@@ -155,10 +155,13 @@ def check_mcp_unauthorized(answer: Answer) -> str | None:
 
 
 def check_redirect(answer: Answer, host: str) -> str | None:
-    if answer.status not in (301, 302, 307, 308):
-        return f"http answered {answer.status}, expected a redirect to https"
+    if answer.status not in (301, 308):
+        return f"http answered {answer.status}, expected a permanent redirect (301 or 308) to https"
     location = answer.header("Location") or ""
-    return None if location.startswith(f"https://{host}") else f"redirects to {location!r}, expected https://{host}/"
+    parts = urlsplit(location)
+    if parts.scheme != "https" or parts.hostname != host:
+        return f"redirects to {location!r}, expected https://{host}/"
+    return None
 
 
 def check_closed_ports(host: str, ports: tuple[int, ...] = CLOSED_PORTS) -> str | None:

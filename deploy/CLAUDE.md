@@ -52,8 +52,10 @@ never logs in to the server or the accounts. Never paste `.env` values, keys or 
 3. **Deploy key**, as `devhub`: `ssh-keygen -t ed25519 -f ~/.ssh/github_devhub -N ""`, then GitHub → the repository
    → Settings → Deploy keys → Add deploy key, paste the content of `~/.ssh/github_devhub.pub`, **Allow write access
    off**. Create `~/.ssh/config` with three lines: `Host github.com`, `  IdentityFile ~/.ssh/github_devhub`,
-   `  IdentitiesOnly yes`. Then `git clone git@github.com:<owner>/<repo>.git ~/dev-hub && cd ~/dev-hub && git
-   checkout main`.
+   `  IdentitiesOnly yes`. Trust GitHub's host key only after checking it: `ssh-keyscan -t ed25519 github.com >>
+   ~/.ssh/known_hosts`, then `ssh-keygen -lf ~/.ssh/known_hosts` must show the ED25519 fingerprint published at
+   docs.github.com → "GitHub's SSH key fingerprints". Then `git clone git@github.com:<owner>/<repo>.git ~/dev-hub &&
+   cd ~/dev-hub && git checkout main`.
 4. **`.env`**: `cp .env.example .env && chmod 600 .env`, then edit it on the VPS (`nano .env`):
    `POSTGRES_PASSWORD` = the output of `openssl rand -base64 32`, `DEVHUB_PUBLIC_URL=https://<domain>`,
    `DEVHUB_SITE_ADDRESS=<domain>`, `DEVHUB_STORAGE_REMOTE=s3` and the R2 values (section "Remote storage" below;
@@ -78,6 +80,14 @@ never logs in to the server or the accounts. Never paste `.env` values, keys or 
    - Optional: add the AAAA record (→ the Linode's IPv6) and run the smoke test again.
 
 Invite other users from the project's Users panel; each computer connects as in step 9.
+
+Steps 5 and 8 use plain `docker compose` on purpose: `run --no-deps` and `exec` need neither the published ports nor
+the production values of the override. Every command that starts the stack (`up`) goes through `start.sh` or
+`update.sh`, which add `-f deploy/compose.prod.yaml`; a plain `docker compose up` on the VPS would publish 8080.
+
+Upkeep: unattended upgrades install Ubuntu's security fixes but never reboot, and do not update Docker's packages.
+Once a month: `sudo apt-get update && sudo apt-get -y upgrade`, then `sudo reboot` when
+`/var/run/reboot-required` exists (the containers start again by themselves).
 
 ## Remote storage (Cloudflare R2 or any S3-compatible service)
 
@@ -132,7 +142,7 @@ first. By hand:
 ```sh
 stamp=$(date +%F-%H%M%S)
 docker compose exec -T db pg_dump -U devhub -Fc devhub > devhub-$stamp.dump
-docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine tar czf /backup/blobs-$stamp.tgz -C /data .
+docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine:3.23 tar czf /backup/blobs-$stamp.tgz -C /data .
 ```
 
 Scripts for each environment: `scripts/dev/` (hot reload on the host; the first start after `reset` seeds
@@ -151,8 +161,22 @@ invitation or role exists, since machines cannot hold them (plan 003 I32); only 
 `backup.sh` keeps the newest 3 pairs (`DEVHUB_BACKUPS_KEEP`); copy one to your PC to keep it longer:
 `scp devhub@<ip>:dev-hub/backups/devhub-<stamp>.dump .` and the `blobs-<stamp>.tgz` of the same stamp.
 
-Restore into a stopped stack: recreate the volumes, `pg_restore -U devhub -d devhub --clean` from the dump,
-untar the blobs into `devhub_blobs`, start. Never run `docker compose down -v` on the VPS: it deletes the data.
+Restore (owner, on the VPS, from `~/dev-hub`; `<stamp>` names the pair to restore). It replaces the database and
+the blob volume, so take a fresh `backup.sh` first when the current data may still matter:
+
+```sh
+P="docker compose -f compose.yaml -f deploy/compose.prod.yaml"
+$P down                                          # removes the containers, keeps the volumes
+docker volume rm devhub_pgdata devhub_blobs      # the data being replaced
+$P up -d --wait db                               # a new, empty database
+$P exec -T db pg_restore -U devhub -d devhub --clean --if-exists < backups/devhub-<stamp>.dump
+docker run --rm -v devhub_blobs:/data -v "$PWD/backups":/backup alpine:3.23 tar xzf /backup/blobs-<stamp>.tgz -C /data
+sh scripts/prod/start.sh
+```
+
+When the backup was taken before an update that changed the database, go back to the code of that time first:
+`git checkout <commit printed by update.sh as "Current commit">` before `start.sh`, and `git checkout main` again
+before the next `update.sh`. Never run `docker compose down -v` on the VPS: it deletes the data.
 
 ## Teardown at the end of the Akamai trial (owner, before about 2027-02-25)
 

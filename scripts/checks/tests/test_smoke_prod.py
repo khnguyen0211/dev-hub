@@ -131,8 +131,11 @@ class PureChecksTest(unittest.TestCase):
         good = sp.Answer(308, {"Location": "https://dev-hub.cloud/"}, b"")
         self.assertIsNone(sp.check_redirect(good, "dev-hub.cloud"))
         self.assertIsNotNone(sp.check_redirect(sp.Answer(200, {}, b""), "dev-hub.cloud"))
-        self.assertIsNotNone(sp.check_redirect(sp.Answer(301, {"Location": "http://dev-hub.cloud/"}, b""),
-                                               "dev-hub.cloud"))
+        for status, location in ((301, "http://dev-hub.cloud/"), (301, "https://dev-hub.cloud.evil.example/"),
+                                 (302, "https://dev-hub.cloud/")):
+            with self.subTest(status=status, location=location):
+                self.assertIsNotNone(sp.check_redirect(sp.Answer(status, {"Location": location}, b""),
+                                                       "dev-hub.cloud"))
 
     def test_issuer_ignores_a_trailing_slash(self) -> None:
         answer = sp.Answer(200, {}, b'{"issuer": "https://dev-hub.cloud/"}')

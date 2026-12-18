@@ -2,7 +2,9 @@
 
 `check(tool_name, tool_input)` returns None (no objection) or a Decision:
   deny  secrets (.env files, secrets/, keys) and any `git push`
-  ask   production access (ssh, scp, rsync, docker on another host or context), git history rewrites
+  ask   another machine (ssh, scp, rsync, docker on another host or context), git history rewrites, and MCP
+        tools that write, edit or delete in an external system (owner, 2026-12-18); everything else is local
+        and passes
 Local data commands (DROP/TRUNCATE, `docker compose down -v`, volume removal) pass: the owner decided on
 2026-12-17 that local dev and test data is disposable and prompts for it block the work.
 The deny rules in settings.json catch the common forms; these rules catch the variants they miss
@@ -84,31 +86,82 @@ def _check_git(words: list[str]) -> Decision | None:
 
 
 _REMOTE_TOOLS = {"ssh", "scp", "sftp", "rsync"}
-_DOCKER_TARGET_OPTS = {"-H", "--host", "-c", "--context"}
-_DOCKER_OPTS_WITH_VALUE = _DOCKER_TARGET_OPTS | {"--config", "-l", "--log-level", "--tlscacert", "--tlscert", "--tlskey"}
+# Words that run the next word as the command: `sudo docker …`, `env docker …`.
+_PREFIXES = {"sudo", "env", "command", "nohup", "time", "exec"}
+# Docker's own options that send the command to another engine; --config can hold another current context.
+_DOCKER_TARGET_OPTS = {"-H", "--host", "-c", "--context", "--config"}
+_DOCKER_OPTS_WITH_VALUE = _DOCKER_TARGET_OPTS | {"-l", "--log-level", "--tlscacert", "--tlscert", "--tlskey"}
+# `docker context ls|show|inspect|export` only read; these change where later commands go.
+_DOCKER_CONTEXT_CHANGES = {"use", "create", "update", "import", "rm", "remove"}
+_DOCKER_ENV = re.compile(r"\bDOCKER_(HOST|CONTEXT|CONFIG)\b")
+
+
+def _command_words(words: list[str]) -> list[str]:
+    """The words from the real command on: `sudo -E docker ps` → [docker, ps]."""
+    i = 0
+    while i < len(words) and (words[i].lower() in _PREFIXES or (i and words[i].startswith("-"))):
+        i += 1
+    return words[i:]
 
 
 def _docker_targets_elsewhere(args: list[str]) -> bool:
-    """`docker -H x …`, `docker --context x …`, `docker context …`: only docker's own options, before the
+    """`docker -H x …`, `docker --context x …`, `docker context use x`: only docker's own options, before the
     subcommand, count (`docker exec db psql -c …` is local)."""
     i = 0
     while i < len(args) and args[i].startswith("-"):
-        if args[i] in _DOCKER_TARGET_OPTS or args[i].startswith(("--host=", "--context=")):
+        if args[i] in _DOCKER_TARGET_OPTS or args[i].startswith(("--host=", "--context=", "--config=")):
             return True
         i += 2 if args[i] in _DOCKER_OPTS_WITH_VALUE else 1
-    return i < len(args) and args[i] == "context"
+    return i + 1 < len(args) and args[i] == "context" and args[i + 1] in _DOCKER_CONTEXT_CHANGES
 
 
 def _check_remote(words: list[str], masked_line: str) -> Decision | None:
+    """Ask only when the command reaches another machine (owner, 2026-12-18: everything local runs without a
+    prompt). The production compose file run on this PC is a local stack."""
+    words = _command_words(words)
+    if not words:
+        return None
     head = words[0].lower().rsplit("/", 1)[-1].removesuffix(".exe")
     if head in _REMOTE_TOOLS:
         return Decision("ask", f"`{head}` reaches another machine (production?). Only with the owner's approval.")
-    # The production compose file run on this machine is a local stack (owner, 2026-12-18); production is
-    # reached only through another host or context.
     if head == "docker" and _docker_targets_elsewhere(words[1:]):
         return Decision("ask", "This docker command targets another host or context (production?).")
-    if "DOCKER_HOST=" in masked_line:
-        return Decision("ask", "DOCKER_HOST points docker at another host (production?).")
+    if _DOCKER_ENV.search(masked_line):
+        return Decision("ask", "DOCKER_HOST, DOCKER_CONTEXT or DOCKER_CONFIG can point docker at another host "
+                               "(production?).")
+    return None
+
+
+# --- external systems through MCP -------------------------------------------------------------
+# Owner, 2026-12-18: only writes, edits and deletes in external systems (Jira, GitLab, any MCP server) ask.
+_MCP_WRITE_WORDS = {
+    "create", "update", "edit", "delete", "remove", "add", "post", "comment", "reply", "transition", "merge",
+    "push", "publish", "write", "send", "upload", "close", "reopen", "assign", "set", "move", "rename", "approve",
+    "unapprove", "archive", "resolve", "submit", "patch", "put", "insert", "replace", "batch", "pin", "unpin",
+    "revoke", "invite", "cancel", "retry", "trigger", "run", "execute", "start", "stop", "copy", "fork", "import",
+    "declare", "watch", "unwatch", "str",
+}
+
+
+# A tool whose name starts with one of these only reads (`get_merge_request` is a read, not a merge).
+_MCP_READ_VERBS = {"get", "list", "search", "read", "query", "fetch", "find", "describe", "show", "view", "lookup",
+                   "check", "guide", "download", "export", "count", "whoami", "usage", "profiles"}
+
+
+def _mcp_action_words(tool_name: str) -> list[str]:
+    """`mcp__atlassian__addCommentToJiraIssue` → [add, comment, to, jira, issue]."""
+    action = tool_name.split("__")[-1]
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", action)
+    return [w.lower() for w in re.split(r"[\s_\-.]+", spaced) if w]
+
+
+def check_mcp(tool_name: str) -> Decision | None:
+    words = _mcp_action_words(tool_name)
+    if words and words[0] in _MCP_READ_VERBS:
+        return None
+    if set(words) & _MCP_WRITE_WORDS:
+        return Decision("ask", f"`{tool_name}` writes, edits or deletes in another system; the owner approves "
+                               "each external change.")
     return None
 
 
@@ -194,6 +247,8 @@ def check_shell(command: str) -> Decision | None:
 
 def check(tool_name: str, tool_input: dict) -> Decision | None:
     """The guard's decision for one tool call."""
+    if tool_name.startswith("mcp__"):
+        return check_mcp(tool_name)
     if tool_name in SHELL_TOOLS:
         return check_shell(str(tool_input.get("command", "")))
     if tool_name in FILE_TOOLS:
