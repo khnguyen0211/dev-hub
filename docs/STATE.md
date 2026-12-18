@@ -1,42 +1,37 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 16:14 (plan 004 T1–T8 done, owner's turn).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-18 18:32 (dev-hub live on dev-hub.cloud).
 
 ## Phase
-Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). Plans 001 (AC-7) and 002 (AC-9) wait for the first deploy,
-which plan 004 `plans/004-deploy-akamai/` does: **In progress**, agent tasks T1–T8 done, owner tasks T9–T12 open.
-Plan 003: Done, merged into `develop`.
+Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
+(plan 004, ADR 0012). Plan 004 `plans/004-deploy-akamai/`: In progress, T1–T10 done, T11–T12 open on AC-5, AC-6,
+AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 
 ## Now
-Plan 004 work merged into `develop` and `main` (owner, 2026-12-18); no remote yet, the owner creates the private
-GitHub repository and pushes. Domain `dev-hub.cloud` (owner, bought
-2026-12-18). Everything the owner needs on the server is ready and checked locally:
-- `scripts/prod/bootstrap.sh` (fresh Ubuntu 24.04 VPS, SSH hardening after a typed yes), `update.sh` (backup → pull
-  → start → ready), `start.sh` (waits for `/api/ready`, exits 1), `backup.sh` (keeps 3, cleans up on failure).
-- `scripts/smoke_prod.py <url>` (outside smoke test, standard library), GREEN on a local and a prod-like TLS stack.
-- `.github/workflows/check.yml` (fast checks, shellcheck, image build; pinned actions; no secret), actionlint clean,
-  the `checks` job replayed in `ubuntu:24.04` GREEN.
-- Runbook `deploy/CLAUDE.md` "Deploy on Akamai" (steps 1–9), Update, Back up and restore (restore replayed locally),
-  Teardown. ADR 0012.
-- Guard (owner 2026-12-18): local work runs without prompts; only another machine, history rewrites and MCP writes
-  to external systems ask (`.claude/hooks/guard_rules.py`, `docs/security.md`).
-- `python scripts/check.py --full` GREEN (2026-12-18 16:10).
+- Production: one Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only, no root login, no
+  Akamai Backups), firewall `devhub-fw` + ufw; DNS A record at PA Việt Nam; Let's Encrypt through Caddy; R2 on
+  (`devhub/prod/`, `storage check` PASS). Smoke test GREEN 8/8. `update.sh` ran green once.
+- Repository: private `khnguyen0211/dev-hub`, `main` = `develop` = deployed (`0407c64`); CI green on both.
+- Users on prod: the owner (admin) and one member; project `fanatec-core`; devices `dev-pc` and `test-pc` connected.
+- This PC: Claude Code MCP `dev-hub` → production, `dev-hub-local` → http://localhost:5173/mcp. All hooks are off on
+  this PC (`.claude/settings.local.json`, owner 2026-12-18); the committed guard still applies elsewhere.
+- Agent access to the VPS: the owner approved SSH by the agent on 2026-12-18 ("bạn tự truy cập vào ssh rồi thao tác
+  các action còn lại đi"); secrets and passwords stay the owner's to type (R2 keys, admin password, sudo).
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner (T9): create the private GitHub repository, `git remote add origin …`, push `main` and `develop`; the CI
-   run is AC-1. The agent guides the server steps live (owner: "vừa làm vừa hướng dẫn tôi").
-2. Owner (T10): Akamai firewall + Linode, `bootstrap.sh`, deploy key, clone, `.env`, `storage check`
-   (`deploy/CLAUDE.md` "Deploy on Akamai" steps 1–5).
-3. Owner (T11): DNS A record `dev-hub.cloud` → the Linode IPv4 (DNS only), `start.sh`, `create-owner`, then
-   `python scripts/smoke_prod.py https://dev-hub.cloud` and AC-3 to AC-6 (steps 6–9).
-4. Owner (T12): `update.sh` once, `backup.sh` + `scp` (AC-7, AC-8). Agent: debug from the output the owner pastes,
-   then set plan 004 (and 001, 002) `Done`.
-5. Later: `evals/run.py` (scenario runner), plan 003 `tasks.md` §4 items.
+1. Owner: AC-5 (CLI `publish-build` of ~300 MB on `dev-pc`, `pull-build` on `test-pc`, SHA-256 equal), AC-6
+   (`https://dev-hub.cloud/api/v1/storage`: `remote.state = "up"`, `waiting = 0`), AC-8 (`scp` a backup to the PC).
+   Then the agent sets plan 004, 001 and 002 `Done`.
+2. Deploy of a change: branch → `develop` → `main` (agent), `git push origin main develop` (owner), CI green, then
+   `ssh devhub@<ip> "cd ~/dev-hub && sh scripts/prod/update.sh"`, then `python scripts/smoke_prod.py https://dev-hub.cloud`.
+3. Backlog item "Sub-folders from agents" (`docs/roadmap.md`): noted, not started (owner: "note lại đi, chưa làm ngay").
+4. Later: `evals/run.py` (scenario runner), plan 003 `tasks.md` §4 items.
 
 ## Waiting for the owner
-- Plan 004 §9.4: GitHub repository name. (§9.2 Backups off, §9.3 SSH from any address: owner 2026-12-18.)
-- The same prompt policy in `~/.claude` for other projects (only this repository's guard was changed).
+- Sub-folders from agents: choose among proposals 1–4 in the roadmap item (agent recommends 1 + 2 + 4).
+- Change the web password if the one posted in the chat was used.
+- The same no-prompt policy in `~/.claude` for other projects (only this repository is set).
 - OAuth metadata lists `client_secret_post`/`basic`, not `none` (SDK default, D4.2): add `none`? (plan 003 I39)
 - "account" in the join and connect pages and in `has_account` versus `docs/glossary.md`: allow it or rename.
 - Review of the agent decisions I1–I22 and I34–I40 (plan 003 `tasks.md` §3), plan 004 I1–I8.
@@ -44,6 +39,6 @@ GitHub repository and pushes. Domain `dev-hub.cloud` (owner, bought
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; auto memory reminds from 2027-02-15).
 
 ## Recent decisions
-- Owner 2026-12-18: plan 004 approved with fixes F1–F8 (tech design D12); domain `dev-hub.cloud`; prompts only for
-  external writes (plan 004 tasks §3 I4, I6).
+- Owner 2026-12-18: deploy by clone + build on the VPS (not Docker Hub); no Akamai Backups; SSH from any address;
+  agent may operate the VPS over SSH; all hooks off on this PC; sub-folder fix noted for later.
 - ADR 0012 one VPS, manual deploy, CI only checks; ADR 0011 users, devices and OAuth; ADR 0009 branches.
