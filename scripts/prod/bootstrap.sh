@@ -31,7 +31,9 @@ step "1. Checks: root on Ubuntu 24.04"
 [ "$(id -u)" -eq 0 ] || die "run as root: bash bootstrap.sh"
 # shellcheck source=/dev/null
 . /etc/os-release
-[ "${ID:-}" = ubuntu ] && [ "${VERSION_ID:-}" = "24.04" ] || die "this script is for Ubuntu 24.04, found ${PRETTY_NAME:-unknown}"
+if [ "${ID:-}" != ubuntu ] || [ "${VERSION_ID:-}" != "24.04" ]; then
+  die "this script is for Ubuntu 24.04, found ${PRETTY_NAME:-unknown}"
+fi
 
 step "2. System packages"
 export DEBIAN_FRONTEND=noninteractive

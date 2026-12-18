@@ -51,10 +51,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # npm ci runs third-party scripts; no token left in .git/config
-      - name: shellcheck
-        run: |
-          shellcheck --version
-          shellcheck scripts/prod/*.sh
+      - name: shellcheck (same image as the local check, plan 004 D10.9)
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.11.0 scripts/prod/*.sh
       - name: bash -n
         run: for f in scripts/prod/*.sh; do bash -n "$f"; done
 
