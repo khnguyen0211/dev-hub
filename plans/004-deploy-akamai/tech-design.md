@@ -228,3 +228,20 @@ Containers, volumes and migrations: unchanged; the first start applies migration
 | A 300 MB upload through Caddy over the internet hits a timeout | AC-5 | Record it; resumable uploads (backlog) |
 | The domain arrives late | Deploy stops at D5.2.6 | Everything before it (bootstrap, clone, `.env`, `storage check`) is done in advance |
 | The trial ends before real use | Memory note and runbook deadline 2027-02-25 | Teardown D5.6 |
+
+## D12. Fixes from the review before implementation (F1–F8)
+
+The agent read the deploy files against this design on 2026-12-18 and found these; the owner added them to the scope
+("F1-F8 fix issues thì bổ sung vào đi"). Each changes the section named.
+
+| # | Found | Change | Section, task |
+|---|---|---|---|
+| F1 | `start.sh` ends with `curl -fsS "$url/api/ready" && echo …`: under `set -e` a failure inside an `&&` list does not stop the script, so a server that is not ready still exits 0 and `update.sh` would report success | `start.sh` checks readiness in a loop and exits 1 when it never answers | D5.4, T3 |
+| F2 | `up --wait` waits only for the health check on the internal `:8081`; Caddy gets the certificate in the background, so the first `curl https://…` can fail before the certificate exists | The loop of F1 tries every 3 s for up to 90 s, then prints the proxy log command | D5.4, T3 |
+| F3 | Caddy's TLS path (certificate storage on a read-only container with volumes, HSTS, the http → https redirect) never ran: local and stg use `:80` | T4 also runs the stack prod-like on the PC with `DEVHUB_SITE_ADDRESS=localhost` and `DEVHUB_PUBLIC_URL=https://localhost` (Caddy's internal CA); `smoke_prod.py --insecure https://localhost` passes checks 1–7 (check 8 skipped for localhost) | D5.3, D9, T4 |
+| F4 | `backup.sh` before every update archives the whole blob volume (cache up to 10 GB) and nothing removes old backups: the 80 GB disk fills after a few updates | `update.sh` refuses when the free disk is below 15 GB; `backup.sh` keeps the newest 3 backup pairs (`DEVHUB_BACKUPS_KEEP`, default 3) and deletes older ones after a new pair is written | D5.4, T3 |
+| F5 | On a fresh Ubuntu 24.04, `unattended-upgrades` often holds the dpkg lock right after boot, so `apt-get` fails | Every `apt-get` gets `-o DPkg::Lock::Timeout=300`; bootstrap prints a reboot notice when `/var/run/reboot-required` exists | D5.1, T2 |
+| F6 | Ubuntu 24.04 starts `ssh` through `ssh.socket`; `systemctl reload ssh` fails when the service is not running, and nothing checks the effective settings | `systemctl reload-or-restart ssh`, then `sshd -T` must show `permitrootlogin no` and `passwordauthentication no`, else the script stops with the LISH hint. The file name `10-devhub.conf` sorts before `50-cloud-init.conf`, and sshd keeps the first value it reads | D5.1, T2 |
+| F7 | A second bootstrap asks `passwd` again; `backup.sh` runs the unpinned `alpine` image | `passwd` only when `passwd -S devhub` does not show `P`; `backup.sh` uses `alpine:3.23` | D5.1, T2, T3 |
+| F8 | An AAAA record makes Let's Encrypt try IPv6 first; if IPv6 through Docker is not reachable the certificate fails | Runbook: A record only for the first start; AAAA after the smoke test is green, then the smoke test again | D5.2, T5 |
+

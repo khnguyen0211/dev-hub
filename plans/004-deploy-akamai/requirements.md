@@ -1,4 +1,4 @@
-**Status:** Waiting for approval — 2026-12-18 — first deploy of dev-hub on one Akamai VPS, happy case
+**Status:** In progress — 2026-12-18 — first deploy of dev-hub on one Akamai VPS, happy case
 
 # Plan 004: Deploy dev-hub on one Akamai VPS — Requirements
 
@@ -102,10 +102,17 @@ None: no screen changes.
 
 Plan 001 AC-7 and plan 002 AC-9 are closed by AC-2 to AC-6 of this plan.
 
-## 9. Decisions waiting for the owner
+## 9. Decisions of the owner
 
-1. **Domain name** (owner: created later). Recommendation: a subdomain such as `hub.<domain>` on Cloudflare DNS, record
-   type A (and AAAA), proxy status **DNS only**. Deploy stops before S3 until it exists.
+Approved by the owner on 2026-12-18 ("plan 04 đã ok rồi, F1-F8 fix issues thì bổ sung vào đi"), with the fixes F1–F8
+of the review before implementation (tech design D12).
+
+1. **Domain name**: `dev-hub.cloud` (owner, 2026-12-18: "tên domain: dev-hub.cloud, tôi vừa mua domain này"). The site
+   runs on the domain itself. DNS on Cloudflare, record A first (AAAA only after the smoke test is green, D12 F8),
+   proxy status **DNS only**.
+Items 2–4 are not answered yet; each is chosen by the owner in an account (Cloud Manager, GitHub) while following
+the runbook, which states the recommendation. They do not block the agent's tasks T1–T8.
+
 2. **Akamai Backups** ($5/month, not encrypted at rest). Recommendation: on.
 3. **SSH source** in the Akamai firewall: any address (key-only login) or only the owner's address. Recommendation:
    any address, because the owner's address changes; key-only login and no root login are the controls.

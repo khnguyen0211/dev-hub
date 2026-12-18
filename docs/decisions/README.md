@@ -44,3 +44,4 @@ Each with the reason it lost.
 | 0009 | [Work on branches from develop; develop merges into main; nobody works on develop or main](0009-branches-main-develop-and-work-branches.md) | Accepted |
 | 0010 | [Delete a project: the owner person only, with its name typed again; rows go, blobs stay](0010-delete-a-project-owner-only-with-its-name.md) | Accepted |
 | 0011 | [Users hold roles in projects; devices sign in through the browser](0011-users-hold-roles-devices-sign-in-through-the-browser.md) | Accepted |
+| 0012 | [Run production on one VPS, deployed by hand; CI only checks](0012-one-vps-manual-deploy-ci-checks.md) | Accepted |
