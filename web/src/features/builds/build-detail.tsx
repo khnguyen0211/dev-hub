@@ -3,7 +3,7 @@
 import { useNavigate } from "react-router";
 import type { Build, Run } from "../../api/types";
 import { usePinBuild } from "../../api/use-builds-runs";
-import { ProjectMachineTag } from "../../components/project-machine-tag";
+import { WhoTag } from "../../components/ui/WhoTag";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
 import { downloadUrl } from "../../lib/api";
@@ -20,7 +20,7 @@ export function BuildDetail({ project, build, runs, canPin }: { project: string;
     <>
       <div className="vbar">
         <span className="path">builds/<b>{build.version}</b></span>
-        <ProjectMachineTag name={build.published_by} />
+        <WhoTag who={build.published_by} />
         <time className="mono xs muted" title={absoluteTime(build.created_at, lang)}>{shortTime(build.created_at, lang)}</time>
         <span className="grow" />
         {canPin && (

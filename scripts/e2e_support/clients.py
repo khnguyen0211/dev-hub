@@ -1,7 +1,8 @@
-"""E2E clients (standard library only): the owner's web session, an MCP client over HTTP, the devhub CLI.
+"""E2E clients (standard library only): a user's web session, an MCP client over HTTP, the devhub CLI of one device.
 
-Each client talks to a running dev-hub exactly as a browser, an agent or a machine would: no import of server
-code, so the e2e run checks the deployed contract.
+Each client talks to a running dev-hub exactly as a browser, an agent or the CLI on a user's device would: no import
+of server code, so the e2e run checks the deployed contract. No token ever goes through an environment variable
+(plan 003 AC-5): devices sign in through `oauth_client.py`.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import http.cookiejar
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.error
@@ -18,6 +20,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "clients" / "claude-code-plugin"
+DROPPED_ENV = ("DEVHUB_URL", "DEVHUB_TOKEN")  # plan 001's way to sign in: must not be needed, so never passed
 
 
 class StepFailed(AssertionError):
@@ -29,20 +32,25 @@ def expect(condition: bool, message: str) -> None:
         raise StepFailed(message)
 
 
-class OwnerSession:
-    """The owner in the web UI: cookie session plus the CSRF header on changes."""
+class WebSession:
+    """A user in the web UI: cookie session plus the CSRF header on changes."""
 
     def __init__(self, base: str) -> None:
         self.base = base
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
-    def call(self, method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, Any]:
+    def call(self, method: str, path: str, body: dict[str, Any] | None = None,
+             token: str | None = None) -> tuple[int, Any]:
+        """`token` sends a device's access token instead of the cookie (to prove web-only refusals)."""
         data = json.dumps(body).encode() if body is not None else None
         request = urllib.request.Request(self.base + path, data=data, method=method)
         request.add_header("Content-Type", "application/json")
         request.add_header("X-DevHub-Request", "1")
+        if token:
+            request.add_header("Authorization", f"Bearer {token}")
+        opener = urllib.request.build_opener() if token else self.opener
         try:
-            with self.opener.open(request, timeout=60) as response:
+            with opener.open(request, timeout=60) as response:
                 raw = response.read()
                 return response.status, json.loads(raw) if raw else None
         except urllib.error.HTTPError as exc:
@@ -54,9 +62,22 @@ class OwnerSession:
         expect(status < 300, f"{method} {path} → {status} {data}")
         return data
 
+    def refused(self, method: str, path: str, body: dict[str, Any] | None = None, *, status: int,
+                reason: str | None = None, token: str | None = None) -> dict[str, Any]:
+        """The call must answer `status` (and `details.reason`); returns the error object."""
+        got, data = self.call(method, path, body, token)
+        error = (data or {}).get("error", {}) if isinstance(data, dict) else {}
+        expect(got == status, f"{method} {path} → {got} {data}, expected {status}")
+        if reason:
+            expect(error.get("details", {}).get("reason") == reason, f"{method} {path} reason {error}")
+        return error
+
+    def sign_in(self, email: str, password: str) -> dict[str, Any]:
+        return dict(self.ok("POST", "/api/v1/auth/login", {"email": email, "password": password}))
+
 
 class McpClient:
-    """Streamable HTTP, stateless, JSON responses (tech design D10.7): one JSON-RPC request per POST."""
+    """Streamable HTTP, stateless, JSON responses: one JSON-RPC request per POST, with a device's access token."""
 
     def __init__(self, base: str, token: str) -> None:
         self.url = base + "/mcp"
@@ -67,18 +88,11 @@ class McpClient:
 
     def _rpc(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
         self._id += 1
-        body = json.dumps({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params}).encode()
-        request = urllib.request.Request(self.url, data=body, method="POST")
-        request.add_header("Authorization", f"Bearer {self.token}")
-        request.add_header("Content-Type", "application/json")
-        request.add_header("Accept", "application/json, text/event-stream")
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                answer = json.loads(response.read())
-        except urllib.error.HTTPError as exc:
-            raise StepFailed(f"MCP {method} → HTTP {exc.code}: {exc.read()[:300]!r}") from exc
+        status, answer = mcp_post(self.url, self.token, {"jsonrpc": "2.0", "id": self._id, "method": method,
+                                                         "params": params})
+        expect(status == 200, f"MCP {method} → HTTP {status}: {str(answer)[:300]}")
         expect("error" not in answer, f"MCP {method} → {answer.get('error')}")
-        return answer["result"]
+        return dict(answer["result"])
 
     def call(self, tool: str, **args: Any) -> dict[str, Any]:
         result = self._rpc("tools/call", {"name": tool, "arguments": args})
@@ -90,18 +104,40 @@ class McpClient:
         return [t["name"] for t in self._rpc("tools/list", {})["tools"]]
 
 
-class Cli:
-    """One machine's `devhub` CLI: its own token and its own working folder."""
+def mcp_post(url: str, token: str, message: dict[str, Any]) -> tuple[int, Any]:
+    """(HTTP status, JSON answer or the raw text) of one MCP message; a refusal is a status, not an exception."""
+    request = urllib.request.Request(url, data=json.dumps(message).encode(), method="POST")
+    request.add_header("Authorization", f"Bearer {token}")
+    request.add_header("Content-Type", "application/json")
+    request.add_header("Accept", "application/json, text/event-stream")
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode("utf-8", "replace")
 
-    def __init__(self, base: str, token: str, folder: Path) -> None:
-        self.env = {**os.environ, "DEVHUB_URL": base, "DEVHUB_TOKEN": token, "PYTHONPATH": str(PLUGIN),
+
+class Cli:
+    """The `devhub` CLI on one user's device: its own working folder and its own configuration folder, where
+    `devhub login` keeps the credentials file (APPDATA on Windows, XDG_CONFIG_HOME elsewhere)."""
+
+    def __init__(self, base: str, folder: Path, config: Path) -> None:
+        self.base = base
+        self.folder, self.config = folder, config
+        env = {k: v for k, v in os.environ.items() if k not in DROPPED_ENV}
+        self.env = {**env, "APPDATA": str(config), "XDG_CONFIG_HOME": str(config), "PYTHONPATH": str(PLUGIN),
                     "PYTHONIOENCODING": "utf-8"}
-        self.folder = folder
+        leaked = [k for k, v in self.env.items() if re.search(r"\bdh[akr]_", v)]
+        expect(not leaked, f"a token is in the environment of the CLI: {leaked}")  # AC-5: the sign-in is the only way
         folder.mkdir(parents=True, exist_ok=True)
+        config.mkdir(parents=True, exist_ok=True)
+
+    def command(self, *args: str) -> list[str]:
+        return [sys.executable, "-m", "devhub_cli", "--json", *args]
 
     def run(self, *args: str, ok: bool = True) -> tuple[int, Any, str]:
-        done = subprocess.run([sys.executable, "-m", "devhub_cli", "--json", *args], cwd=self.folder, env=self.env,
-                              capture_output=True, text=True, encoding="utf-8", timeout=600)
+        done = subprocess.run(self.command(*args), cwd=self.folder, env=self.env, capture_output=True, text=True,
+                              encoding="utf-8", timeout=600)
         try:
             data = json.loads(done.stdout) if done.stdout.strip() else None
         except ValueError:

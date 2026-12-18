@@ -12,7 +12,7 @@ HOOKS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HOOKS))
 
 from check_on_stop import changed_paths, code_changed, decide  # noqa: E402
-from session_context import build, state_is_stale  # noqa: E402
+from session_context import build, newest_journal, state_is_stale  # noqa: E402
 
 
 class StopDecision(unittest.TestCase):
@@ -59,6 +59,45 @@ class SessionContext(unittest.TestCase):
         self.assertTrue(state_is_stale("200", "100"))
         self.assertFalse(state_is_stale("100", "100"))
         self.assertTrue(state_is_stale("100", ""))
+
+
+class NewestJournal(unittest.TestCase):
+    """The newest entry is the one added last, not the one whose name sorts last: a name can carry a wrong time."""
+
+    def repo(self, tmp: str) -> Path:
+        root = Path(tmp)
+        (root / "docs" / "journal").mkdir(parents=True)
+        for args in (["init", "-q"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"]):
+            subprocess.run(["git", "-C", tmp, *args], check=True)
+        return root
+
+    def add(self, root: Path, name: str, commit: bool = True) -> None:
+        (root / "docs" / "journal" / name).write_text("# x\n", encoding="utf-8")
+        if commit:
+            subprocess.run(["git", "-C", str(root), "add", f"docs/journal/{name}"], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", name], check=True)
+
+    def test_the_entry_committed_last_wins_over_a_later_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp)
+            self.add(root, "2026-12-17-2340-draft.md")
+            self.add(root, "2026-12-17-2227-done.md")
+            self.assertEqual(newest_journal(root), "docs/journal/2026-12-17-2227-done.md")
+
+    def test_an_uncommitted_entry_is_the_newest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp)
+            self.add(root, "2026-12-17-2340-draft.md")
+            self.add(root, "2026-12-17-0900-new.md", commit=False)
+            self.assertEqual(newest_journal(root), "docs/journal/2026-12-17-0900-new.md")
+
+    def test_without_git_the_name_decides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "docs" / "journal"
+            folder.mkdir(parents=True)
+            for name in ("2026-12-16-a.md", "2026-12-17-b.md"):
+                (folder / name).write_text("x", encoding="utf-8")
+            self.assertEqual(newest_journal(Path(tmp)), "docs/journal/2026-12-17-b.md")
 
 
 class GuardProcess(unittest.TestCase):

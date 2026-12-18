@@ -7,21 +7,28 @@ test results of client projects). Treat every part as exposed.
 
 | Class | Examples | Rules |
 |---|---|---|
-| Secret | Agent tokens, database password, TLS keys, session keys | Never in git, logs, fixtures, screenshots or answers. Tokens stored only as hashes. Shown once at creation |
+| Secret | Device access and refresh tokens, authorization codes, invitation links, passwords, database password, TLS keys, session keys | Never in git, logs, fixtures, screenshots or answers. Tokens stored only as hashes. Shown once at creation |
 | Confidential | Customer logs, evidence, briefs, code excerpts | Only to authenticated members of the workspace; encrypted in transit; retention per workspace |
-| Internal | Workspace names, machine names, metadata | Authenticated users only |
+| Internal | Workspace names, user names and e-mails, device names, metadata | Authenticated users only |
 | Public | Health endpoint answer | No details about versions or internals |
 
 ## Threats and baseline controls
 
 | Threat | Control |
 |---|---|
-| Stolen or leaked agent token | Per-machine tokens with scopes and expiry, revocable in the web UI, hashed at rest, last-used shown |
+| Stolen or leaked device token | Access token 1 h; refresh token rotates on every use and a reuse revokes its grant (one reuse within 60 s allowed); one-click revocation of a device under My devices; hashed at rest (SHA-256), shown once to the client; last use and expiry shown; token formats `dh[akrqi]_` redacted from logs |
+| A leaked access token used to mint a long-lived grant | Approving a connect request, invitation decisions, role changes and device revocation need the web session; a device token gets `forbidden` (plan 003 D10.7) |
+| Probing who is signed in | `GET /api/v1/auth/session` is public but reads only the caller's own session cookie (never a device token) and answers the same 200 with `user: null` for no cookie, an unknown one or an ended one |
+| Malicious OAuth client, phishing through `/authorize` | Dynamic registration of public clients only, loopback redirect URIs only; the connect page names the client and where it returns; approval needs the signed-in user, a POST with the CSRF header and a single-use request id (10 min) |
+| Code interception or replay | PKCE S256; code 2 min, single use, bound to its redirect URI; a replayed code revokes its grant |
+| Invitation link misuse | 256-bit, hashed, one e-mail, one use, 7 days, withdrawable, replaced by a new link; whoever holds a link is trusted to own its e-mail (owner, plan 003 §9.5) |
+| Brute force, registration spam | Rate limits per client address: login, join, register, authorize |
+| Tokens on a user's computer | The CLI's credentials file is the user's only (`%APPDATA%`, or mode 0600), written atomically, never printed; `devhub logout` revokes at the server |
 | Prompt injection through stored content (a log or note tells the reading agent to do something) | Content returned to agents is wrapped with its origin and marked as data; tools never execute stored text; the client plugin and the harness rule say so |
 | Internet scanning of the VPS | Only the reverse proxy is exposed (443, 80 for redirect); database and app ports stay on the internal network; TLS everywhere |
 | Oversized or malicious upload | Size limits per artifact and per workspace, content type checked, files stored outside the web root under generated names, never executed |
 | Data leak across workspaces | Every query scoped by workspace in the application service; tests prove a member of A cannot read B |
-| Secrets in logs | Log filters, no request bodies at info level, tests that scan logs for token patterns |
+| Secrets in logs | Log filters, no request bodies at info level, path segments after `/join/` and `/connect/` masked, tests that scan logs for token patterns |
 | Supply chain | Pinned versions, lock files, new runtime dependency needs the owner |
 | Confidential files in a remote bucket (ADR 0008) | Private bucket, no public access or public dev URL; TLS to the endpoint (plain http refused except a test server on 127.0.0.1); object keys carry no file or project names; a token scoped to the one bucket ("Object Read & Write"); keys only in the environment, never logged or returned (a test scans logs and answers for them); nothing is deleted remotely; every restored file is checked against its SHA-256 before it is served |
 
@@ -30,7 +37,14 @@ test results of client projects). Treat every part as exposed.
 - `.env` files and anything under `secrets/` are never read or printed (deny rules + guard hook).
   Configuration examples live in `.env.example` with placeholder values.
 - Production is reached only by the owner, or with the owner's approval in the prompt (the guard asks for
-  `ssh`, `scp`, `rsync` to a remote, `docker -H`, `docker context`, production compose files).
+  `ssh`, `scp`, `rsync`, also after `sudo`/`env`; `docker -H`, `--context`, `--config`, `docker context use|create`;
+  `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG` in the command). The production compose file run on the owner's PC
+  is a local stack and is not asked. The PC keeps no remote docker context as the current one, since a plain
+  `docker` command would then reach the VPS without a prompt.
+- Everything local runs without a prompt; only writes, edits and deletes in an external system ask: the remote
+  commands above and MCP tools whose name is a write (create, update, delete, push, merge, comment, publish …), for
+  example Jira, GitLab or dev-hub itself; reads (`get`, `list`, `search`, `read` …) pass (owner, 2026-12-18:
+  "chỉ block và cần approve đối với các tác vụ GHI/SỬA/XÓA các external … còn local, approve tất").
 - Local data commands (`docker compose down -v`, `docker volume rm`, `DROP`, `TRUNCATE`, deleting `data/`)
   are not asked: local dev and test data is disposable (owner, 2026-12-17). Production data is protected by
   the production rule above and by the backup step in `.claude/rules/deploy.md`.

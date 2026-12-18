@@ -1,9 +1,8 @@
 """Server administration commands (run inside the server container).
 
 python -m app.cli create-owner --email owner@example.com [--name Owner]
-    the password comes from DEVHUB_OWNER_PASSWORD, else a prompt
-python -m app.cli create-machine --name test-pc [--role member]
-    prints the token once
+    creates the first user, who is the server's admin; the password comes from DEVHUB_OWNER_PASSWORD, else a
+    prompt. Other users join through a project's invitation link.
 python -m app.cli storage check
     remote storage: list, write, read back one small object (plan 002); exit 1 when a step fails
 python -m app.cli storage verify [--deep]
@@ -17,33 +16,17 @@ import getpass
 import os
 import sys
 
-from sqlalchemy import select
-
 from app.config import get_settings
 from app.main import build_context
-from app.modules.identity.models import User
-from app.services import Services
-from app.shared.actor import OwnerUser
+from app.services import open_services
 
 
 async def _create_owner(email: str, name: str, password: str) -> None:
     ctx = build_context(get_settings())
-    async with ctx.db.sessions() as session:
-        owner = await Services(ctx, session).identity.create_owner(email, password, name)
+    async with open_services(ctx) as services:
+        admin = await services.users.create_admin(email, password, name)
     await ctx.db.dispose()
-    print(f"Owner {owner.name} <{email}> created. Sign in to the web UI.")
-
-
-async def _create_machine(name: str, role: str) -> None:
-    ctx = build_context(get_settings())
-    async with ctx.db.sessions() as session:
-        user = await session.scalar(select(User).limit(1))
-        if user is None:
-            raise SystemExit("Create the owner first: python -m app.cli create-owner --email …")
-        actor = OwnerUser(user.id, user.workspace_id, user.display_name)
-        created = await Services(ctx, session).identity.create_machine(actor, name, role)
-    await ctx.db.dispose()
-    print(f"Machine {name} ({role}) created. Its token, shown once:\n{created.token}")
+    print(f"User {admin.name} <{admin.email}> created (admin). Sign in to the web UI.")
 
 
 async def _storage_check() -> int:
@@ -82,20 +65,14 @@ def main() -> int:
     owner = sub.add_parser("create-owner")
     owner.add_argument("--email", required=True)
     owner.add_argument("--name", default="Owner")
-    machine = sub.add_parser("create-machine")
-    machine.add_argument("--name", required=True)
-    machine.add_argument("--role", choices=["owner", "member"], default="member")
     storage = sub.add_parser("storage")
     storage.add_argument("action", choices=["check", "verify"])
     storage.add_argument("--deep", action="store_true", help="verify: download and hash every file")
     args = parser.parse_args()
     if args.command == "storage":
         return asyncio.run(_storage_check() if args.action == "check" else _storage_verify(args.deep))
-    if args.command == "create-owner":
-        password = os.environ.get("DEVHUB_OWNER_PASSWORD") or getpass.getpass("Owner password (12+ characters): ")
-        asyncio.run(_create_owner(args.email, args.name, password))
-    else:
-        asyncio.run(_create_machine(args.name, args.role))
+    password = os.environ.get("DEVHUB_OWNER_PASSWORD") or getpass.getpass("Password (12+ characters): ")
+    asyncio.run(_create_owner(args.email, args.name, password))
     return 0
 
 

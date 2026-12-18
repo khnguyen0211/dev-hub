@@ -1,17 +1,15 @@
-"""Project routes: projects, members, structure (folders), overview and activity."""
+"""Project routes: projects, structure (folders), overview and activity."""
 
 from uuid import UUID
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import ActorDep, ServicesDep
+from app.api.deps import ActorDep, ServicesDep, WebSessionDep
 from app.modules.overview.schemas import ActivityPage, OverviewOut, ProjectSummary
 from app.modules.projects.schemas import (
     FolderIn,
     FolderOut,
     FolderPatch,
-    MemberIn,
-    MemberOut,
     ProjectIn,
     ProjectOut,
     StructureIn,
@@ -45,30 +43,24 @@ async def activity(
     project: str,
     actor: ActorDep,
     services: ServicesDep,
-    machine: str | None = None,
+    who: str | None = Query(default=None, max_length=100, description="Part of a user or device name"),
     kind: str | None = None,
     refused: bool = False,
     cursor: str | None = None,
     limit: int | None = Query(default=None, ge=1, le=200),
 ) -> ActivityPage:
-    return await services.overview.activity_page(actor, project, machine, kind, refused, cursor, limit)
+    return await services.overview.activity_page(actor, project, who, kind, refused, cursor, limit)
 
 
-@router.get("/{project}/members", response_model=list[MemberOut])
-async def members(project: str, actor: ActorDep, services: ServicesDep) -> list[MemberOut]:
-    return await services.projects.members(actor, project)
-
-
-@router.put("/{project}/members/{machine_id}", response_model=list[MemberOut])
-async def set_member(
-    project: str, machine_id: UUID, data: MemberIn, actor: ActorDep, services: ServicesDep
-) -> list[MemberOut]:
-    return await services.projects.set_member(actor, project, machine_id, data.role)
-
-
-@router.delete("/{project}/members/{machine_id}", response_model=list[MemberOut])
-async def remove_member(project: str, machine_id: UUID, actor: ActorDep, services: ServicesDep) -> list[MemberOut]:
-    return await services.projects.remove_member(actor, project, machine_id)
+@router.delete("/{project}", status_code=204)
+async def delete_project(
+    project: str,
+    actor: WebSessionDep,
+    services: ServicesDep,
+    confirm: str = Query(description="The project name typed again; the delete is refused otherwise."),
+) -> None:
+    """Deletes the project with its folders, files, builds, runs and activity. Owners only, not undoable."""
+    await services.projects.delete_project(actor, project, confirm)
 
 
 @router.get("/{project}/folders", response_model=list[FolderOut])

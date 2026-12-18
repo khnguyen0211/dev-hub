@@ -19,9 +19,10 @@
 		-Server
 	}
 
-	# API and MCP go to the server. Caddy replaces any client X-Forwarded-For with the real address (no trusted
-	# proxies configured), so the server's login limiter can key on the last hop. Streams flush at once (MCP).
-	@backend path /api/* /mcp /mcp/*
+	# API, MCP and the OAuth endpoints (RFC 8414 and 9728 put them at the root) go to the server. Caddy replaces any
+	# client X-Forwarded-For with the real address (no trusted proxies configured), so the server's rate limits can
+	# key on the last hop. Streams flush at once (MCP).
+	@backend path /api/* /mcp /mcp/* /.well-known/* /register /authorize /token /revoke
 	handle @backend {
 		reverse_proxy server:8000 {
 			flush_interval -1

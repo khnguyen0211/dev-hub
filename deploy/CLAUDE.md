@@ -9,7 +9,7 @@ owner's approval in the prompt.
 | File | What |
 |---|---|
 | `../compose.yaml` | `db` (postgres:18.7-alpine, volume `pgdata`), `server` (`server/Dockerfile`, volume `blobs` at `/data`), `proxy` (`web/Dockerfile`: web app + Caddy) |
-| `Caddyfile` | Proxy: security headers, `/api/*` and `/mcp` to `server:8000`, the web app with SPA fallback; TLS when `DEVHUB_SITE_ADDRESS` is a domain |
+| `Caddyfile` | Proxy: security headers, `/api/*`, `/mcp` and the OAuth paths (`/.well-known/*`, `/register`, `/authorize`, `/token`, `/revoke`) to `server:8000`, the web app with SPA fallback; TLS when `DEVHUB_SITE_ADDRESS` is a domain |
 | `compose.prod.yaml` | Production override: publishes 80/443 only, requires `DEVHUB_PUBLIC_URL` and `DEVHUB_SITE_ADDRESS` |
 | `compose.test.yaml` | Postgres on 127.0.0.1:55432 (tmpfs) for integration tests and local development |
 | `../.env.example` | Every variable with a comment; copy to `.env` (never committed) |
@@ -24,21 +24,70 @@ migration stops the container.
 ```sh
 cp .env.example .env            # set POSTGRES_PASSWORD; DEVHUB_HTTP_PORT if 8080 is taken
 docker compose up -d --build --wait
-docker compose exec server python -m app.cli create-owner --email you@example.com   # asks for a password
+docker compose exec server python -m app.cli create-owner --email you@example.com --name "Your Name"   # asks for a password
 # open http://localhost:8080 (or the DEVHUB_HTTP_PORT you chose)
 ```
 
 End-to-end check against a fresh stack (project `devhub-e2e`, its own volumes):
 `python scripts/e2e.py` (set `DEVHUB_HTTP_PORT` when 8080 is taken; `--down` removes it afterwards).
 
-## Deploy to the VPS (owner)
+## Deploy on Akamai (owner)
 
-1. On the VPS: Docker with the compose plugin; DNS of the domain points at it; ports 80 and 443 open.
-2. Copy the repository (or pull it) and create `.env` with `POSTGRES_PASSWORD`, `DEVHUB_PUBLIC_URL=https://<domain>`
-   and `DEVHUB_SITE_ADDRESS=<domain>`.
-3. `docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d --build --wait`
-4. First time only: `docker compose exec server python -m app.cli create-owner --email <owner email>`.
-5. Check: `curl -fsS https://<domain>/api/ready`, then sign in and create machines (tokens shown once).
+Production is one Linode behind the owner's domain (ADR 0012, plan 004). **Every step is the owner's**: the agent
+never logs in to the server or the accounts. Never paste `.env` values, keys or passwords into a chat.
+`<domain>` is the production domain (plan 004 requirements §9), `<ip>` the Linode's IPv4.
+
+1. **Akamai Cloud Manager.**
+   - Firewalls → Create: `devhub-fw` from the "Public Firewall Template" (SSH + ICMP, inbound policy DROP), then add
+     inbound rules TCP 80, TCP 443 and UDP 443 from all IPv4 and IPv6. SSH from any address is the recommendation
+     (your address changes; key-only login is the control).
+   - Linodes → Create: region `SG, Singapore 2 (sg-sin-2)`, image Ubuntu 24.04 LTS, Shared CPU → Linode 4 GB, label
+     `devhub-prod-sg`, a strong root password, **your SSH public key ticked**, Disk Encryption on, Backups off (plan 004
+     §9.2: a test server; `backup.sh` + `scp` instead), firewall `devhub-fw`.
+2. **Bootstrap**, from your PC: `scp scripts/prod/bootstrap.sh root@<ip>:/root/`, then `ssh root@<ip>` and
+   `bash bootstrap.sh`. It installs updates, swap, the user `devhub` (asks for its sudo password), Docker, log
+   rotation and ufw. At step 9 open a **second terminal**, run `ssh devhub@<ip>`, and type `yes` in the first one
+   only when that works; it then turns off root login and passwords. Reboot when it says so. Locked out: Cloud
+   Manager → the Linode → Launch LISH Console. Running it again is safe.
+3. **Deploy key**, as `devhub`: `ssh-keygen -t ed25519 -f ~/.ssh/github_devhub -N ""`, then GitHub → the repository
+   → Settings → Deploy keys → Add deploy key, paste the content of `~/.ssh/github_devhub.pub`, **Allow write access
+   off**. Create `~/.ssh/config` with three lines: `Host github.com`, `  IdentityFile ~/.ssh/github_devhub`,
+   `  IdentitiesOnly yes`. Trust GitHub's host key only after checking it: `ssh-keyscan -t ed25519 github.com >>
+   ~/.ssh/known_hosts`, then `ssh-keygen -lf ~/.ssh/known_hosts` must show the ED25519 fingerprint published at
+   docs.github.com → "GitHub's SSH key fingerprints". Then `git clone git@github.com:<owner>/<repo>.git ~/dev-hub &&
+   cd ~/dev-hub && git checkout main`.
+4. **`.env`**: `cp .env.example .env && chmod 600 .env`, then edit it on the VPS (`nano .env`):
+   `POSTGRES_PASSWORD` = the output of `openssl rand -base64 32`, `DEVHUB_PUBLIC_URL=https://<domain>`,
+   `DEVHUB_SITE_ADDRESS=<domain>`, `DEVHUB_STORAGE_REMOTE=s3` and the R2 values (section "Remote storage" below;
+   the same bucket as before, objects go under `devhub/prod/`).
+5. **R2 check**: `docker compose run --rm --no-deps server python -m app.cli storage check` → PASS. Steps 1–5 need
+   no domain yet.
+6. **DNS** (Cloudflare → the domain → DNS → Records): an **A** record for `<domain>` → `<ip>`, proxy status
+   **DNS only** (grey cloud). No AAAA record for now: Let's Encrypt would try IPv6 first (plan 004 D12 F8). On the
+   VPS, `getent hosts <domain>` must show `<ip>` before step 7.
+7. **Start**: `sh scripts/prod/start.sh`. It builds the images (a few minutes the first time), starts the stack,
+   waits until `https://<domain>/api/ready` answers (Caddy gets the certificate) and exits 1 if it never does.
+8. **Admin user**: `docker compose exec server python -m app.cli create-owner --email <your e-mail> --name "<name>"`
+   (asks for the password).
+9. **Smoke test**, on your PC: `python scripts/smoke_prod.py https://<domain>` → `GREEN`. Then:
+   - Web: sign in at `https://<domain>`, create a project.
+   - Claude Code: `claude mcp add --transport http --scope user dev-hub https://<domain>/mcp`, then
+     `claude mcp login dev-hub` (or `/mcp` → dev-hub → Authenticate) → sign in, name the device, Allow.
+     `DEVHUB_PUBLIC_URL` must be exactly the origin you open: it is the OAuth issuer, and the address given to
+     `claude mcp add` must be `<DEVHUB_PUBLIC_URL>/mcp` (the resource check refuses others).
+   - CLI: `devhub login https://<domain>`, then publish a build and pull it into an empty folder.
+   - Storage: `https://<domain>/api/v1/storage` in the signed-in browser shows `remote.state = "up"`, `waiting = 0`.
+   - Optional: add the AAAA record (→ the Linode's IPv6) and run the smoke test again.
+
+Invite other users from the project's Users panel; each computer connects as in step 9.
+
+Steps 5 and 8 use plain `docker compose` on purpose: `run --no-deps` and `exec` need neither the published ports nor
+the production values of the override. Every command that starts the stack (`up`) goes through `start.sh` or
+`update.sh`, which add `-f deploy/compose.prod.yaml`; a plain `docker compose up` on the VPS would publish 8080.
+
+Upkeep: unattended upgrades install Ubuntu's security fixes but never reboot, and do not update Docker's packages.
+Once a month: `sudo apt-get update && sudo apt-get -y upgrade`, then `sudo reboot` when
+`/var/run/reboot-required` exists (the containers start again by themselves).
 
 ## Remote storage (Cloudflare R2 or any S3-compatible service)
 
@@ -75,10 +124,13 @@ shows `last_error = "config: <setting>"`.
    `rclone copy -M` once more for objects written in between, then `storage verify` with the live keys. The old
    bucket is never written; delete it only after the owner decides.
 
-## Update
+## Update (owner, on the VPS)
 
-1. Back up first (below). 2. Pull the new code. 3. Same `up -d --build --wait` command; migrations run on start.
-4. Check `/api/ready` and the server log: `docker compose logs --tail 100 server`.
+`cd ~/dev-hub && sh scripts/prod/update.sh`. It refuses on a changed working tree, a branch other than `main` or less
+than 15 GB free; then backs up (`backup.sh`), pulls `main` fast-forward only, rebuilds and starts (`start.sh`) and
+waits for `/api/ready`. It stops at the first failure and prints the log command. Migrations run at server start.
+Going back to an older commit is a restore (below), never an older commit on the newer database. Then run the smoke
+test from the PC.
 
 ## Back up and restore
 
@@ -90,11 +142,51 @@ first. By hand:
 ```sh
 stamp=$(date +%F-%H%M%S)
 docker compose exec -T db pg_dump -U devhub -Fc devhub > devhub-$stamp.dump
-docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine tar czf /backup/blobs-$stamp.tgz -C /data .
+docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine:3.23 tar czf /backup/blobs-$stamp.tgz -C /data .
 ```
 
-Scripts for each environment: `scripts/dev/` (hot reload on the host), `scripts/stg/` (the production images
-on this machine, port 8088), `scripts/prod/` (`start.sh`, `stop.sh`, `backup.sh`, run on the VPS).
+Scripts for each environment: `scripts/dev/` (hot reload on the host; the first start after `reset` seeds
+sample data as users An and Binh, `start-empty.cmd` creates only the admin An; `DEVHUB_PUBLIC_URL` is the Vite
+origin `http://localhost:5173`, so connect Claude Code to `http://localhost:5173/mcp`), `scripts/stg/` (the
+production images on this machine, port 8088), `scripts/prod/` (`bootstrap.sh` once, `start.sh`, `update.sh`, `stop.sh`, `backup.sh`, run on the VPS).
+The sign-in of the seeded users is in `.local/<env>/login.txt` (gitignored).
 
-Restore into a stopped stack: recreate the volumes, `pg_restore -U devhub -d devhub --clean` from the dump,
-untar the blobs into `devhub_blobs`, start. Never run `docker compose down -v` on the VPS: it deletes the data.
+Migration 0004 (plan 003) drops the plan 001 machines and their tokens: after it runs on a server that held data,
+every user is an owner of every existing project, and each computer connects again (`claude mcp login dev-hub`,
+`devhub login`). Run it on staging or production only with the owner (backup first). Going back from plan 003 is
+restoring that backup (below), not `alembic downgrade`: the downgrade of 0004 refuses while any device,
+invitation or role exists, since machines cannot hold them (plan 003 I32); only an empty test database passes
+`DEVHUB_DOWNGRADE_DROPS_DATA=1`.
+
+`backup.sh` keeps the newest 3 pairs (`DEVHUB_BACKUPS_KEEP`); copy one to your PC to keep it longer:
+`scp devhub@<ip>:dev-hub/backups/devhub-<stamp>.dump .` and the `blobs-<stamp>.tgz` of the same stamp.
+
+Restore (owner, on the VPS, from `~/dev-hub`; `<stamp>` names the pair to restore). It replaces the database and
+the blob volume, so take a fresh `backup.sh` first when the current data may still matter:
+
+```sh
+P="docker compose -f compose.yaml -f deploy/compose.prod.yaml"
+$P down                                          # removes the containers, keeps the volumes
+docker volume rm devhub_pgdata devhub_blobs      # the data being replaced
+$P up -d --wait db                               # a new, empty database
+$P exec -T db pg_restore -U devhub -d devhub --clean --if-exists < backups/devhub-<stamp>.dump
+docker run --rm -v devhub_blobs:/data -v "$PWD/backups":/backup alpine:3.23 tar xzf /backup/blobs-<stamp>.tgz -C /data
+sh scripts/prod/start.sh
+```
+
+When the backup was taken before an update that changed the database, go back to the code of that time first:
+`git checkout <commit printed by update.sh as "Current commit">` before `start.sh`, and `git checkout main` again
+before the next `update.sh`. Never run `docker compose down -v` on the VPS: it deletes the data.
+
+## Teardown at the end of the Akamai trial (owner, before about 2027-02-25)
+
+The trial credit ends on 2027-03-01 (plan 004 D5.6).
+
+1. `sh scripts/prod/backup.sh`, then `scp` the newest dump and blobs archive to your PC.
+2. Cloud Manager → Linodes → `devhub-prod-sg` → Delete (its backups go with it; powering off does not stop billing).
+3. Images: delete any Recovery Image (kept up to 21 days).
+4. Volumes, Object Storage, NodeBalancers, Firewalls and reserved IPs: empty or deleted.
+5. Billing → Accrued Charges shows $0; optionally Administration → Account Settings → Close Account.
+6. Cloudflare: remove the A (and AAAA) record. GitHub: remove the deploy key.
+
+The R2 objects under `devhub/prod/` stay; deleting them is the owner's decision.

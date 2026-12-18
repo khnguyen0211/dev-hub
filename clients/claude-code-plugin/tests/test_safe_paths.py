@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from devhub_cli.config import CliError, server_from
+from devhub_cli.config import CliError, check_url
 from devhub_cli.safe_paths import safe_target
 
 
@@ -68,12 +68,12 @@ class PullTest(unittest.TestCase):
 
 
 class TransportTest(unittest.TestCase):
-    def test_plain_http_only_for_this_machine(self) -> None:
+    def test_plain_http_only_where_nobody_else_listens(self) -> None:
         for url in ["http://localhost:8080", "http://127.0.0.1:8765", "https://hub.example.com"]:
             with self.subTest(url=url):
-                self.assertTrue(server_from(url, "dh_x").url)
+                self.assertTrue(check_url(url))
         with self.assertRaises(CliError):
-            server_from("http://hub.example.com", "dh_x")
+            check_url("http://hub.example.com")
 
 
 if __name__ == "__main__":

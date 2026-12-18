@@ -14,22 +14,30 @@ build changed. It is slow, it loses detail, and it does not scale to teammates o
 
 ## The vision
 
-**dev-hub is the shared memory of a developer and their agents.** Every machine, every agent session and
-later every teammate reads from and writes to it, through an MCP server (for agents), a REST API (for apps
-such as cad-app) and a web UI (for people).
+**dev-hub is the shared memory of a team's users and their agents.** Every user, from any of their devices
+and through any agent session, reads from and writes to it with the role they hold in each project: through an
+MCP server (for agents), a REST API (for apps such as cad-app) and a web UI (for users). Terms: `docs/glossary.md`.
 
 Long term it holds everything the owner knows and reuses: context exchanged per ticket, the knowledge of
 each project harness, and the harnesses themselves as templates to fork for a new project.
 
 ## Users
 
-| User | Uses dev-hub through | Needs |
-|---|---|---|
-| Owner (developer) | Web UI, Claude Code on the dev machine | See and steer what agents exchange, review evidence |
-| Agent on the dev machine (owner) | MCP (Claude Code plugin) | Push project files and builds; pull runs and find causes |
-| Agent on the test machine (member) | MCP (Claude Code plugin) | Pull builds; push runs; read the project files of the build under test to explain odd behaviour |
-| Teammates (phase 2) | Web UI, MCP | Reference the same context and knowledge |
-| Other apps, e.g. cad-app (phase 3) | REST API | Read summaries quickly |
+A **user** is a person; rights come only from the **role** (`owner` or `member`) the user holds in a project.
+A user works from **devices** (computers such as the dev machine or the test machine), directly on the web or
+through an **agent** (Claude Code) that acts with that user's role. Devices and agents have no rights of their own
+(ADR 0011).
+
+| User, typically | Role in the project | Works through | Needs |
+|---|---|---|---|
+| Developer who creates the project | owner | Web UI; agent on the dev machine | Set the folder structure, invite users, push project files and builds, find causes in runs |
+| Tester | member | Web UI; agent on the test machine | Pull builds, push runs with logs, read the project files of the build under test to explain odd behaviour |
+| Teammate | owner or member, as invited | Web UI; agents on their devices | Use the same files, builds, runs and knowledge with only the rights given |
+| Server admin (the user made at install) | any, per project | Web UI | Server-wide views such as storage status |
+| Other apps, e.g. cad-app (phase 3) | — (API key, phase 3) | REST API | Read summaries quickly |
+
+One person may be owner of one project and member of another; the dev machine and the test machine may belong to
+the same user or to two users.
 
 ## Phases
 
@@ -37,8 +45,8 @@ Each phase ends when its exit criteria hold. A plan outside the current phase wa
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **1. MVP: shared project files, builds and runs** | Projects as folders whose structure the owner sets (ADR 0005); machines take part as owner or member; files with revisions and versions, pushed one-way, never deleted by a push; builds (.msi/.exe, SHA-256) and runs (logs, environment) as their own menus, linked run → build → project revision; agents read, search and push text through MCP and move files, builds and logs with the plugin's CLI, each machine with its own token (ADR 0006); web UI; Claude Code plugin; deploy on the VPS with Docker | The test machine's agent explains odd behaviour with the project files as they were for the build under test, and the dev machine's agent finds the cause from that run's logs, with no copy by hand |
-| 2. Team | Users, roles, invitations, per-workspace access, audit log, admin screens | A teammate joins and works on a shared thread with only the rights given |
+| **1. MVP: shared project files, builds and runs** | Projects as folders whose structure their owners set (ADR 0005); users with a role per project, invitations by e-mail link, devices connected through the browser (ADR 0011, plan 003); files with revisions and versions, pushed one-way, never deleted by a push; builds (.msi/.exe, SHA-256) and runs (logs, environment) as their own menus, linked run → build → project revision; agents read, search and push text through MCP and move files, builds and logs with the plugin's CLI; remote storage with local fallback (ADR 0008); web UI; Claude Code plugin; deploy on the VPS with Docker | A tester's agent on the test machine explains odd behaviour with the project files as they were for the build under test, and the developer's agent on the dev machine finds the cause from that run's logs, with no copy by hand and no token set by hand |
+| 2. Team | Teams of users given to projects together, audit log, admin screens (users, deactivation), e-mail delivery of invitations and password reset | A team joins a project in one step and the admin manages users without the server command line |
 | 3. External clients | API keys with scopes for apps, webhooks, read summaries (cad-app) | cad-app shows dev-hub data through the public API |
 | 4. Knowledge | Index the knowledge of project harnesses (from git), search across projects (full text, then semantic) | An agent in project A finds and cites a fact from project B's harness |
 | 5. Harness registry | Catalog of harness templates, fork and adapt a harness into a new project | A new project starts from a template in minutes |
@@ -57,5 +65,6 @@ Each phase ends when its exit criteria hold. A plan outside the current phase wa
 ## Not goals
 
 - Not a router of work: the MVP does not model tickets or turns (ADR 0003 to ADR 0005).
+- Not an identity provider for other systems: users exist to work in dev-hub projects.
 - Not a chat app between people, not an issue tracker (Jira stays where tickets live), not a CI system.
 - Not a replacement for each project's harness: dev-hub connects them.

@@ -1,4 +1,4 @@
-import { ProjectMachineTag } from "../../components/project-machine-tag";
+import { WhoTag } from "../../components/ui/WhoTag";
 // Right pane of Files: details, file versions (pick one to view it), the folder's description and types, and
 // the Markdown outline.
 import type { FileEntry, Folder } from "../../api/types";
@@ -24,7 +24,7 @@ export function FileInspector({ project, file, folder, version, onVersion }: {
         <KeyValue tight items={[
           [t("Folder", "Thư mục"), <span className="mono">{folder?.path || "(root)"}/</span>],
           [t("Version", "Phiên bản"), <span className="mono">{file.version} · r{file.revision}</span>],
-          [t("Pushed by", "Đẩy bởi"), <span className="row" style={{ gap: 6 }}><ProjectMachineTag name={file.pushed_by} />
+          [t("Pushed by", "Đẩy bởi"), <span className="row" style={{ gap: 6 }}><WhoTag who={file.pushed_by} />
             <time className="mono xs muted" title={absoluteTime(file.pushed_at, lang)}>{shortTime(file.pushed_at, lang)}</time></span>],
           [t("Size", "Kích thước"), <span className="mono">{formatSize(file.size)}</span>],
           ["SHA-256", <span className="mono xs ellip" style={{ display: "block" }} title={file.sha256}>{file.sha256.slice(0, 16)}…</span>],

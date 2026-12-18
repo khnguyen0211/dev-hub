@@ -1,5 +1,7 @@
-"""End-to-end run of plan 001: S1–S10 and S12 (AC-2, two machines with the devhub CLI and MCP), then S11 (AC-3,
-Playwright walks the web on that data in light and dark; `--no-browser` skips it).
+"""End-to-end run: plan 001 S1–S10 and S12 as two users with one device each (devhub CLI and MCP, both signed in
+through the browser flow, plan 003 AC-5), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
+and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), then the browser walks
+(Playwright: S11 review and S13 users, light and dark; `--no-browser` skips them).
 
   python scripts/e2e.py                 bring up the Docker stack (compose.yaml), run, leave it running
   python scripts/e2e.py --down          same, then remove the stack and its volumes
@@ -7,10 +9,11 @@ Playwright walks the web on that data in light and dark; `--no-browser` skips it
                                         the stack's remote storage points at a closed port: every upload
                                         falls back to the disk and must still succeed (plan 002 AC-2)
   python scripts/e2e.py --url URL --owner-command "CMD"
-                                        run against a server already running; CMD creates the owner
-                                        (it gets DEVHUB_OWNER_EMAIL and DEVHUB_OWNER_PASSWORD in its env)
+                                        run against a server already running; URL must be its DEVHUB_PUBLIC_URL
+                                        (the OAuth issuer); CMD creates the admin An Tran (it gets
+                                        DEVHUB_OWNER_EMAIL and DEVHUB_OWNER_PASSWORD in its env)
 
-The stack must be fresh (no owner yet). DEVHUB_HTTP_PORT picks the local port (default 8080). Exit code 0 when every scenario passes.
+The stack must be fresh (no user yet). DEVHUB_HTTP_PORT picks the local port (default 8080). Exit code 0 when every scenario passes.
 The stack never uses the remote storage keys of .env: no remote, or with --unreachable-remote a closed port.
 """
 
@@ -32,9 +35,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from e2e_support.clients import ROOT, StepFailed  # noqa: E402
+from checks.console import use_utf8_console  # noqa: E402
 from e2e_support.scenarios import SCENARIOS, World  # noqa: E402
+from e2e_support.scenarios_outage import s16_database_down  # noqa: E402
+from e2e_support.scenarios_users import SCENARIOS as USER_SCENARIOS  # noqa: E402
 
-OWNER_EMAIL = "owner@example.com"
+ADMIN_EMAIL = "an@example.com"  # the same as scripts/shared/review-common.ps1
+ADMIN_NAME = "An Tran"
 
 
 def storage_env(unreachable: bool) -> dict[str, str]:
@@ -65,22 +72,23 @@ def wait_ready(base: str, seconds: int = 120) -> None:
 
 
 def browser_walk(base: str, password: str) -> int:
-    """S11: Playwright signs in as the owner and walks every page on the data the scenarios left (AC-3)."""
+    """S11 and S13: Playwright signs in as An and walks every page on the data the scenarios left."""
     web = ROOT / "web"
     npm = shutil.which("npm")
     if npm is None or not (web / "node_modules").is_dir():
-        print("FAIL  S11 review in the web: npm or web/node_modules missing (run `npm ci` in web/)")
+        print("FAIL  browser walks: npm or web/node_modules missing (run `npm ci` in web/)")
         return 1
-    env = {**os.environ, "DEVHUB_E2E_URL": base, "DEVHUB_E2E_EMAIL": OWNER_EMAIL, "DEVHUB_E2E_PASSWORD": password}
+    env = {**os.environ, "DEVHUB_E2E_URL": base, "DEVHUB_E2E_EMAIL": ADMIN_EMAIL, "DEVHUB_E2E_PASSWORD": password}
     started = time.monotonic()
     done = subprocess.run([npm, "run", "-s", "e2e"], cwd=web, env=env)
     ok = done.returncode == 0
-    print(f"{'PASS' if ok else 'FAIL'}  S11 review in the web, light and dark  ({time.monotonic() - started:.1f}s)"
-          + ("  screenshots: test-output/s11/" if ok else ""))
+    print(f"{'PASS' if ok else 'FAIL'}  S11 review and S13 users in the web, light and dark  ({time.monotonic() - started:.1f}s)"
+          + ("  screenshots: test-output/s11/, test-output/s13/" if ok else ""))
     return 0 if ok else 1
 
 
 def main() -> int:
+    use_utf8_console()  # failure messages carry arrows and quoted answers
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url")
     parser.add_argument("--owner-command")
@@ -90,7 +98,7 @@ def main() -> int:
     args = parser.parse_args()
     # scripts/dev and scripts/stg pass the password they show the owner; otherwise a fresh random one.
     password = os.environ.get("DEVHUB_E2E_OWNER_PASSWORD") or "e2e-" + secrets.token_urlsafe(18)
-    env = {**os.environ, "DEVHUB_OWNER_EMAIL": OWNER_EMAIL, "DEVHUB_OWNER_PASSWORD": password}
+    env = {**os.environ, "DEVHUB_OWNER_EMAIL": ADMIN_EMAIL, "DEVHUB_OWNER_PASSWORD": password}
     if args.url:
         base = args.url.rstrip("/")
         if not args.owner_command:
@@ -105,11 +113,19 @@ def main() -> int:
         compose("up", "-d", "--build", "--wait", env=stack_env)
         wait_ready(base)
         compose("exec", "-T", "-e", "DEVHUB_OWNER_PASSWORD", "server", "python", "-m", "app.cli", "create-owner",
-                "--email", OWNER_EMAIL, env=stack_env)
+                "--email", ADMIN_EMAIL, "--name", ADMIN_NAME, env=stack_env)
     failed = 0
     with tempfile.TemporaryDirectory(prefix="devhub-e2e-") as work:
-        world = World(base, Path(work), OWNER_EMAIL, password)
-        for label, step in SCENARIOS:
+        world = World(base, Path(work), ADMIN_EMAIL, password)
+        steps = list(SCENARIOS + USER_SCENARIOS)
+        if args.url:
+            print("SKIP  S16 database down (needs the stack this script starts)")
+        else:  # stop and start the e2e stack's own database container
+            def database(up: bool) -> None:
+                compose("start" if up else "stop", "db", env=stack_env)
+
+            steps.append(("S16 database down", lambda w: s16_database_down(w, database)))
+        for label, step in steps:
             started = time.monotonic()
             try:
                 step(world)

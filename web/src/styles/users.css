@@ -1,0 +1,55 @@
+/* Users, invitations, devices and the connect page, ported from mockups/003-users-and-agent-sign-in/round-1 (users.css). */
+
+/* Who @ where: the user in ink, the device after an "@". */
+.who { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
+.who .av { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font: 600 9.5px var(--mono); flex: none; }
+.who b { font-weight: 600; }
+.who .at { color: var(--muted); font: 500 12px var(--mono); }
+.who .m { font-size: 12px; }
+td .mail { display: block; margin: 2px 0 0 26px; font: 11.5px var(--mono); color: var(--muted); }
+.tbl td:has(.mail) { padding-top: 6px; padding-bottom: 6px; }
+
+/* Rail: the "You" group sits right under the project pages. */
+.nav-group + .nav-group:not(.road) { margin-top: 4px; }
+
+/* A centred column inside the main area. */
+.page-in { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.page-in .page-head { margin-bottom: 0; }
+
+/* Invitation cards: one per project, the decision on the right. */
+.inv-list { display: flex; flex-direction: column; gap: 10px; }
+.inv { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ink); border-radius: var(--r); }
+.inv .mark { width: 44px; height: 44px; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font: 600 14px var(--mono); }
+.inv h2 { margin: 0 0 4px; font: 600 15px var(--mono); }
+.inv .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.inv .acts { display: flex; gap: 8px; }
+.inv.done { border-left-color: var(--pass); }
+.inv.gone { border-left-color: var(--line-strong); border-style: dashed; }
+.inv.gone .mark { background: var(--surface-2); color: var(--muted); }
+
+/* Copyable value: an invitation link, a command. */
+.copy { display: flex; align-items: stretch; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--sunken); min-width: 0; }
+.copy code { flex: 1; min-width: 0; padding: 8px 10px; font: 12.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; }
+.copy .btn { border: 0; border-left: 1px solid var(--line-strong); border-radius: 0; height: auto; }
+.steps .copy { margin-top: 6px; }
+
+/* Inline invite form in the Users panel. */
+.invite-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--sunken); }
+
+/* What a connected client may and may not do. */
+.grant { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.grant li { display: flex; gap: 8px; align-items: flex-start; }
+.grant li .icon { margin-top: 2px; flex: none; }
+.grant li.no { color: var(--muted); }
+.grant li.yes .icon { color: var(--pass); }
+.field-label { font-size: 12px; font-weight: 600; }
+.linklike { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* Connect page: the user's badge slides from this device to the hub and back. */
+.handshake { max-width: calc(var(--relay-h) * 720 / 170); }
+.handshake .badge rect { fill: var(--surface); stroke: var(--ink); }
+.handshake .badge text { font: 600 12px var(--mono); fill: var(--ink); }
+.handshake .badge text.ini { font-size: 8px; fill: var(--on-ink); }
+.handshake .badge { animation: handshake 4s ease-in-out infinite alternate; }
+@keyframes handshake { 0%, 10% { transform: translateX(0); } 90%, 100% { transform: translateX(250px); } }
+@media (prefers-reduced-motion: reduce) { .handshake .badge { animation: none; transform: translateX(125px); } }

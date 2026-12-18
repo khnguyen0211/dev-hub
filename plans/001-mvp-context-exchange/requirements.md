@@ -120,6 +120,9 @@ Pages: `home.html` (Overview), `files.html`, `builds.html`, `runs.html`, `activi
 | AC-6 | Storybook builds and shows every component with its states. | `npm run build-storybook` |
 | AC-7 | The owner installs the plugin on a machine, sets `DEVHUB_URL` and `DEVHUB_TOKEN`, and the agent lists projects. | Manual (owner) |
 
+AC-7 is verified on the first VPS deploy by plan 004 AC-2 to AC-6 (`plans/004-deploy-akamai/requirements.md`); since
+plan 003 a device signs in through the browser instead of `DEVHUB_TOKEN` (ADR 0011).
+
 ## 9. Decisions waiting for the owner
 
 The owner waived approval while away; these were decided by the agent and are listed for the review:

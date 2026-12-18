@@ -11,6 +11,8 @@ The status word is copied from the first line of each plan's `requirements.md` (
 |---|---|---|---|
 | 001 | [MVP: shared project files, builds and runs](../plans/001-mvp-context-exchange/requirements.md) | 1 | In progress |
 | 002 | [Remote object storage (R2 first, S3-compatible) with local fallback](../plans/002-object-storage/requirements.md) | 1 | In progress |
+| 003 | [Users, project roles, invitations and device sign-in](../plans/003-users-and-agent-sign-in/requirements.md) | 1 | Done |
+| 004 | [Deploy dev-hub on one Akamai VPS](../plans/004-deploy-akamai/requirements.md) | 1 | In progress |
 
 ## Backlog
 
@@ -26,7 +28,8 @@ Items not yet in a plan, by phase. A plan takes items from here.
 - [ ] CLI checks `min_plugin_version`; code-split the web bundle.
 
 ### Phase 2: Team
-- [ ] Users, roles, invitations, per-workspace access, audit log, admin screens.
+- [ ] Teams of users given to projects together, audit log, admin screens (users, deactivation), e-mail delivery of
+  invitations and password reset. (Users, project roles and invitations moved to phase 1, plan 003, ADR 0011.)
 
 ### Phase 3: External clients
 - [ ] Scoped API keys for apps, webhooks, summaries for cad-app.

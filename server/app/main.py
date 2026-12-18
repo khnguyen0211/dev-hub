@@ -11,21 +11,25 @@ from fastapi import FastAPI
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import install_error_handlers
-from app.api.routes import builds_runs, files, projects, system
+from app.api.routes import builds_runs, connect, files, invitations, me, project_users, projects, system
 from app.config import SERVER_VERSION, Settings, get_settings
 from app.infra.blob_storage import LocalBlobStorage
 from app.infra.clock import SystemClock
 from app.infra.db import Database
+from app.infra.jobs import start_jobs, stop_jobs
 from app.infra.logging import RequestLogMiddleware, configure_logging
 from app.infra.object_store_s3 import S3ObjectStore
+from app.infra.rate_limit import RateLimits
+from app.infra.request_context import RequestContextMiddleware
 from app.mcp import tools_files, tools_runs
 from app.mcp.server import build_mcp, mcp_http_app
-from app.modules.identity.limiter import LoginLimiter
-from app.modules.storage.background import start_jobs, stop_jobs
+from app.modules.devices import background as devices_background
+from app.modules.oauth import background as oauth_background
+from app.modules.storage import background as storage_background
 from app.modules.storage.remote_config import ConfigProblem, RemoteConfig, key_root, read_remote, read_tuning
 from app.modules.storage.remote_guard import RemoteGuard
 from app.modules.storage.service import StorageService
-from app.services import AppContext
+from app.services import AppContext, open_services
 from app.shared.ports import Clock, ObjectStore
 
 log = logging.getLogger("devhub.storage")
@@ -84,7 +88,7 @@ def build_context(settings: Settings, remote: ObjectStore | None = None, clock: 
         db=db,
         storage=build_storage(settings, db, the_clock, remote),
         clock=the_clock,
-        login_limiter=LoginLimiter(settings.login_max_failures, settings.login_window_seconds),
+        rate_limits=RateLimits.default(settings.login_max_failures, settings.login_window_seconds),
     )
 
 
@@ -97,7 +101,13 @@ def create_app(ctx: AppContext | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        jobs = start_jobs(context.storage)
+        jobs = start_jobs(
+            [
+                *storage_background.job_steps(context.storage),
+                *devices_background.job_steps(lambda: open_services(context)),
+                *oauth_background.job_steps(lambda: open_services(context)),
+            ]
+        )
         try:
             async with mcp.session_manager.run():
                 yield
@@ -117,10 +127,22 @@ def create_app(ctx: AppContext | None = None) -> FastAPI:
     )
     app.state.ctx = context
     install_error_handlers(app)
-    for router in (system.public, system.router, projects.router, files.router, builds_runs.router):
+    for router in (
+        system.public,
+        system.router,
+        me.router,
+        invitations.public,
+        invitations.router,
+        connect.router,
+        projects.router,
+        project_users.router,
+        files.router,
+        builds_runs.router,
+    ):
         app.include_router(router)
     app.include_router(system.api_fallback)  # unknown /api/* paths answer the JSON error, not the MCP mount
-    app.mount("/", mcp_http_app(mcp))  # last: serves /mcp and the OAuth resource metadata
+    app.mount("/", mcp_http_app(mcp))  # last: serves /mcp and the OAuth endpoints (D4.2)
     app.add_middleware(SecurityHeaders)
+    app.add_middleware(RequestContextMiddleware)
     app.add_middleware(RequestLogMiddleware)
     return app

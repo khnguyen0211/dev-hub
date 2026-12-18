@@ -1,9 +1,8 @@
-// Projects (mockup projects.html): project list with "new project" | the selected project's members and
-// structure, and the workspace's machines and tokens (owner).
+// Projects (mockup plan 003 members.html): my projects with "new project" | the selected project's users, pending
+// invitations, structure and deletion, as far as my permissions go.
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useCreateProject, useProject, useProjects } from "../../api/use-projects";
-import { useMe } from "../../api/use-session";
 import { TopBar } from "../../components/layout/TopBar";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
@@ -14,8 +13,9 @@ import { Note } from "../../components/ui/Note";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { countOf, initials } from "../../lib/format";
 import { useT } from "../../lib/i18n";
-import { MachinesPanel } from "./machines-panel";
-import { MembersPanel } from "./members-panel";
+import { DeleteProjectPanel } from "./delete-project-panel";
+import { PendingInvitations } from "./pending-invitations";
+import { ProjectUsersPanel } from "./project-users-panel";
 import { StructurePanel } from "./structure-panel";
 
 export function ProjectsPage() {
@@ -23,15 +23,13 @@ export function ProjectsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const projects = useProjects();
-  const me = useMe().data;
   const selected = params.get("project") ?? projects.data?.[0]?.name;
   const detail = useProject(selected ?? "");
   const create = useCreateProject();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(params.get("new") === "1"); // the Invitations page links here
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const permissions = detail.data?.permissions ?? [];
-  const isOwnerUser = me?.kind === "user";
 
   return (
     <>
@@ -51,11 +49,11 @@ export function ProjectsPage() {
                     <span className="mono xs muted">{p.run_count}</span>
                   </a>
                 ))}
-                {isOwnerUser && (
-                  <a href="#new" className="prow new" onClick={(e) => { e.preventDefault(); setOpen(true); }}>
-                    <span className="mark">+</span><span>{t("New project", "Dự án mới")}</span><span />
-                  </a>
-                )}
+                <a href="#new" className="prow new" onClick={(e) => { e.preventDefault(); setOpen(true); }}>
+                  <span className="mark">+</span><span>{t("New project", "Dự án mới")}</span><span />
+                </a>
+                <p className="xs muted" style={{ padding: "12px 14px" }}>{t("Create a project and you are its owner. You see only projects in which you hold a role.",
+                  "Bạn tạo project thì bạn là owner. Bạn chỉ thấy project mình có vai trò.")}</p>
               </>
             )}
           </div>
@@ -74,11 +72,12 @@ export function ProjectsPage() {
                     </div>
                     <Button onClick={() => navigate(`/p/${selected}/overview`)}>{t("Open", "Mở")}</Button>
                   </div>
-                  <MembersPanel project={selected} canManage={permissions.includes("manage_members")} isOwnerUser={isOwnerUser} />
+                  <ProjectUsersPanel project={selected} canManage={permissions.includes("manage_users")} onLeft={() => setParams({})} />
+                  <PendingInvitations project={selected} canManage={permissions.includes("manage_users")} />
                   <StructurePanel project={selected} canManage={permissions.includes("manage_structure")} />
+                  {permissions.includes("delete_project") && <DeleteProjectPanel project={selected} onDeleted={() => setParams({})} />}
                 </>
               )}
-            {isOwnerUser && <MachinesPanel />}
           </div>
         </section>
       </div>

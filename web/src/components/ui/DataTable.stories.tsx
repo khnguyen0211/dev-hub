@@ -18,3 +18,7 @@ function Demo() {
 const meta = { title: "UI/DataTable", component: Demo } satisfies Meta<typeof Demo>;
 export default meta;
 export const Selectable: StoryObj<typeof meta> = {};
+
+/** No rows: the table says what is missing instead of showing headers alone. */
+export const Empty: StoryObj<typeof meta> = { render: () => <DataTable<Row> label="Runs" rows={[]} rowKey={(r) => String(r.n)}
+  empty="No run yet. Push one with devhub push-run." columns={[{ key: "run", header: "Run", cell: (r) => r.name }, { key: "st", header: "Status", cell: (r) => r.status }]} /> };

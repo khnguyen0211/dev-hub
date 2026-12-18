@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from devhub_cli.config import CliError, Server
+from devhub_cli.config import CliError
 from devhub_cli.http import ApiError, Client, Upload
 
 PAYLOAD = b"MZ installer bytes\n" * 1000
@@ -48,13 +48,26 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
+class FixedToken:
+    """A session whose token never changes."""
+
+    def __init__(self, url: str) -> None:
+        self.url = url
+
+    def access_token(self) -> str:
+        return "dha_test_token"
+
+    def renew(self, rejected: str) -> str:
+        return rejected
+
+
 class ClientTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
-        cls.client = Client(Server(url=f"http://127.0.0.1:{cls.server.server_port}", token="dh_test_token"))
+        cls.client = Client(FixedToken(f"http://127.0.0.1:{cls.server.server_port}"))
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -73,7 +86,7 @@ class ClientTest(unittest.TestCase):
         self.assertIn(b'name="file0"; filename="Setup.msi"', seen["body"])
         self.assertIn(PAYLOAD, seen["body"])
         self.assertTrue(seen["type"].startswith("multipart/form-data; boundary=devhub-"))
-        self.assertEqual(seen["auth"], "Bearer dh_test_token")
+        self.assertEqual(seen["auth"], "Bearer dha_test_token")
         self.assertTrue(seen["agent"].startswith("devhub-cli/"))
 
     def test_query_values_are_encoded_and_none_dropped(self) -> None:
@@ -97,7 +110,7 @@ class ClientTest(unittest.TestCase):
             self.assertEqual(list(Path(tmp).glob("*.devhub-part")), [])
 
     def test_unreachable_server_is_a_cli_error(self) -> None:
-        client = Client(Server(url="http://127.0.0.1:1", token="dh_x"))
+        client = Client(FixedToken("http://127.0.0.1:1"))
         with self.assertRaises(CliError):
             client.get("/api/v1/meta")
 

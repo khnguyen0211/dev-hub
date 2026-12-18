@@ -52,6 +52,7 @@
 .btn.ghost:hover { background: var(--surface-2); }
 .btn.sm { height: 26px; padding: 0 8px; font-size: 12.5px; }
 .btn.danger { color: var(--fail); }
+.btn:disabled, .btn:disabled:hover { opacity: .45; cursor: not-allowed; } /* every disabled button looks unavailable */
 .btn.icon-only { width: 30px; padding: 0; }
 .input { height: 30px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); color: var(--ink); font: 13px var(--sans); width: 100%; }
 .input:focus { outline: 2px solid var(--dev); outline-offset: -1px; }
@@ -79,7 +80,7 @@ kbd { font: 500 11px var(--mono); border: 1px solid var(--line-strong); border-b
 .chip.test { color: var(--test); background: var(--test-soft); border-color: transparent; }
 .chip.ink { color: var(--on-ink); background: var(--ink); border-color: var(--ink); }
 .chip.plain { background: transparent; }
-/* Machine name: role square + mono name */
+/* Device name: square + mono name */
 .m { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--mono); white-space: nowrap; color: var(--ink); }
 .m::before { content: ""; width: 8px; height: 8px; flex: none; background: var(--ink); }
 .m.dev::before { background: var(--dev); }
@@ -108,6 +109,8 @@ pre.code, .code { font: 12.5px/1.6 var(--mono); background: var(--sunken); borde
 .note .icon { margin-top: 2px; }
 .empty { padding: 56px 24px; text-align: center; }
 .empty h2 { margin: 12px 0 6px; }
+.empty > .icon { margin-inline: auto; color: var(--muted); } /* Tailwind preflight makes svg a block: center it */
+.tbl tr.tbl-empty td { padding: 16px 12px; white-space: normal; color: var(--muted); font-size: 13px; }
 .skel { background: linear-gradient(90deg, var(--surface-2), var(--sunken), var(--surface-2)); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: var(--r); height: 12px; }
 @keyframes sk { to { background-position: -200% 0; } }
 

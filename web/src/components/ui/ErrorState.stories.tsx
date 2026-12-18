@@ -7,4 +7,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Network: Story = { args: { error: new TypeError("Failed to fetch"), onRetry: () => {} } };
-export const FromServer: Story = { args: { error: new ApiError(403, "forbidden", "This machine is not a member of the project.") } };
+export const FromServer: Story = { args: { error: new ApiError(403, "forbidden", "Only an owner of the project may do this.") } };

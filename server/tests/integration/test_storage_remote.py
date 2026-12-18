@@ -80,8 +80,8 @@ async def test_a_hanging_remote_falls_back_at_the_deadline(
     monkeypatch.setattr(remote_guard, "GRACE_SECONDS", 0.1)
     real_put = switch.inner.put_object_file
     switch.inner.put_object_file = lambda *a: (time.sleep(2), real_put(*a))  # type: ignore[method-assign]
-    started = time.monotonic()
     _, dev, _, _, _ = await standard_project(switch_hub)
+    started = time.monotonic()  # the upload only: making the project is not what the deadline is about
     assert (await publish(dev, "1.0.0", {"SampleSetup.msi": MSI})).status_code == 201
     assert time.monotonic() - started < 2
     assert {r[1] for r in await rows(switch_hub)} == {"local"}
@@ -120,7 +120,7 @@ async def test_a_corrupted_remote_object_is_never_served(switch_hub: Hub, s3_end
     assert not storage.local.path(workspace, msi_sha).exists()
 
 
-async def test_status_is_owner_only(remote_hub: Hub) -> None:
+async def test_status_is_admin_only(remote_hub: Hub) -> None:
     owner, dev, test, _, _ = await standard_project(remote_hub)
     await push(dev, {"knowledge/flow.md": (b"# flow\n", None)})
     for client in (owner, dev):

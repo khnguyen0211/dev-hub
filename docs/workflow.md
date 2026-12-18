@@ -27,7 +27,7 @@ words; quote them in the plan.
 |---|---|
 | `requirements.md` | Status line, the owner's request quoted, goals, users and scenarios, functional and non-functional requirements, out of scope, acceptance criteria, link to the mockup round |
 | `tech-design.md` | Architecture, components, data model, contracts (MCP tools, REST, packet), security impact, failure behaviour, decisions `D1…Dn` with who decided, risks |
-| `tasks.md` | §0 conventions and stop points, then ordered tasks, each naming the files it touches, the design section it covers (`D<n>` or a heading), its check, and its evidence once done |
+| `tasks.md` | §0 conventions and stop points, then ordered tasks, each naming the files it touches (a file it removes as `` `path` (deleted) ``; `scripts/checks/plan_checks.py` checks both once the task is ticked), the design section it covers (`D<n>` or a heading), its check, and its evidence once done |
 
 **Status** is the first line of `requirements.md`: `**Status:** <word> — <date> — <note>`, one of
 `Draft` → `Waiting for approval` → `Approved` → `In progress` → `Waiting for owner check` → `Done` (or `Dropped`).
@@ -79,7 +79,23 @@ until green.
 - Failure paths: what happens when the database, the storage or the network fails mid-way.
 - Docs and snapshots updated in the same commit.
 
-## 6. Checkpoints and context
+## 6. Branches
+
+ADR 0009 (owner, 2026-12-17):
+
+| Branch | Holds | Changes by |
+|---|---|---|
+| `main` | What is deployed or ready to deploy | Merging `develop` only |
+| `develop` | Finished work waiting for a release | Merging a work branch only |
+| `plan/NNN-<slug>` | The work of one plan | Commits; started from `develop` |
+| `feat/<slug>`, `fix/<slug>` | Work outside a plan (harness, small fixes, docs) | Commits; started from `develop` |
+
+- Start: `git checkout develop`, then `git checkout -b plan/NNN-<slug>` (or `feat/…`, `fix/…`).
+- Finish: the step is checkpointed, then `git checkout develop` and `git merge --no-ff <branch>`; release:
+  `git checkout main` and `git merge --no-ff develop`. The agent merges only when the owner asks.
+- Never commit on `develop` or `main`. A long branch takes `develop` in by a merge, never a rebase.
+
+## 7. Checkpoints and context
 
 A session can end at any time (usage limit, compaction, a closed terminal). So:
 

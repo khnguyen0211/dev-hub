@@ -1,10 +1,11 @@
 # dev-hub
 
-dev-hub is the place where developers and their Claude Code agents share context across machines and projects:
-a self-hosted server (Python API + MCP + web UI on Postgres, deployed with Docker on a VPS) plus a Claude Code
-plugin that every machine installs. First use: projects are folders whose structure the owner sets; a dev
-machine pushes files and builds, a test machine pulls builds and pushes runs (logs) linked to them. Vision:
-`docs/vision.md`. Working name; the folder is still `claude-cloud/` until the owner renames it.
+dev-hub is the place where users and their Claude Code agents share context across devices and projects: a
+self-hosted server (Python API + MCP + web UI on Postgres, deployed with Docker on a VPS) plus a Claude Code
+plugin. Each user holds a role (`owner` or `member`) per project; agents act with their user's role. First use:
+projects are folders whose structure their owners set; from the dev machine a user pushes files and builds, from
+the test machine a user pulls builds and pushes runs (logs) linked to them. Vision: `docs/vision.md`; terms:
+`docs/glossary.md`. Working name; the folder is still `claude-cloud/` until the owner renames it.
 
 **Where things stand is never written in this file.** It is in `docs/STATE.md`, which the SessionStart hook
 prints at the start of every session and after every compaction.
@@ -14,6 +15,7 @@ prints at the start of every session and after every compaction.
 | You are about to | Read first |
 |---|---|
 | Do anything (new session) | `docs/STATE.md` (printed for you), then what its "Next" names |
+| Name a concept (code, API, UI, docs) | `docs/glossary.md`: one word per concept, no synonym |
 | Plan or build a feature | `docs/workflow.md`, `docs/architecture.md`, the active `plans/NNN-*/` |
 | Change an MCP tool or REST endpoint | `docs/workflow.md` section "Contracts", skill `mcp-tool-design` |
 | Touch auth, tokens, uploads, deploy, secrets | `docs/security.md` |
@@ -56,8 +58,10 @@ prints at the start of every session and after every compaction.
     a second responsibility. Docs, plans, mockups and data files are exempt.
 12. **Git.** Commit at the end of every step (`/checkpoint`), `git add` by explicit path, Conventional Commits
     in English; changes in `.claude/` use `feat(harness)` / `fix(harness)`, never `chore` or `docs`. Work of a
-    plan happens on the branch `plan/NNN-<slug>`. Never push, amend, rebase, reset or force (the guard denies
-    push). The owner pushes and merges.
+    plan happens on the branch `plan/NNN-<slug>`. Branches (ADR 0009): work branches (`plan/NNN-<slug>`,
+    `feat/<slug>`, `fix/<slug>`) start from `develop` and merge into it; `develop` merges into `main`; never
+    commit on `develop` or `main`. Never push, amend, rebase, reset or force (the guard denies push). The owner
+    pushes; the agent merges only when the owner asks for that merge.
 13. **Cost.** At most 2 subagents at once; prefer reading files yourself. Use the `reviewer` subagent for a
     diff that touches contracts, auth, uploads or migrations.
 
@@ -93,7 +97,7 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 | `python scripts/check.py` | Fast checks: harness guardrails, hook tests, lint, types and unit tests of server, plugin and web, contract snapshots |
 | `python scripts/check.py --full` | Fast checks plus server integration tests against Postgres (`deploy/compose.test.yaml`), web and Storybook builds |
 | `python scripts/extract_transcript.py --list` | Lists recent sessions of this project (used by `/recover`) |
-| `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S12 with CLI, MCP and Playwright (`DEVHUB_HTTP_PORT` if 8080 is taken) |
+| `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S16 with CLI, MCP and Playwright (S16 stops the database; `DEVHUB_HTTP_PORT` if 8080 is taken) |
 | `docker compose up -d --build --wait` | Local stack on :8080 (`.env` from `.env.example`); runbook `deploy/CLAUDE.md` |
 
 Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.
@@ -105,7 +109,7 @@ Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.
 | `.claude/settings.json` | Deny rules (secrets, `git push`) and the hooks below |
 | `.claude/hooks/session_context.py` | SessionStart (`startup`, `resume`, `clear`, `compact`): prints STATE, git state, newest journal entry |
 | `.claude/hooks/pre_compact.py` | PreCompact: tells the compaction summary what it must keep |
-| `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`, asks before production and history rewrites |
+| `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`; asks only before another machine (production), history rewrites and MCP writes to external systems; local work passes |
 | `.claude/hooks/check_on_stop.py` | Stop: code changed → runs the fast checks, blocks once if red; reminds to `/checkpoint` when commits are newer than `STATE.md` |
 | `.claude/rules/*.md` | Path-scoped rules, loaded when you read or edit a matching file |
 | `.claude/skills/` | `/resume`, `/checkpoint`, `/recover`, `/mockup`, `/plan`, `/adr`, `/mcp-tool-design`, `/scenario-eval` |

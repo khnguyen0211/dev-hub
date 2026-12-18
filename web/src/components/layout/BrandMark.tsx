@@ -1,4 +1,4 @@
-// The dev-hub glyph: teal owner machine, the hub, orange member machine. Used by the rail and the sign-in page.
+// The dev-hub glyph: the dev side in teal, the hub, the test side in orange. Used by the rail and the sign-in page.
 export function BrandMark({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">

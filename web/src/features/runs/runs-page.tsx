@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useBuilds, useRun, useRuns, type RunFilters } from "../../api/use-builds-runs";
-import { ProjectMachineTag } from "../../components/project-machine-tag";
+import { WhoTag } from "../../components/ui/WhoTag";
 import { TopBar } from "../../components/layout/TopBar";
 import { StatusChip } from "../../components/ui/Chip";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -82,7 +82,7 @@ export function RunsPage() {
               <div className="isec">
                 <div className="lbl">{t("Details", "Chi tiết")}</div>
                 <KeyValue tight items={[
-                  [t("Pushed by", "Đẩy bởi"), <ProjectMachineTag name={run.pushed_by} />],
+                  [t("Pushed by", "Đẩy bởi"), <WhoTag who={run.pushed_by} />],
                   [t("At", "Lúc"), <time className="mono small" title={absoluteTime(run.created_at, lang)}>{shortTime(run.created_at, lang)}</time>],
                   [t("Error lines", "Dòng lỗi"), <span className="mono">{run.error_count}</span>],
                   [t("Pulled by", "Kéo về bởi"), run.pulled_by.length ? <span className="row" style={{ gap: 4 }}>{run.pulled_by.map((m) => <span key={m} className="chip pass sq mono">{m}</span>)}</span>

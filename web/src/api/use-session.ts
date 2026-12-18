@@ -1,19 +1,14 @@
 // Who is signed in, sign in and sign out, server meta and readiness.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError, unwrap } from "../lib/api";
+import { api, unwrap } from "../lib/api";
 import { keys } from "./keys";
 
+/** Who is signed in on this browser, or null. Asks `GET /api/v1/auth/session`, which answers 200 either way, so a
+ * signed-out page (login, join, connect) logs no 401 (plan 003 I27); `GET /me` is for devices. */
 export function useMe() {
   return useQuery({
     queryKey: keys.me,
-    queryFn: async () => {
-      try {
-        return unwrap(await api.GET("/api/v1/me"));
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) return null; // not signed in
-        throw error;
-      }
-    },
+    queryFn: async () => unwrap(await api.GET("/api/v1/auth/session")).user ?? null,
     staleTime: 60_000,
   });
 }

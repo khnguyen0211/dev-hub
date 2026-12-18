@@ -4,9 +4,14 @@ import type { ReactNode } from "react";
 
 export type Column<T> = { key: string; header: ReactNode; cell: (row: T) => ReactNode; width?: string; className?: string };
 
-export function DataTable<T>({ columns, rows, rowKey, selected, onSelect, className, label }: {
+/** The one row of an empty table body: what is missing and how to add it (rule web.md: every list has an empty state). */
+export function EmptyRow({ cols, children }: { cols: number; children: ReactNode }) {
+  return <tr className="tbl-empty"><td colSpan={cols}>{children}</td></tr>;
+}
+
+export function DataTable<T>({ columns, rows, rowKey, selected, onSelect, className, label, empty }: {
   columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string; selected?: string; onSelect?: (row: T) => void;
-  className?: string; label: string;
+  className?: string; label: string; empty?: ReactNode;
 }) {
   return (
     <table className={["tbl", className].filter(Boolean).join(" ")} aria-label={label}>
@@ -14,6 +19,7 @@ export function DataTable<T>({ columns, rows, rowKey, selected, onSelect, classN
         <tr>{columns.map((c) => <th key={c.key} style={c.width ? { width: c.width } : undefined}>{c.header}</th>)}</tr>
       </thead>
       <tbody>
+        {rows.length === 0 && empty && <EmptyRow cols={columns.length}>{empty}</EmptyRow>}
         {rows.map((row) => {
           const key = rowKey(row);
           return (

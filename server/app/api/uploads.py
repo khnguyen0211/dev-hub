@@ -77,7 +77,7 @@ async def parse_multipart[M: BaseModel](
     except MultiPartException as exc:
         raise InvalidInput(f"The multipart body is not valid: {exc.message}") from exc
     except OSError as exc:  # temporary storage full or failing
-        raise StorageFailed("The server could not store the upload; tell the owner (storage).") from exc
+        raise StorageFailed("The server could not store the upload; tell the admin (storage).") from exc
     raw = form.get(field)
     if not isinstance(raw, str):
         await form.close()

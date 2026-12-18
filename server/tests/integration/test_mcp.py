@@ -1,4 +1,4 @@
-"""S8, S9, S12 through the real MCP endpoint (/mcp over streamable HTTP, machine tokens), AC-5."""
+"""S8, S9, S12 through the real MCP endpoint (/mcp over streamable HTTP, device tokens), AC-5."""
 
 import uuid
 from contextlib import asynccontextmanager
@@ -18,9 +18,9 @@ FLOW_V2 = b"# Flow\nR1 Send DISPLAY_CLEAR.\nR4 Never flash while the display is 
 @asynccontextmanager
 async def mcp_client(hub: Hub, token: str | None):  # type: ignore[no-untyped-def]
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    http = httpx2.AsyncClient(transport=httpx2.ASGITransport(app=hub.app), base_url="http://test", headers=headers)
+    http = httpx2.AsyncClient(transport=httpx2.ASGITransport(app=hub.app), base_url="http://localhost", headers=headers)
     async with hub.app.router.lifespan_context(hub.app), http:
-        async with Client(streamable_http_client("http://test/mcp", http_client=http)) as client:
+        async with Client(streamable_http_client("http://localhost/mcp", http_client=http)) as client:
             yield client
 
 
@@ -31,8 +31,7 @@ async def call(client: Client, tool: str, **args: Any) -> Any:
 
 
 async def test_tools_listed_with_descriptions(hub: Hub) -> None:
-    owner = await hub.owner()
-    _, token, _ = await hub.machine(owner, "test-pc")
+    _, token = await hub.device(await hub.admin(), "test-pc")
     async with mcp_client(hub, token) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
     assert set(tools) == {
@@ -58,6 +57,8 @@ async def test_unauthenticated_mcp_is_refused(hub: Hub) -> None:
             headers={"Accept": "application/json, text/event-stream"},
         )
     assert response.status_code == 401
+    challenge = response.headers["www-authenticate"]  # what makes Claude Code start the sign-in
+    assert 'resource_metadata="http://localhost/.well-known/oauth-protected-resource/mcp"' in challenge
 
 
 async def test_read_file_at_build_returns_wrapped_old_version(hub: Hub) -> None:
@@ -119,7 +120,7 @@ async def test_push_files_dry_run_then_real_and_refusal(hub: Hub) -> None:
     assert done["revision"] == 1
     assert refused.is_error
     text = refused.content[0].text  # type: ignore[union-attr]
-    assert "push_refused" in text and "tmp/x.md" in text and "only the owner adds folders" in text
+    assert "push_refused" in text and "tmp/x.md" in text and "only an owner adds folders" in text
 
 
 async def test_dev_reads_run_log_with_grep(hub: Hub) -> None:

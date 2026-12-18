@@ -2,7 +2,7 @@
 
 Inside a git work tree the list comes from git (`ls-files --cached --others --exclude-standard`), so
 `.gitignore` is respected exactly as git does. Outside git the folder is walked, skipping well-known build and
-tool folders. Either way a secret deny list drops files that must never leave the machine (keys, `.env`,
+tool folders. Either way a secret deny list drops files that must never leave this machine (keys, `.env`,
 credentials), and the CLI's own `.dev-hub*` files are never sent.
 """
 

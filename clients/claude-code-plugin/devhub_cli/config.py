@@ -1,17 +1,15 @@
-"""Where the CLI finds its server, token, bound project and local sync state.
+"""Where the CLI finds its bound project and local sync state (the server and the sign-in: `credentials.py`).
 
-- Server and token: environment `DEVHUB_URL`, `DEVHUB_TOKEN` (or --url/--token). Never written to disk.
 - Binding: `.dev-hub.json` in the bound folder, `{"project": "<name>"}`; found by walking up from the current
   folder, like git finds `.git`. Holds no secret, so it may be committed.
 - Sync state: `.dev-hub/state.json` next to the binding, `{"files": {path: {"version": n, "sha256": h}}}`:
-  the version of each file this machine last pushed or pulled, used as the push's base version.
-  Machine-local; the CLI never uploads it.
+  the version of each file this folder last pushed or pulled, used as the push's base version.
+  Local to this copy; the CLI never uploads it.
 """
 
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -28,28 +26,17 @@ class CliError(Exception):
         self.code = code
 
 
-@dataclass(frozen=True)
-class Server:
-    url: str
-    token: str
+def check_url(url: str) -> str:
+    """The address of a dev-hub, without a trailing slash; plain http only where nobody else listens."""
+    from devhub_cli.safe_paths import plain_http_allowed  # late import: safe_paths imports CliError from here
 
-
-def server_from(url: str | None, token: str | None) -> Server:
-    url = (url or os.environ.get("DEVHUB_URL", "")).strip().rstrip("/")
-    token = (token or os.environ.get("DEVHUB_TOKEN", "")).strip()
-    if not url:
-        raise CliError("Set DEVHUB_URL to the dev-hub address, e.g. https://devhub.example.com.", 2)
+    url = url.strip().rstrip("/")
     if not url.startswith(("http://", "https://")):
-        raise CliError(f"DEVHUB_URL must start with http:// or https://, got {url!r}.", 2)
-    if url.startswith("http://"):
-        from devhub_cli.safe_paths import plain_http_allowed  # late import: safe_paths imports CliError from here
-
-        if not plain_http_allowed(url):
-            raise CliError(f"DEVHUB_URL {url} is plain http to a public host: the token would travel unencrypted. "
-                           "Use https:// (plain http is allowed only for localhost and the local network).", 2)
-    if not token:
-        raise CliError("Set DEVHUB_TOKEN to this machine's token (the owner creates it under Projects → Machines).", 2)
-    return Server(url=url, token=token)
+        raise CliError(f"The dev-hub address starts with http:// or https://, got {url!r}.", 2)
+    if url.startswith("http://") and not plain_http_allowed(url):
+        raise CliError(f"{url} is plain http to a public host: the sign-in would travel unencrypted. "
+                       "Use https:// (plain http is allowed only for localhost and the local network).", 2)
+    return url
 
 
 @dataclass

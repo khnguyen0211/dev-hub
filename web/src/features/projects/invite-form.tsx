@@ -1,0 +1,52 @@
+// Invite by e-mail (owners): the answer carries the link once, to send to a user who has no account yet.
+import { useState, type FormEvent } from "react";
+import { useInvite } from "../../api/use-invitations";
+import type { Role } from "../../api/types";
+import { Button } from "../../components/ui/Button";
+import { CopyField } from "../../components/ui/CopyField";
+import { Icon } from "../../components/ui/Icon";
+import { Input } from "../../components/ui/Input";
+import { Note } from "../../components/ui/Note";
+import { useT } from "../../lib/i18n";
+
+export function InvitationLink({ link, email }: { link: string; email: string }) {
+  const t = useT();
+  return (
+    <>
+      <CopyField label={t("Invitation link", "Link mời")} value={link} />
+      <span className="xs muted">{t(`Shown once. It works once, only for ${email}, and expires in 7 days.`, `Chỉ hiện một lần. Link dùng được một lần, chỉ cho ${email}, hết hạn sau 7 ngày.`)}</span>
+    </>
+  );
+}
+
+export function InviteForm({ project }: { project: string }) {
+  const t = useT();
+  const invite = useInvite(project);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<Role>("member");
+  const made = invite.data;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    invite.mutate({ email, role }, { onSuccess: () => setEmail("") });
+  };
+  return (
+    <>
+      <form className="invite-row" onSubmit={submit} aria-label={t("Invite a user", "Mời một người")}>
+        <Input icon="users" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} aria-label={t("E-mail to invite", "Email người được mời")}
+          placeholder={t("e-mail of the user to invite", "email người được mời")} autoComplete="off" />
+        <select className="input" value={role} onChange={(e) => setRole(e.target.value as Role)} aria-label={t("Role", "Vai trò")}>
+          <option value="member">member</option><option value="owner">owner</option></select>
+        <Button type="submit" variant="ink" disabled={!email || invite.isPending}>{t("Invite", "Mời")}</Button>
+      </form>
+      {invite.error && <div style={{ padding: "0 14px 12px", background: "var(--sunken)" }}><Note tone="fail">{invite.error.message}</Note></div>}
+      {made && (
+        <div className="panel-b col" style={{ gap: 8, borderTop: "1px solid var(--line)" }} role="status">
+          <div className="row" style={{ gap: 8 }}><span style={{ color: "var(--pass)" }}><Icon name="check" small /></span>
+            <span className="small">{t("Invitation created for", "Đã tạo lời mời cho")} <b>{made.invitation.email}</b> ({made.invitation.role}).{" "}
+              {t("A user with an account sees it at sign-in. If there is none yet, send this link:", "Người đã có tài khoản sẽ thấy khi đăng nhập. Nếu chưa có, gửi link này:")}</span></div>
+          <InvitationLink link={made.link} email={made.invitation.email} />
+        </div>
+      )}
+    </>
+  );
+}

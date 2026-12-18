@@ -1,6 +1,6 @@
 ---
 name: checkpoint
-description: Close a step of work on dev-hub so any later session (or another machine) can continue without explanation. Verifies the step, runs the checks, reviews the diff, overwrites docs/STATE.md, writes a journal entry in context-packet format, and commits by explicit path. Use at the end of every step (a task group of a plan, a mockup round, a plan draft, a harness change), when the owner says "checkpoint", "commit", "đóng bước", or before a session ends with work in progress.
+description: Close a step of work on dev-hub so any later session (or another computer) can continue without explanation. Verifies the step, runs the checks, reviews the diff, overwrites docs/STATE.md, writes a journal entry in context-packet format, and commits by explicit path. Use at the end of every step (a task group of a plan, a mockup round, a plan draft, a harness change), when the owner says "checkpoint", "commit", "đóng bước", or before a session ends with work in progress.
 argument-hint: "[optional: what the step was, e.g. 'plan 001 tasks T1-T4']"
 ---
 
@@ -12,6 +12,7 @@ One procedure for rules 2, 10 and 12 of `CLAUDE.md`. Step: `$ARGUMENTS` (else in
 - Branch: !`git branch --show-current`
 - Changed files: !`git status --short`
 - Last commit: !`git log --oneline -1`
+- Local time, for the journal entry's name and `date:`: !`python -c "import datetime; print(datetime.datetime.now().strftime('%Y-%m-%d %H:%M'))"`
 
 ## 1. Is the step really done?
 - Plan work: every task of the step is ticked in `tasks.md` with its evidence (command + result), or marked
@@ -34,7 +35,9 @@ Update the date in its first lines. Also update the plan's status line and the r
 changed (same word in both).
 
 ## 5. Write the journal entry (append)
-`docs/journal/YYYY-MM-DD-HHMM-<slug>.md` with the local time, in the format of `docs/context-packet.md`
+`docs/journal/YYYY-MM-DD-HHMM-<slug>.md` with the local time of "Live state" above (or the same command run
+now), never a time you guessed: a guessed time once made an older entry look newest. Same time in `date:` and
+in STATE's "Last update". Format of `docs/context-packet.md`
 (`kind: checkpoint`, `thread:` the plan or topic). Short: summary, decisions (who decided), done (paths),
 evidence (verified / not verified), next, open questions. Point to files; do not copy them.
 

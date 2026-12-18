@@ -52,6 +52,11 @@ export function relativeTime(iso: string, now: Date = new Date(), lang: "en" | "
   return iso;
 }
 
+/** True when the moment is at most `withinMs` ahead, or past. */
+export function isDue(iso: string, withinMs = 0): boolean {
+  return new Date(iso).getTime() - Date.now() <= withinMs;
+}
+
 /** "1 file", "3 files": the count with the singular or plural word (Vietnamese passes the same word twice). */
 export function countOf(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;

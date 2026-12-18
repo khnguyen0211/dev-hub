@@ -1,11 +1,28 @@
 #!/usr/bin/env sh
 # Production: run ON THE VPS, from the repository folder, by the owner (runbook deploy/CLAUDE.md).
 # Needs .env with POSTGRES_PASSWORD, DEVHUB_PUBLIC_URL=https://<domain>, DEVHUB_SITE_ADDRESS=<domain>.
-# Builds the same images as dev/stg, applies migrations on start, then checks /api/ready over https.
+# Builds the same images as dev/stg, applies migrations on start, then waits until /api/ready answers over https.
+# Exits 1 when it never does, so update.sh stops (plan 004 D12 F1, F2).
 set -eu
 cd "$(dirname "$0")/../.."
 [ -f .env ] || { echo "Missing .env (copy .env.example and fill in the production values)." >&2; exit 1; }
-docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d --build --wait
-url=$(docker compose -f compose.yaml -f deploy/compose.prod.yaml config | grep -m1 'DEVHUB_PUBLIC_URL:' | awk '{print $2}')
-curl -fsS "$url/api/ready" && echo && echo "dev-hub is up: $url"
-echo "First deploy only: docker compose exec server python -m app.cli create-owner --email <owner email>"
+compose() { docker compose -f compose.yaml -f deploy/compose.prod.yaml "$@"; }
+
+compose up -d --build --wait
+url=$(compose config | grep -m1 'DEVHUB_PUBLIC_URL:' | awk '{print $2}')
+
+# `up --wait` only waits for the proxy's internal health check; Caddy gets the TLS certificate in the background,
+# so the first https answer can take a while on a new domain. Try every 3 s for up to 90 s.
+tries=0
+until last_error=$(curl -fsS --max-time 5 -o /dev/null "$url/api/ready" 2>&1); do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 30 ]; then
+    echo "dev-hub did not answer $url/api/ready within 90 s. Last error: $last_error" >&2
+    echo "Check DNS (getent hosts <domain>), then the logs:" >&2
+    echo "  docker compose -f compose.yaml -f deploy/compose.prod.yaml logs --tail 100 proxy server" >&2
+    exit 1
+  fi
+  sleep 3
+done
+echo "dev-hub is up: $url"
+echo "First deploy only: docker compose exec server python -m app.cli create-owner --email <owner email> --name \"<name>\""

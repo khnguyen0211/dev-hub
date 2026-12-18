@@ -13,14 +13,14 @@ import json
 import os
 import ssl
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import quote, urlencode, urlsplit
 
 from devhub_cli import __version__
-from devhub_cli.config import CliError, Server
+from devhub_cli.config import CliError
 
 CHUNK = 1024 * 1024
 TIMEOUT_SECONDS = 600
@@ -48,45 +48,55 @@ def segment(value: str) -> str:
     return quote(value, safe="")
 
 
+class TokenSource(Protocol):
+    """Who calls: the server's address and a token, renewed when the server refuses it (`auth.Session`)."""
+
+    url: str
+
+    def access_token(self) -> str: ...
+
+    def renew(self, rejected: str) -> str: ...
+
+
+def request(url: str, method: str, path: str, body: Any, headers: dict[str, str], timeout: float = TIMEOUT_SECONDS
+            ) -> http.client.HTTPResponse:
+    """One request on its own connection; redirects are not followed, so a token never goes to another address."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    connection = (
+        http.client.HTTPSConnection(host, parts.port, timeout=timeout, context=ssl.create_default_context())
+        if parts.scheme == "https" else http.client.HTTPConnection(host, parts.port, timeout=timeout))
+    try:
+        connection.request(method, parts.path.rstrip("/") + path, body=body, headers={
+            "User-Agent": f"devhub-cli/{__version__}", "Accept": "application/json", **headers})
+        return connection.getresponse()
+    except (OSError, http.client.HTTPException) as exc:
+        connection.close()
+        raise CliError(f"Cannot reach {url}: {exc}") from exc
+
+
 class Client:
-    def __init__(self, server: Server) -> None:
-        self.server = server
-        parts = urlsplit(server.url)
-        self._https = parts.scheme == "https"
-        self._host = parts.hostname or ""
-        self._port = parts.port
-        self._prefix = parts.path.rstrip("/")
+    def __init__(self, session: TokenSource) -> None:
+        self.session = session
+        self.url = session.url
 
     # -- plumbing -------------------------------------------------------------------------------------------
-    def _connection(self) -> http.client.HTTPConnection:
-        if self._https:
-            return http.client.HTTPSConnection(
-                self._host, self._port, timeout=TIMEOUT_SECONDS, context=ssl.create_default_context()
-            )
-        return http.client.HTTPConnection(self._host, self._port, timeout=TIMEOUT_SECONDS)
-
-    def _headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
-        headers = {
-            "Authorization": f"Bearer {self.server.token}",
-            "User-Agent": f"devhub-cli/{__version__}",
-            "Accept": "application/json",
-        }
-        headers.update(extra or {})
-        return headers
-
     def _url(self, path: str, query: dict[str, Any] | None = None) -> str:
         clean = {k: _query_value(v) for k, v in (query or {}).items() if v is not None}
-        return self._prefix + path + (("?" + urlencode(clean)) if clean else "")
+        return path + (("?" + urlencode(clean)) if clean else "")
 
-    def _send(self, method: str, url: str, body: Any = None, headers: dict[str, str] | None = None
+    def _send(self, method: str, url: str, body: Callable[[], Any] | None = None, headers: dict[str, str] | None = None
               ) -> http.client.HTTPResponse:
-        connection = self._connection()
-        try:
-            connection.request(method, url, body=body, headers=self._headers(headers))
-            return connection.getresponse()
-        except (OSError, http.client.HTTPException) as exc:
-            connection.close()
-            raise CliError(f"Cannot reach {self.server.url}: {exc}") from exc
+        """`body` makes the content anew for each try: a refused token is renewed and the request sent once more."""
+        token = self.session.access_token()
+        for last in (False, True):
+            response = request(self.url, method, url, body() if body else None,
+                               {"Authorization": f"Bearer {token}", **(headers or {})})
+            if response.status != 401 or last:
+                return response
+            response.close()
+            token = self.session.renew(token)
+        raise AssertionError("unreachable")
 
     def _json(self, response: http.client.HTTPResponse) -> Any:
         raw = response.read()
@@ -102,14 +112,15 @@ class Client:
 
     def post(self, path: str, payload: dict[str, Any]) -> Any:
         body = json.dumps(payload).encode()
-        return self._json(self._send("POST", self._url(path), body, {"Content-Type": "application/json"}))
+        return self._json(self._send("POST", self._url(path), lambda: body, {"Content-Type": "application/json"}))
 
     def multipart(self, path: str, field: str, meta: dict[str, Any], uploads: list[Upload]) -> Any:
         boundary = "devhub-" + uuid.uuid4().hex
         meta_bytes = json.dumps(meta).encode()
-        length, body = _multipart_body(boundary, field, meta_bytes, uploads)
+        length, _ = _multipart_body(boundary, field, meta_bytes, uploads)
         headers = {"Content-Type": f"multipart/form-data; boundary={boundary}", "Content-Length": str(length)}
-        return self._json(self._send("POST", self._url(path), body, headers))
+        return self._json(self._send(
+            "POST", self._url(path), lambda: _multipart_body(boundary, field, meta_bytes, uploads)[1], headers))
 
     # -- downloads -----------------------------------------------------------------------------------------
     def download(self, route: str, target: Path, expected_sha256: str | None, /, **query: Any) -> str:

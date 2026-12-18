@@ -6,7 +6,7 @@ from pathlib import Path
 
 from devhub_cli.commands_builds_runs import parse_env
 from devhub_cli.commands_files import plan_local
-from devhub_cli.config import CliError, find_binding, load_binding, server_from, write_binding
+from devhub_cli.config import CliError, find_binding, load_binding, write_binding
 from devhub_cli.listing import folders_of, is_secret, list_files, sha256_of
 
 
@@ -82,15 +82,6 @@ class BindingTest(unittest.TestCase):
             (root / ".dev-hub" / "state.json").write_text("{broken", encoding="utf-8")
             with self.assertRaises(CliError):
                 load_binding(root)
-
-    def test_server_settings_are_required_and_checked(self) -> None:
-        with self.assertRaises(CliError):
-            server_from("", "dh_x")
-        with self.assertRaises(CliError):
-            server_from("devhub.example.com", "dh_x")
-        with self.assertRaises(CliError):
-            server_from("https://devhub.example.com", "")
-        self.assertEqual(server_from("https://devhub.example.com/", "dh_x").url, "https://devhub.example.com")
 
 
 class PlanTest(unittest.TestCase):

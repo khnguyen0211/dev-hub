@@ -10,6 +10,7 @@ import { LoginPage } from "./login-page";
 
 const session = vi.hoisted(() => ({
   login: { mutate: vi.fn(), error: null as Error | null, isPending: false },
+  landing: vi.fn(async (wanted: string) => wanted),
   ready: { isPending: false, isError: false, error: null as Error | null },
 }));
 vi.mock("../../api/use-session", () => ({
@@ -17,6 +18,8 @@ vi.mock("../../api/use-session", () => ({
   useReady: () => session.ready,
   useMeta: () => ({ data: { server_version: "0.1.0" } }),
 }));
+
+vi.mock("../../api/use-invitations", () => ({ useLanding: () => session.landing }));
 
 function page(from?: string) {
   return render(
@@ -68,11 +71,12 @@ describe("LoginPage", () => {
     expect(screen.getByText("0.1.0")).toBeTruthy();
   });
 
-  it("goes to the page asked for after signing in", () => {
+  it("goes to the page asked for after signing in", async () => {
     answer("ok");
     page("/p/sample-project/files");
     signIn();
-    expect(screen.getByText("landed on the page asked for")).toBeTruthy();
+    expect(await screen.findByText("landed on the page asked for")).toBeTruthy();
+    expect(session.landing).toHaveBeenCalledWith("/p/sample-project/files");
   });
 
   it("clears the password after a wrong password only", () => {

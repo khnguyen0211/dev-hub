@@ -5,9 +5,11 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DBAPIError, OperationalError
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.infra.database_down import RETRY_AFTER_SECONDS, describe, is_database_down
 from app.infra.logging import request_id_var
 from app.shared.errors import AppError
 
@@ -46,20 +48,25 @@ def install_error_handlers(app: FastAPI) -> None:
             _body("invalid_input", "Some input is not valid; see details.", {"problems": problems}), status_code=422
         )
 
-    @app.exception_handler(OperationalError)
-    async def database_down(_: Request, exc: OperationalError) -> JSONResponse:
-        log.error("database unavailable: %s", type(exc).__name__)
-        return JSONResponse(_body("unavailable", "The database is not reachable; try again shortly."), status_code=503)
-
+    # Database and network errors are handled here (answered, not re-raised); `Exception` is the last resort.
     @app.exception_handler(DBAPIError)
+    @app.exception_handler(PoolTimeout)
+    @app.exception_handler(OSError)
     @app.exception_handler(Exception)
     async def unexpected(_: Request, exc: Exception) -> JSONResponse:
-        log.exception("unhandled error")
+        if is_database_down(exc):  # lost or unreachable, not an error the database answered (infra/database_down.py)
+            log.error("database unavailable", extra={"fields": describe(exc)})
+            return JSONResponse(
+                _body("unavailable", "The database is not reachable; try again shortly."),
+                status_code=503,
+                headers={"Retry-After": str(RETRY_AFTER_SECONDS)},
+            )
+        log.exception("unhandled error", extra={"fields": describe(exc)})
         rid = request_id_var.get()
         return JSONResponse(
             _body(
                 "internal",
-                f"Something failed on the server (request {rid}); try again or tell the owner this request id.",
+                f"Something failed on the server (request {rid}); try again or tell the admin this request id.",
             ),
             status_code=500,
         )
