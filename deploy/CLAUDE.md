@@ -42,8 +42,8 @@ never logs in to the server or the accounts. Never paste `.env` values, keys or 
      inbound rules TCP 80, TCP 443 and UDP 443 from all IPv4 and IPv6. SSH from any address is the recommendation
      (your address changes; key-only login is the control).
    - Linodes → Create: region `SG, Singapore 2 (sg-sin-2)`, image Ubuntu 24.04 LTS, Shared CPU → Linode 4 GB, label
-     `devhub-prod-sg`, a strong root password, **your SSH public key ticked**, Disk Encryption on, Backups as you
-     decided (recommended on), firewall `devhub-fw`.
+     `devhub-prod-sg`, a strong root password, **your SSH public key ticked**, Disk Encryption on, Backups off (plan 004
+     §9.2: a test server; `backup.sh` + `scp` instead), firewall `devhub-fw`.
 2. **Bootstrap**, from your PC: `scp scripts/prod/bootstrap.sh root@<ip>:/root/`, then `ssh root@<ip>` and
    `bash bootstrap.sh`. It installs updates, swap, the user `devhub` (asks for its sudo password), Docker, log
    rotation and ufw. At step 9 open a **second terminal**, run `ssh devhub@<ip>`, and type `yes` in the first one

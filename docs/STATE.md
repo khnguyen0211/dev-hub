@@ -8,7 +8,8 @@ which plan 004 `plans/004-deploy-akamai/` does: **In progress**, agent tasks T1�
 Plan 003: Done, merged into `develop`.
 
 ## Now
-Branch `plan/004-deploy-akamai` from `develop`, not merged; no remote yet. Domain `dev-hub.cloud` (owner, bought
+Plan 004 work merged into `develop` and `main` (owner, 2026-12-18); no remote yet, the owner creates the private
+GitHub repository and pushes. Domain `dev-hub.cloud` (owner, bought
 2026-12-18). Everything the owner needs on the server is ready and checked locally:
 - `scripts/prod/bootstrap.sh` (fresh Ubuntu 24.04 VPS, SSH hardening after a typed yes), `update.sh` (backup → pull
   → start → ready), `start.sh` (waits for `/api/ready`, exits 1), `backup.sh` (keeps 3, cleans up on failure).
@@ -23,8 +24,8 @@ Branch `plan/004-deploy-akamai` from `develop`, not merged; no remote yet. Domai
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner (T9): merge `plan/004-deploy-akamai` → `develop` → `main` (`--no-ff`, or ask the agent to merge), create
-   the private GitHub repository, push `main` and `develop`; the CI run is AC-1.
+1. Owner (T9): create the private GitHub repository, `git remote add origin …`, push `main` and `develop`; the CI
+   run is AC-1. The agent guides the server steps live (owner: "vừa làm vừa hướng dẫn tôi").
 2. Owner (T10): Akamai firewall + Linode, `bootstrap.sh`, deploy key, clone, `.env`, `storage check`
    (`deploy/CLAUDE.md` "Deploy on Akamai" steps 1–5).
 3. Owner (T11): DNS A record `dev-hub.cloud` → the Linode IPv4 (DNS only), `start.sh`, `create-owner`, then
@@ -34,7 +35,7 @@ Branch `plan/004-deploy-akamai` from `develop`, not merged; no remote yet. Domai
 5. Later: `evals/run.py` (scenario runner), plan 003 `tasks.md` §4 items.
 
 ## Waiting for the owner
-- Plan 004 §9.2–9.4: Akamai Backups on? SSH from any address? GitHub repository name (recommended `dev-hub`)?
+- Plan 004 §9.4: GitHub repository name. (§9.2 Backups off, §9.3 SSH from any address: owner 2026-12-18.)
 - The same prompt policy in `~/.claude` for other projects (only this repository's guard was changed).
 - OAuth metadata lists `client_secret_post`/`basic`, not `none` (SDK default, D4.2): add `none`? (plan 003 I39)
 - "account" in the join and connect pages and in `has_account` versus `docs/glossary.md`: allow it or rename.

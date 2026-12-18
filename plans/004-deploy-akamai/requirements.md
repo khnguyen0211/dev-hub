@@ -110,11 +110,12 @@ of the review before implementation (tech design D12).
 1. **Domain name**: `dev-hub.cloud` (owner, 2026-12-18: "tên domain: dev-hub.cloud, tôi vừa mua domain này"). The site
    runs on the domain itself. DNS on Cloudflare, record A first (AAAA only after the smoke test is green, D12 F8),
    proxy status **DNS only**.
-Items 2–4 are not answered yet; each is chosen by the owner in an account (Cloud Manager, GitHub) while following
-the runbook, which states the recommendation. They do not block the agent's tasks T1–T8.
+Items 2 and 3 answered by the owner on 2026-12-18 ("ko bật backup gì cả, test thử thôi. ssh mọi địa chỉ, vì tôi đi
+nhiều nơi, dùng nhiều wifi ko có IP cố định"); item 4 is chosen by the owner when creating the repository.
 
-2. **Akamai Backups** ($5/month, not encrypted at rest). Recommendation: on.
-3. **SSH source** in the Akamai firewall: any address (key-only login) or only the owner's address. Recommendation:
+2. **Akamai Backups** ($5/month, not encrypted at rest): **off** (owner: a test server). `backup.sh` before each
+   update is the only backup; copy one to the PC with `scp` when the data matters.
+3. **SSH source** in the Akamai firewall: **any address** (owner: no fixed IP). Recommendation was the same:
    any address, because the owner's address changes; key-only login and no root login are the controls.
 4. **Repository name** on GitHub and its default branch. Recommendation: private repository `dev-hub`, default
    branch `main`; `develop` pushed too.
