@@ -39,7 +39,7 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
    (owner), CI green, `update.sh` on the VPS, then `python scripts/smoke_prod.py https://dev-hub.cloud`.
 
 ## Waiting for the owner
-- Push `develop`; delete the 12 old local branches (all merged into `develop`; `git branch -d`)? Review I1–I22.
+- Push `develop` (local and origin now hold only `develop` and `main`). Review I1–I22.
 - Continuous deploy: option B of ADR 0012 (GHCR + Actions over SSH with approval) after plan 005; backlog or ADR?
 - Local `.env`: the Postgres password holds `@`, which `DEVHUB_DATABASE_URL` in `compose.yaml` does not encode, so
   the local Docker stack's server cannot reach its database (found 2026-12-19 in T6). Change the password or encode it.
