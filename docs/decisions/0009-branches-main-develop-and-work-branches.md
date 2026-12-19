@@ -1,6 +1,6 @@
 # 0009. Work on branches from develop; develop merges into main; nobody works on develop or main
 
-- Status: Accepted
+- Status: Superseded by 0016
 - Date: 2026-12-17
 - Decided by: owner ("từ develop, checkout ra các feature để dev; dev trên nhánh feat xong, merge vào develop;
   từ develop merge lại vào main; ko dev trực tiếp trên develop hay main")

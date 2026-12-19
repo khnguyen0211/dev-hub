@@ -2,8 +2,8 @@
 
 ## 0. Conventions and stop points
 
-Branch `plan/005-project-trees-and-sub-folders` from `develop` (made 2026-12-19 after merging
-`fix/state-after-first-deploy`). One commit per task group with `/checkpoint`, `git add` by explicit path. Check per
+Work on `develop` (ADR 0016, owner 2026-12-19; until then the branch `plan/005-project-trees-and-sub-folders`,
+merged into `develop` with everything it held). One commit per task group with `/checkpoint`, `git add` by explicit path. Check per
 task: the command in the row, then `python scripts/check.py`; `python scripts/check.py --full` before a group closes.
 Tests first where a rule is new (a failing test, then the code). Files stay under 300 lines.
 
@@ -33,7 +33,7 @@ Stop points (ask the owner):
 
   (`lower()` is close enough to `name_key` for a precheck; `names check` uses the exact rule.) Expected: `(0 rows)`.
 - T14: an eval that fails because of a contract (not a description): stop with the transcript.
-- Merging the branch into `develop` and `main`: only when the owner asks. Production (T17): the owner, or the agent
+- `git merge --ff-only develop` into `main`: only when the owner asks. Production (T17): the owner, or the agent
   over SSH with the owner's approval in the prompt.
 
 ## 1. Tasks
@@ -57,7 +57,7 @@ Stop points (ask the owner):
 | T15 | Docs and the rename: `CLAUDE.md` (working folder line), `docs/STATE.md`; glossary (build, run, archive, kind, folder, open folder deprecated, "Pushes create folders", name key); `docs/architecture.md` (module `records`, rule lists, content kind, the error model and envelope, D1.1 extension table); `docs/security.md` (D6 rows); README status (deployed); `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md` (`SERVER_VERSION` 0.3.0 moved to T18); `docs/roadmap.md` backlog (rename of folders, envelope in OpenAPI) | `CLAUDE.md`, `docs/STATE.md`, `docs/glossary.md`, `docs/architecture.md`, `docs/security.md`, `README.md`, `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`, `docs/roadmap.md` | D1.1, D6, FR-15 | `git grep -n "claude-cloud" -- . ":!docs/journal" ":!plans/005-project-trees-and-sub-folders"` prints nothing (AC-11); `python scripts/check.py` green | [ ] | |
 | T18 | Which code runs (FR-16, D4.2 meta, D4.4, D4.5, D8): `MetaOut` with `commit` and `Settings.commit` (validated); Dockerfile `ARG`/`ENV`/`LABEL` after every `COPY`; compose build argument and image tags 0.3.0; `start.sh` exports the commit and checks the answered one; `update.sh` exports it before `build server`; `e2e.py` passes it and S1 asserts it; `smoke_prod.py` prints it and takes `--commit`; `version_checks.py` with a passing and a failing sample; `SERVER_VERSION` and the versions in `pyproject.toml`, `package.json` and their lock files 0.3.0; web `formatServerVersion` in the rail and the sign-in frame; `devhub status` prints the commit, `--json` `server_commit`; plugin 0.3.1 with `CHANGELOG.md`; snapshots and `api-types.ts` regenerated; runbook `deploy/CLAUDE.md` "Update" says the deploy checks the commit | `server/app/config.py`, `server/app/api/routes/system.py`, `server/Dockerfile`, `compose.yaml`, `scripts/prod/start.sh`, `scripts/prod/update.sh`, `scripts/e2e.py`, `scripts/e2e_support/scenarios.py`, `scripts/smoke_prod.py`, `scripts/checks/version_checks.py`, `scripts/checks/tests/test_version_checks.py`, `scripts/check.py`, `server/pyproject.toml`, `server/uv.lock`, `web/package.json`, `web/package-lock.json`, `web/src/lib/server-version.ts`, `web/src/lib/server-version.test.ts`, `web/src/components/layout/Rail.tsx`, `web/src/features/auth/sign-in-frame.tsx`, `clients/claude-code-plugin/devhub_cli/commands_files.py`, its test, `plugin.json`, `__init__.py`, `CHANGELOG.md`, `contracts/openapi.json`, `web/src/api/api-types.ts`, `deploy/CLAUDE.md`, `server/tests/unit/` (settings), `server/tests/integration/` (meta with and without a commit) | D8, D10.21–D10.24 | unit: an empty commit is `None`, `zz12345` and `abc` refused, `c650089` kept; integration: meta answers `commit` `null` by default and the value when set; `version_checks` samples; web test of the three cases; plugin test of `status` with and without a commit; `shellcheck scripts/prod/*.sh`; `python scripts/e2e.py` S1 asserts the commit; `python scripts/check.py --full` green | [ ] | |
 | T16 | Verify and review: `check.py --full`; `e2e.py`; browser check of Builds, Runs, Files, Projects at 1440 px light and dark against round 2, screenshots looked at, console read; `reviewer` subagent on `develop...HEAD` (contracts, uploads, migration); fixes; AC evidence; steps for the owner (T17) written in §2 | the files the review names | D9, D11 | AC-1 to AC-9, AC-11 to AC-13 (local part) | [ ] | |
-| T17 | **owner**: merge to `develop` and `main`, push; on the VPS `update.sh` (it runs `names check` first), `smoke_prod.py https://dev-hub.cloud`, plugin 0.3.1 on `dev-pc` and `test-pc`, a push into a new ticket folder from Claude Code; the web rail shows `0.3.0 · <deployed commit>` (AC-13). After the deploy every existing project has "Pushes create folders" on (D8); turn it off per project in Projects → Structure where it is not wanted | — | D8 | AC-10, AC-13 | [ ] | |
+| T17 | **owner**: ask for `main` to take `develop` (`--ff-only`), push; on the VPS `update.sh` (it runs `names check` first), `smoke_prod.py https://dev-hub.cloud`, plugin 0.3.1 on `dev-pc` and `test-pc`, a push into a new ticket folder from Claude Code; the web rail shows `0.3.0 · <deployed commit>` (AC-13). After the deploy every existing project has "Pushes create folders" on (D8); turn it off per project in Projects → Structure where it is not wanted | — | D8 | AC-10, AC-13 | [ ] | |
 
 ## 2. Verification
 

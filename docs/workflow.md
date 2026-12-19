@@ -81,19 +81,22 @@ until green.
 
 ## 6. Branches
 
-ADR 0009 (owner, 2026-12-17):
+ADR 0016 (owner, 2026-12-19; supersedes ADR 0009):
 
 | Branch | Holds | Changes by |
 |---|---|---|
-| `main` | What is deployed or ready to deploy | Merging `develop` only |
-| `develop` | Finished work waiting for a release | Merging a work branch only |
-| `plan/NNN-<slug>` | The work of one plan | Commits; started from `develop` |
-| `feat/<slug>`, `fix/<slug>` | Work outside a plan (harness, small fixes, docs) | Commits; started from `develop` |
+| `develop` | All work: plans, features, fixes, harness, docs | Commits, each with `python scripts/check.py` green |
+| `main` | What is deployed or ready to deploy | `git merge --ff-only develop` only |
 
-- Start: `git checkout develop`, then `git checkout -b plan/NNN-<slug>` (or `feat/…`, `fix/…`).
-- Finish: the step is checkpointed, then `git checkout develop` and `git merge --no-ff <branch>`; release:
-  `git checkout main` and `git merge --no-ff develop`. The agent merges only when the owner asks.
-- Never commit on `develop` or `main`. A long branch takes `develop` in by a merge, never a rebase.
+- No other branch is created. Start any work with `git checkout develop` (the SessionStart hook prints the branch).
+- Release: at a checkpoint with `python scripts/check.py --full` and `python scripts/e2e.py` green and no task
+  group half done, the agent runs `git checkout main && git merge --ff-only develop && git checkout develop`, only
+  when the owner asks. The owner pushes (`git push origin develop main`); CI checks every push; deploy is
+  `scripts/prod/update.sh` on the VPS (ADR 0012), later a CD started by a push to `main`.
+- `git log --oneline main..develop` lists what is not deployed yet.
+- `--ff-only` refuses when `main` has a commit of its own: stop and ask the owner, never force.
+- An urgent fix goes on `develop` like any change. When `develop` holds a half-done group, ask the owner: finish
+  the group, or `git revert` its commits before the release and restore them after.
 
 ## 7. Checkpoints and context
 

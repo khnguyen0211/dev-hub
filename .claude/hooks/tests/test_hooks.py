@@ -12,7 +12,7 @@ HOOKS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HOOKS))
 
 from check_on_stop import changed_paths, code_changed, decide  # noqa: E402
-from session_context import build, newest_journal, state_is_stale  # noqa: E402
+from session_context import branch_warning, build, newest_journal, state_is_stale  # noqa: E402
 
 
 class StopDecision(unittest.TestCase):
@@ -54,6 +54,12 @@ class SessionContext(unittest.TestCase):
     def test_missing_state_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertIn("missing", build(Path(tmp), "startup"))
+
+    def test_branch_warning_follows_adr_0016(self):
+        self.assertIsNone(branch_warning("develop"))
+        self.assertIsNone(branch_warning(""))
+        self.assertIn("git checkout develop", branch_warning("main") or "")
+        self.assertIn("plan/006-x", branch_warning("plan/006-x") or "")
 
     def test_stale_compare(self):
         self.assertTrue(state_is_stale("200", "100"))

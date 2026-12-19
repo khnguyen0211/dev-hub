@@ -1,13 +1,12 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 16:15 (plan 005 G1–G4 and T10 deployed; T18 "which code runs" added, owner chose B; T9 next).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 16:23 (git flow simplified, ADR 0016: all work on develop; plan 005 T9 next).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
 (plan 004, ADR 0012). Plan 004 `plans/004-deploy-akamai/`: In progress, T1–T10 done, T11–T12 open on AC-5, AC-6,
 AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
-**Plan 005** `plans/005-project-trees-and-sub-folders/`: In progress (approved 2026-12-19; branch
-`plan/005-project-trees-and-sub-folders`). G1 (T1), G2 (T2–T4 errors), G3 (T5–T6 names, kinds, migration 0005), G4 (T7–T8 folders from a push,
+**Plan 005** `plans/005-project-trees-and-sub-folders/`: In progress (approved 2026-12-19; on `develop`). G1 (T1), G2 (T2–T4 errors), G3 (T5–T6 names, kinds, migration 0005), G4 (T7–T8 folders from a push,
 `PATCH /projects/{p}`, `created_folders`, `kind`) and T10 (plugin 0.3.0) done, merged and **deployed** (owner
 2026-12-19: "deploy luôn", before the plan ends). T9 next; the rest deploys when done.
 
@@ -17,8 +16,8 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
   smoke GREEN 9/9; data: owner + 1 member, `fanatec-core`, devices `dev-pc`, `test-pc`; pre-deploy backup `backups/devhub-2026-12-19-085623.dump` + blobs tgz). Web still shows the
   open-folder control, no setting switch (T12); meta says 0.2.0 (T18). Signed-in check on prod not done (this PC's
   CLI is not signed in to prod; test project `plan-005-check` proposed, not created).
-- Repository: private `khnguyen0211/dev-hub`; `main` = `develop` = `c650089`, pushed, CI green. Branch
-  `plan/005-project-trees-and-sub-folders` is 4 docs commits ahead of `main` (to `ae6b8c0`), not on origin.
+- Repository: private `khnguyen0211/dev-hub`. Git flow ADR 0016: all work on `develop`, `main` by `--ff-only`.
+  `main` = `c650089` (deployed, pushed); local `develop` holds it plus docs and harness commits, not pushed.
 - This PC: MCP `dev-hub` → production, `dev-hub-local` → http://localhost:5173/mcp; all hooks off here
   (`.claude/settings.local.json`, owner 2026-12-18); the committed guard still applies elsewhere.
 - Agent access to the VPS: SSH approved by the owner 2026-12-18; prod data is test data, may be cleared (owner
@@ -34,11 +33,11 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
    `web/src/features/projects/structure-panel.tsx`, `files/file-inspector.tsx`, `files-page.tsx` still use it).
 3. G7: T13 e2e S17/S18, T14 scenario evals (`push_files`, `get_project` texts changed), T15 docs + `claude-cloud/`
    rename, T18 (new) version + commit in meta, web, `devhub status`, deploy check, plugin 0.3.1, T16 verify. T17 owner.
-4. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`. Deploy of a change: branch → `develop` → `main` (agent, when asked), `git push origin main develop` (owner), CI
-   green, `update.sh` on the VPS, then `python scripts/smoke_prod.py https://dev-hub.cloud`.
+4. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`. Deploy: `main` takes `develop` by `--ff-only` (agent, when asked), `git push origin develop main`
+   (owner), CI green, `update.sh` on the VPS, then `python scripts/smoke_prod.py https://dev-hub.cloud`.
 
 ## Waiting for the owner
-- Push of `plan/005-project-trees-and-sub-folders` (docs only since `main`). Review of plan 005 I1–I22, D10.22–D10.24.
+- Push `develop` (docs and harness since `main`). Review of plan 005 I1–I22, D10.22–D10.24.
 - Continuous deploy: option B of ADR 0012 (GHCR + Actions over SSH with approval) after plan 005; backlog or ADR?
 - Local `.env`: the Postgres password holds `@`, which `DEVHUB_DATABASE_URL` in `compose.yaml` does not encode, so
   the local Docker stack's server cannot reach its database (found 2026-12-19 in T6). Change the password or encode it.
@@ -50,6 +49,7 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; auto memory reminds from 2027-02-15).
 
 ## Recent decisions
+- Owner 2026-12-19: ADR 0016 (supersedes 0009): all work on `develop`, no other branch; `main` by `--ff-only`.
 - Agent 2026-12-19 (plan 005 `tasks.md` §3): I1–I21, the newest from the G4 review (setting read under the lock,
   answers in path order, lookup in chunks, tests split, plugin 0.3.0 before T9).
 - Owner 2026-12-19: plan 005 approved; §9 accepted; folder and file never share a name (D10.14); explicit creation
@@ -57,4 +57,4 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
   D10.21). ADR 0013 (push creates folders), 0014 (cause and fix),
   0015 (builds and runs hold files only); mockup 005 round 2 approved.
 - Owner 2026-12-18: clone + build on the VPS, no Akamai Backups, agent may operate the VPS over SSH; ADR 0012 one
-  VPS, manual deploy, CI only checks; ADR 0011 users, devices and OAuth; ADR 0009 branches.
+  VPS, manual deploy, CI only checks; ADR 0011 users, devices and OAuth.

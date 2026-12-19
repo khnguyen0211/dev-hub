@@ -49,6 +49,17 @@ def state_is_stale(head_time: str, state_time: str) -> bool:
         return False
 
 
+def branch_warning(branch: str) -> str | None:
+    """ADR 0016: all work is committed on develop; main changes only by a fast-forward the owner asks for."""
+    if branch in ("", "develop"):  # no repository or detached HEAD: nothing to say
+        return None
+    if branch == "main":
+        return ("On main: work happens on develop (ADR 0016). Run `git checkout develop` before any commit; main "
+                "changes only by `git merge --ff-only develop` when the owner asks.")
+    return (f"On branch {branch}: ADR 0016 works on develop only. Tell the owner; merge {branch} into develop "
+            "only when the owner asks, then continue on develop.")
+
+
 def build(root: Path, source: str) -> str:
     parts = ["# dev-hub session context (from .claude/hooks/session_context.py)"]
     if source == "compact":
@@ -61,7 +72,8 @@ def build(root: Path, source: str) -> str:
     else:
         parts.append(f"## {STATE} is missing: the project state is unknown. Tell the owner.")
 
-    branch = git(root, "branch", "--show-current").strip() or "(no branch)"
+    current = git(root, "branch", "--show-current").strip()
+    branch = current or "(no branch)"
     status = git(root, "status", "--short").splitlines()
     log = git(root, "log", "--oneline", "-5").splitlines()
     parts += ["## Git", f"Branch: {branch}. Uncommitted files: {len(status)}."]
@@ -74,7 +86,7 @@ def build(root: Path, source: str) -> str:
     journal = newest_journal(root)
     parts += ["## Journal", f"Newest entry: {journal}" if journal else "No journal entry yet."]
 
-    warnings = []
+    warnings = [w for w in [branch_warning(current)] if w]
     head_time = git(root, "log", "-1", "--format=%ct").strip()
     state_time = git(root, "log", "-1", "--format=%ct", "--", STATE).strip()
     if head_time and state_is_stale(head_time, state_time):

@@ -41,10 +41,11 @@ Each with the reason it lost.
 | 0006 | [Machines authenticate with tokens, the owner with a web session; files move through a CLI](0006-auth-machine-tokens-owner-session-cli-transfer.md) | Superseded by 0011 |
 | 0007 | [Every server module with tables has a repository; layer rules are enforced by checks](0007-every-module-has-a-repository-layer-rules-are-checked.md) | Accepted |
 | 0008 | [Files are stored in a remote S3-compatible bucket first, with the server's disk as the fallback](0008-remote-first-object-storage-with-local-fallback.md) | Accepted |
-| 0009 | [Work on branches from develop; develop merges into main; nobody works on develop or main](0009-branches-main-develop-and-work-branches.md) | Accepted |
+| 0009 | [Work on branches from develop; develop merges into main; nobody works on develop or main](0009-branches-main-develop-and-work-branches.md) | Superseded by 0016 |
 | 0010 | [Delete a project: the owner person only, with its name typed again; rows go, blobs stay](0010-delete-a-project-owner-only-with-its-name.md) | Accepted |
 | 0011 | [Users hold roles in projects; devices sign in through the browser](0011-users-hold-roles-devices-sign-in-through-the-browser.md) | Accepted |
 | 0012 | [Run production on one VPS, deployed by hand; CI only checks](0012-one-vps-manual-deploy-ci-checks.md) | Accepted |
 | 0013 | [Let a push create the folders it needs when the project allows it; compare names without letter case](0013-a-push-creates-folders-when-the-project-allows-it.md) | Accepted |
 | 0014 | [Every error states its cause and its fix](0014-every-error-states-its-cause-and-its-fix.md) | Accepted |
 | 0015 | [Builds and runs hold the files of one call, never folders; dev-hub never opens an archive](0015-builds-and-runs-hold-files-dev-hub-never-opens-archives.md) | Accepted |
+| 0016 | [Work on develop only; main takes develop when it is tested](0016-one-working-branch-develop-main-takes-tested-develop.md) | Accepted |

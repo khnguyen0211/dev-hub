@@ -57,11 +57,11 @@ prints at the start of every session and after every compaction.
 11. **Files stay small.** Code, test, script and hook files stay under 300 lines; split as soon as a file has
     a second responsibility. Docs, plans, mockups and data files are exempt.
 12. **Git.** Commit at the end of every step (`/checkpoint`), `git add` by explicit path, Conventional Commits
-    in English; changes in `.claude/` use `feat(harness)` / `fix(harness)`, never `chore` or `docs`. Work of a
-    plan happens on the branch `plan/NNN-<slug>`. Branches (ADR 0009): work branches (`plan/NNN-<slug>`,
-    `feat/<slug>`, `fix/<slug>`) start from `develop` and merge into it; `develop` merges into `main`; never
-    commit on `develop` or `main`. Never push, amend, rebase, reset or force (the guard denies push). The owner
-    pushes; the agent merges only when the owner asks for that merge.
+    in English; changes in `.claude/` use `feat(harness)` / `fix(harness)`, never `chore` or `docs`. Branches
+    (ADR 0016): all work (plans, features, fixes, harness, docs) is committed on `develop`; no other branch is
+    created. `main` changes only by `git merge --ff-only develop`, when the owner asks, at a checkpoint with
+    `check.py --full` and `e2e.py` green; never commit on `main`. Never push, amend, rebase, reset or force (the
+    guard denies push); the owner pushes `develop` and `main`.
 13. **Cost.** At most 2 subagents at once; prefer reading files yourself. Use the `reviewer` subagent for a
     diff that touches contracts, auth, uploads or migrations.
 
@@ -107,7 +107,7 @@ Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.
 | Path | What |
 |---|---|
 | `.claude/settings.json` | Deny rules (secrets, `git push`) and the hooks below |
-| `.claude/hooks/session_context.py` | SessionStart (`startup`, `resume`, `clear`, `compact`): prints STATE, git state, newest journal entry |
+| `.claude/hooks/session_context.py` | SessionStart (`startup`, `resume`, `clear`, `compact`): prints STATE, git state, newest journal entry; warns when the branch is not `develop` (ADR 0016) |
 | `.claude/hooks/pre_compact.py` | PreCompact: tells the compaction summary what it must keep |
 | `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`; asks only before another machine (production), history rewrites and MCP writes to external systems; local work passes |
 | `.claude/hooks/check_on_stop.py` | Stop: code changed → runs the fast checks, blocks once if red; reminds to `/checkpoint` when commits are newer than `STATE.md` |

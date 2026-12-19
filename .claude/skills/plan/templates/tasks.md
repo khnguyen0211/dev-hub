@@ -1,7 +1,7 @@
 # Plan NNN: <Title> — Tasks
 
 ## 0. Conventions and stop points
-> Branch `plan/NNN-<slug>`. Commit per task group with /checkpoint. Check command per task.
+> Work on `develop` (ADR 0016). Commit per task group with /checkpoint. Check command per task.
 > Stop points: where the implementer stops and asks the owner (list them).
 
 ## 1. Tasks
