@@ -1,7 +1,7 @@
 <section id="cicd" data-title="«CI/CD‖CI/CD»" data-group="«Ship‖Ship»">
-  <p class="eyebrow"><span class="num">13</span> «GitHub Actions · ADR 0012, 0016, 0017, 0018 · plan 006‖GitHub Actions · ADR 0012, 0016, 0017, 0018 · plan 006»</p>
+  <p class="eyebrow"><span class="num">13</span> «GitHub Actions · ADR 0012, 0016–0019 · plans 006, 007‖GitHub Actions · ADR 0012, 0016–0019 · plan 006, 007»</p>
   <h2>«CI/CD‖CI/CD»</h2>
-  <p class="lead">«Every push is checked. A push to <code>main</code> whose checks pass deploys itself to production, exactly that commit, over an SSH key that can do nothing else.‖Mọi lần push đều được check. Một lần push lên <code>main</code> có check pass sẽ tự deploy lên production, đúng commit đó, qua một SSH key không làm được gì khác.»</p>
+  <p class="lead">«Every push is checked. A push to <code>main</code> whose checks pass deploys itself to production, exactly that commit, over an SSH key that can do nothing else but that and reading the backup status.‖Mọi lần push đều được check. Một lần push lên <code>main</code> có check pass sẽ tự deploy lên production, đúng commit đó, qua một SSH key không làm được gì khác ngoài việc đó và đọc trạng thái backup.»</p>
 
   <h3 id="ci-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«Continuous integration and continuous deployment‖Continuous integration và continuous deployment»</h3>
   <div class="two">
@@ -17,7 +17,7 @@ box p 10 30 140 64 hub "git push" "«owner only‖chỉ owner»"
 zone ck 180 10 380 220 "«check.yml · every push and PR · no secret‖check.yml · mọi push và PR · không secret»"
 box j1 196 44 170 70 dev "checks" "check.py --full" "«+ Postgres‖+ Postgres»"
 box j2 376 44 170 70 dev "e2e" "e2e.py --down" "S1–S18 + browser"
-box j3 196 136 170 70 dev "scripts" "shellcheck · actionlint" "deploy sandbox test"
+box j3 196 136 170 70 dev "scripts" "shellcheck · actionlint" "«2 sandbox tests‖2 sandbox test»"
 box j4 376 136 170 70 dev "images" "«compose config + build‖compose config + build»" "«(prod override)‖(prod override)»"
 zone dp 600 10 370 450 test "«deploy.yml · environment production · main only‖deploy.yml · environment production · chỉ main»"
 box d1 616 44 290 54 plain "«guard: check passed · main · same repo‖guard: check pass · main · cùng repo»"
@@ -26,7 +26,7 @@ box d3 616 198 290 64 test "ssh devhub@VPS ‘deploy <sha>’" "«forced command
 box d4 616 280 290 54 dev "smoke_prod.py --commit <sha>" "«from outside, over https‖từ bên ngoài, qua https»"
 box d5 616 362 150 84 fail "failure()" "«opens or comments‖mở hoặc comment»" "«issue ‘Production\ndeploy failed’‖issue ‘Production\ndeploy failed’»"
 box d6 776 362 130 84 pass "«success()‖success()»" "«close that issue‖đóng issue đó»"
-box man 196 300 350 70 plain "«Actions → deploy → Run workflow (main)‖Actions → deploy → Run workflow (main)»" "«manual: always deploys, only if check passed‖thủ công: luôn deploy, chỉ khi check đã pass»"
+box man 196 300 350 70 plain "«Actions → deploy → Run workflow (main)‖Actions → deploy → Run workflow (main)»" "«manual: no file check, only if check passed‖thủ công: bỏ file check, chỉ khi check đã pass»"
 edge p.r -> j1.l : {ink}
 edge j4.r -> d1.l30 : {pass}
 edge d1 -> d2 : {ink}
@@ -44,12 +44,12 @@ edge man.r -> d2.l40 : {muted}
     <tbody>
       <tr><td><code>checks</code></td><td><code>uv sync --frozen</code> · <code>npm ci</code> · <code>compose.test.yaml</code> · <code>check.py --full</code></td><td>«Python 3.13, uv 0.11.7, Node 24‖Python 3.13, uv 0.11.7, Node 24»</td></tr>
       <tr><td><code>e2e</code></td><td><code>npx playwright install chromium</code> · <code>e2e.py --down</code></td><td>«fresh stack, removed afterwards‖stack mới, xoá sau khi chạy»</td></tr>
-      <tr><td><code>scripts</code></td><td>«shellcheck v0.11.0 · <code>bash -n</code> · <code>deploy_sandbox_test.sh</code> (stub docker, bare origin) · actionlint 1.7.12‖shellcheck v0.11.0 · <code>bash -n</code> · <code>deploy_sandbox_test.sh</code> (docker giả, bare origin) · actionlint 1.7.12»</td><td>«the deploy scripts are tested before they reach the VPS‖các script deploy được test trước khi tới VPS»</td></tr>
+      <tr><td><code>scripts</code></td><td>«shellcheck v0.11.0 · <code>bash -n</code> · <code>deploy_sandbox_test.sh</code> (stub docker, bare origin) · <code>offsite_backup_sandbox_test.sh</code> (stub docker, crontab) · actionlint 1.7.12‖shellcheck v0.11.0 · <code>bash -n</code> · <code>deploy_sandbox_test.sh</code> (docker giả, bare origin) · <code>offsite_backup_sandbox_test.sh</code> (docker, crontab giả) · actionlint 1.7.12»</td><td>«the deploy scripts are tested before they reach the VPS‖các script deploy được test trước khi tới VPS»</td></tr>
       <tr><td><code>images</code></td><td>«<code>docker compose -f compose.yaml -f deploy/compose.prod.yaml config -q</code> + <code>build</code>‖<code>docker compose -f compose.yaml -f deploy/compose.prod.yaml config -q</code> + <code>build</code>»</td><td>«with <code>.env.example</code> and dummy values‖dùng <code>.env.example</code> và giá trị giả»</td></tr>
     </tbody></table></div>
   <p>«Hardening: actions pinned to a full commit SHA (a repository setting requires it); <code>persist-credentials: false</code> (no token left for <code>npm ci</code>'s third-party scripts); <code>permissions: contents: read</code>; <code>concurrency</code> cancels an older run of the same ref. Keep the workflow name <code>check</code>: <code>deploy.yml</code> listens for it.‖Hardening: các action được pin theo full commit SHA (repository setting bắt buộc); <code>persist-credentials: false</code> (không để lại token cho script bên thứ ba của <code>npm ci</code>); <code>permissions: contents: read</code>; <code>concurrency</code> huỷ run cũ hơn của cùng ref. Giữ nguyên tên workflow <code>check</code>: <code>deploy.yml</code> lắng nghe theo tên này.»</p>
 
-  <h3 id="ci-forced"><span class="tier mech">«How it works‖Cơ chế»</span>«A forced SSH command: a key that can only deploy‖Forced SSH command: một key chỉ làm được việc deploy»</h3>
+  <h3 id="ci-forced"><span class="tier mech">«How it works‖Cơ chế»</span>«A forced SSH command: a key with two words‖Forced SSH command: một key chỉ hiểu hai lệnh»</h3>
   <p>«In <code>authorized_keys</code>, <code>restrict,command="…"</code> makes OpenSSH run <em>that</em> program whatever the client asks; the client's request arrives only as <code>SSH_ORIGINAL_COMMAND</code>. So even a leaked CI key cannot open a shell, forward ports or copy files.‖Trong <code>authorized_keys</code>, <code>restrict,command="…"</code> khiến OpenSSH chạy <em>đúng</em> chương trình đó bất kể client yêu cầu gì; yêu cầu của client chỉ đến dưới dạng <code>SSH_ORIGINAL_COMMAND</code>. Vì vậy kể cả khi CI key bị lộ, nó cũng không mở được shell, không forward port, không copy file được.»</p>
   <dgm kind="seq" title="«ci_deploy.sh on the VPS (installed as ~/.local/bin/devhub-ci-deploy)‖ci_deploy.sh trên VPS (cài thành ~/.local/bin/devhub-ci-deploy)»">
 gap 200
@@ -58,7 +58,7 @@ actor ci "ci_deploy.sh" test
 actor git "«clone ~/dev-hub‖clone ~/dev-hub»" plain
 actor up "«update.sh of <sha>‖update.sh của <sha>»" dev
 gh -> ci : «"deploy <sha>" (SSH_ORIGINAL_COMMAND)‖"deploy <sha>" (SSH_ORIGINAL_COMMAND)»
-ci -> ci : «exactly 2 words, 7–40 hex, else exit 2‖đúng 2 từ, 7–40 hex, nếu không exit 2»
+ci -> ci : «"deploy <7–40 hex>" or "backup-status", else exit 2‖"deploy <7–40 hex>" hoặc "backup-status", nếu không exit 2»
 ci -> ci : «flock ~/.devhub-deploy.lock (≤ 25 min)‖flock ~/.devhub-deploy.lock (≤ 25 phút)»
 ci -> git : fetch origin main
 git --> ci : «<sha> on origin/main? else refuse‖<sha> có trên origin/main? nếu không thì refuse»
@@ -82,6 +82,23 @@ ci --> gh : DEPLOYED <short sha> {pass}
 scripts/*  except scripts/prod/   (scripts/prod/tests/ is not runtime either)
 **/CLAUDE.md   *.md at the root   cspell.json</pre></div>
 
+  <p>«A manual run (Actions → deploy → Run workflow) skips this file check, but <code>ci_deploy.sh</code> still skips a commit the server already runs: it redeploys only when production is not on that commit.‖Một lần chạy tay (Actions → deploy → Run workflow) bỏ qua bước file check này, nhưng <code>ci_deploy.sh</code> vẫn skip commit mà server đang chạy: nó chỉ deploy lại khi production chưa ở commit đó.»</p>
+
+  <h3 id="ci-backup"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«backup-check.yml: is last night's backup there? (ADR 0019)‖backup-check.yml: backup đêm qua có không? (ADR 0019)»</h3>
+  <dgm kind="flow" title="«A scheduled workflow reads one status line through the same forced command‖Một scheduled workflow đọc một dòng status qua cùng forced command»">
+size 980 200
+box cr 10 40 200 76 plain "«VPS cron 19:30 UTC‖VPS cron 19:30 UTC»" "offsite_backup.sh run" "«→ ~/.devhub-backup-status‖→ ~/.devhub-backup-status»"
+box wf 290 40 200 76 dev "backup-check.yml" "«schedule 02:00 UTC‖schedule 02:00 UTC»" "«or by hand‖hoặc chạy tay»"
+box fc 570 40 180 76 test "ssh … backup-status" "«read only‖chỉ đọc»" "«BACKUP ok <epoch> …‖BACKUP ok <epoch> …»"
+box ok 820 10 150 60 pass "«ok and < 26 h‖ok và < 26 h»" "«close the issue‖đóng issue»"
+box ko 820 96 150 76 fail "«else‖ngược lại»" "«‘Production backup\nfailed’ issue‖issue ‘Production\nbackup failed’»"
+edge wf.r -> fc.l : {ink}
+edge fc.r -> ok.l : {pass}
+edge fc.r -> ko.l : {fail}
+edge cr.r -> wf.l : «6.5 h later‖6.5 h sau» {muted}
+  </dgm>
+  <p class="muted">«GitHub pauses scheduled workflows of a public repository after 60 days without activity.‖GitHub tạm dừng scheduled workflow của repository public sau 60 ngày không có hoạt động.»</p>
+
   <h3 id="ci-secrets"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Secrets and repository settings‖Secrets và repository settings»</h3>
   <div class="tbl-wrap"><table>
     <thead><tr><th>«Item‖Mục»</th><th>«Where‖Ở đâu»</th></tr></thead>
@@ -92,5 +109,5 @@ scripts/*  except scripts/prod/   (scripts/prod/tests/ is not runtime either)
     </tbody></table></div>
   <div class="callout info"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 7v4M8 5h.01"/></svg>
     <div><span class="t">«Where it stands‖Hiện trạng»</span><p>«Whether GitHub has already run a real deploy, and which commit production runs, is in <code>docs/STATE.md</code>, not here (one source per fact).‖GitHub đã chạy một lần deploy thật hay chưa, và production đang chạy commit nào, được ghi trong <code>docs/STATE.md</code>, không phải ở đây (mỗi fact một nguồn).»</p></div></div>
-  <div class="src"><span>«Source‖Source»</span><code>.github/workflows/check.yml</code><code>deploy.yml</code><code>scripts/prod/ci_deploy.sh</code><code>scripts/deploy_changes.py</code><code>docs/decisions/0017</code><code>0018</code></div>
+  <div class="src"><span>«Source‖Source»</span><code>.github/workflows/check.yml</code><code>deploy.yml</code><code>backup-check.yml</code><code>scripts/prod/ci_deploy.sh</code><code>scripts/deploy_changes.py</code><code>docs/decisions/0017</code><code>0018</code><code>0019</code></div>
 </section>

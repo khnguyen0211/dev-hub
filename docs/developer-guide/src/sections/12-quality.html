@@ -3,6 +3,16 @@
   <h2>«Quality &amp; verification‖Quality &amp; verification»</h2>
   <p class="lead">«Four levels of checks, from seconds to minutes. Each structural rule of the design has a machine that notices when it breaks.‖Bốn cấp độ check, từ vài giây đến vài phút. Mỗi rule cấu trúc của thiết kế đều có máy phát hiện khi nó bị phá.»</p>
 
+  <h3 id="q-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«The test pyramid, and checks as sensors‖Test pyramid, và check như sensor»</h3>
+  <p>«Many fast, narrow tests at the bottom (unit), fewer and slower ones above (integration against a real database), a few end-to-end runs at the top that drive the real system the way a user does. Each level catches what the one below cannot, and costs more to run, so a failure should show at the lowest level that can see it. Beside tests sit <strong>static checks</strong> (lint, types, architecture rules): sensors that turn a written rule into a red line in seconds. With agents writing code, a rule that no machine checks is a rule that will be broken.‖Nhiều test nhanh, hẹp ở đáy (unit), ít hơn và chậm hơn ở giữa (integration với database thật), vài lần chạy end-to-end ở đỉnh, điều khiển hệ thống thật giống như user làm. Mỗi tầng bắt được thứ tầng dưới không thấy, và tốn hơn để chạy, nên lỗi nên lộ ra ở tầng thấp nhất có thể thấy nó. Bên cạnh test là <strong>static check</strong> (lint, types, architecture rules): các sensor biến một rule viết thành chữ thành một dòng đỏ chỉ trong vài giây. Khi agent viết code, rule nào không có máy check thì rule đó sẽ bị phá.»</p>
+  <dgm kind="flow" title="«Lower is faster and narrower; higher is closer to what a user sees‖Càng thấp càng nhanh và hẹp; càng cao càng gần thứ user thấy»">
+size 980 250
+box e 330 14 320 50 test "«end-to-end · agent evals‖end-to-end · agent evals»" "«minutes · real stack‖vài phút · stack thật»"
+box i 230 76 520 50 dev "«integration‖integration»" "«real Postgres · real transactions‖Postgres thật · transaction thật»"
+box u 130 138 720 50 dev "«unit‖unit»" "«domain rules · hooks · CLI · components · seconds‖domain rules · hooks · CLI · components · vài giây»"
+box s 30 200 920 40 hub "«static checks: lint · types · architecture · contracts · harness guardrails‖static checks: lint · types · architecture · contracts · harness guardrails»"
+  </dgm>
+
   <h3 id="q-levels"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Verification levels‖Các cấp độ verify»</h3>
   <dgm kind="flow" title="«Wider and slower to the right; CI runs the three left ones on every push‖Càng sang phải càng rộng và chậm; CI chạy ba cấp bên trái ở mỗi lần push»">
 size 980 210

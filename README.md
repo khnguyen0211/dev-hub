@@ -45,3 +45,4 @@ Running a server: locally and on the production VPS (Akamai), `deploy/CLAUDE.md`
 | `docs/decisions/` | Architecture decisions |
 | `deploy/CLAUDE.md` | Run locally, deploy on Akamai, update, back up, restore, teardown |
 | `CLAUDE.md` | Rules for Claude Code working on this repository |
+| `docs/developer-guide/dev-hub-developer-guide.html` | Developer guide (one page, EN/VI, light/dark): a diagram-first tour of all of the above; how to update it: `docs/developer-guide/README.md` |

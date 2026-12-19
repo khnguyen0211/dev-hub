@@ -44,9 +44,12 @@ def _facing(a: Box, b: Box) -> tuple[str, str]:
     return ("b", "t") if by > ay else ("t", "b")
 
 
-def _path(p1: tuple[float, float], s1: str, p2: tuple[float, float], s2: str) -> tuple[str, tuple[float, float], str | bool]:
-    """Orthogonal path between two side points, the point where its label goes, and whether that spot is on a
-    vertical segment (the label then sits to the right of the line instead of on it)."""
+Point = tuple[float, float]
+
+
+def _path(p1: Point, s1: str, p2: Point, s2: str) -> tuple[str, Point, str | bool]:
+    """Orthogonal path between two side points, the point where its label goes, and on which side of a vertical
+    segment the label sits ("left" or "right"), or False when the spot is on a horizontal one."""
     (x1, y1), (x2, y2) = p1, p2
     horizontal = s1 in "lr"
     if s1 == s2:  # same side: a U around both boxes

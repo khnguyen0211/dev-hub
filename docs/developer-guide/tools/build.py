@@ -18,9 +18,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from dgm_common import BILINGUAL  # noqa: E402
-from dgm_flow import render_flow  # noqa: E402
-from dgm_seq import render_seq  # noqa: E402
+from dgm_common import BILINGUAL
+from dgm_flow import render_flow
+from dgm_seq import render_seq
 
 GUIDE = Path(__file__).resolve().parents[1]
 ROOT = GUIDE.parents[1]
@@ -96,7 +96,7 @@ def build_nav(sections: list[str]) -> str:
         sid, title, group = m.groups()
         subs = "".join(f'<li><a href="#{hid}" data-sub>{nav_label(label)}</a></li>'
                        for hid, label in SUBHEAD.findall(html))
-        num = f'<span class="nav-n">{len(sum(groups.values(), [])):02d}</span>'
+        num = f'<span class="nav-n">{sum(len(items) for items in groups.values()):02d}</span>'
         item = (f'<li class="nav-sec"><a href="#{sid}" data-sec>{num}<span>{nav_label(title)}</span></a>'
                 f'<ul class="nav-subs">{subs}</ul></li>')
         groups.setdefault(group, []).append(item)
@@ -105,7 +105,7 @@ def build_nav(sections: list[str]) -> str:
 
 
 def git(*args: str) -> str:
-    done = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    done = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")  # noqa: S603, S607 - fixed git command
     return done.stdout.strip()
 
 

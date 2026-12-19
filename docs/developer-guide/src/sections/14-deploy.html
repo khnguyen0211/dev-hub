@@ -74,13 +74,43 @@ edge q -> rs : «no‖không» {fail}
       <tr><td>«Prepare a fresh VPS (once)‖Chuẩn bị VPS mới (một lần)»</td><td><code>scripts/prod/bootstrap.sh</code> «as root: updates, swap, user <code>devhub</code>, Docker, log rotation, ufw, SSH hardened last‖với quyền root: updates, swap, user <code>devhub</code>, Docker, log rotation, ufw, SSH hardening ở bước cuối»</td><td>«owner‖owner»</td></tr>
       <tr><td>«First start‖Lần start đầu»</td><td><code>sh scripts/prod/start.sh</code> «then <code>create-owner</code>‖rồi <code>create-owner</code>»</td><td>«owner‖owner»</td></tr>
       <tr><td>«Deploy‖Deploy»</td><td>«a push to <code>main</code> (CI) · by hand: <code>sh scripts/prod/update.sh [&lt;commit&gt;]</code>‖push lên <code>main</code> (CI) · thủ công: <code>sh scripts/prod/update.sh [&lt;commit&gt;]</code>»</td><td>«CI · owner‖CI · owner»</td></tr>
-      <tr><td>«Back up‖Backup»</td><td>«<code>backup.sh</code> (every deploy): <code>pg_dump -Fc</code> + blobs tgz into <code>backups/</code>; keeps 20 pairs, ≤ 20 GB‖<code>backup.sh</code> (mỗi lần deploy): <code>pg_dump -Fc</code> + blobs tgz vào <code>backups/</code>; giữ 20 cặp, ≤ 20 GB»</td><td>«automatic‖tự động»</td></tr>
+      <tr><td>«Back up‖Backup»</td><td>«<code>backup.sh</code> (every deploy): <code>pg_dump -Fc</code> + blobs tgz into <code>backups/</code>; keeps 20 pairs, ≤ 20 GB; daily off-site copy below‖<code>backup.sh</code> (mỗi lần deploy): <code>pg_dump -Fc</code> + blobs tgz vào <code>backups/</code>; giữ 20 cặp, ≤ 20 GB; bản off-site hằng ngày ở dưới»</td><td>«automatic‖tự động»</td></tr>
       <tr><td>«Restore‖Restore»</td><td>«runbook <code>deploy/CLAUDE.md</code> "Back up and restore" (database and blobs together)‖runbook <code>deploy/CLAUDE.md</code> "Back up and restore" (database và blobs cùng nhau)»</td><td>«owner‖owner»</td></tr>
       <tr><td>«Check from outside‖Check từ bên ngoài»</td><td><code>python scripts/smoke_prod.py https://&lt;domain&gt; [--commit &lt;sha&gt;]</code> «→ GREEN (stdlib only)‖→ GREEN (chỉ stdlib)»</td><td>«anyone, CI‖bất kỳ ai, CI»</td></tr>
       <tr><td>«Monthly upkeep‖Bảo trì hằng tháng»</td><td><code>sudo apt-get update &amp;&amp; sudo apt-get -y upgrade</code> «, reboot when required‖, reboot khi cần»</td><td>«owner‖owner»</td></tr>
     </tbody></table></div>
+  <h3 id="dep-backup-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«Backups: the 3-2-1 idea‖Backup: ý tưởng 3-2-1»</h3>
+  <p>«Keep <b>3</b> copies of the data, on <b>2</b> different kinds of storage, <b>1</b> of them off-site. A backup on the same disk survives a bad deploy, not a lost server. Two more rules make a backup real: it is <b>encrypted</b> before it leaves the machine, and it is <b>checked</b>, both by reading it back and by someone being told when the newest one is missing.‖Giữ <b>3</b> bản copy của data, trên <b>2</b> loại storage khác nhau, <b>1</b> bản ở ngoài (off-site). Backup nằm cùng disk chỉ cứu được một lần deploy hỏng, không cứu được khi mất server. Thêm hai rule để backup là thật: nó được <b>mã hoá</b> trước khi rời máy, và nó được <b>kiểm tra</b>, vừa bằng cách đọc lại, vừa bằng việc có người được báo khi bản mới nhất bị thiếu.»</p>
+
+  <h3 id="dep-backup"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Daily off-site backups (ADR 0019, plan 007)‖Backup off-site hằng ngày (ADR 0019, plan 007)»</h3>
+  <dgm kind="flow" title="«One pair per run: database dump + blob tarball, kept on the VPS and encrypted in R2‖Mỗi lần chạy một cặp: database dump + blob tarball, giữ trên VPS và mã hoá trên R2»">
+size 980 300
+box cr 10 20 170 70 plain "cron 19:30 UTC" "offsite_backup.sh run"
+box dp 10 140 170 70 plain "«every deploy‖mỗi lần deploy»" "update.sh"
+box bk 250 50 200 90 dev "backup.sh" "«deploy lock held‖giữ deploy lock»" "pg_dump -Fc + blobs.tgz"
+box lc 530 190 200 80 soft "~/dev-hub/backups/" "«20 pairs · ≤ 20 GB‖20 cặp · ≤ 20 GB»"
+box rs 530 32 200 90 hub "restic 0.19.1" "«encrypts on the VPS‖mã hoá trên VPS»" "«timeout 1 h, no lock‖timeout 1 h, không lock»"
+box r2 770 32 200 90 plain "«R2 bucket‖R2 bucket»" "<prefix>-backups/prod" "«keeps 7 d · 4 w · 6 m‖giữ 7 d · 4 w · 6 m»"
+box st 770 190 200 80 wait "~/.devhub-backup-status" "«ok | failed · time‖ok | failed · time»"
+edge cr.r -> bk.l30 : {ink}
+edge dp.r -> bk.l70 : {ink}
+edge bk.r70 -> lc.l : {muted}
+edge bk.r30 -> rs.l : «cron only‖chỉ cron» {dev}
+edge rs.r -> r2.l : {dev}
+edge rs.b -> st.t : {wait}
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Do‖Việc»</th><th>«On the VPS, in ~/dev-hub‖Trên VPS, trong ~/dev-hub»</th></tr></thead>
+    <tbody>
+      <tr><td>«Set up once (idempotent)‖Setup một lần (idempotent)»</td><td><code>sh scripts/prod/offsite_backup.sh setup</code> «: password, repository, cron line‖: password, repository, cron line»</td></tr>
+      <tr><td>«Back up now‖Backup ngay»</td><td><code>sh scripts/prod/offsite_backup.sh run</code> «(<code>DEVHUB_BACKUP_CHECK=1</code> adds the integrity check; Sundays read back 10 %)‖(<code>DEVHUB_BACKUP_CHECK=1</code> thêm integrity check; Chủ nhật đọc lại 10 %)»</td></tr>
+      <tr><td>«List · restore‖Liệt kê · restore»</td><td><code>… snapshots</code> · <code>… restore latest</code> «→ a pair in <code>backups/restored-latest/</code>, then the "Restore" runbook‖→ một cặp trong <code>backups/restored-latest/</code>, rồi làm theo runbook "Restore"»</td></tr>
+      <tr><td>«Watch‖Theo dõi»</td><td>«<code>backup-check.yml</code> daily, issue "Production backup failed" (CI/CD section)‖<code>backup-check.yml</code> hằng ngày, issue "Production backup failed" (section CI/CD)»</td></tr>
+    </tbody></table></div>
+  <div class="callout warn"><svg viewBox="0 0 16 16"><path d="M8 1.5 14.5 13h-13z"/><path d="M8 6v3.5M8 11.5h.01"/></svg>
+    <div><span class="t">«Without the password the off-site copy is unreadable‖Không có password thì bản off-site không đọc được»</span><p>«The restic password lives in <code>~/.config/devhub/backup-password</code>; the owner keeps a copy off the VPS. The same R2 key can delete the repository: there is no immutable copy yet (ADR 0019, consequences).‖Password của restic nằm ở <code>~/.config/devhub/backup-password</code>; owner giữ một bản ngoài VPS. Cùng R2 key đó có thể xoá repository: hiện chưa có bản immutable (ADR 0019, phần consequences).»</p></div></div>
+
   <div class="callout rule"><svg viewBox="0 0 16 16"><path d="M8 1.5 14.5 13h-13z"/><path d="M8 6v3.5M8 11.5h.01"/></svg>
     <div><span class="t">«Production rules for agents‖Rule về production cho agent»</span><p>«Reached only by the owner or with the owner's approval in the prompt (the guard asks for <code>ssh</code>, <code>scp</code>, remote docker). Back up before any production change. Never write the VPS IP, a key or a <code>.env</code> value into a file, a log or a chat: the repository is public.‖Chỉ owner được truy cập, hoặc khi có sự đồng ý của owner trong prompt (guard sẽ ask với <code>ssh</code>, <code>scp</code>, docker remote). Backup trước mọi thay đổi trên production. Không bao giờ ghi IP của VPS, key hay giá trị <code>.env</code> vào file, log hay chat: repository là public.»</p></div></div>
-  <p class="muted">«In progress at the baseline commit, not described here: plan 007 (daily encrypted off-site backups, ADR 0019). Read <code>plans/007-*</code> and <code>deploy/CLAUDE.md</code> once it is committed.‖Đang làm tại thời điểm baseline commit, chưa mô tả ở đây: plan 007 (backup off-site mã hoá hằng ngày, ADR 0019). Đọc <code>plans/007-*</code> và <code>deploy/CLAUDE.md</code> khi nó được commit.»</p>
-  <div class="src"><span>«Source‖Source»</span><code>deploy/CLAUDE.md</code><code>compose.yaml</code><code>deploy/compose.prod.yaml</code><code>deploy/Caddyfile</code><code>scripts/prod/</code><code>docs/security.md</code></div>
+  <div class="src"><span>«Source‖Source»</span><code>deploy/CLAUDE.md</code><code>compose.yaml</code><code>deploy/compose.prod.yaml</code><code>deploy/Caddyfile</code><code>scripts/prod/</code><code>docs/decisions/0019</code><code>docs/security.md</code></div>
 </section>
