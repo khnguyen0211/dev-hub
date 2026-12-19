@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 23:53 (first CI deploy green: production runs `a69489e`; rollback fix T17 on `develop`, not pushed).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-20 00:01 (T17 deployed by CI: production runs `503f624`, rollback can save both images).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -8,7 +8,7 @@ Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in produc
 open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 **Plan 005**: In progress, left: the owner's steps 6–7 of `tasks.md` §2 (AC-10), then `Done`.
 **Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check (approval gate waived by the owner, reviews
-afterwards). T1–T17 done: first CI deploy and a manual run green (T8); T17 (rollback saves the proxy by name) on `develop`.
+afterwards). T1–T17 done: CI deploys green (T8); T17 (rollback saves the proxy by name) deployed as `503f624`.
 **Plan 007** `plans/007-off-site-backups/`: Waiting for owner check (owner's conditional go); T1–T9 done (`backup-check`
 green on GitHub).
 
@@ -25,18 +25,18 @@ green on GitHub).
   Set up on prod 2026-12-19 (snapshots `0f0eb5ef`, `cace2f6e`, restore drilled); first cron run 19:30 UTC tonight.
 - Production: Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only; the agent reaches it
   with the owner's key, host known by IP), `devhub-fw` + ufw, DNS at PA Việt Nam, Let's Encrypt via Caddy, R2
-  `devhub/prod/`. Runs **`a69489e`, server 0.3.0** since 2026-12-19 23:46 (first CI deploy).
+  `devhub/prod/`. Runs **`503f624`, server 0.3.0** since 2026-12-20 00:00 (CI deploy).
 - Test leftovers on prod: project `plan-005-check`, device `agent-test-pc`, admin `agent-test@dev-hub.local`.
 - Repository: **public** `khnguyen0211/dev-hub` (seen 2026-12-19). Git flow ADR 0016: all work on `develop`,
-  `main` by `--ff-only` when the owner asks. `main` = `origin/*` = `a69489e`; `develop` ahead by T17 (rollback
-  fix), not pushed. `docs/developer-guide/` is untracked and not the agent's (left alone).
+  `main` by `--ff-only` when the owner asks. `main` = `develop` = `origin/*` = `503f624` (owner pushed
+  2026-12-20 00:00). `docs/developer-guide/` is untracked and not the agent's (left alone).
 - Plugin: 0.3.2 on `main`, devices on 0.3.0. This PC: MCP `dev-hub` → prod, `dev-hub-local` → :5173/mcp; CLI on prod as the owner @ `agent-test-pc`; hooks
   off here. Agent SSH to the VPS approved by the owner (2026-12-18, 2026-12-19: "làm mọi thứ vs project này").
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner: push `develop` and `main` (ff) for plan 006 T17 → `deploy` green; plans 006 and 007 then wait for the
-   owner's check only (`Done` after it).
+1. Owner: check plans 006 and 007 (they then become `Done`). Agent, next session: read
+   `~/.devhub-backup-status` and the `backup-check` schedule run of 2026-12-20 02:00 UTC (first scheduled runs).
 2. Owner, plan 005 T17 steps 6–7: plugin 0.3.2 on both devices, a push into a new `Logs/<ticket>/` (AC-10).
 3. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`.
 
