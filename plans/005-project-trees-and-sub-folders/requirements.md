@@ -1,4 +1,4 @@
-**Status:** In progress — 2026-12-19 — approved by the owner ("good, giờ implementation e2e full plan này"); T1 done
+**Status:** In progress — 2026-12-19 — approved by the owner ("good, giờ implementation e2e full plan này"); G1–G4 and T10 done and deployed, T9 next
 
 # Plan 005: Folders from a push, files of builds and runs, project-rooted trees, errors that say why and how — Requirements
 
@@ -108,7 +108,7 @@ Two requirements for this plan, owner, 2026-12-19:
 - **Security**: an archive is never opened, listed or decompressed on the server; names are compared after NFC and
   case folding; no new runtime dependency (standard library only).
 - **Performance**: case checks use an indexed key column, never a scan of all files of a project.
-- Files under 300 lines (CLAUDE.md rule 11): `files/service.py` (268) and `runs/service.py` (258) are split.
+- Files under 300 lines (CLAUDE.md rule 11): `files/service.py` gives its staged-part checks to `push_content.py` (T8); `runs/service.py` is split in T9.
 
 ## 6. Out of scope
 

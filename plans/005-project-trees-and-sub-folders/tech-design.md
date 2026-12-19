@@ -313,7 +313,7 @@ OpenAPI document is backlog (D11).
 | `POST /projects/{p}/folders`, `folders:init` | missing parent folders are created in the same request (FR-4, D5.2); the answer is unchanged (`POST`: the named folder; `init`: every folder) |
 | `GET /projects/{p}/tree`, `/files/versions` | `FileEntry.kind`, `FileVersionOut.kind`: `"text" \| "archive" \| "binary"` |
 | `GET /projects/{p}/builds`, `/builds/{v}` | `BuildFileOut.kind` |
-| `GET /projects/{p}/builds/{v}/files/{name}/lines` (new) | query `from_line ≥ 1 = 1`, `limit 1..400 = 200`, `grep?`; 200 `BuildFileLinesOut {version, file, total_lines, from_line, grep, lines: [{n, text}], next_from_line, published_by, published_at}`; 422 `invalid_input` with problem `not_readable` for an archive or binary file; 404 for an unknown version or file |
+| `GET /projects/{p}/builds/{v}/files/{name}/lines` (new) | query `from ≥ 1 = 1` (the name of the runs' lines endpoint; the answer says `from_line`, tasks I23), `limit 1..400 = 200`, `grep?`; 200 `BuildFileLinesOut {version, file, total_lines, from_line, grep, lines: [{n, text}], next_from_line, published_by, published_at}`; 422 `invalid_input` with problem `not_readable` for an archive or binary file; 404 for an unknown version or file |
 | `GET /projects/{p}/runs`, `/runs/{n}` | `RunFileOut.kind`, `RunOut.errors_counted: bool` (true when at least one file is text) |
 | `GET /projects/{p}/runs/{n}/files/{name}/lines` | an archive or binary file: 422 `invalid_input` with problem `not_readable` (was a plain message) |
 | `POST /projects/{p}/builds`, `/runs` | names checked by `RECORD_RULES`: refusals are 422 `invalid_input` with problems; runs take up to 100 files |
