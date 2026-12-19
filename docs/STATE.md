@@ -32,14 +32,14 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
    `web/src/features/projects/structure-panel.tsx`, `files/file-inspector.tsx`, `files-page.tsx` still use it).
 3. G7: T13 e2e S17/S18, T14 scenario evals (`push_files`, `get_project` texts changed), T15 docs + `claude-cloud/`
    rename + `SERVER_VERSION` 0.3.0, T16 `check.py --full`, `e2e.py`, browser, reviewer. T17 deploy is the owner's.
-4. Stop point before T17 at the latest: the read-only production precheck of `tasks.md` §0 (owner, or agent over
-   SSH with approval in the prompt); any row printed → design the clash away with the owner.
+4. Production precheck of `tasks.md` §0: done 2026-12-19, `(0 rows)` (prod data is the owner's test data: "nếu có gì
+   sai thì chỉ clear thôi"). Run `names check` again in `update.sh` at T17 (it does so by itself).
 5. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`. Deploy of a change: branch → `develop` → `main` (agent, when asked), `git push origin main develop` (owner), CI
    green, `update.sh` on the VPS, then `python scripts/smoke_prod.py https://dev-hub.cloud`.
 
 ## Waiting for the owner
 - Review and push of `plan/005-project-trees-and-sub-folders` (G1–G4, T10 committed; nothing pushed).
-- Who runs the production precheck of plan 005 `tasks.md` §0 (read-only SQL); review of plan 005 I1–I21.
+- Review of plan 005 I1–I21 (`tasks.md` §3).
 - Local `.env`: the Postgres password holds `@`, which `DEVHUB_DATABASE_URL` in `compose.yaml` does not encode, so
   the local Docker stack's server cannot reach its database (found 2026-12-19 in T6). Change the password or encode it.
 - Change the web password if the one posted in the chat was used.
