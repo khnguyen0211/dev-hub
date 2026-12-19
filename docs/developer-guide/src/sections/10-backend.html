@@ -1,0 +1,105 @@
+<section id="backend" data-title="«Backend‖Backend»" data-group="«Code‖Code»">
+  <p class="eyebrow"><span class="num">10</span> «server/ · Python 3.13 · FastAPI · async‖server/ · Python 3.13 · FastAPI · async»</p>
+  <h2>«Backend‖Backend»</h2>
+  <p class="lead">«One ASGI app serves REST (<code>/api/v1</code>), MCP (<code>/mcp</code>), OAuth and health. Async I/O end to end; CPU work (scrypt) goes to a thread; no blocking call on the event loop.‖Một ASGI app phục vụ REST (<code>/api/v1</code>), MCP (<code>/mcp</code>), OAuth và health. Async I/O từ đầu đến cuối; việc nặng CPU (scrypt) chạy ở thread riêng; không có lời gọi blocking trên event loop.»</p>
+
+  <h3 id="be-map"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Folder map‖Sơ đồ folder»</h3>
+  <dgm kind="flow" title="«server/app/: composition, adapters, modules, shared, infra‖server/app/: composition, adapters, modules, shared, infra»">
+size 980 340
+box c 10 20 300 90 hub "«composition‖composition»" "main.py · services.py" "config.py · cli.py · contracts.py"
+box a 340 20 300 90 plain "api/" "routes/ · deps.py · uploads.py" "downloads.py · errors.py"
+box m 670 20 300 90 plain "mcp/" "server.py · tools_files · tools_runs" "presenters · errors · oauth_provider"
+box mo 10 140 960 74 dev "modules/<name>/" "models.py · repository.py · service.py · schemas.py · domain.py · problems.py"
+box sh 10 240 470 80 wait "shared/" "actor · errors · problems · names" "content_kind · content · paging · ports"
+box in 500 240 470 80 soft "infra/" "db · database_down · blob_storage" "object_store_s3 · jobs · logging · rate_limit"
+edge a.b -> mo.t50 : {ink}
+edge m.b -> mo.t80 : {ink}
+edge c.b -> mo.t15 : {muted}
+  </dgm>
+  <p>«The files of one module, by layer:‖Các file của một module, theo layer:»</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«File‖File»</th><th>«Layer‖Layer»</th><th>«Allowed to‖Được phép»</th></tr></thead>
+    <tbody>
+      <tr><td><code>models.py</code></td><td>infra</td><td>«SQLAlchemy tables of this module only‖chỉ các table SQLAlchemy của module này»</td></tr>
+      <tr><td><code>repository.py</code></td><td>infra</td><td>«every SQL statement (ADR 0007)‖mọi câu lệnh SQL (ADR 0007)»</td></tr>
+      <tr><td><code>service.py</code></td><td>«application‖application»</td><td>«use cases, authorization, transactions; calls other modules' services only‖use case, authorization, transaction; chỉ gọi service của module khác»</td></tr>
+      <tr><td><code>domain.py</code> · <code>push_rules.py</code> · <code>structure.py</code></td><td>«domain‖domain»</td><td>«pure functions and dataclasses; no SQLAlchemy, no I/O‖pure function và dataclass; không SQLAlchemy, không I/O»</td></tr>
+      <tr><td><code>schemas.py</code></td><td>«contract‖contract»</td><td>«Pydantic models = REST/MCP shapes, snapshotted‖Pydantic model = dạng dữ liệu REST/MCP, có snapshot»</td></tr>
+      <tr><td><code>problems.py</code></td><td>«errors‖errors»</td><td>«this module's <code>ProblemSpec</code> catalog‖catalog <code>ProblemSpec</code> của module»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="be-tx"><span class="tier mech">«How it works‖Cơ chế»</span>«Transactions, conflicts, idempotency‖Transaction, conflict, idempotency»</h3>
+  <div class="cards">
+    <div class="card"><span class="k">«unit of work‖unit of work»</span><p>«One database session per request (<code>Services</code>). A method documented "In the caller's transaction" never commits (checked by <code>dependency_checks.py</code>).‖Mỗi request một database session (<code>Services</code>). Method có docstring "In the caller's transaction" không bao giờ commit (có <code>dependency_checks.py</code> kiểm tra).»</p></div>
+    <div class="card"><span class="k">«project lock‖project lock»</span><p>«Writes take a row lock on the project (<code>ProjectsRepository.lock</code>) so revisions number in order and <code>client_key</code> is re-checked under it.‖Các lệnh ghi lấy row lock trên project (<code>ProjectsRepository.lock</code>) để revision được đánh số đúng thứ tự và <code>client_key</code> được kiểm tra lại dưới lock.»</p></div>
+    <div class="card"><span class="k">«expected conflicts‖conflict có dự tính»</span><p>«<code>write_or_conflict</code> / <code>commit_or_conflict</code> turn the expected unique violation (by SQLSTATE) into a conflict answer; any other integrity error is raised.‖<code>write_or_conflict</code> / <code>commit_or_conflict</code> biến unique violation có dự tính (theo SQLSTATE) thành câu trả lời conflict; integrity error khác thì raise.»</p></div>
+    <div class="card"><span class="k">«background‖background»</span><p>«<code>asyncio.create_task</code> only in <code>infra/jobs.py</code>, the one supervisor (storage sync, cache, probe; OAuth cleanup).‖<code>asyncio.create_task</code> chỉ có trong <code>infra/jobs.py</code>, supervisor duy nhất (storage sync, cache, probe; dọn dẹp OAuth).»</p></div>
+  </div>
+
+  <h3 id="be-push"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«The push pipeline‖Push pipeline»</h3>
+  <dgm kind="flow" title="«POST /pushes: every item passes PUSH_RULES in order; the first problem of an item is recorded; then batch rules‖POST /pushes: mỗi item đi qua PUSH_RULES theo thứ tự; ghi lại problem đầu tiên của item; sau đó là batch rules»">
+size 980 300
+box up 10 20 150 70 plain "uploads.py" "«stream, size limits‖stream, giới hạn size»"
+pill r1 200 20 "listed_once" plain
+pill r2 310 20 "valid_path" plain
+pill r3 410 20 "valid_sha256" plain
+pill r4 530 20 "no_case_clash_with_push" plain
+pill r5 200 62 "file_name_free" plain
+pill r6 330 62 "folder_available" dev
+pill r7 480 62 "type_allowed" plain
+pill r8 600 62 "within_size" plain
+pill r9 710 62 "not_stale" plain
+pill b1 820 62 "new_folder_limit" wait
+box pl 200 130 300 70 wait "plan_push (domain)" "«add · update · unchanged · created_folders‖add · update · unchanged · created_folders»"
+box ref 580 130 180 70 fail "push_refused (422)" "«every problem listed‖liệt kê mọi problem»"
+box ok 820 130 150 70 pass "«dry run → plan‖dry run → plan»" "«else commit‖còn lại thì commit»"
+box tx 200 230 770 54 dev "«one transaction: lock project → add folders → store versions (blobs) → revision rN → activity‖một transaction: lock project → thêm folders → lưu versions (blobs) → revision rN → activity»"
+edge up.r -> r1.l : {ink}
+edge pl.r -> ref.l : «problems‖problem» {fail}
+edge ref.r -> ok.l : «none‖0» {pass}
+edge ok.b -> tx.t90 : {pass}
+note 210 112 "«folder_available asks projects/structure.py FOLDER_RULES (the same answer as an explicit mkdir)‖folder_available hỏi FOLDER_RULES trong projects/structure.py (giống hệt câu trả lời khi mkdir trực tiếp)»" start
+  </dgm>
+  <p>«Builds and runs reuse the <code>records</code> module: a <code>RecordPolicy</code> per record (build: 1–20 files, no error counting, <code>devhub pull-build {key}</code>; run: 0–100 files, error lines counted), <code>RECORD_RULES = (has_files, within_count, plain_names, no_case_clash)</code>, <code>RecordIntake</code> to store and measure, <code>RecordReader</code> to slice text and refuse archives and binaries with the pull command.‖Builds và runs dùng chung module <code>records</code>: mỗi record một <code>RecordPolicy</code> (build: 1–20 file, không đếm lỗi, <code>devhub pull-build {key}</code>; run: 0–100 file, đếm dòng lỗi), <code>RECORD_RULES = (has_files, within_count, plain_names, no_case_clash)</code>, <code>RecordIntake</code> để lưu và đo, <code>RecordReader</code> để cắt slice text và từ chối archive, binary kèm lệnh pull.»</p>
+
+  <h3 id="be-storage"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Storage: remote-first with local fallback (ADR 0008)‖Storage: remote-first, fallback về local (ADR 0008)»</h3>
+  <dgm kind="flow" title="«StorageService.store(): an upload never fails because of the remote‖StorageService.store(): upload không bao giờ fail vì remote»">
+size 980 330
+box s 10 30 170 70 plain "«incoming file‖file gửi lên»" "«request stream‖request stream»"
+box st 220 30 200 70 dev "«stage on disk + SHA-256‖stage trên disk + SHA-256»" "/data/blobs/ws/ab/abcd…"
+box g 480 30 200 70 hub "RemoteGuard.put" "«deadline · never raises‖deadline · không raise»"
+box r2 740 22 230 86 plain "«S3 bucket‖S3 bucket»" "prefix/env/ws/ab/sha" "«private · TLS · verified‖private · TLS · có verify»"
+box rec 470 150 200 64 soft "blobs row" "«local | remote · next try‖local | remote · lần thử tiếp»"
+box sy 720 150 250 64 wait "«sync job‖sync job»" "«local → remote, oldest first‖local → remote, cũ nhất trước»"
+box pr 720 240 250 64 wait "«probe · cache jobs‖probe · cache jobs»" "«backoff while down · LRU ≤ 10 GB‖backoff khi down · LRU ≤ 10 GB»"
+box rd 220 150 200 64 plain "local_path()" "«disk, or restore + check‖disk, hoặc restore + check»"
+edge s -> st : {ink}
+edge st -> g : {ink}
+edge g -> r2 : «ok‖ok» {pass}
+edge g.b -> rec.t : «fail → local‖fail → local» {wait}
+edge sy.t -> r2.b : «retry‖retry» {wait}
+edge rec.r -> sy.l : {muted}
+edge rd.t -> st.b : {muted}
+note 230 270 "«3 failures in a row mark the remote down; calls are skipped until a probe succeeds‖3 lần fail liên tiếp: remote là down; bỏ qua cho đến khi probe OK»" start
+  </dgm>
+  <p>«Object keys carry no file or project names; nothing is ever deleted remotely; every restored file is checked against its SHA-256. <code>python -m app.cli storage check</code> (write/read on the remote) and <code>storage verify [--deep]</code> (bucket vs <code>blobs</code> rows) are the operator tools. <code>remote_guard.py</code> is the only caller of the remote, <code>object_store_s3.py</code> the only user of <code>boto3</code> (checked by <code>storage_checks.py</code>).‖Object key không chứa tên file hay project; không bao giờ xoá gì ở remote; mọi file restore đều được kiểm tra với SHA-256 của nó. <code>python -m app.cli storage check</code> (ghi/đọc trên remote) và <code>storage verify [--deep]</code> (so bucket với các row <code>blobs</code>) là công cụ cho người vận hành. <code>remote_guard.py</code> là nơi duy nhất gọi remote, <code>object_store_s3.py</code> là nơi duy nhất dùng <code>boto3</code> (có <code>storage_checks.py</code> kiểm tra).»</p>
+
+  <h3 id="be-ops"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Migrations, commands, logs, tests‖Migrations, commands, logs, tests»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Topic‖Chủ đề»</th><th>«How‖Cách làm»</th></tr></thead>
+    <tbody>
+      <tr><td>«Migrations‖Migrations»</td><td>«Alembic in <code>server/migrations/versions/</code> (0001…0005). The container runs <code>alembic upgrade head</code> before uvicorn, so a deploy migrates on start. New: <code>uv run alembic revision --autogenerate -m "…"</code>, then read it.‖Alembic trong <code>server/migrations/versions/</code> (0001…0005). Container chạy <code>alembic upgrade head</code> trước uvicorn, nên deploy là tự migrate khi start. Tạo mới: <code>uv run alembic revision --autogenerate -m "…"</code>, rồi đọc lại.»</td></tr>
+      <tr><td>«Server commands‖Server commands»</td><td><code>python -m app.cli create-owner --email … [--name …]</code> · <code>storage check</code> · <code>storage verify [--deep]</code> · <code>names check [--project]</code> «(read-only; run by <code>update.sh</code> before a deploy)‖(chỉ đọc; <code>update.sh</code> chạy trước khi deploy)»</td></tr>
+      <tr><td>«Which code runs‖Code nào đang chạy»</td><td>«Image built with <code>DEVHUB_COMMIT</code>; <code>GET /api/v1/meta</code> answers <code>server_version</code> 0.3.0 + <code>commit</code>; web rail shows <code>0.3.0 · &lt;commit&gt;</code>; one version for server, web, images (<code>version_checks.py</code>).‖Image được build kèm <code>DEVHUB_COMMIT</code>; <code>GET /api/v1/meta</code> trả <code>server_version</code> 0.3.0 + <code>commit</code>; rail trên web hiện <code>0.3.0 · &lt;commit&gt;</code>; server, web, images dùng chung một version (<code>version_checks.py</code>).»</td></tr>
+      <tr><td>«Logs‖Logs»</td><td>«Structured, request id, no request bodies at info, token prefixes and <code>/join/</code> <code>/connect/</code> segments masked.‖Có cấu trúc, có request id, không log request body ở mức info, che các prefix token và segment <code>/join/</code> <code>/connect/</code>.»</td></tr>
+      <tr><td>«Health‖Health»</td><td>«<code>/api/health</code> (liveness, no details) · <code>/api/ready</code> (database reachable).‖<code>/api/health</code> (liveness, không chi tiết) · <code>/api/ready</code> (database kết nối được).»</td></tr>
+      <tr><td>«Tests‖Tests»</td><td>«<code>tests/unit</code> no I/O · <code>tests/integration</code> against Postgres from <code>deploy/compose.test.yaml</code> (<code>DEVHUB_TEST_DATABASE_URL</code> overrides); S3 faked with <code>moto</code>.‖<code>tests/unit</code> không I/O · <code>tests/integration</code> chạy với Postgres từ <code>deploy/compose.test.yaml</code> (<code>DEVHUB_TEST_DATABASE_URL</code> để override); S3 được fake bằng <code>moto</code>.»</td></tr>
+    </tbody></table></div>
+  <div class="code"><div class="cap">«daily commands (in server/)‖lệnh hằng ngày (trong server/)»</div><pre>uv sync
+uv run uvicorn app.main:create_app --factory --port 8765      <span class="c-com"># needs DEVHUB_DATABASE_URL</span>
+uv run ruff check app tests migrations &amp;&amp; uv run mypy app
+uv run pytest tests/unit
+docker compose -f ../deploy/compose.test.yaml up -d --wait &amp;&amp; uv run pytest tests/integration
+uv run python -m app.contracts write                           <span class="c-com"># after an approved contract change, then npm run gen:api in web/</span></pre></div>
+  <div class="src"><span>«Source‖Source»</span><code>server/CLAUDE.md</code><code>server/app/</code><code>server/Dockerfile</code><code>server/migrations/</code><code>docs/decisions/0008</code></div>
+</section>

@@ -1,0 +1,86 @@
+<section id="deploy" data-title="«Deployment‖Deployment»" data-group="«Ship‖Ship»">
+  <p class="eyebrow"><span class="num">14</span> «One VPS, Docker Compose, Caddy (ADR 0012)‖Một VPS, Docker Compose, Caddy (ADR 0012)»</p>
+  <h2>«Deployment‖Deployment»</h2>
+  <p class="lead">«Production is one Akamai Linode running the same three containers you run locally, behind Caddy with automatic TLS. The images are built on the VPS from the deployed commit.‖Production là một Akamai Linode chạy đúng ba container giống bạn chạy ở local, đứng sau Caddy có TLS tự động. Image được build ngay trên VPS từ commit được deploy.»</p>
+
+  <h3 id="dep-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«Containers, compose, a reverse proxy‖Container, compose, reverse proxy»</h3>
+  <p>«A <strong>container image</strong> packs an app with its runtime; <strong>Docker Compose</strong> describes several containers, their networks and volumes in one YAML, and an override file changes only what differs per environment. A <strong>reverse proxy</strong> is the only thing exposed to the internet: it terminates TLS, serves static files and forwards API paths to an internal service. Data lives in <strong>named volumes</strong>, so replacing a container keeps it.‖<strong>Container image</strong> đóng gói app cùng runtime của nó; <strong>Docker Compose</strong> mô tả nhiều container, network và volume của chúng trong một file YAML, và một file override chỉ thay đổi những gì khác nhau giữa các môi trường. <strong>Reverse proxy</strong> là thứ duy nhất lộ ra internet: nó xử lý TLS, phục vụ file tĩnh và chuyển các path API vào một service nội bộ. Data nằm trong <strong>named volume</strong>, nên thay container vẫn giữ được data.»</p>
+
+  <h3 id="dep-topology"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Production topology‖Topology của production»</h3>
+  <dgm kind="flow" title="«compose.yaml + deploy/compose.prod.yaml on the VPS; only 80/443 are published‖compose.yaml + deploy/compose.prod.yaml trên VPS; chỉ publish 80/443»">
+size 980 420
+box net 10 150 150 80 plain "«internet‖internet»" "«devices · browsers‖devices · browsers»"
+zone vps 200 10 560 400 ink "«Akamai Linode 4 GB · Ubuntu 24.04 · user devhub · devhub-fw + ufw‖Akamai Linode 4 GB · Ubuntu 24.04 · user devhub · devhub-fw + ufw»"
+zone int 220 50 520 340 "«network: internal‖network: internal»"
+box px 240 140 160 100 plain "proxy (Caddy)" "devhub-proxy:0.3.0" "«:80 :443 · TLS‖:80 :443 · TLS»" "«API paths → server‖API paths → server»"
+box sv 440 80 280 90 hub "server :8000" "devhub-server:0.3.0" "«alembic upgrade → uvicorn‖alembic upgrade → uvicorn»"
+box db 440 210 130 70 soft "db" "postgres:18.7"
+box vb 590 210 130 70 soft "«volume blobs‖volume blobs»" "/data"
+box vp 440 300 130 64 soft "pgdata" "«volume‖volume»"
+box vc 240 300 160 64 soft "caddy_data" "«TLS certs‖TLS certs»"
+box r2 800 85 170 80 plain "Cloudflare R2" "«devhub/prod/…‖devhub/prod/…»"
+box le 800 280 170 64 plain "Let's Encrypt" "ACME"
+edge net.r -> px.l : https {dev}
+edge px.r -> sv.l : {ink}
+edge sv.b25 -> db.t : {ink}
+edge sv.b80 -> vb.t : {ink}
+edge db.b -> vp.t : {muted}
+edge px.b -> vc.t : {muted}
+edge sv.r -> r2.l : S3 · TLS {muted}
+edge px.r80 -> le.l : {muted}
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Service‖Service»</th><th>«Image / build‖Image / build»</th><th>«Notes‖Ghi chú»</th></tr></thead>
+    <tbody>
+      <tr><td><code>db</code></td><td><code>postgres:18.7-alpine</code></td><td>«healthcheck <code>pg_isready</code>; internal network only‖healthcheck <code>pg_isready</code>; chỉ trong internal network»</td></tr>
+      <tr><td><code>server</code></td><td>«<code>./server</code> → <code>devhub-server:0.3.0</code>, build arg <code>DEVHUB_COMMIT</code>‖<code>./server</code> → <code>devhub-server:0.3.0</code>, build arg <code>DEVHUB_COMMIT</code>»</td><td>«<code>read_only: true</code>; uploads spool to <code>/data/tmp</code> (a 2 GB build never fills the container's tmp)‖<code>read_only: true</code>; upload được ghi tạm vào <code>/data/tmp</code> (build 2 GB không làm đầy tmp của container)»</td></tr>
+      <tr><td><code>proxy</code></td><td>«<code>./web</code> → <code>devhub-proxy:0.3.0</code> (Caddy + built SPA)‖<code>./web</code> → <code>devhub-proxy:0.3.0</code> (Caddy + SPA đã build)»</td><td>«<code>deploy/Caddyfile</code> mounted read-only; health on internal <code>:8081</code>‖<code>deploy/Caddyfile</code> mount read-only; health check ở <code>:8081</code> nội bộ»</td></tr>
+    </tbody></table></div>
+  <p>«Caddy also sets the security headers (HSTS on https, <code>nosniff</code>, <code>X-Frame-Options DENY</code>, a strict CSP with <code>default-src 'self'</code>), caches <code>/assets/*</code> as immutable and falls back to <code>index.html</code> for client-side routes.‖Caddy còn đặt các security header (HSTS khi chạy https, <code>nosniff</code>, <code>X-Frame-Options DENY</code>, CSP chặt với <code>default-src 'self'</code>), cache <code>/assets/*</code> dạng immutable và fallback về <code>index.html</code> cho các route phía client.»</p>
+
+  <h3 id="dep-update"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«update.sh: what a deploy does on the VPS‖update.sh: một lần deploy làm gì trên VPS»</h3>
+  <dgm kind="flow" title="«Invariant: the clone's HEAD is the commit that runs‖Invariant: HEAD của clone chính là commit đang chạy»">
+size 980 500
+box a 10 20 180 70 plain "«preflight‖preflight»" "«lock · clean tree‖lock · tree sạch»" "«main · ≥ 15 GB free‖main · trống ≥ 15 GB»"
+box b 205 20 180 70 plain "«fetch target‖fetch target»" "«must be on main‖phải có trên main»" "«run its update.sh‖chạy update.sh của nó»"
+box c 400 20 180 70 plain "«rollback point‖điểm rollback»" "«:previous tags‖tag :previous»" "alembic revision"
+box d 595 20 180 70 plain "merge --ff-only" "«+ backup.sh‖+ backup.sh»"
+box e 790 20 180 70 plain "«build server image‖build server image»" "DEVHUB_COMMIT"
+box f 790 150 180 70 wait "names check" "«new image‖image mới»" "«read only‖chỉ đọc»"
+box g 560 150 180 70 dev "start.sh" "«up · /api/ready‖up · /api/ready»" "«commit check‖check commit»"
+box ok 300 150 200 70 pass "«update done‖update done»" "«prune old images‖dọn image cũ»"
+box u 790 300 180 70 fail "«undo, fail‖undo, fail»" "«reset clone‖reset clone»" "«re-tag images‖tag lại image»"
+box q 560 300 180 70 wait "«schema unchanged?‖schema không đổi?»" "«both images saved?‖đủ hai image?»"
+box rb 300 300 200 70 pass "«start previous images‖start image cũ»" "«still report failure‖vẫn báo lỗi»"
+box rs 560 420 180 64 fail "«restore by hand‖restore thủ công»" "«runbook: Restore‖runbook: Restore»"
+edge a -> b : {ink}
+edge b -> c : {ink}
+edge c -> d : {ink}
+edge d -> e : {ink}
+edge e -> f : {ink}
+edge f -> g : «ok‖ok» {pass}
+edge g -> ok : «ready‖ready» {pass}
+edge f -> u : «clash‖clash» {fail}
+edge g -> q : «fails‖lỗi» {fail}
+edge q -> rb : «yes‖có» {pass}
+edge q -> rs : «no‖không» {fail}
+  </dgm>
+  <p>«Old code is never started on a newer schema: when a migration ran and the new version fails, going back is a restore from the backup this run wrote, or a fix forward on <code>develop</code>. <code>names check</code> runs before migrating because names that clash by letter case would stop migration 0005 with the server down.‖Code cũ không bao giờ được start trên schema mới hơn: nếu migration đã chạy mà version mới lỗi, cách quay lại là restore từ backup mà lần chạy này đã tạo, hoặc fix forward trên <code>develop</code>. <code>names check</code> chạy trước khi migrate vì các tên trùng khác hoa thường sẽ làm migration 0005 dừng giữa chừng, server sập.»</p>
+
+  <h3 id="dep-ops"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Operating production‖Vận hành production»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Task‖Việc»</th><th>«Script / command‖Script / lệnh»</th><th>«Who‖Ai»</th></tr></thead>
+    <tbody>
+      <tr><td>«Prepare a fresh VPS (once)‖Chuẩn bị VPS mới (một lần)»</td><td><code>scripts/prod/bootstrap.sh</code> «as root: updates, swap, user <code>devhub</code>, Docker, log rotation, ufw, SSH hardened last‖với quyền root: updates, swap, user <code>devhub</code>, Docker, log rotation, ufw, SSH hardening ở bước cuối»</td><td>«owner‖owner»</td></tr>
+      <tr><td>«First start‖Lần start đầu»</td><td><code>sh scripts/prod/start.sh</code> «then <code>create-owner</code>‖rồi <code>create-owner</code>»</td><td>«owner‖owner»</td></tr>
+      <tr><td>«Deploy‖Deploy»</td><td>«a push to <code>main</code> (CI) · by hand: <code>sh scripts/prod/update.sh [&lt;commit&gt;]</code>‖push lên <code>main</code> (CI) · thủ công: <code>sh scripts/prod/update.sh [&lt;commit&gt;]</code>»</td><td>«CI · owner‖CI · owner»</td></tr>
+      <tr><td>«Back up‖Backup»</td><td>«<code>backup.sh</code> (every deploy): <code>pg_dump -Fc</code> + blobs tgz into <code>backups/</code>; keeps 20 pairs, ≤ 20 GB‖<code>backup.sh</code> (mỗi lần deploy): <code>pg_dump -Fc</code> + blobs tgz vào <code>backups/</code>; giữ 20 cặp, ≤ 20 GB»</td><td>«automatic‖tự động»</td></tr>
+      <tr><td>«Restore‖Restore»</td><td>«runbook <code>deploy/CLAUDE.md</code> "Back up and restore" (database and blobs together)‖runbook <code>deploy/CLAUDE.md</code> "Back up and restore" (database và blobs cùng nhau)»</td><td>«owner‖owner»</td></tr>
+      <tr><td>«Check from outside‖Check từ bên ngoài»</td><td><code>python scripts/smoke_prod.py https://&lt;domain&gt; [--commit &lt;sha&gt;]</code> «→ GREEN (stdlib only)‖→ GREEN (chỉ stdlib)»</td><td>«anyone, CI‖bất kỳ ai, CI»</td></tr>
+      <tr><td>«Monthly upkeep‖Bảo trì hằng tháng»</td><td><code>sudo apt-get update &amp;&amp; sudo apt-get -y upgrade</code> «, reboot when required‖, reboot khi cần»</td><td>«owner‖owner»</td></tr>
+    </tbody></table></div>
+  <div class="callout rule"><svg viewBox="0 0 16 16"><path d="M8 1.5 14.5 13h-13z"/><path d="M8 6v3.5M8 11.5h.01"/></svg>
+    <div><span class="t">«Production rules for agents‖Rule về production cho agent»</span><p>«Reached only by the owner or with the owner's approval in the prompt (the guard asks for <code>ssh</code>, <code>scp</code>, remote docker). Back up before any production change. Never write the VPS IP, a key or a <code>.env</code> value into a file, a log or a chat: the repository is public.‖Chỉ owner được truy cập, hoặc khi có sự đồng ý của owner trong prompt (guard sẽ ask với <code>ssh</code>, <code>scp</code>, docker remote). Backup trước mọi thay đổi trên production. Không bao giờ ghi IP của VPS, key hay giá trị <code>.env</code> vào file, log hay chat: repository là public.»</p></div></div>
+  <p class="muted">«In progress at the baseline commit, not described here: plan 007 (daily encrypted off-site backups, ADR 0019). Read <code>plans/007-*</code> and <code>deploy/CLAUDE.md</code> once it is committed.‖Đang làm tại thời điểm baseline commit, chưa mô tả ở đây: plan 007 (backup off-site mã hoá hằng ngày, ADR 0019). Đọc <code>plans/007-*</code> và <code>deploy/CLAUDE.md</code> khi nó được commit.»</p>
+  <div class="src"><span>«Source‖Source»</span><code>deploy/CLAUDE.md</code><code>compose.yaml</code><code>deploy/compose.prod.yaml</code><code>deploy/Caddyfile</code><code>scripts/prod/</code><code>docs/security.md</code></div>
+</section>

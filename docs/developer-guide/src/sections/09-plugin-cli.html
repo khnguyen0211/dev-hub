@@ -1,0 +1,89 @@
+<section id="plugin" data-title="«Plugin &amp; CLI‖Plugin &amp; CLI»" data-group="«Core mechanisms‖Cơ chế cốt lõi»">
+  <p class="eyebrow"><span class="num">09</span> «What each user installs on their devices‖Thứ mỗi user cài trên device của họ»</p>
+  <h2>«Plugin &amp; CLI‖Plugin &amp; CLI»</h2>
+  <p class="lead">«MCP is for reading and small text. Files on disk (a project folder, a 2 GB installer, a zip of logs) move with the <code>devhub</code> CLI, shipped in the same Claude Code plugin.‖MCP dùng để đọc và ghi text nhỏ. File trên disk (một project folder, installer 2 GB, file zip log) được chuyển bằng CLI <code>devhub</code>, đóng gói chung trong cùng Claude Code plugin.»</p>
+
+  <h3 id="plugin-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«Claude Code plugins and marketplaces‖Claude Code plugin và marketplace»</h3>
+  <p>«A <strong>plugin</strong> is a folder with <code>.claude-plugin/plugin.json</code> that bundles skills, agents, commands, hooks, MCP configuration and executables into one installable unit. A <strong>marketplace</strong> is any git repository with <code>.claude-plugin/marketplace.json</code> listing plugins. Users run <code>/plugin marketplace add &lt;repo&gt;</code> then <code>/plugin install &lt;name&gt;@&lt;marketplace&gt;</code>; the plugin's <code>version</code> decides when they receive an update.‖<strong>Plugin</strong> là một folder có <code>.claude-plugin/plugin.json</code>, gom skills, agents, commands, hooks, cấu hình MCP và executable thành một gói cài được. <strong>Marketplace</strong> là một git repository bất kỳ có <code>.claude-plugin/marketplace.json</code> liệt kê các plugin. User chạy <code>/plugin marketplace add &lt;repo&gt;</code> rồi <code>/plugin install &lt;name&gt;@&lt;marketplace&gt;</code>; <code>version</code> của plugin quyết định khi nào họ nhận được bản cập nhật.»</p>
+
+  <h3 id="plugin-anatomy"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«This repository is the marketplace‖Repository này chính là marketplace»</h3>
+  <dgm kind="flow" title="«clients/claude-code-plugin/ served by .claude-plugin/marketplace.json at the root‖clients/claude-code-plugin/ được phục vụ bởi .claude-plugin/marketplace.json ở root»">
+size 980 300
+box mk 10 20 230 64 plain ".claude-plugin/" "marketplace.json → ./clients/…"
+zone pl 280 10 690 280 dev "clients/claude-code-plugin/ · 0.3.2"
+box pj 300 50 200 64 plain ".claude-plugin/plugin.json" "«version, only here‖version, chỉ ở đây»"
+box sk 520 50 210 64 dev "skills/dev-hub/SKILL.md" "«when MCP, when CLI, rules‖MCP hay CLI, rules»"
+box ch 750 50 200 64 plain "CHANGELOG.md" "«one line per release‖mỗi release một dòng»"
+box bi 300 150 200 64 plain "bin/devhub · devhub.cmd" "python -m devhub_cli"
+box cl 520 150 430 120 hub "devhub_cli/ · «stdlib only‖chỉ stdlib»" "auth · credentials · loopback · http" "commands_files · commands_builds_runs" "record_files · safe_paths · listing · output"
+edge mk.r -> pj.l : {muted}
+edge bi.r -> cl.l30 : {ink}
+note 640 128 "«no .mcp.json: a self-hosted address cannot ship in a shared plugin‖không có .mcp.json: địa chỉ self-hosted không thể đóng gói trong plugin dùng chung»"
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Rule (clients/CLAUDE.md, .claude/rules/plugin.md)‖Rule (clients/CLAUDE.md, .claude/rules/plugin.md)»</th><th>«Why‖Lý do»</th></tr></thead>
+    <tbody>
+      <tr><td>«Every change users must receive bumps <code>plugin.json</code> + <code>devhub_cli/__init__.py</code> + a changelog line‖Mọi thay đổi user cần nhận đều bump <code>plugin.json</code> + <code>devhub_cli/__init__.py</code> + một dòng changelog»</td><td>«Claude Code updates by version; devices still on 0.3.0 keep working‖Claude Code update theo version; device còn ở 0.3.0 vẫn chạy được»</td></tr>
+      <tr><td>«Server announces <code>min_plugin_version</code> (0.2.0) and its <code>commit</code> in <code>GET /api/v1/meta</code>; <code>devhub status</code> prints both‖Server công bố <code>min_plugin_version</code> (0.2.0) và <code>commit</code> trong <code>GET /api/v1/meta</code>; <code>devhub status</code> in cả hai»</td><td>«compatibility is visible (the CLI does not enforce the minimum yet)‖tính tương thích nhìn thấy được (CLI chưa bắt buộc version tối thiểu)»</td></tr>
+      <tr><td>«Tokens only from <code>devhub login</code>, in the user's credentials file; never printed or read from env‖Token chỉ đến từ <code>devhub login</code>, nằm trong credentials file của user; không bao giờ in ra hay đọc từ env»</td><td>«a token in a chat or log is a leak‖token nằm trong chat hay log là lộ»</td></tr>
+      <tr><td>«CLI prints UTF-8 whatever the code page (0.3.2)‖CLI in UTF-8 bất kể code page (0.3.2)»</td><td>«agents on Windows read it through a pipe (ANSI by default)‖agent trên Windows đọc qua pipe (mặc định ANSI)»</td></tr>
+      <tr><td><code>claude plugin validate clients/claude-code-plugin</code> «before a plugin commit‖trước khi commit thay đổi plugin»</td><td>«a broken manifest breaks every user‖manifest hỏng làm hỏng mọi user»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="plugin-choose"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«MCP or CLI?‖MCP hay CLI?»</h3>
+  <dgm kind="flow" title="«How the plugin's skill tells an agent which way to go‖Skill của plugin chỉ cho agent đi đường nào»">
+size 980 230
+box q 10 80 170 70 ink "«agent needs to…‖agent cần…»"
+box m 330 20 290 80 dev "MCP tools" "«find · read · search · list builds/runs‖find · read · search · list builds/runs»" "«short note · small run (≤ 1 MB)‖note ngắn · run nhỏ (≤ 1 MB)»"
+box c 330 130 290 80 test "devhub CLI" "«push a folder · pull · publish installer‖push folder · pull · publish installer»" "«big / binary logs · archives‖log lớn / binary · archive»"
+box w 680 75 290 80 plain "web" "«invite · roles · devices · delete project‖invite · roles · devices · xoá project»" "«→ the user does it‖→ user tự làm»"
+edge q.r -> m.l : «text‖text» {dev}
+edge q.r -> c.l : «bytes‖bytes» {test}
+edge q.r -> w.l : {muted}
+  </dgm>
+
+  <h3 id="plugin-commands"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«CLI commands‖Các lệnh CLI»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Command‖Lệnh»</th><th>«Does‖Làm gì»</th></tr></thead>
+    <tbody>
+      <tr><td><code>login &lt;url&gt; [--device] [--no-browser]</code> · <code>logout</code> · <code>whoami</code></td><td>«browser sign-in (see <a href="#auth-flow">Auth</a>); logout revokes at the server‖đăng nhập qua browser (xem <a href="#auth-flow">Auth</a>); logout revoke ở phía server»</td></tr>
+      <tr><td><code>bind &lt;project&gt;</code> · <code>status</code></td><td>«tie this folder to a project (<code>.dev-hub.json</code>); server, identity, local changes‖gắn folder hiện tại với một project (<code>.dev-hub.json</code>); server, danh tính, thay đổi local»</td></tr>
+      <tr><td><code>init &lt;project&gt; --from . [--yes]</code></td><td>«create a project from a folder: structure + first push (plan first)‖tạo project từ một folder: structure + lần push đầu (hiện plan trước)»</td></tr>
+      <tr><td><code>push [paths] [-m] [--dry-run]</code> · <code>pull [folder] [--revision|--build] [--force]</code></td><td>«one push = one revision; pull verifies SHA-256 before replacing anything‖một lần push = một revision; pull kiểm tra SHA-256 trước khi thay thế bất cứ thứ gì»</td></tr>
+      <tr><td><code>mkdir &lt;path&gt; [--types .md,.txt]</code></td><td>«create a folder in the structure‖tạo folder trong structure»</td></tr>
+      <tr><td><code>publish-build &lt;version&gt; &lt;files…&gt; [--commit] [--notes]</code> · <code>pull-build [version]</code></td><td>«1–20 files, plain names; verified download‖1–20 file, tên phẳng; download có verify»</td></tr>
+      <tr><td><code>push-run &lt;name&gt; &lt;files…&gt; --build [--status] [--env K=V]</code> · <code>pull-run [n]</code></td><td>«≤ 100 files; error lines counted in text files‖≤ 100 file; đếm dòng lỗi trong file text»</td></tr>
+    </tbody></table></div>
+  <p>«Add <code>--json</code> for one JSON document an agent can parse (with <code>cause</code>, <code>fix</code>, <code>problems</code> on errors). Exit codes: 0 ok, 2 refused before any request (bad arguments, a folder given to <code>publish-build</code>, a letter-case clash).‖Thêm <code>--json</code> để có một JSON document agent parse được (kèm <code>cause</code>, <code>fix</code>, <code>problems</code> khi lỗi). Exit code: 0 ok, 2 bị từ chối trước khi gửi request (sai tham số, đưa folder cho <code>publish-build</code>, trùng tên khác hoa thường).»</p>
+
+  <h3 id="plugin-push"><span class="tier mech">«How it works‖Cơ chế»</span>«devhub push, step by step‖devhub push, từng bước»</h3>
+  <dgm kind="seq" title="«A push is planned locally, dry-run on the server, then sent as one multipart request‖Push được lên plan ở local, dry-run trên server, rồi gửi bằng một multipart request»">
+gap 190
+actor u "«user / agent‖user / agent»" plain
+actor c "devhub CLI" dev
+actor s "«server (FilesService)‖server (FilesService)»" hub
+actor st "storage" soft
+c -> c : «list folder, ignore rules, SHA-256 each file‖liệt kê folder, áp ignore, SHA-256 từng file»
+c -> s : GET /projects/{p}/tree
+s --> c : «newest path → version, sha256‖path mới nhất → version, sha256»
+c -> c : «plan: add · update · unchanged · stale‖plan: add · update · unchanged · stale»
+u -> c : devhub push --dry-run
+c -> s : POST /pushes (manifest, dry_run=true)
+s -> s : «PUSH_RULES + FOLDER_RULES‖PUSH_RULES + FOLDER_RULES»
+s --> c : «plan or push_refused + problems‖plan hoặc push_refused + problems» {wait}
+u -> c : devhub push -m "why"
+c -> s : «POST /pushes (manifest + file parts, client_key)‖POST /pushes (manifest + file parts, client_key)»
+s -> st : «stream parts → blobs (remote-first)‖stream parts → blobs (remote-first)»
+s -> s : «one transaction: folders, versions, revision‖một transaction: folders, versions, revision»
+s --> c : «revision r15‖revision r15» {pass}
+c -> c : «.dev-hub/state.json remembers versions‖.dev-hub/state.json ghi nhớ các version»
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«File on the user's PC‖File trên máy user»</th><th>«Holds‖Chứa»</th><th>«Share it?‖Có chia sẻ?»</th></tr></thead>
+    <tbody>
+      <tr><td><code>.dev-hub.json</code></td><td>«binding: <code>{"project": "&lt;name&gt;"}</code>, found by walking up from the current folder‖binding: <code>{"project": "&lt;name&gt;"}</code>, tìm bằng cách đi ngược lên từ folder hiện tại»</td><td>«yes (commit it in the project)‖có (commit vào project)»</td></tr>
+      <tr><td><code>.dev-hub/state.json</code></td><td>«sync state of this copy: path → version, sha‖trạng thái sync của bản copy này: path → version, sha»</td><td>«no, local‖không, chỉ local»</td></tr>
+      <tr><td><code>%APPDATA%\dev-hub\credentials.json</code> · <code>$XDG_CONFIG_HOME/dev-hub/</code></td><td>«client id, tokens (mode 0600, atomic writes, renewal lock)‖client id, tokens (mode 0600, ghi atomic, có lock khi renew)»</td><td>«never; agents never read it‖không bao giờ; agent không bao giờ đọc»</td></tr>
+    </tbody></table></div>
+  <div class="src"><span>«Source‖Source»</span><code>clients/CLAUDE.md</code><code>clients/claude-code-plugin/</code><code>.claude-plugin/marketplace.json</code><code>skills/dev-hub/SKILL.md</code></div>
+</section>

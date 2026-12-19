@@ -1,0 +1,67 @@
+<section id="reference" data-title="«Reference‖Tra cứu»" data-group="«Reference‖Tra cứu»">
+  <p class="eyebrow"><span class="num">15</span> «Keep this tab open‖Để sẵn tab này»</p>
+  <h2>«Reference‖Tra cứu»</h2>
+  <p class="lead">«Repository map, the commands you will type every day, and where to read before you change something.‖Sơ đồ repository, các lệnh bạn sẽ gõ hằng ngày, và chỗ cần đọc trước khi thay đổi gì đó.»</p>
+
+  <h3 id="ref-map"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Repository map‖Sơ đồ repository»</h3>
+  <div class="code"><div class="cap">dev-hub/</div><pre>CLAUDE.md               <span class="c-com"># rules for every agent session (&lt; 200 lines)</span>
+README.md               <span class="c-com"># what it is, connect a computer</span>
+compose.yaml            <span class="c-com"># db + server + proxy; production adds deploy/compose.prod.yaml</span>
+.claude/                <span class="c-com"># harness: settings, hooks, rules, skills, agents</span>
+.claude-plugin/         <span class="c-com"># marketplace.json → clients/claude-code-plugin</span>
+.github/workflows/      <span class="c-com"># check.yml (CI) · deploy.yml (CD)</span>
+server/                 <span class="c-com"># FastAPI app, migrations, tests  → server/CLAUDE.md</span>
+web/                    <span class="c-com"># React SPA, Storybook, Playwright → web/CLAUDE.md</span>
+clients/                <span class="c-com"># Claude Code plugin + devhub CLI  → clients/CLAUDE.md</span>
+deploy/                 <span class="c-com"># Caddyfile, compose overrides, runbook → deploy/CLAUDE.md</span>
+contracts/              <span class="c-com"># openapi.json · mcp-tools.json (snapshots, checked)</span>
+evals/scenarios/        <span class="c-com"># agent-in-the-loop scenarios</span>
+scripts/                <span class="c-com"># check.py, checks/, e2e.py, dev/ stg/ prod/, smoke_prod.py, deploy_changes.py</span>
+docs/                   <span class="c-com"># STATE, vision, glossary, architecture, workflow, security, decisions/, journal/</span>
+plans/NNN-slug/         <span class="c-com"># requirements · tech-design · tasks</span>
+mockups/NNN-slug/       <span class="c-com"># approved looks, round by round</span></pre></div>
+
+  <h3 id="ref-commands"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Commands‖Các lệnh»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Command‖Lệnh»</th><th>«Does‖Làm gì»</th></tr></thead>
+    <tbody>
+      <tr><td><code>python scripts/check.py</code></td><td>«fast checks: harness, hooks, lint, types, unit tests, contracts‖fast checks: harness, hooks, lint, types, unit tests, contracts»</td></tr>
+      <tr><td><code>python scripts/check.py --full</code></td><td>«+ Postgres integration tests, web and Storybook builds‖+ integration test với Postgres, build web và Storybook»</td></tr>
+      <tr><td><code>python scripts/e2e.py [--down]</code></td><td>«Docker stack + S1–S18 with CLI, MCP and Playwright‖Docker stack + S1–S18 với CLI, MCP và Playwright»</td></tr>
+      <tr><td><code>scripts\dev\start.cmd</code> · <code>stop.cmd</code> · <code>reset.cmd</code></td><td>«hot-reload dev on :5173 (Windows)‖dev có hot reload trên :5173 (Windows)»</td></tr>
+      <tr><td><code>docker compose up -d --build --wait</code></td><td>«local stack on :8080‖stack local trên :8080»</td></tr>
+      <tr><td><code>uv run python -m app.contracts write</code> → <code>npm run gen:api</code></td><td>«regenerate snapshots and web types after an approved contract change‖sinh lại snapshot và web type sau một thay đổi contract đã được duyệt»</td></tr>
+      <tr><td><code>python scripts/extract_transcript.py --list</code></td><td>«recent sessions (used by <code>/recover</code>)‖các session gần đây (dùng cho <code>/recover</code>)»</td></tr>
+      <tr><td><code>python scripts/smoke_prod.py &lt;url&gt; [--commit &lt;sha&gt;]</code></td><td>«smoke test a running server from outside‖smoke test một server đang chạy từ bên ngoài»</td></tr>
+      <tr><td><code>python docs/developer-guide/tools/build.py</code></td><td>«rebuild this guide‖build lại tài liệu này»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="ref-read"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Before you… read‖Trước khi bạn… hãy đọc»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«You are about to‖Bạn sắp»</th><th>«Read first‖Đọc trước»</th></tr></thead>
+    <tbody>
+      <tr><td>«start a session‖bắt đầu một session»</td><td><code>docs/STATE.md</code> «(printed for you), then what its "Next" names‖(được in sẵn), rồi những gì mục "Next" chỉ tới»</td></tr>
+      <tr><td>«name a concept‖đặt tên một khái niệm»</td><td><code>docs/glossary.md</code></td></tr>
+      <tr><td>«plan or build a feature‖lên plan hoặc build feature»</td><td><code>docs/workflow.md</code>, <code>docs/architecture.md</code>, «the active‖plan đang active» <code>plans/NNN-*/</code></td></tr>
+      <tr><td>«change an MCP tool or REST endpoint‖thay đổi MCP tool hoặc REST endpoint»</td><td><code>docs/workflow.md</code> §3, «skill‖skill» <code>mcp-tool-design</code></td></tr>
+      <tr><td>«touch auth, tokens, uploads, deploy, secrets‖đụng vào auth, tokens, uploads, deploy, secrets»</td><td><code>docs/security.md</code></td></tr>
+      <tr><td>«write code or tests‖viết code hoặc test»</td><td><code>docs/conventions.md</code> «and the folder's‖và» <code>CLAUDE.md</code> «‖của folder»</td></tr>
+      <tr><td>«understand why‖hiểu vì sao»</td><td><code>docs/decisions/</code> «(newest last)‖(mới nhất ở cuối)»</td></tr>
+      <tr><td>«change the harness‖thay đổi harness»</td><td><code>docs/harness.md</code></td></tr>
+    </tbody></table></div>
+
+  <h3 id="ref-terms"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Words that are easy to mix up‖Những từ dễ nhầm»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Say‖Dùng»</th><th>«Not‖Không dùng»</th><th>«Because‖Vì»</th></tr></thead>
+    <tbody>
+      <tr><td>user</td><td>account, person, people</td><td>«one object, one word‖một object, một từ»</td></tr>
+      <tr><td>device</td><td>machine</td><td>«machines were the plan 001 subject of tokens, removed by ADR 0011‖machine là chủ thể của token ở plan 001, đã bị ADR 0011 xoá bỏ»</td></tr>
+      <tr><td>«owner (role)‖owner (role)» · «the owner‖the owner»</td><td>—</td><td>«in docs and skills "the owner" is the person directing this repository; "project owner" is the role‖trong docs và skills, "the owner" là người điều hành repository này; "project owner" là role»</td></tr>
+      <tr><td>admin</td><td>owner</td><td>«server-wide user from <code>create-owner</code>, not a project role‖user toàn server tạo từ <code>create-owner</code>, không phải role trong project»</td></tr>
+      <tr><td>revision · version</td><td>commit, snapshot</td><td>«a push makes a project revision; a file has versions‖một lần push tạo một revision của project; một file có các version»</td></tr>
+      <tr><td>«dev machine · test machine‖dev machine · test machine»</td><td>«roles‖roles»</td><td>«places in the workflow, not rights‖là vị trí trong workflow, không phải quyền hạn»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="ref-guide"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«About this guide‖Về tài liệu này»</h3>
+  <p>«Source in <code>docs/developer-guide/src/</code> (one HTML file per section, <code>&laquo;English&#8214;Tiếng Việt&raquo;</code> pairs, diagrams written in a small text language rendered to SVG by <code>tools/dgm_flow.py</code> and <code>tools/dgm_seq.py</code>); output <code>dev-hub-developer-guide.html</code>, one self-contained file with the IBM Plex fonts embedded, offline, light/dark/system, EN/VI. It summarises the repository at its baseline commit; the files it points to remain the source of truth. How to update it: <code>docs/developer-guide/README.md</code>.‖Source nằm trong <code>docs/developer-guide/src/</code> (mỗi section một file HTML, dùng cặp <code>&laquo;English&#8214;Tiếng Việt&raquo;</code>, diagram viết bằng một ngôn ngữ text nhỏ và được <code>tools/dgm_flow.py</code>, <code>tools/dgm_seq.py</code> render ra SVG); output là <code>dev-hub-developer-guide.html</code>, một file self-contained có nhúng font IBM Plex, chạy offline, có light/dark/system, EN/VI. Tài liệu tóm tắt repository tại baseline commit; các file mà nó trỏ tới vẫn là nguồn sự thật. Cách cập nhật: <code>docs/developer-guide/README.md</code>.»</p>
+</section>

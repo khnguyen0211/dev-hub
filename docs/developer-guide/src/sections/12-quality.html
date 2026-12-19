@@ -1,0 +1,51 @@
+<section id="quality" data-title="«Quality &amp; verification‖Quality &amp; verification»" data-group="«Ship‖Ship»">
+  <p class="eyebrow"><span class="num">12</span> «Verified means shown‖Verified nghĩa là có bằng chứng»</p>
+  <h2>«Quality &amp; verification‖Quality &amp; verification»</h2>
+  <p class="lead">«Four levels of checks, from seconds to minutes. Each structural rule of the design has a machine that notices when it breaks.‖Bốn cấp độ check, từ vài giây đến vài phút. Mỗi rule cấu trúc của thiết kế đều có máy phát hiện khi nó bị phá.»</p>
+
+  <h3 id="q-levels"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Verification levels‖Các cấp độ verify»</h3>
+  <dgm kind="flow" title="«Wider and slower to the right; CI runs the three left ones on every push‖Càng sang phải càng rộng và chậm; CI chạy ba cấp bên trái ở mỗi lần push»">
+size 980 210
+box f 10 40 220 120 dev "Fast" "python scripts/check.py" "«every change · Stop hook‖mọi thay đổi · Stop hook»"
+box u 255 40 220 120 dev "Full" "check.py --full" "«+ Postgres integration‖+ integration với Postgres»" "«+ web & Storybook builds‖+ build web và Storybook»"
+box e 500 40 220 120 test "E2E" "python scripts/e2e.py" "«Docker stack · S1–S18‖Docker stack · S1–S18»" "«CLI + MCP + Playwright‖CLI + MCP + Playwright»"
+box s 745 40 225 120 hub "«Scenario evals‖Scenario evals»" "/scenario-eval" "«a real agent, only MCP‖một agent thật, chỉ có MCP»" "«when a tool changes‖khi tool thay đổi»"
+edge f -> u : {ink}
+edge u -> e : {ink}
+edge e -> s : {muted}
+  </dgm>
+
+  <h3 id="q-check"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«What check.py runs‖check.py chạy những gì»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Group‖Nhóm»</th><th>«Steps‖Các bước»</th><th>«Catches‖Bắt được»</th></tr></thead>
+    <tbody>
+      <tr><td>«Harness‖Harness»</td><td>«sizes · path rules · skills and agents · settings and hooks · plans and roadmap · decisions · hook tests · tests of the checks themselves‖sizes · path rules · skills và agents · settings và hooks · plans và roadmap · decisions · hook tests · test của chính các check»</td><td>«a 301-line file, a rule without <code>paths:</code>, a plan status that differs from the roadmap, an ADR missing from the index‖file 301 dòng, rule thiếu <code>paths:</code>, plan status khác roadmap, ADR thiếu trong index»</td></tr>
+      <tr><td>«Server‖Server»</td><td>«layers and module files (ADR 0007) · module edges and transactions · storage boundaries · one place per decision · one version · ruff · mypy strict · unit tests · contract snapshots‖layers và module files (ADR 0007) · module edges và transactions · storage boundaries · mỗi quyết định một chỗ · một version · ruff · mypy strict · unit tests · contract snapshots»</td><td>«an adapter importing a model, a new module edge, a second <code>boto3</code> user, a changed tool description without a snapshot‖adapter import model, module edge mới, chỗ thứ hai dùng <code>boto3</code>, đổi tool description mà không cập nhật snapshot»</td></tr>
+      <tr><td>«Naming‖Naming»</td><td>«no machine identity (ADR 0011)‖không còn machine identity (ADR 0011)»</td><td>«the old "machine" vocabulary coming back‖từ vựng "machine" cũ quay lại»</td></tr>
+      <tr><td>«Plugin‖Plugin»</td><td>«plugin unit tests (<code>unittest</code>)‖plugin unit tests (<code>unittest</code>)»</td><td>«CLI regressions‖CLI bị regression»</td></tr>
+      <tr><td>Web</td><td>«counts use <code>countOf</code> · client matches OpenAPI · typecheck + lint · Vitest‖số đếm dùng <code>countOf</code> · client khớp OpenAPI · typecheck + lint · Vitest»</td><td>«stale generated types, "1 files"‖type sinh ra bị cũ, "1 files"»</td></tr>
+      <tr><td><code>--full</code></td><td>«server integration tests (Postgres) · web build + Storybook build‖server integration tests (Postgres) · build web + build Storybook»</td><td>«SQL, migrations, real transactions; a broken bundle‖SQL, migrations, transaction thật; bundle bị hỏng»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="q-e2e"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«End-to-end scenarios‖Các scenario end-to-end»</h3>
+  <p>«<code>scripts/e2e.py</code> starts the real stack (compose project <code>devhub-e2e</code>, own volumes) and plays two users, An (owner) on <code>dev-pc</code> and Binh (member) on <code>test-rig-1</code>, each signed in through OAuth with the real CLI and MCP.‖<code>scripts/e2e.py</code> khởi động stack thật (compose project <code>devhub-e2e</code>, volume riêng) và đóng vai hai user, An (owner) trên <code>dev-pc</code> và Binh (member) trên <code>test-rig-1</code>, mỗi người đăng nhập qua OAuth bằng CLI và MCP thật.»</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>#</th><th>«Scenario‖Scenario»</th><th>#</th><th>«Scenario‖Scenario»</th></tr></thead>
+    <tbody>
+      <tr><td>S1</td><td>«set up (admin, devices)‖set up (admin, devices)»</td><td>S10</td><td>«refusals (roles, limits, stale)‖các lần bị từ chối (roles, limits, stale)»</td></tr>
+      <tr><td>S2</td><td>«init a project from a folder‖init project từ một folder»</td><td>S11</td><td>«Playwright walks every page, fails on console errors‖Playwright đi qua mọi trang, fail khi có console error»</td></tr>
+      <tr><td>S3</td><td>«structure on the web‖structure trên web»</td><td>S12</td><td>«an agent writes a note (MCP push_files)‖agent viết một note (MCP push_files)»</td></tr>
+      <tr><td>S4</td><td>«push files‖push files»</td><td>S13</td><td>«invite and accept (browser)‖mời và chấp nhận (browser)»</td></tr>
+      <tr><td>S5 · S6</td><td>«publish a build · pull it (SHA-256)‖publish build · pull về (SHA-256)»</td><td>S14</td><td>«join from a link‖join từ link»</td></tr>
+      <tr><td>S7</td><td>«push a run with logs‖push run kèm log»</td><td>S15</td><td>«revoke a device‖revoke một device»</td></tr>
+      <tr><td>S8</td><td>«explain with the files of the build under test‖giải thích bằng file của đúng build đang test»</td><td>S16</td><td>«the database goes down while devices are signed in‖database sập khi device đang đăng nhập»</td></tr>
+      <tr><td>S9</td><td>«find the cause in the run's logs‖tìm nguyên nhân trong log của run»</td><td>S17 · S18</td><td>«folders from a push · files of builds and runs‖folders từ push · file của builds và runs»</td></tr>
+    </tbody></table></div>
+  <div class="code"><div class="cap">e2e</div><pre>python scripts/e2e.py                    <span class="c-com"># bring up, run, leave running</span>
+python scripts/e2e.py --down             <span class="c-com"># same, then remove the stack and its volumes (CI)</span>
+python scripts/e2e.py --unreachable-remote   <span class="c-com"># remote storage on a closed port: uploads must still succeed</span>
+DEVHUB_HTTP_PORT=8090 python scripts/e2e.py  <span class="c-com"># when 8080 is taken</span></pre></div>
+  <div class="callout rule"><svg viewBox="0 0 16 16"><path d="M8 1.5 14.5 13h-13z"/><path d="M8 6v3.5M8 11.5h.01"/></svg>
+    <div><span class="t">«Never make a test pass by weakening it‖Không bao giờ làm test pass bằng cách nới lỏng nó»</span><p>«No lowered threshold, longer timeout or skipped assertion to get green. A flaky test is fixed or quarantined with a plan item, never retried until green.‖Không hạ threshold, không tăng timeout, không bỏ assertion để được xanh. Test flaky thì sửa hoặc cách ly kèm một plan item, không bao giờ chạy lại cho đến khi xanh.»</p></div></div>
+  <div class="src"><span>«Source‖Source»</span><code>scripts/check.py</code><code>scripts/checks/</code><code>scripts/e2e.py</code><code>scripts/e2e_support/</code><code>web/e2e/</code><code>docs/workflow.md §4</code></div>
+</section>

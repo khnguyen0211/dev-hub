@@ -1,0 +1,124 @@
+<section id="workflow" data-title="«Ways of working‖Cách làm việc»" data-group="«Harness &amp; ways of working‖Harness &amp; cách làm việc»">
+  <p class="eyebrow"><span class="num">02</span> «From a request to shipped code‖Từ một yêu cầu đến code được ship»</p>
+  <h2>«Ways of working‖Cách làm việc»</h2>
+  <p class="lead">«Work moves through gates. Most gates produce a file, so the next person (or agent) can pick up exactly where the last one stopped.‖Công việc đi qua các gate. Hầu hết gate tạo ra một file, để người (hoặc agent) tiếp theo bắt đúng chỗ người trước dừng lại.»</p>
+
+  <h3 id="workflow-gates"><span class="tier concept">«Concept‖Khái niệm»</span>«Gated workflow‖Workflow có gate»</h3>
+  <p>«A gate is a point where work stops until someone with the right to decide says yes. Gates are cheap early (a mockup) and expensive late (a reverted deploy), so dev-hub puts the owner's approval before any code is written.‖Gate là điểm công việc dừng lại cho đến khi người có quyền quyết định đồng ý. Gate ở giai đoạn sớm thì rẻ (một mockup), ở giai đoạn muộn thì đắt (một deploy phải revert), nên dev-hub đặt bước owner duyệt trước khi viết bất kỳ dòng code nào.»</p>
+  <dgm kind="flow" title="«The nine steps of docs/workflow.md; orange = the owner decides‖Chín bước trong docs/workflow.md; cam = owner quyết định»">
+size 980 250
+box w1 10 30 96 70 plain "1" "«understand‖hiểu yêu cầu»"
+box w2 118 30 96 70 plain "2" "brainstorm"
+box w3 226 30 96 70 test "3 mockup" "«visible only‖chỉ khi có UI»"
+box w4 334 30 96 70 plain "4 plan" "«3 files‖3 file»"
+box w5 442 30 110 70 test "«APPROVED‖APPROVED»" "«owner sets‖owner đặt»"
+box w6 564 30 96 70 dev "5" "implement"
+box w7 672 30 96 70 dev "6 verify" "«check · e2e‖check · e2e»"
+box w8 780 30 96 70 dev "7 review" "reviewer"
+box w9 888 30 84 70 dev "8" "checkpoint"
+box w10 780 160 192 64 test "«9 · owner check‖9 · owner check»" "«status Done‖status Done»"
+edge w1 -> w2 : {ink}
+edge w2 -> w3 : {ink}
+edge w3 -> w4 : {ink}
+edge w4 -> w5 : {ink}
+edge w5 -> w6 : {pass}
+edge w6 -> w7 : {ink}
+edge w7 -> w8 : {ink}
+edge w8 -> w9 : {ink}
+edge w9.b -> w10.t80 : {ink}
+note 250 150 "«one-line fix: skip 2–4 · nothing visible: skip 3‖sửa một dòng: bỏ 2–4 · không có UI: bỏ 3»" start
+note 250 172 "«a gate is skipped only when the owner waived it in words (quoted in the plan)‖chỉ bỏ gate khi owner nói rõ bằng lời (trích dẫn trong plan)»" start
+  </dgm>
+
+  <h3 id="workflow-plans"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Plans: three files and one status line‖Plans: ba file và một status line»</h3>
+  <div class="two">
+    <div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th><code>plans/NNN-slug/</code></th><th>«Holds‖Chứa»</th></tr></thead>
+        <tbody>
+          <tr><td><code>requirements.md</code></td><td>«Status line, the owner's request quoted, goals, scenarios, FR/NFR, out of scope, acceptance criteria (AC-n)‖Status line, yêu cầu của owner (trích nguyên văn), goals, scenarios, FR/NFR, out of scope, acceptance criteria (AC-n)»</td></tr>
+          <tr><td><code>tech-design.md</code></td><td>«Architecture, data model, contracts, security, failure behaviour, decisions D1…Dn with who decided, risks‖Architecture, data model, contracts, security, hành vi khi lỗi, các quyết định D1…Dn kèm người quyết, risks»</td></tr>
+          <tr><td><code>tasks.md</code></td><td>«Ordered tasks T1…, each naming its files, design section, check and evidence once done‖Danh sách task T1… theo thứ tự, mỗi task ghi file, section thiết kế, check và evidence khi xong»</td></tr>
+        </tbody></table></div>
+      <div class="callout info"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 7v4M8 5h.01"/></svg>
+        <div><span class="t">«Clarity bar‖Clarity bar»</span><p>«Planning runs at high effort, implementation may not: a plan leaves no decision to the implementer (exact paths, names, schemas, versions, commands). "or", "maybe", "e.g." need the rule that settles them.‖Lập plan chạy ở effort cao, implement thì có thể không: plan không để lại quyết định nào cho người implement (path, tên, schema, version, lệnh cụ thể). Các chữ "or", "maybe", "e.g." phải kèm rule quyết định chúng.»</p></div></div>
+    </div>
+    <dgm kind="flow" title="«Status lifecycle (first line of requirements.md = roadmap row)‖Vòng đời status (dòng đầu requirements.md = dòng roadmap)»">
+size 440 330
+box a 20 20 180 44 soft "Draft"
+box b 20 84 180 44 plain "«Waiting for approval‖Waiting for approval»"
+box c 20 148 180 44 test "Approved"
+box d 20 212 180 44 dev "«In progress‖In progress»"
+box e 240 212 180 44 wait "«Waiting for owner check‖Waiting for owner check»"
+box f 240 148 180 44 pass "Done"
+box g 240 20 180 44 ghost "Dropped"
+edge a -> b : {ink}
+edge b -> c : «owner‖owner» {test}
+edge c -> d : {ink}
+edge d -> e : {ink}
+edge e -> f : «owner‖owner» {test}
+note 220 300 "«scripts/checks/plan_checks.py: ticked task files exist‖plan_checks.py: file của task đã tick phải tồn tại»"
+    </dgm>
+  </div>
+  <p>«While implementing, something the plan did not settle: take your recommended option, write it under "Decided during implementation" (<code>Decided by: agent</code>) and list it in the report. A design change updates <code>tech-design.md</code> in the same commit with a <code>Changed:</code> note; the plan conformance check fails otherwise.‖Khi implement mà gặp điều plan chưa chốt: chọn phương án bạn đề xuất, ghi vào mục "Decided during implementation" (<code>Decided by: agent</code>) và liệt kê trong report. Thay đổi thiết kế thì cập nhật <code>tech-design.md</code> trong cùng commit với ghi chú <code>Changed:</code>; nếu không, plan conformance check sẽ fail.»</p>
+
+  <h3 id="workflow-decisions"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Who decides, and ADRs‖Ai quyết định, và ADR»</h3>
+  <div class="two">
+    <div class="card test"><span class="k">«The owner decides‖Owner quyết định»</span><p>«Scope and phases · contracts (MCP tools, REST, packet format) · security · data retention · deploy · new runtime dependencies.‖Scope và phase · contracts (MCP tools, REST, packet format) · security · data retention · deploy · runtime dependency mới.»</p></div>
+    <div class="card dev"><span class="k">«The agent decides‖Agent quyết định»</span><p>«Everything else, by its recommendation, recorded with <code>Decided by: agent</code> (an ADR when it shapes the architecture, else the plan's decision log) and listed in the report.‖Mọi thứ còn lại, theo đề xuất của nó, ghi lại với <code>Decided by: agent</code> (ADR nếu định hình architecture, còn lại ghi vào decision log của plan) và liệt kê trong report.»</p></div>
+  </div>
+  <p>«An ADR (<em>Architecture Decision Record</em>) is a short file: context, decision, consequences, alternatives. It is never edited to say something else: a new ADR supersedes it. The ones a new developer should read first:‖ADR (<em>Architecture Decision Record</em>) là một file ngắn gồm context, decision, consequences, alternatives. ADR không bao giờ bị sửa để nói điều khác: một ADR mới sẽ supersede nó. Các ADR developer mới nên đọc trước:»</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>ADR</th><th>«Decision‖Quyết định»</th></tr></thead>
+    <tbody>
+      <tr><td>0002</td><td>«Stack: FastAPI + PostgreSQL + React/Vite, Docker on a VPS‖Stack: FastAPI + PostgreSQL + React/Vite, Docker trên VPS»</td></tr>
+      <tr><td>0005 · 0013</td><td>«A project is a folder whose structure its owners set; a push may create folders when the project allows it; names ignore letter case‖Project là một folder có structure do owner đặt; push có thể tạo folder khi project cho phép; tên không phân biệt hoa thường»</td></tr>
+      <tr><td>0007</td><td>«Every module with tables has a repository; layer rules are checked by machine‖Mọi module có table đều có repository; rule về layer được máy kiểm tra»</td></tr>
+      <tr><td>0008</td><td>«Remote S3-compatible storage first, the server's disk as fallback‖Ưu tiên storage S3-compatible remote, disk của server là fallback»</td></tr>
+      <tr><td>0011</td><td>«Users hold roles in projects; devices sign in through the browser (OAuth)‖User có role trong project; device đăng nhập qua browser (OAuth)»</td></tr>
+      <tr><td>0014 · 0015</td><td>«Every error states cause and fix; builds and runs hold files, archives are never opened‖Mọi lỗi nêu cause và fix; builds và runs chứa file, archive không bao giờ được mở»</td></tr>
+      <tr><td>0016 · 0017 · 0018</td><td>«One working branch; continuous deploy of <code>main</code> over a forced SSH command; full CI gate, rollback, alerting‖Một branch làm việc; continuous deploy <code>main</code> qua forced SSH command; CI gate đầy đủ, rollback, alerting»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="workflow-git"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Git flow (ADR 0016)‖Git flow (ADR 0016)»</h3>
+  <dgm kind="flow" title="«develop holds all work; main only fast-forwards to tested develop; the owner pushes‖develop chứa mọi công việc; main chỉ fast-forward lên develop đã test; owner là người push»">
+size 980 250
+zone zd 10 20 600 90 dev "develop"
+box c1 30 50 90 44 plain "feat(server)"
+box c2 140 50 90 44 plain "fix(web)"
+box c3 250 50 110 44 plain "feat(harness)"
+box c4 380 50 90 44 plain "docs(plan)"
+box c5 490 50 100 44 dev "checkpoint"
+zone zm 10 150 600 80 test "main"
+box m1 490 175 100 44 test "«= develop‖= develop»"
+box push 680 100 130 60 hub "git push" "«owner only‖chỉ owner»"
+box gh 850 100 120 60 plain "GitHub" "check → deploy"
+edge c1 -> c2 : {muted}
+edge c2 -> c3 : {muted}
+edge c3 -> c4 : {muted}
+edge c4 -> c5 : {muted}
+edge c5.b -> m1.t : merge --ff-only {test}
+edge m1.r -> push.l70 : {ink}
+edge c5.r -> push.l30 : {ink}
+edge push -> gh : {ink}
+note 250 140 "«when the owner asks, at a checkpoint with check.py --full and e2e.py green‖khi owner yêu cầu, tại một checkpoint có check.py --full và e2e.py xanh»"
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Do‖Nên»</th><th>«Never‖Không bao giờ»</th></tr></thead>
+    <tbody><tr>
+      <td>«Commit at the end of every step on <code>develop</code>; <code>git add</code> by explicit path; Conventional Commits in English (<code>feat(server): …</code>); <code>.claude/</code> changes use <code>feat(harness)</code>/<code>fix(harness)</code>; <code>git log --oneline main..develop</code> = not deployed yet.‖Commit ở cuối mỗi bước trên <code>develop</code>; <code>git add</code> theo path cụ thể; Conventional Commits bằng tiếng Anh (<code>feat(server): …</code>); thay đổi trong <code>.claude/</code> dùng <code>feat(harness)</code>/<code>fix(harness)</code>; <code>git log --oneline main..develop</code> = những gì chưa deploy.»</td>
+      <td>«Other branches · commits on <code>main</code> · push · amend · rebase · reset · force. <code>--ff-only</code> refused? Stop and ask the owner.‖Tạo branch khác · commit lên <code>main</code> · push · amend · rebase · reset · force. <code>--ff-only</code> bị từ chối? Dừng lại và hỏi owner.»</td>
+    </tr></tbody></table></div>
+
+  <h3 id="workflow-done"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Definition of done‖Definition of done»</h3>
+  <ol class="steps">
+    <li><p><code>python scripts/check.py</code> «green and shown (<code>--full</code> before a plan step closes).‖xanh và có output (<code>--full</code> trước khi đóng một bước của plan).»</p></li>
+    <li><p>«New behaviour has tests: happy path + the failure cases named in <code>tasks.md</code>. A bug gets a failing test first. Never weaken a test, threshold or timeout.‖Hành vi mới có test: happy path + các case lỗi ghi trong <code>tasks.md</code>. Bug thì viết failing test trước. Không bao giờ nới lỏng test, threshold hay timeout.»</p></li>
+    <li><p>«MCP tool changed → snapshot updated, scenario evals pass.‖MCP tool đổi → cập nhật snapshot, scenario evals pass.»</p></li>
+    <li><p>«Screen changed → checked in a real browser against the mockup, screenshots looked at.‖Màn hình đổi → kiểm tra trong browser thật so với mockup, có xem screenshot.»</p></li>
+    <li><p>«Docs in the same commit: <code>tasks.md</code> evidence, <code>docs/architecture.md</code>, an ADR, folder <code>CLAUDE.md</code>s.‖Docs nằm trong cùng commit: evidence trong <code>tasks.md</code>, <code>docs/architecture.md</code>, ADR, các <code>CLAUDE.md</code> của folder.»</p></li>
+    <li><p><code>/checkpoint</code> «ran: STATE says the new state, a journal entry exists, the commit is made.‖đã chạy: STATE ghi trạng thái mới, có journal entry, đã commit.»</p></li>
+    <li><p>«Report to the owner in Vietnamese: what changed, how verified, what was not, open questions last.‖Báo cáo owner bằng tiếng Việt: đã đổi gì, verify thế nào, cái gì chưa verify, câu hỏi mở để cuối.»</p></li>
+  </ol>
+  <div class="src"><span>«Source‖Source»</span><code>docs/workflow.md</code><code>docs/decisions/README.md</code><code>docs/conventions.md</code><code>.claude/skills/plan/templates/</code></div>
+</section>

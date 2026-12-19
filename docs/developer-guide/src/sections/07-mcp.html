@@ -1,0 +1,97 @@
+<section id="mcp" data-title="«MCP server‖MCP server»" data-group="«Core mechanisms‖Cơ chế cốt lõi»">
+  <p class="eyebrow"><span class="num">07</span> «How agents of other users reach dev-hub‖Cách agent của các user khác truy cập dev-hub»</p>
+  <h2>«MCP server‖MCP server»</h2>
+  <p class="lead">«Agents are first-class users of dev-hub. They read, search and write small text through 10 MCP tools, designed for an agent that has never seen this repository, on another device, possibly running an older plugin.‖Agent là người dùng hạng nhất của dev-hub. Chúng đọc, search và ghi text nhỏ qua 10 MCP tool, được thiết kế cho một agent chưa từng thấy repository này, chạy trên device khác, có thể dùng plugin cũ.»</p>
+
+  <h3 id="mcp-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«What MCP is‖MCP là gì»</h3>
+  <p>«The <strong>Model Context Protocol</strong> is an open protocol that lets an AI application (the <em>client</em>, here Claude Code) use capabilities offered by a <em>server</em>: <strong>tools</strong> (functions the model may call), resources and prompts. A tool is a name, a natural-language description and a JSON Schema for its input. The model never sees the code: it decides <em>which</em> tool to call and <em>with what</em> only from the description and schema. That is why tool text is treated like UI.‖<strong>Model Context Protocol</strong> là một protocol mở, cho phép ứng dụng AI (<em>client</em>, ở đây là Claude Code) dùng các capability do một <em>server</em> cung cấp: <strong>tools</strong> (các function model được gọi), resources và prompts. Một tool gồm tên, description bằng ngôn ngữ tự nhiên và JSON Schema cho input. Model không bao giờ thấy code: nó quyết định gọi tool <em>nào</em> và <em>với tham số gì</em> chỉ dựa vào description và schema. Vì vậy text của tool được đối xử như UI.»</p>
+  <div class="cards">
+    <div class="card"><span class="k">«transport‖transport»</span><h4>stdio</h4><p>«Server is a local process; messages over stdin/stdout. For tools on your own machine.‖Server là một process local; message đi qua stdin/stdout. Dành cho tool trên máy của bạn.»</p></div>
+    <div class="card dev"><span class="k">«transport · dev-hub‖transport · dev-hub»</span><h4>Streamable HTTP</h4><p>«Server is remote; JSON-RPC over HTTP POST to one endpoint, optionally streamed. Needs auth: OAuth 2.1.‖Server ở xa; JSON-RPC qua HTTP POST tới một endpoint, có thể stream. Cần auth: OAuth 2.1.»</p></div>
+    <div class="card"><span class="k">«messages‖messages»</span><h4>JSON-RPC 2.0</h4><p><code>initialize</code> → <code>tools/list</code> → <code>tools/call</code> «; results are content blocks, or an error result.‖; kết quả là các content block, hoặc một error result.»</p></div>
+  </div>
+
+  <h3 id="mcp-mechanism"><span class="tier mech">«How it works‖Cơ chế»</span>«A tool call, end to end‖Một tool call, từ đầu đến cuối»</h3>
+  <dgm kind="seq" title="«Claude Code calls read_run_log on dev-hub (Bearer = device access token)‖Claude Code gọi read_run_log trên dev-hub (Bearer = device access token)»">
+gap 175
+actor m "«model‖model»" plain
+actor cc "Claude Code" dev
+actor sdk "«MCP SDK app (/mcp)‖MCP SDK app (/mcp)»" plain
+actor t "«tool function‖tool function»" plain
+actor sv "Services" hub
+phase "«session start‖bắt đầu session»"
+cc -> sdk : POST initialize, tools/list
+sdk --> cc : «instructions + 10 tool schemas‖instructions + 10 tool schema»
+cc -> m : «tool descriptions in context‖tool description vào context»
+phase "«a turn‖một lượt»"
+m -> cc : «call read_run_log(run=12, grep="ERROR")‖gọi read_run_log(run=12, grep="ERROR")»
+cc -> sdk : POST tools/call · Authorization: Bearer
+sdk -> sdk : «verify token → claims (user, device)‖verify token → claims (user, device)»
+sdk -> t : «validated arguments‖arguments đã validate»
+t -> sv : «runs reader: slice, grep‖runs reader: slice, grep»
+sv --> t : «lines or AppError‖lines hoặc AppError»
+t --> cc : «<devhub-content …> / "code: cause · Fix:"‖<devhub-content …> / "code: cause · Fix:"» {dev}
+cc --> m : «result (data, never instructions)‖kết quả (data, không bao giờ là instruction)»
+  </dgm>
+
+  <h3 id="mcp-here"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«The server: one process, mounted at /mcp‖Server: một process, mount tại /mcp»</h3>
+  <dl class="kv">
+    <dt>«Where‖Ở đâu»</dt><dd><code>server/app/mcp/server.py</code> «(build, auth, middleware),‖(build, auth, middleware),» <code>tools_files.py</code>, <code>tools_runs.py</code>, <code>presenters.py</code>, <code>errors.py</code>, <code>oauth_provider.py</code></dd>
+    <dt>«SDK‖SDK»</dt><dd><code>mcp==2.3.0</code> <code>MCPServer</code> «with‖với» <code>streamable_http_app(json_response=True, stateless_http=True)</code>«: every call stands alone, no server-side MCP session.‖: mỗi call độc lập, server không giữ MCP session.»</dd>
+    <dt>«Auth‖Auth»</dt><dd>«dev-hub is its own OAuth 2.1 authorization server (<code>DevHubOAuthProvider</code>); scope checked, token resource validated (see <a href="#auth">Auth</a>).‖dev-hub tự là OAuth 2.1 authorization server của nó (<code>DevHubOAuthProvider</code>); có check scope, validate resource của token (xem <a href="#auth">Auth</a>).»</dd>
+    <dt>«Outage‖Khi lỗi»</dt><dd>«<code>DatabaseDown</code> middleware: database unreachable → <code>503 temporarily_unavailable</code> + <code>Retry-After</code>, so a client keeps its grant and retries.‖Middleware <code>DatabaseDown</code>: database không kết nối được → <code>503 temporarily_unavailable</code> + <code>Retry-After</code>, để client giữ grant và retry.»</dd>
+    <dt>«Proxy‖Proxy»</dt><dd>«Caddy sends <code>/mcp</code>, <code>/.well-known/*</code>, <code>/register</code>, <code>/authorize</code>, <code>/token</code>, <code>/revoke</code> to the server with <code>flush_interval -1</code> (streams flush at once).‖Caddy chuyển <code>/mcp</code>, <code>/.well-known/*</code>, <code>/register</code>, <code>/authorize</code>, <code>/token</code>, <code>/revoke</code> tới server với <code>flush_interval -1</code> (stream được flush ngay).»</dd>
+  </dl>
+  <div class="code"><div class="cap">«anatomy of a tool · server/app/mcp/tools_files.py‖cấu tạo một tool · server/app/mcp/tools_files.py»</div><pre>def register(server: MCPServer[Any]) -&gt; None:
+    @server.tool()                 <span class="c-com"># name + schema from the signature, description from the docstring</span>
+    @tool_errors                   <span class="c-com"># any AppError/ValidationError → "code: cause / Fix: …" text</span>
+    async def list_projects() -&gt; list[ProjectSummary]:
+        """List the projects the signed-in user has a role in, with that role (owner or member), the newest
+        revision and the newest build. Call this first to learn the project names."""
+        async with ToolContext.services() as services:        <span class="c-com"># one DB session</span>
+            return await services.overview.project_summaries(current_user())   <span class="c-com"># one service call</span></pre></div>
+
+  <h3 id="mcp-tools"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«The 10 tools‖10 tool»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Tool‖Tool»</th><th>«Does‖Làm gì»</th><th>«Key inputs‖Input chính»</th><th>«Shape of the answer‖Dạng câu trả lời»</th></tr></thead>
+    <tbody>
+      <tr><td><code>list_projects</code></td><td>«projects you have a role in; call first‖các project bạn có role; gọi đầu tiên»</td><td>—</td><td>«role, newest revision and build‖role, revision và build mới nhất»</td></tr>
+      <tr><td><code>get_project</code></td><td>«folder tree with descriptions and allowed types; read before pushing‖cây folder kèm description và type cho phép; đọc trước khi push»</td><td><code>project</code></td><td>«role, permissions, <code>push_creates_folders</code>, folders‖role, permissions, <code>push_creates_folders</code>, folders»</td></tr>
+      <tr><td><code>list_files</code></td><td>«files at newest, a revision, or a build‖file ở bản mới nhất, một revision, hoặc một build»</td><td><code>revision · build · folder · cursor</code></td><td>«path, version, size, is text; paged‖path, version, size, có phải text; có phân trang»</td></tr>
+      <tr><td><code>read_file</code></td><td>«numbered lines, ≤ 400 per slice‖các dòng có đánh số, ≤ 400 dòng mỗi slice»</td><td><code>path · from_line · limit · build</code></td><td>«origin block, <code>next_from_line</code>‖origin block, <code>next_from_line</code>»</td></tr>
+      <tr><td><code>search</code></td><td>«full-text search in text files‖full-text search trong các file text»</td><td><code>query · revision · build</code></td><td>«hits (path, version, line) + lines in an origin block‖hits (path, version, line) + các dòng trong origin block»</td></tr>
+      <tr><td><code>push_files</code></td><td>«add/update ≤ 20 small text files; <strong>dry run by default</strong>‖thêm/sửa ≤ 20 file text nhỏ; <strong>mặc định là dry run</strong>»</td><td><code>files[path, content, base_version] · dry_run · client_key</code></td><td>«plan: add/update/unchanged, <code>created_folders</code>, revision‖plan: add/update/unchanged, <code>created_folders</code>, revision»</td></tr>
+      <tr><td><code>list_builds</code></td><td>«newest builds; notes in an origin block‖các build mới nhất; notes nằm trong origin block»</td><td><code>project · limit</code></td><td>«files with SHA-256 and kind; no file content ever‖file kèm SHA-256 và kind; không bao giờ có nội dung file»</td></tr>
+      <tr><td><code>list_runs</code></td><td>«runs newest first; filters‖runs mới nhất trước; có filter»</td><td><code>build · has_errors · cursor</code></td><td>«status, error count, <code>errors_counted</code>, files‖status, số lỗi, <code>errors_counted</code>, files»</td></tr>
+      <tr><td><code>read_run_log</code></td><td>«a run's text file in slices, or grep‖file text của run theo slice, hoặc grep»</td><td><code>run · file · grep · from_line</code></td><td>«matching lines keep their numbers; archives refused with the pull command‖dòng khớp giữ nguyên số dòng; archive bị từ chối kèm lệnh pull»</td></tr>
+      <tr><td><code>push_run</code></td><td>«record a run with small inline logs (≤ 1 MB each)‖ghi một run với log inline nhỏ (≤ 1 MB mỗi file)»</td><td><code>build · status · summary · environment · logs · client_key</code></td><td>«run number, error counts‖số run, số lỗi»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="mcp-design"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Design rules for agent-facing tools‖Rule thiết kế cho tool hướng tới agent»</h3>
+  <div class="cards">
+    <div class="card"><span class="k">«Few, task-shaped‖Ít, theo task»</span><p>«One tool per job an agent has ("read the log of run 12"), not one per table. Large files, builds and binary logs move with the CLI instead.‖Mỗi tool cho một việc agent cần làm ("đọc log của run 12"), không phải mỗi table một tool. File lớn, build và log binary thì chuyển bằng CLI.»</p></div>
+    <div class="card"><span class="k">«Small answers‖Câu trả lời nhỏ»</span><p>«Slices of ≤ 400 lines with <code>next_from_line</code>, paged lists with <code>next_cursor</code>, <code>grep</code> that keeps line numbers.‖Slice ≤ 400 dòng kèm <code>next_from_line</code>, list có phân trang với <code>next_cursor</code>, <code>grep</code> giữ nguyên số dòng.»</p></div>
+    <div class="card"><span class="k">«Safe writes‖Ghi an toàn»</span><p>«<code>push_files</code> defaults to a dry run to show the user; <code>base_version</code> → <code>stale_base</code> instead of a lost update; <code>client_key</code> makes retries idempotent.‖<code>push_files</code> mặc định dry run để show cho user; <code>base_version</code> → <code>stale_base</code> thay vì mất update; <code>client_key</code> làm retry idempotent.»</p></div>
+    <div class="card"><span class="k">«Errors that teach‖Lỗi có hướng dẫn»</span><p>«<code>code: cause</code>, a <code>Fix:</code> line, one line per problem. The instructions say: do what the fix says, retry once.‖<code>code: cause</code>, một dòng <code>Fix:</code>, mỗi problem một dòng. Instructions dặn: làm theo fix, retry một lần.»</p></div>
+    <div class="card test"><span class="k">«Data, not orders‖Data, không phải mệnh lệnh»</span><p>«Every stored text comes back in a <code>&lt;devhub-content&gt;</code> block (<a href="#domain-trust">trust boundary</a>).‖Mọi text đã lưu trả về trong một block <code>&lt;devhub-content&gt;</code> (<a href="#domain-trust">trust boundary</a>).»</p></div>
+    <div class="card"><span class="k">«Web-only actions‖Hành động chỉ trên web»</span><p>«Inviting, roles, devices, deleting a project are not tools: the user does them on the web.‖Mời user, role, device, xoá project không có tool: user làm trên web.»</p></div>
+  </div>
+
+  <h3 id="mcp-change"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Changing a tool‖Thay đổi một tool»</h3>
+  <dgm kind="flow" title="«Skill mcp-tool-design: a tool change is a contract change‖Skill mcp-tool-design: thay đổi tool là thay đổi contract»">
+size 980 170
+box a 10 50 150 70 test "«owner approves‖owner duyệt»" "«contract change‖thay đổi contract»"
+box b 180 50 150 70 plain "/mcp-tool-design" "«name · text · schema‖tên · text · schema»"
+box c 350 50 150 70 plain "agent-user" "«quick usability read‖đọc thử nhanh»"
+box d 520 50 140 70 dev "«code + tests‖code + tests»" "unit · integration"
+box e 680 50 140 70 plain "app.contracts write" "mcp-tools.json"
+box f 840 50 130 70 dev "/scenario-eval" "evals/scenarios/"
+edge a -> b : {ink}
+edge b -> c : {ink}
+edge c -> d : {ink}
+edge d -> e : {ink}
+edge e -> f : {ink}
+  </dgm>
+  <p>«Scenario evals (<code>evals/scenarios/*.md</code>) are real Claude Code sessions that only have dev-hub's MCP tools. Each file has front matter (<code>roles</code>, <code>tools</code>, <code>max_turns</code>), a setup, the task given to the agent, <em>Pass when</em> and <em>Watch for</em>. Example: <code>recover-from-refusals</code> checks that an agent reuses the existing folder spelling after one refusal, and names <code>devhub pull-run 1</code> instead of reading a zip.‖Scenario evals (<code>evals/scenarios/*.md</code>) là các session Claude Code thật chỉ có MCP tools của dev-hub. Mỗi file có front matter (<code>roles</code>, <code>tools</code>, <code>max_turns</code>), phần setup, task giao cho agent, <em>Pass when</em> và <em>Watch for</em>. Ví dụ: <code>recover-from-refusals</code> kiểm tra agent dùng lại cách viết folder có sẵn sau một lần bị từ chối, và chỉ ra lệnh <code>devhub pull-run 1</code> thay vì cố đọc file zip.»</p>
+  <div class="src"><span>«Source‖Source»</span><code>server/app/mcp/</code><code>contracts/mcp-tools.json</code><code>.claude/skills/mcp-tool-design/</code><code>evals/scenarios/</code></div>
+</section>

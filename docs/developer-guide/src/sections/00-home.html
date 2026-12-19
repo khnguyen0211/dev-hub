@@ -1,0 +1,85 @@
+<section id="home" data-title="«Start here‖Bắt đầu»" data-group="«Start‖Bắt đầu»">
+  <div class="hero">
+    <div>
+      <p class="eyebrow"><span class="num">00</span> «Developer guide · for people and their agents‖Developer guide · cho developer và agent của họ»</p>
+      <h2 class="sr-only">«Start here‖Bắt đầu»</h2>
+      <h1>«Files, builds and runs, relayed from <span class="d">dev</span> to <span class="t">test</span>.‖Files, builds và runs, chuyển từ <span class="d">dev</span> sang <span class="t">test</span>.»</h1>
+      <p class="lead">«dev-hub is a self-hosted server where users and their Claude Code agents share context across devices and projects. This guide explains how it is built, run, shipped and worked on: first the general idea of each part, then exactly how dev-hub applies it.‖dev-hub là một server self-hosted, nơi user và các Claude Code agent của họ chia sẻ context giữa các device và project. Tài liệu này giải thích dev-hub được build, chạy, ship và phát triển như thế nào: mỗi phần đi từ khái niệm chung trước, rồi mới đến cách dev-hub áp dụng cụ thể.»</p>
+      <div class="tiers">
+        <span class="tier concept">«Concept‖Khái niệm»</span> →
+        <span class="tier mech">«How it works‖Cơ chế»</span> →
+        <span class="tier here">«In dev-hub‖Trong dev-hub»</span>
+        <span>«every topic follows this order‖mọi chủ đề đều theo thứ tự này»</span>
+      </div>
+    </div>
+    <dgm kind="flow" title="«The relay: one source of truth between the dev machine and the test machine‖Relay: một nguồn sự thật duy nhất giữa dev machine và test machine»">
+size 600 300
+zone z 10 10 580 280 "«lineage: files revision → build → run‖lineage: files revision → build → run»"
+box dev 24 110 128 70 dev "«OWNER · DEV‖OWNER · DEV»" "dev-pc"
+box hub 236 110 128 70 hub "dev-hub" "server"
+box test 448 110 128 70 test "«MEMBER · TEST‖MEMBER · TEST»" "test-rig-1"
+edge dev.r30 -> hub.l30 : files r14 {dev}
+edge hub.r30 -> test.l30 : build 0.4.2 {dev}
+edge test.l75 -> hub.r75 : run #12 {test}
+edge hub.l75 -> dev.r75 : logs {test}
+pill p1 24 222 "rev r14" plain
+pill p2 112 222 "build 0.4.2" plain
+pill p3 218 222 "run #12" plain
+pill p4 306 222 "pass" pass
+note 300 62 "«agents on both sides read the same source‖agent ở cả hai phía đọc cùng một nguồn»"
+    </dgm>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>10</b><span>«MCP tools‖MCP tools»</span></div>
+    <div class="stat"><b>48</b><span>«REST paths‖REST paths»</span></div>
+    <div class="stat"><b>12</b><span>«server modules‖server modules»</span></div>
+    <div class="stat"><b>18</b><span>«ADRs · e2e S1–S18‖ADRs · e2e S1–S18»</span></div>
+  </div>
+
+  <h3 id="home-problem"><span class="tier concept">«Concept‖Khái niệm»</span>«The problem dev-hub solves‖Bài toán dev-hub giải quyết»</h3>
+  <div class="two">
+    <div class="card dev"><span class="k">«Dev machine‖Dev machine»</span><h4>«Has the source and the reasoning‖Có source code và lý do của mỗi thay đổi»</h4>
+      <p>«Source, the project harness (knowledge, skills, rules) and the agent that fixes bugs. No devices, no test logs.‖Source, project harness (knowledge, skills, rules) và agent sửa bug. Không có device thật, không có test log.»</p></div>
+    <div class="card test"><span class="k">«Test machine‖Test machine»</span><h4>«Has the devices and the evidence‖Có device thật và bằng chứng»</h4>
+      <p>«Devices, builds, logs, screenshots. Its agent lacks the source and the reason behind a change.‖Device, build, log, screenshot. Agent ở đây thiếu source và lý do đằng sau thay đổi.»</p></div>
+  </div>
+  <p>«Before dev-hub, the owner carried context between the two by hand: copying logs, pasting summaries, re-explaining builds. dev-hub becomes <strong>the shared memory of a team's users and their agents</strong>: MCP for agents, REST for apps, a web UI for people.‖Trước dev-hub, owner phải tự mang context qua lại giữa hai máy: copy log, paste summary, giải thích lại từng build. dev-hub trở thành <strong>bộ nhớ chung của user và agent trong team</strong>: MCP cho agent, REST cho app, web UI cho người.»</p>
+
+  <h3 id="home-map"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«The system on one page‖Toàn bộ hệ thống trong một trang»</h3>
+  <dgm kind="flow" title="«Who talks to what: devices, the VPS, storage and GitHub‖Ai nói chuyện với ai: device, VPS, storage và GitHub»">
+size 980 430
+zone pc 10 20 220 390 dev "«a user's devices‖các device của user»"
+box cc 24 60 192 64 dev "Claude Code" "«+ dev-hub plugin‖+ dev-hub plugin»"
+box cli 24 173 192 64 dev "devhub CLI" "«push · pull · builds · runs‖push · pull · builds · runs»"
+box br 24 300 192 64 plain "«Browser‖Browser»" "«web UI · /connect‖web UI · /connect»"
+zone vps 360 20 400 390 ink "«VPS · docker compose‖VPS · docker compose»"
+box proxy 376 150 130 110 plain "Caddy proxy" "TLS · /api /mcp" "«static web app‖static web app»"
+box srv 540 60 200 90 hub "FastAPI server" "«REST /api/v1‖REST /api/v1»" "MCP /mcp · OAuth"
+box db 540 220 92 70 soft "Postgres" "«rows‖rows»"
+box blob 648 220 92 70 soft "blobs" "/data"
+box jobs 540 320 200 60 soft "«background jobs‖background jobs»" "«sync · cache · probe‖sync · cache · probe»"
+box r2 810 215 160 80 plain "«S3 bucket‖S3 bucket»" "Cloudflare R2"
+box gh 810 50 160 80 plain "GitHub Actions" "«check → deploy‖check → deploy»"
+edge cc.r -> proxy.l20 : MCP · Bearer {dev}
+edge cli.r -> proxy.l50 : REST · Bearer {dev}
+edge br.r -> proxy.l85 : «cookie + CSRF‖cookie + CSRF» {muted}
+edge proxy.r30 -> srv.l70 : {ink}
+edge srv.b25 -> db.t : {ink}
+edge srv.b75 -> blob.t : {ink}
+edge blob.r -> r2.l : «remote‖remote» {muted}
+edge gh.l -> srv.r40 : «SSH‖SSH» {test}
+  </dgm>
+
+  <h3 id="home-paths"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Reading paths‖Lộ trình đọc»</h3>
+  <div class="cards">
+    <a class="card dev" href="#harness"><span class="k">«Day 1 · everyone‖Ngày 1 · mọi người»</span><h4>«Harness → Setup‖Harness → Setup»</h4><p>«How work is done here (by you and your agent), then a running stack on your PC.‖Cách làm việc ở repo này (của bạn và agent của bạn), sau đó chạy được stack trên máy.»</p></a>
+    <a class="card" href="#architecture"><span class="k">«Day 2 · backend‖Ngày 2 · backend»</span><h4>«Architecture → Domain → Backend‖Architecture → Domain → Backend»</h4><p>«Modular monolith, layers, modules, the push pipeline, storage.‖Modular monolith, layers, modules, push pipeline, storage.»</p></a>
+    <a class="card test" href="#mcp"><span class="k">«Day 2 · agent surface‖Ngày 2 · phía agent»</span><h4>«MCP → Auth → Plugin &amp; CLI‖MCP → Auth → Plugin &amp; CLI»</h4><p>«What other users' agents see, how devices sign in, how files move.‖Agent của user khác nhìn thấy gì, device đăng nhập thế nào, file được chuyển ra sao.»</p></a>
+    <a class="card ink" href="#cicd"><span class="k">«Day 3 · shipping‖Ngày 3 · ship code»</span><h4>«Quality → CI/CD → Deployment‖Quality → CI/CD → Deployment»</h4><p>«The checks, the GitHub pipeline, the VPS and how a deploy rolls back.‖Các check, pipeline GitHub, VPS và cách một deploy tự rollback.»</p></a>
+  </div>
+
+  <div class="callout agent"><svg viewBox="0 0 16 16"><rect x="3" y="5" width="10" height="8" rx="1"/><path d="M8 2v3M6 9h.01M10 9h.01"/></svg>
+    <div><span class="t">«If you are an agent‖Nếu bạn là agent»</span>
+    <p>«This guide is an overview. The sources of truth are in the repository: <code>CLAUDE.md</code> (rules), <code>docs/STATE.md</code> (where work stands), <code>docs/architecture.md</code>, <code>docs/workflow.md</code>, <code>docs/decisions/</code>. When this guide and those files disagree, the files win: this guide was written at the baseline commit shown in the sidebar.‖Tài liệu này là bản tổng quan. Nguồn sự thật nằm trong repository: <code>CLAUDE.md</code> (rules), <code>docs/STATE.md</code> (tình trạng công việc), <code>docs/architecture.md</code>, <code>docs/workflow.md</code>, <code>docs/decisions/</code>. Khi tài liệu này và các file đó khác nhau, tin các file: tài liệu này viết tại baseline commit ghi ở sidebar.»</p></div></div>
+</section>

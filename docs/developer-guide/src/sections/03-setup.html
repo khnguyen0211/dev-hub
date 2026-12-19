@@ -1,0 +1,113 @@
+<section id="setup" data-title="«Project setup‖Setup dự án»" data-group="«Foundation‖Nền tảng»">
+  <p class="eyebrow"><span class="num">03</span> «From clone to a running stack‖Từ clone đến stack chạy được»</p>
+  <h2>«Project setup‖Setup dự án»</h2>
+  <p class="lead">«Four ways to run dev-hub on your PC, from fastest feedback to closest to production. Pick by what you are changing.‖Có bốn cách chạy dev-hub trên máy, từ feedback nhanh nhất đến gần production nhất. Chọn theo thứ bạn đang thay đổi.»</p>
+
+  <h3 id="setup-prereq"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Prerequisites‖Yêu cầu cài đặt»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Tool‖Tool»</th><th>«Version‖Version»</th><th>«Used by‖Dùng cho»</th></tr></thead>
+    <tbody>
+      <tr><td>Python</td><td>3.13</td><td>«hooks, <code>scripts/</code>, the CLI (stdlib only)‖hooks, <code>scripts/</code>, CLI (chỉ stdlib)»</td></tr>
+      <tr><td>uv</td><td>0.11.7 «(same as <code>server/Dockerfile</code> and CI)‖(giống <code>server/Dockerfile</code> và CI)»</td><td>«server environment: <code>uv sync --frozen</code>‖môi trường server: <code>uv sync --frozen</code>»</td></tr>
+      <tr><td>Node.js</td><td>24</td><td>«web: <code>npm ci</code>, Vite, Storybook, Playwright‖web: <code>npm ci</code>, Vite, Storybook, Playwright»</td></tr>
+      <tr><td>Docker Desktop</td><td>«with Compose v2‖có Compose v2»</td><td>«Postgres for dev and tests, the full stack, e2e‖Postgres cho dev và test, full stack, e2e»</td></tr>
+      <tr><td>Claude Code</td><td>«current‖bản mới nhất»</td><td>«the harness; <code>claude plugin validate</code> for plugin changes‖harness; <code>claude plugin validate</code> khi sửa plugin»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="setup-modes"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Four ways to run it‖Bốn cách chạy»</h3>
+  <dgm kind="flow" title="«Run modes by port; all bound to 127.0.0.1 except the stack's HTTP port‖Các chế độ chạy theo port; tất cả bind 127.0.0.1 trừ HTTP port của stack»">
+size 980 330
+zone a 10 20 470 140 dev "«dev · scripts/dev/start.cmd · hot reload‖dev · scripts/dev/start.cmd · hot reload»"
+box a1 24 60 130 80 dev "Vite :5173" "«proxies /api /mcp‖proxy /api /mcp»"
+box a2 176 60 130 80 dev "uvicorn :8765" "--reload"
+box a3 328 60 140 80 soft "Postgres :55433" "compose.dev.yaml"
+edge a1 -> a2 : {dev}
+edge a2 -> a3 : {muted}
+zone b 500 20 470 140 "«stg · scripts/stg/start.cmd · production images‖stg · scripts/stg/start.cmd · production images»"
+box b1 514 60 140 80 plain "Caddy :8088" "«built web‖web đã build»"
+box b2 674 60 130 80 hub "server" "«image‖image»"
+box b3 824 60 130 80 soft "Postgres" "«volume‖volume»"
+edge b1 -> b2 : {muted}
+edge b2 -> b3 : {muted}
+zone c 10 180 470 130 "«stack · docker compose up · compose.yaml‖stack · docker compose up · compose.yaml»"
+box c1 24 215 210 76 plain "«:8080 (DEVHUB_HTTP_PORT)‖:8080 (DEVHUB_HTTP_PORT)»" "«.env from .env.example‖.env từ .env.example»"
+box c2 254 215 210 76 plain "e2e.py" "«project devhub-e2e‖project devhub-e2e»" "«own volumes‖volume riêng»"
+zone d 500 180 470 130 "«tests · deploy/compose.test.yaml‖tests · deploy/compose.test.yaml»"
+box d1 514 215 210 76 soft "Postgres :55432" "«tmpfs: clean every start‖tmpfs: sạch mỗi lần start»"
+box d2 744 215 210 76 plain "check.py --full" "«integration tests‖integration tests»"
+edge d2 -> d1 : {muted}
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Mode‖Chế độ»</th><th>«Use it for‖Dùng khi»</th><th>«Start / stop‖Start / stop»</th></tr></thead>
+    <tbody>
+      <tr><td><span class="chip dev">dev</span></td><td>«Daily work on server and web: hot reload, logs in <code>.local/dev/logs/</code>. First start seeds sample data and an admin (login in <code>.local/dev/login.txt</code>); <code>start-empty.cmd</code> creates only the admin.‖Làm việc hằng ngày trên server và web: hot reload, log ở <code>.local/dev/logs/</code>. Lần start đầu seed sample data và một admin (thông tin login ở <code>.local/dev/login.txt</code>); <code>start-empty.cmd</code> chỉ tạo admin.»</td><td><code>scripts/dev/start.cmd</code> · <code>stop.cmd</code> · <code>reset.cmd</code></td></tr>
+      <tr><td><span class="chip">stg</span></td><td>«Try the exact production images (Caddy + built web) with sample data, compose project <code>devhub-stg</code>.‖Thử đúng production images (Caddy + web đã build) với sample data, compose project <code>devhub-stg</code>.»</td><td><code>scripts/stg/start.cmd [-Port]</code></td></tr>
+      <tr><td><span class="chip">stack</span></td><td>«What the VPS runs, locally; create the admin with <code>python -m app.cli create-owner</code>.‖Thứ VPS chạy, nhưng ở local; tạo admin bằng <code>python -m app.cli create-owner</code>.»</td><td><code>docker compose up -d --build --wait</code></td></tr>
+      <tr><td><span class="chip">tests</span></td><td>«Integration tests against a real Postgres (never a mock DB).‖Integration test với Postgres thật (không bao giờ mock DB).»</td><td><code>docker compose -f deploy/compose.test.yaml up -d --wait</code></td></tr>
+    </tbody></table></div>
+
+  <h3 id="setup-first"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«First day, step by step‖Ngày đầu, từng bước»</h3>
+  <div class="code"><div class="cap">«first day‖ngày đầu»</div><pre><span class="c-com"># 1 · dependencies</span>
+git clone &lt;repository&gt; dev-hub &amp;&amp; cd dev-hub &amp;&amp; git checkout develop
+cd server &amp;&amp; uv sync &amp;&amp; cd ..
+cd web &amp;&amp; npm ci &amp;&amp; cd ..
+
+<span class="c-com"># 2 · fast checks must be green before you change anything</span>
+python scripts/check.py
+
+<span class="c-com"># 3 · run it (Windows): Postgres + server + web, browser opens http://localhost:5173</span>
+scripts\dev\start.cmd
+
+<span class="c-com"># 4 · connect your Claude Code to the local server</span>
+claude mcp add --transport http --scope user dev-hub-local http://localhost:5173/mcp
+claude mcp login dev-hub-local
+
+<span class="c-com"># 5 · the plugin's CLI against the same server</span>
+clients/claude-code-plugin/bin/devhub login http://localhost:5173</pre></div>
+  <div class="callout warn"><svg viewBox="0 0 16 16"><path d="M8 1.5 14.5 13h-13z"/><path d="M8 6v3.5M8 11.5h.01"/></svg>
+    <div><span class="t">«Common snags‖Lỗi thường gặp»</span><p>«Port 8080 taken (it is on the owner's PC): set <code>DEVHUB_HTTP_PORT=8090</code> for the stack and e2e. A Postgres password containing <code>@</code> breaks <code>DEVHUB_DATABASE_URL</code> in <code>compose.yaml</code> (not URL-encoded). <code>.env</code> is never read by agents (deny rule): fill it yourself from <code>.env.example</code>.‖Port 8080 bị chiếm (máy owner đang bị vậy): đặt <code>DEVHUB_HTTP_PORT=8090</code> cho stack và e2e. Password Postgres có ký tự <code>@</code> làm hỏng <code>DEVHUB_DATABASE_URL</code> trong <code>compose.yaml</code> (không được URL-encode). Agent không bao giờ đọc <code>.env</code> (deny rule): tự điền từ <code>.env.example</code>.»</p></div></div>
+
+  <h3 id="setup-config"><span class="tier mech">«How it works‖Cơ chế»</span>«Configuration: twelve-factor‖Cấu hình: twelve-factor»</h3>
+  <p>«Twelve-factor apps read settings from the environment, not from files baked into the image, so one image runs everywhere. dev-hub's server reads every <code>DEVHUB_*</code> variable through <code>pydantic-settings</code> (<code>server/app/config.py</code>), validated at start. A wrong value of a side feature (for example remote storage) disables that feature and logs why; it never stops the server.‖App theo twelve-factor đọc cấu hình từ environment, không từ file nhúng trong image, nên một image chạy được ở mọi nơi. Server của dev-hub đọc mọi biến <code>DEVHUB_*</code> qua <code>pydantic-settings</code> (<code>server/app/config.py</code>), validate lúc start. Giá trị sai của một tính năng phụ (ví dụ remote storage) chỉ tắt tính năng đó và log lý do; không bao giờ làm server dừng.»</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Variable‖Biến»</th><th>«Default‖Default»</th><th>«Meaning‖Ý nghĩa»</th></tr></thead>
+    <tbody>
+      <tr><td><code>POSTGRES_PASSWORD</code></td><td>«required‖bắt buộc»</td><td>«compose stops with a message when missing‖compose dừng kèm thông báo khi thiếu»</td></tr>
+      <tr><td><code>DEVHUB_PUBLIC_URL</code></td><td><code>http://localhost:8080</code></td><td>«what clients connect to; the OAuth issuer; https → secure cookies‖địa chỉ client kết nối; OAuth issuer; https → secure cookie»</td></tr>
+      <tr><td><code>DEVHUB_SITE_ADDRESS</code></td><td><code>:80</code></td><td>«Caddy site; a domain in production makes Caddy get TLS‖site của Caddy; production đặt domain để Caddy lấy TLS»</td></tr>
+      <tr><td><code>DEVHUB_MAX_FILE_BYTES</code> · <code>_BUILD_FILE_</code> · <code>_RUN_FILE_</code></td><td>100 MB · 2 GB · 500 MB</td><td>«per-file limits‖giới hạn mỗi file»</td></tr>
+      <tr><td><code>DEVHUB_TEXT_MAX_BYTES</code></td><td>2 MB</td><td>«largest file treated as text (searchable, readable by line)‖file lớn nhất được xem là text (search được, đọc theo dòng)»</td></tr>
+      <tr><td><code>DEVHUB_STORAGE_REMOTE</code> «+‖+» <code>DEVHUB_S3_*</code></td><td>«empty = disk only‖trống = chỉ dùng disk»</td><td>«remote object storage (R2, S3, MinIO…)‖remote object storage (R2, S3, MinIO…)»</td></tr>
+      <tr><td><code>DEVHUB_ENVIRONMENT</code></td><td><code>prod</code></td><td>«<code>dev</code>/<code>stg</code>/<code>prod</code>: object key prefix, one bucket for all‖<code>dev</code>/<code>stg</code>/<code>prod</code>: prefix của object key, một bucket dùng chung»</td></tr>
+      <tr><td><code>DEVHUB_SESSION_DAYS</code> · <code>DEVHUB_LOG_LEVEL</code></td><td>14 · INFO</td><td>«web sign-in length; log level‖thời hạn đăng nhập web; log level»</td></tr>
+    </tbody></table></div>
+  <div class="src"><span>«Source‖Source»</span><code>scripts/dev/start.ps1</code><code>scripts/stg/</code><code>compose.yaml</code><code>deploy/compose.*.yaml</code><code>.env.example</code><code>server/app/config.py</code></div>
+</section>
+
+<section id="stack" data-title="«Tech stack‖Tech stack»" data-group="«Foundation‖Nền tảng»">
+  <p class="eyebrow"><span class="num">04</span> «ADR 0002, versions pinned in lock files‖ADR 0002, version được pin trong lock file»</p>
+  <h2>«Tech stack‖Tech stack»</h2>
+  <p class="lead">«Boring, well-documented parts, pinned exactly. A new runtime dependency is the owner's decision.‖Các thành phần "nhàm chán", tài liệu đầy đủ, pin version chính xác. Thêm runtime dependency mới là quyết định của owner.»</p>
+  <dgm kind="flow" title="«Layers and their main libraries‖Các layer và thư viện chính»">
+size 980 300
+box l1 10 20 230 120 dev "«Client (devices)‖Client (devices)»" "Claude Code plugin" "devhub CLI · Python stdlib"
+box l2 255 20 230 120 plain "Web" "React 19 · Vite 8 · TS 6" "TanStack Query 5" "Radix · Tailwind 4 (tokens)"
+box l3 500 20 230 120 hub "Server" "Python 3.13 · FastAPI" "SQLAlchemy 2 async · Alembic" "Pydantic 2 · mcp 2.3"
+box l4 745 20 225 120 soft "Data" "PostgreSQL 18" "«blobs on disk‖blobs trên disk»" "S3 / R2 (boto3)"
+box l5 10 170 475 110 plain "«Quality‖Quality»" "ruff · mypy strict · pytest (+moto)" "ESLint · Vitest · Storybook 11 · Playwright"
+box l6 500 170 470 110 test "«Run & ship‖Run & ship»" "Docker Compose · Caddy (TLS)" "GitHub Actions · Akamai Linode VPS"
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Layer‖Layer»</th><th>«Choice‖Lựa chọn»</th><th>«Why here‖Vì sao ở đây»</th></tr></thead>
+    <tbody>
+      <tr><td>«Database‖Database»</td><td>PostgreSQL 18 (<code>postgres:18.7-alpine</code>)</td><td>«transactions + full-text search vectors for text files; one engine for everything‖transaction + full-text search vector cho file text; một engine cho mọi thứ»</td></tr>
+      <tr><td>«Server‖Server»</td><td>FastAPI 0.168, SQLAlchemy 2.1 async + asyncpg, Alembic, Pydantic 2</td><td>«async I/O for large uploads; Pydantic models are the REST contract and generate OpenAPI‖async I/O cho upload lớn; Pydantic model chính là REST contract và sinh ra OpenAPI»</td></tr>
+      <tr><td>MCP</td><td><code>mcp==2.3.0</code> (official Python SDK)</td><td>«streamable HTTP transport and the OAuth server handlers in one process‖streamable HTTP transport và OAuth server handlers trong cùng một process»</td></tr>
+      <tr><td>«Storage‖Storage»</td><td>«disk + <code>boto3</code> to any S3-compatible bucket‖disk + <code>boto3</code> tới bucket S3-compatible bất kỳ»</td><td>«remote-first with local fallback (ADR 0008); <code>object_store_s3.py</code> is the only <code>boto3</code> user‖remote-first, fallback về local (ADR 0008); <code>object_store_s3.py</code> là nơi duy nhất dùng <code>boto3</code>»</td></tr>
+      <tr><td>Web</td><td>React 19.3, Vite 8, TypeScript 6, TanStack Query 5, React Router 8, Radix UI, openapi-fetch</td><td>«API client typed from the OpenAPI snapshot; Radix for accessible primitives with the mockup's CSS‖API client có type sinh từ OpenAPI snapshot; Radix cho các primitive accessible, dùng CSS của mockup»</td></tr>
+      <tr><td>«Client‖Client»</td><td>«Python, standard library only‖Python, chỉ standard library»</td><td>«runs on any user PC with Python, no install step‖chạy trên máy user bất kỳ có Python, không cần bước cài đặt»</td></tr>
+      <tr><td>«Proxy‖Proxy»</td><td>Caddy</td><td>«automatic Let's Encrypt TLS, static web, reverse proxy with streaming flush‖TLS Let's Encrypt tự động, phục vụ web tĩnh, reverse proxy có streaming flush»</td></tr>
+      <tr><td>«Fonts‖Fonts»</td><td>IBM Plex Sans / Mono / Sans Condensed (<code>@fontsource</code>)</td><td>«self-hosted (CSP <code>font-src 'self'</code>)‖self-hosted (CSP <code>font-src 'self'</code>)»</td></tr>
+    </tbody></table></div>
+  <div class="src"><span>«Source‖Source»</span><code>server/pyproject.toml</code><code>server/uv.lock</code><code>web/package.json</code><code>docs/decisions/0002</code></div>
+</section>

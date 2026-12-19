@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dev-hub · Developer guide</title>
+<meta name="description" content="How dev-hub is built, run, shipped and worked on, by people and their agents.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='3' width='4' height='10' fill='%230A7C83'/%3E%3Crect x='6' y='1' width='4' height='14' fill='%2316171A'/%3E%3Crect x='11' y='5' width='4' height='8' fill='%23C24A17'/%3E%3C/svg%3E">
+<script>
+  /* Paint the stored theme and language before the first frame (no flash). */
+  (function () {
+    var d = document.documentElement, t = "system", l = "en";
+    try { t = localStorage.getItem("dh-guide-theme") || "system"; l = localStorage.getItem("dh-guide-lang") || "en"; } catch (e) {}
+    var dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    d.setAttribute("data-theme", dark ? "dark" : "light");
+    d.setAttribute("data-theme-pref", t);
+    d.setAttribute("data-lang", l === "vi" ? "vi" : "en");
+    d.setAttribute("lang", l === "vi" ? "vi" : "en");
+  })();
+</script>
+<style>
+{{FONTS}}
+{{CSS}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">«Skip to content‖Bỏ qua, đến nội dung»</a>
+<header class="top">
+  <button class="icon-btn menu-btn" type="button" aria-label="Menu" data-menu>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+  </button>
+  <a class="brand" href="#home">
+    <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="3" width="4" height="10" class="b-dev"/><rect x="6" y="1" width="4" height="14" class="b-ink"/><rect x="11" y="5" width="4" height="8" class="b-test"/></svg>
+    <span class="brand-name">dev-hub</span>
+    <span class="brand-tag">«developer guide‖developer guide»</span>
+  </a>
+  <div class="crumb" aria-live="polite"><span data-crumb></span></div>
+  <label class="search">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+    <input type="search" data-search placeholder="Search sections…" aria-label="Search sections">
+    <kbd>/</kbd>
+  </label>
+  <div class="seg" role="group" aria-label="Theme">
+    <button type="button" data-theme-set="light" aria-label="Light theme" title="Light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg></button>
+    <button type="button" data-theme-set="dark" aria-label="Dark theme" title="Dark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 10.2A5.5 5.5 0 0 1 5.8 3a5.5 5.5 0 1 0 7.2 7.2z"/></svg></button>
+    <button type="button" data-theme-set="system" aria-label="System theme" title="System"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1"/><path d="M6 14h4M8 11v3"/></svg></button>
+  </div>
+  <div class="seg seg-text" role="group" aria-label="Language">
+    <button type="button" data-lang-set="en">EN</button>
+    <button type="button" data-lang-set="vi">VI</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="rail" aria-label="Sections" data-rail>
+    {{NAV}}
+    <div class="rail-foot">
+      <span class="mono">baseline <b>{{COMMIT}}</b></span>
+      <span class="mono">built {{BUILT}}</span>
+    </div>
+  </nav>
+  <div class="scrim" data-scrim></div>
+  <main id="main" class="main">
+    {{CONTENT}}
+    <footer class="foot">
+      <span class="brand-mini"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="3" width="4" height="10" class="b-dev"/><rect x="6" y="1" width="4" height="14" class="b-ink"/><rect x="11" y="5" width="4" height="8" class="b-test"/></svg> dev-hub developer guide</span>
+      <span class="mono">«Baseline commit‖Baseline commit» {{COMMIT}} · {{BUILT}} · «source: docs/developer-guide/‖source: docs/developer-guide/»</span>
+    </footer>
+  </main>
+</div>
+
+<dialog class="zoom" data-zoom-dialog aria-label="Diagram">
+  <button class="icon-btn zoom-close" type="button" aria-label="Close" data-zoom-close>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>
+  </button>
+  <div class="zoom-body" data-zoom-body></div>
+</dialog>
+<button class="to-top" type="button" aria-label="Back to top" data-top>
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>
+</button>
+<script>
+{{JS}}
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<section id="auth" data-title="«Auth &amp; device sign-in‖Auth &amp; device sign-in»" data-group="«Core mechanisms‖Cơ chế cốt lõi»">
+  <p class="eyebrow"><span class="num">08</span> «No token to copy, no environment variable (ADR 0011)‖Không có token để copy, không có biến môi trường (ADR 0011)»</p>
+  <h2>«Auth &amp; device sign-in‖Auth &amp; device sign-in»</h2>
+  <p class="lead">«People sign in on the web with a password. Devices (Claude Code, the CLI) sign in through the browser with OAuth 2.1, and get a token tied to one user and one named device that the user can revoke.‖Người đăng nhập trên web bằng password. Device (Claude Code, CLI) đăng nhập qua browser bằng OAuth 2.1, và nhận một token gắn với một user và một device có tên, user có thể revoke bất cứ lúc nào.»</p>
+
+  <h3 id="auth-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«OAuth 2.1 with PKCE for a command-line client‖OAuth 2.1 với PKCE cho client dòng lệnh»</h3>
+  <p>«OAuth lets a client get a token <em>without ever seeing the user's password</em>: the browser talks to the authorization server, the user approves, and the client receives a short-lived <strong>code</strong> that it exchanges for tokens. A CLI cannot keep a client secret, so it is a <strong>public client</strong>; <strong>PKCE</strong> replaces the secret: the client sends a hash (<code>code_challenge</code>) first and proves it holds the original (<code>code_verifier</code>) when redeeming the code. The redirect goes to a <strong>loopback</strong> address (<code>http://127.0.0.1:&lt;port&gt;/callback</code>) where the client listens for a moment. MCP's authorization spec builds on this, plus discovery documents (<code>/.well-known/oauth-*</code>) and <strong>dynamic client registration</strong> (<code>/register</code>), so any MCP client can connect to any server it has never met.‖OAuth cho phép client lấy token <em>mà không bao giờ thấy password của user</em>: browser nói chuyện với authorization server, user duyệt, và client nhận một <strong>code</strong> ngắn hạn để đổi lấy token. CLI không giữ được client secret, nên là <strong>public client</strong>; <strong>PKCE</strong> thay cho secret: client gửi trước một hash (<code>code_challenge</code>), và khi đổi code thì chứng minh mình giữ bản gốc (<code>code_verifier</code>). Redirect quay về một địa chỉ <strong>loopback</strong> (<code>http://127.0.0.1:&lt;port&gt;/callback</code>) nơi client lắng nghe trong chốc lát. Đặc tả authorization của MCP dựa trên cơ chế này, cộng thêm các discovery document (<code>/.well-known/oauth-*</code>) và <strong>dynamic client registration</strong> (<code>/register</code>), để MCP client bất kỳ kết nối được với server nó chưa từng gặp.»</p>
+
+  <h3 id="auth-flow"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Connecting a device‖Kết nối một device»</h3>
+  <dgm kind="seq" title="«claude mcp login dev-hub (or devhub login &lt;url&gt;): the same flow‖claude mcp login dev-hub (hoặc devhub login &lt;url&gt;): cùng một flow»">
+gap 185
+actor c "«client (CLI / Claude Code)‖client (CLI / Claude Code)»" dev
+actor b "«browser‖browser»" plain
+actor s "«dev-hub OAuth (SDK)‖dev-hub OAuth (SDK)»" hub
+actor w "«web /connect page‖web page /connect»" plain
+actor d "Postgres" soft
+phase "«1 · discover and register‖1 · discover và register»"
+c -> s : GET /.well-known/oauth-protected-resource …
+c -> s : POST /register (loopback redirect URI)
+s -> d : oauth_clients
+s --> c : client_id
+phase "«2 · authorize in the browser‖2 · authorize trong browser»"
+c -> c : «PKCE verifier + challenge, listen on 127.0.0.1‖PKCE verifier + challenge, listen trên 127.0.0.1»
+c -> b : «open /authorize?…&code_challenge=…&resource=…/mcp‖mở /authorize?…&code_challenge=…&resource=…/mcp»
+b -> s : GET /authorize
+s -> d : «oauth_requests (dhq_…, 10 min)‖oauth_requests (dhq_…, 10 phút)»
+s --> b : «302 → /connect?request=…‖302 → /connect?request=…»
+b -> w : «sign in (session) · name the device · Allow‖đăng nhập (session) · đặt tên device · Allow»
+w -> s : «POST /api/v1/connect/{id}/allow + X-DevHub-Request‖POST /api/v1/connect/{id}/allow + X-DevHub-Request»
+s -> d : «device + grant + code (dhk_…, 2 min, single use)‖device + grant + code (dhk_…, 2 phút, dùng một lần)»
+s --> b : «302 → http://127.0.0.1:port/callback?code=…‖302 → http://127.0.0.1:port/callback?code=…»
+b -> c : «code (loopback)‖code (loopback)»
+phase "«3 · tokens‖3 · tokens»"
+c -> s : POST /token (code + code_verifier)
+s --> c : «access dha_… (1 h) + refresh dhr_… (30 d)‖access dha_… (1 h) + refresh dhr_… (30 ngày)» {pass}
+c -> s : «/mcp or /api/v1 · Authorization: Bearer dha_…‖/mcp hoặc /api/v1 · Authorization: Bearer dha_…» {dev}
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Secret‖Secret»</th><th>«Prefix‖Prefix»</th><th>«Lifetime‖Thời hạn»</th><th>«Rule‖Rule»</th></tr></thead>
+    <tbody>
+      <tr><td>«access token‖access token»</td><td><code>dha_</code></td><td>«1 hour‖1 giờ»</td><td>«works on MCP <em>and</em> REST; hashed (SHA-256) at rest‖dùng được cho MCP <em>và</em> REST; lưu dạng hash (SHA-256)»</td></tr>
+      <tr><td>«refresh token‖refresh token»</td><td><code>dhr_</code></td><td>«30 days without use‖30 ngày không dùng»</td><td>«rotates on every use; a reuse revokes the grant (one reuse within 60 s allowed for races)‖rotate mỗi lần dùng; dùng lại sẽ revoke grant (cho phép dùng lại một lần trong 60 s để xử lý race)»</td></tr>
+      <tr><td>«authorization code‖authorization code»</td><td><code>dhk_</code></td><td>«2 minutes‖2 phút»</td><td>«single use, bound to its redirect URI; replay revokes the grant‖dùng một lần, gắn với redirect URI; replay sẽ revoke grant»</td></tr>
+      <tr><td>«connect request‖connect request»</td><td><code>dhq_</code></td><td>«10 minutes‖10 phút»</td><td>«the id the <code>/connect</code> page approves‖id mà trang <code>/connect</code> duyệt»</td></tr>
+      <tr><td>«invitation link‖invitation link»</td><td><code>dhi_</code></td><td>«7 days‖7 ngày»</td><td>«one e-mail, one use, withdrawable‖một e-mail, dùng một lần, rút lại được»</td></tr>
+    </tbody></table></div>
+  <p>«Every secret is 256-bit, stored only as its hash, format-checked before any lookup, and the prefixes are what the log redaction recognises (<code>shared/secret_tokens.py</code>, <code>infra/logging.py</code>).‖Mọi secret đều 256-bit, chỉ lưu dạng hash, kiểm tra format trước mọi lookup, và các prefix chính là thứ bộ lọc log nhận diện để che đi (<code>shared/secret_tokens.py</code>, <code>infra/logging.py</code>).»</p>
+
+  <h3 id="auth-web"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Web sessions and CSRF‖Web session và CSRF»</h3>
+  <div class="two">
+    <dgm kind="flow" title="«Two ways in, one actor‖Hai cách vào, một actor»">
+size 460 290
+box w 20 20 190 64 plain "«browser‖browser»" "«HttpOnly cookie, 14 d‖cookie HttpOnly, 14 ngày»"
+box t 250 20 190 64 dev "«device‖device»" "Bearer dha_…"
+box dep 20 130 420 60 plain "api/deps.py · mcp/oauth_provider.py" "«→ UserActor(user, workspace, device?)‖→ UserActor(user, workspace, device?)»"
+box sv 20 220 420 54 hub "«application services authorize on the role‖application services authorize theo role»"
+edge w.b -> dep.t25 : «+ X-DevHub-Request: 1‖+ X-DevHub-Request: 1» {muted}
+edge t.b -> dep.t75 : {dev}
+edge dep -> sv : {ink}
+    </dgm>
+    <div>
+      <ul class="list">
+        <li>«Sign-in at <code>/login</code> sets an <code>HttpOnly</code> session cookie (14 days, <code>DEVHUB_SESSION_DAYS</code>); session ids are stored hashed.‖Đăng nhập ở <code>/login</code> đặt session cookie <code>HttpOnly</code> (14 ngày, <code>DEVHUB_SESSION_DAYS</code>); session id lưu dạng hash.»</li>
+        <li>«Any change made with the cookie needs the header <code>X-DevHub-Request: 1</code>, which another site's form or link cannot set (CSRF).‖Mọi thay đổi bằng cookie đều cần header <code>X-DevHub-Request: 1</code>, thứ mà form hay link của site khác không đặt được (CSRF).»</li>
+        <li>«<code>GET /api/v1/auth/session</code> answers 200 with the user or <code>null</code>, never a 401, so a signed-out page logs no error.‖<code>GET /api/v1/auth/session</code> trả 200 kèm user hoặc <code>null</code>, không bao giờ 401, nên trang chưa đăng nhập không log lỗi.»</li>
+        <li>«<code>UserActor.via_device</code> is true for a device token; <code>require_web_session()</code> refuses it for web-only actions.‖<code>UserActor.via_device</code> là true với device token; <code>require_web_session()</code> từ chối nó cho các hành động chỉ trên web.»</li>
+        <li>«Rate limits per client address on login, join, register, authorize.‖Rate limit theo địa chỉ client cho login, join, register, authorize.»</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 id="auth-users"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«How users come to exist‖User được tạo ra như thế nào»</h3>
+  <dgm kind="flow" title="«Only two ways to create a user: create-owner, or accepting an invitation‖Chỉ có hai cách tạo user: create-owner, hoặc chấp nhận invitation»">
+size 980 190
+box a 10 60 190 70 hub "create-owner" "«python -m app.cli (admin)‖python -m app.cli (admin)»"
+box b 240 60 190 70 dev "«project owner invites‖project owner mời»" "«e-mail + role‖e-mail + role»"
+box c 470 60 190 70 plain "«link /join/dhi_…‖link /join/dhi_…»" "«sent by the owner‖owner tự gửi»"
+box d 700 60 130 70 pass "«new user‖user mới»" "«name + password‖tên + password»"
+box e 850 60 120 70 plain "«existing user‖user có sẵn»" "/invitations"
+edge b -> c : {ink}
+edge c -> d : «accept‖accept» {pass}
+edge c.b -> e.b : «signed in‖đã đăng nhập» {muted}
+note 300 30 "«no e-mail delivery yet (phase 2): the owner sends the link‖chưa gửi e-mail tự động (phase 2): owner tự gửi link»"
+  </dgm>
+  <div class="src"><span>«Source‖Source»</span><code>server/app/mcp/oauth_provider.py</code><code>modules/oauth/</code><code>modules/devices/</code><code>modules/invitations/</code><code>api/deps.py</code><code>docs/security.md</code></div>
+</section>

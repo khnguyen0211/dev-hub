@@ -1,0 +1,90 @@
+<section id="frontend" data-title="«Frontend‖Frontend»" data-group="«Code‖Code»">
+  <p class="eyebrow"><span class="num">11</span> «web/ · React 19 · Vite · TanStack Query‖web/ · React 19 · Vite · TanStack Query»</p>
+  <h2>«Frontend‖Frontend»</h2>
+  <p class="lead">«A single-page app for people: files, builds, runs, activity, projects and their users, invitations, devices and the connect page. An engineering tool, not a marketing page: dense, square, hairlines, mono for identifiers.‖Một single-page app cho người dùng: files, builds, runs, activity, projects và users của project, invitations, devices và trang connect. Đây là công cụ kỹ thuật, không phải trang marketing: dày thông tin, góc vuông, đường kẻ mảnh, mono cho các identifier.»</p>
+
+  <h3 id="fe-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«Server state vs UI state‖Server state và UI state»</h3>
+  <p>«In a SPA most "state" is a cached copy of what the server knows. <strong>TanStack Query</strong> owns that cache: each query has a key, fetches, caches, refetches and invalidates; a mutation invalidates the keys it changed. Components never fetch by hand. With an <strong>OpenAPI-generated client</strong>, a renamed field breaks the type check instead of the user's screen.‖Trong một SPA, phần lớn "state" là bản cache của thứ server đang biết. <strong>TanStack Query</strong> quản lý cache đó: mỗi query có một key, tự fetch, cache, refetch và invalidate; một mutation invalidate các key nó đã thay đổi. Component không bao giờ tự fetch. Với <strong>client sinh từ OpenAPI</strong>, một field bị đổi tên sẽ làm type check fail thay vì làm hỏng màn hình của user.»</p>
+  <dgm kind="flow" title="«From the server's schema to a pixel‖Từ schema của server đến từng pixel»">
+size 980 210
+box o 10 60 170 70 plain "contracts/openapi.json" "«snapshot‖snapshot»"
+box g 210 60 170 70 dev "src/api/api-types.ts" "npm run gen:api"
+box c 410 60 150 70 plain "lib/api.ts" "«openapi-fetch · CSRF‖openapi-fetch · CSRF»"
+box h 590 60 170 70 hub "src/api/use-*.ts" "useQuery · useMutation"
+box p 790 60 180 70 plain "features/<page>/" "«render state + permissions‖render state + permissions»"
+edge o -> g : {ink}
+edge g -> c : {ink}
+edge c -> h : {ink}
+edge h -> p : {dev}
+note 490 170 "«check.py fails when api-types.ts does not match the snapshot‖check.py fail khi api-types.ts không khớp với snapshot»"
+  </dgm>
+  <div class="code"><div class="cap">web/src/api/use-projects.ts</div><pre>export function useProject(project: string) {
+  return useQuery({
+    queryKey: keys.project(project),
+    enabled: Boolean(project), <span class="c-com">// no request before the project name is known</span>
+    queryFn: async () =&gt; unwrap(await api.GET("/api/v1/projects/{project}", p(project))),
+  });
+}</pre></div>
+
+  <h3 id="fe-structure"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Structure and routes‖Cấu trúc và routes»</h3>
+  <div class="two">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>«Path‖Path»</th><th>«What‖Là gì»</th></tr></thead>
+      <tbody>
+        <tr><td><code>main.tsx</code> · <code>app.tsx</code> · <code>routes.tsx</code></td><td>«entry (fonts, stored theme painted before first render), providers, routes‖entry (font, theme đã lưu được áp trước lần render đầu), providers, routes»</td></tr>
+        <tr><td><code>api/</code></td><td>«generated types + one TanStack Query hook per call‖type được sinh + mỗi call một TanStack Query hook»</td></tr>
+        <tr><td><code>lib/</code></td><td><code>api.ts</code> «(client, CSRF, <code>ApiError</code>), <code>i18n.tsx</code>, <code>theme.tsx</code>, <code>format.ts</code>, <code>markdown.tsx</code> (safe), <code>tree-model.ts</code>‖(client, CSRF, <code>ApiError</code>), <code>i18n.tsx</code>, <code>theme.tsx</code>, <code>format.ts</code>, <code>markdown.tsx</code> (an toàn), <code>tree-model.ts</code>»</td></tr>
+        <tr><td><code>components/ui/</code></td><td>«shared components, one Storybook story each‖component dùng chung, mỗi component một Storybook story»</td></tr>
+        <tr><td><code>components/layout/</code></td><td><code>AppShell</code> · <code>Rail</code> · <code>TopBar</code> · <code>StatusBar</code> · <code>ProjectPicker</code></td></tr>
+        <tr><td><code>features/&lt;page&gt;/</code></td><td>«one folder per page‖mỗi page một folder»</td></tr>
+        <tr><td><code>styles/</code></td><td>«<code>tokens.css</code> + mockup CSS (verbatim) + <code>app.css</code>; Tailwind only maps tokens‖<code>tokens.css</code> + CSS của mockup (giữ nguyên) + <code>app.css</code>; Tailwind chỉ dùng để map token»</td></tr>
+      </tbody></table></div>
+    <dgm kind="flow" title="«Routes (routes.tsx)‖Routes (routes.tsx)»">
+size 460 330
+zone pub 10 10 440 70 "«public‖public»"
+pill a 24 40 "/login" plain
+pill b 104 40 "/join/:token" plain
+pill c 220 40 "/connect" plain
+zone ide 10 100 440 110 dev "«IDE pages · /p/:project/…‖IDE pages · /p/:project/…»"
+pill d 24 130 "overview" dev
+pill e 114 130 "files" dev
+pill f 180 130 "builds" dev
+pill g 256 130 "runs" dev
+pill h 24 170 "/projects" dev
+pill i 120 170 "/p/:project/activity" plain
+zone doc 10 230 440 80 "«document pages‖document pages»"
+pill j 24 262 "/invitations" plain
+pill k 140 262 "/devices" plain
+pill l 228 262 "/roadmap" plain
+    </dgm>
+  </div>
+
+  <h3 id="fe-design"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Design system‖Design system»</h3>
+  <div class="cards">
+    <div class="card dev"><span class="k">«place colours‖màu theo vị trí»</span><p>«<b>teal</b> = the dev side (an owner's device), <b>orange</b> = the test side (a member's device). Status: pass green, fail red, wait amber. Nothing else is coloured.‖<b>teal</b> = phía dev (device của owner), <b>cam</b> = phía test (device của member). Status: pass xanh lá, fail đỏ, wait vàng hổ phách. Ngoài ra không tô màu gì khác.»</p></div>
+    <div class="card"><span class="k">«type‖font chữ»</span><p>«IBM Plex Sans (text), Plex Mono (identifiers, logs), Plex Sans Condensed (labels), self-hosted.‖IBM Plex Sans (text), Plex Mono (identifier, log), Plex Sans Condensed (label), self-hosted.»</p></div>
+    <div class="card"><span class="k">«shape‖hình khối»</span><p>«2 px radius, hairline borders, soft shadow; light and dark from the same token names (<code>[data-theme="dark"]</code>).‖Bo góc 2 px, viền mảnh, shadow nhẹ; light và dark dùng chung tên token (<code>[data-theme="dark"]</code>).»</p></div>
+    <div class="card"><span class="k">«layout‖layout»</span><p>«IDE pages: three panes <em>explorer | viewer | inspector</em>; document pages: one column. Lineage chip always revision → build → run.‖IDE pages: ba pane <em>explorer | viewer | inspector</em>; document pages: một cột. Lineage chip luôn theo thứ tự revision → build → run.»</p></div>
+  </div>
+  <p>«This guide uses the same tokens, copied from <code>web/src/styles/tokens.css</code>. Components (<code>Button</code>, <code>Chip</code>, <code>StatusChip</code>, <code>WhoTag</code>, <code>DeviceTag</code>, <code>CopyField</code>, <code>Panel</code>, <code>DataTable</code>, <code>Tree</code>, <code>LineageChip</code>, <code>CodeView</code>, <code>EmptyState</code>, <code>ErrorState</code>, <code>Skeleton</code>, <code>Dialog</code>, <code>Icon</code>…) are listed in <code>docs/design-system.md</code>; <code>npm run storybook</code> shows each in light/dark and EN/VI.‖Tài liệu này dùng cùng bộ token, copy từ <code>web/src/styles/tokens.css</code>. Các component (<code>Button</code>, <code>Chip</code>, <code>StatusChip</code>, <code>WhoTag</code>, <code>DeviceTag</code>, <code>CopyField</code>, <code>Panel</code>, <code>DataTable</code>, <code>Tree</code>, <code>LineageChip</code>, <code>CodeView</code>, <code>EmptyState</code>, <code>ErrorState</code>, <code>Skeleton</code>, <code>Dialog</code>, <code>Icon</code>…) được liệt kê trong <code>docs/design-system.md</code>; <code>npm run storybook</code> hiển thị từng cái ở light/dark và EN/VI.»</p>
+
+  <h3 id="fe-rules"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Rules of the web folder‖Rule của folder web»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Rule‖Rule»</th><th>«In practice‖Trong thực tế»</th></tr></thead>
+    <tbody>
+      <tr><td>«The server decides‖Server quyết định»</td><td>«render <code>ProjectOut.permissions</code>, <code>is_you</code>, <code>details.reason</code>; never re-derive a role or a business rule‖render <code>ProjectOut.permissions</code>, <code>is_you</code>, <code>details.reason</code>; không bao giờ tự suy ra role hay business rule»</td></tr>
+      <tr><td>«Stored text is text‖Text lưu trữ là text»</td><td>«files, logs, notes as React text; Markdown via <code>lib/markdown.tsx</code>, which never produces HTML and renders links as text‖files, logs, notes render dạng React text; Markdown đi qua <code>lib/markdown.tsx</code>, không bao giờ sinh HTML và render link dạng text»</td></tr>
+      <tr><td>«Every string twice‖Mỗi string hai bản»</td><td>«<code>t("Files", "Tệp")</code> next to its use; <code>dh-lang</code>, <code>dh-theme</code> in localStorage; defaults English + system theme‖<code>t("Files", "Tệp")</code> đặt cạnh chỗ dùng; <code>dh-lang</code>, <code>dh-theme</code> trong localStorage; mặc định English + theme hệ thống»</td></tr>
+      <tr><td>«Every list has three states‖Mọi list có ba state»</td><td>«loading (<code>Skeleton</code>), empty (<code>EmptyState</code>), error (<code>ErrorState</code>); a failed side query never blocks the page‖loading (<code>Skeleton</code>), empty (<code>EmptyState</code>), error (<code>ErrorState</code>); side query fail không bao giờ chặn cả trang»</td></tr>
+      <tr><td>«Counts‖Số đếm»</td><td>«a count next to a noun goes through <code>countOf</code> (checked: "1 file", not "1 files")‖số đếm cạnh danh từ phải qua <code>countOf</code> (có check: "1 file", không phải "1 files")»</td></tr>
+      <tr><td>«Who is signed in‖Ai đang đăng nhập»</td><td>«<code>useMe</code> → <code>GET /api/v1/auth/session</code> (200 + user or null): a signed-out page logs no 401‖<code>useMe</code> → <code>GET /api/v1/auth/session</code> (200 + user hoặc null): trang chưa đăng nhập không log 401»</td></tr>
+      <tr><td>«Console stays clean‖Console luôn sạch»</td><td>«e2e S11 fails on any console error (a CSP or React error is a failing test); fonts and images from <code>'self'</code>‖e2e S11 fail khi có bất kỳ console error nào (lỗi CSP hay React đều là test fail); font và ảnh lấy từ <code>'self'</code>»</td></tr>
+      <tr><td>«Accessible‖Accessible»</td><td>«keyboard reachable, visible focus, AA contrast, reduced motion, icon buttons labelled; the only <code>role="tree"</code> lives in <code>Tree.tsx</code>‖dùng được bằng bàn phím, focus nhìn thấy được, contrast AA, reduced motion, icon button có label; <code>role="tree"</code> duy nhất nằm ở <code>Tree.tsx</code>»</td></tr>
+    </tbody></table></div>
+  <div class="code"><div class="cap">«commands (in web/)‖lệnh (trong web/)»</div><pre>npm run dev                 <span class="c-com"># Vite :5173, proxies /api /mcp /.well-known /register /authorize /token /revoke → :8765</span>
+npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm test
+npm run gen:api             <span class="c-com"># after contracts/openapi.json changed</span>
+npm run storybook           <span class="c-com"># :6006</span>
+npm run build               <span class="c-com"># typecheck + production build to dist/</span></pre></div>
+  <div class="src"><span>«Source‖Source»</span><code>web/CLAUDE.md</code><code>docs/design-system.md</code><code>web/src/</code><code>mockups/001-mvp-context-exchange/round-4/</code></div>
+</section>

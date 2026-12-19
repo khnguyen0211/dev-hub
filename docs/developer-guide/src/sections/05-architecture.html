@@ -1,0 +1,156 @@
+<section id="architecture" data-title="«Architecture‖Architecture»" data-group="«Foundation‖Nền tảng»">
+  <p class="eyebrow"><span class="num">05</span> «Modular monolith, layers, ports‖Modular monolith, layers, ports»</p>
+  <h2>«Architecture‖Architecture»</h2>
+  <p class="lead">«One server process, split by business capability into modules, each split into layers, every rule checked by a machine. Small in scope, not in quality: the later phases extend these same parts.‖Một server process, chia theo business capability thành các module, mỗi module chia thành các layer, mọi rule đều có máy kiểm tra. Scope nhỏ nhưng chất lượng không nhỏ: các phase sau mở rộng chính những phần này.»</p>
+
+  <h3 id="arch-concept"><span class="tier concept">«Concept‖Khái niệm»</span>«Modular monolith and layered (hexagonal) design‖Modular monolith và thiết kế phân layer (hexagonal)»</h3>
+  <div class="two">
+    <div>
+      <p>«A <strong>modular monolith</strong> is deployed as one unit but organised like services: each module owns its tables and exposes application services; other modules call those services, never the tables. You get the simple deploy and transactions of a monolith, and boundaries you could later split along.‖<strong>Modular monolith</strong> được deploy như một khối nhưng tổ chức như các service: mỗi module sở hữu table của nó và expose application services; module khác gọi qua các service đó, không bao giờ đụng vào table. Bạn có được deploy đơn giản và transaction của monolith, cùng với các ranh giới mà sau này có thể tách theo.»</p>
+      <p>«Inside, a <strong>hexagonal</strong> (ports and adapters) layout keeps business rules in the middle with no I/O; adapters (HTTP, MCP) on one side and infrastructure (database, disk, S3, clock) on the other plug in through interfaces, so tests use fakes and an implementation can be swapped.‖Bên trong, cách bố trí <strong>hexagonal</strong> (ports and adapters) giữ business rule ở giữa và không có I/O; adapter (HTTP, MCP) ở một phía và infrastructure (database, disk, S3, clock) ở phía kia gắn vào qua interface, nên test dùng fake được và có thể thay implementation.»</p>
+    </div>
+    <dgm kind="flow" title="«Layers inside a module; arrows = may import‖Các layer trong một module; mũi tên = được phép import»">
+size 470 330
+box ad 20 20 430 56 plain "«Interface adapters‖Interface adapters»" "api/routes · mcp/tools · presenters"
+box sv 20 110 430 56 dev "«Application services‖Application services»" "«use cases · authorization · transaction‖use cases · authorization · transaction»"
+box dm 20 200 200 56 wait "«Domain‖Domain»" "«rules · no I/O‖rules · không I/O»"
+box rp 250 200 200 56 plain "«Repository · infra‖Repository · infra»" "«SQL · disk · S3 · clock‖SQL · disk · S3 · clock»"
+edge ad -> sv : «one call‖một lời gọi» {ink}
+edge sv.b25 -> dm.t : {ink}
+edge sv.b75 -> rp.t : «ports‖ports» {ink}
+note 235 300 "«architecture_checks.py fails the build on a wrong import‖architecture_checks.py làm build fail khi import sai»"
+    </dgm>
+  </div>
+
+  <h3 id="arch-request"><span class="tier mech">«How it works‖Cơ chế»</span>«One rule, two surfaces: REST and MCP call the same service‖Một rule, hai bề mặt: REST và MCP gọi cùng một service»</h3>
+  <dgm kind="seq" title="«A request through the layers (example: read a file)‖Một request đi qua các layer (ví dụ: đọc một file)»">
+gap 150
+actor c "«client‖client»" dev
+actor p "Caddy" plain
+actor a "«adapter‖adapter»" plain
+actor s "Services" hub
+actor d "«domain‖domain»" wait
+actor r "repository" plain
+actor db "Postgres" soft
+c -> p : GET /api/v1/… or /mcp
+p -> a : «proxy (same app)‖proxy (cùng app)»
+a -> a : «auth → UserActor‖auth → UserActor»
+a -> s : files_reads.read(actor, …)
+s -> r : «project + role‖project + role»
+r -> db : SELECT …
+db --> r : rows
+s -> d : «allows(role, READ)?‖allows(role, READ)?»
+d --> s : «yes / Forbidden‖yes / Forbidden»
+s --> a : «result or AppError‖result hoặc AppError»
+a --> c : «JSON / origin-wrapped text‖JSON / text bọc origin» {dev}
+  </dgm>
+  <p>«<code>server/app/services.py</code> is the composition root: <code>AppContext</code> lives for the process (settings, database, storage, rate limits); <code>Services</code> is built per request around one database session and exposes every application service as a property. A REST route and an MCP tool both do: <em>authenticate → open Services → call one method → map the result</em>.‖<code>server/app/services.py</code> là composition root: <code>AppContext</code> sống suốt process (settings, database, storage, rate limits); <code>Services</code> được tạo mỗi request quanh một database session và expose mọi application service dưới dạng property. REST route và MCP tool đều làm: <em>authenticate → mở Services → gọi một method → map kết quả</em>.»</p>
+
+  <h3 id="arch-modules"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Modules and the allowed edges between them‖Các module và các cạnh phụ thuộc được phép»</h3>
+  <dgm kind="flow" title="«server/app/modules/: import graph allowed by scripts/checks/dependency_checks.py (no cycle)‖server/app/modules/: đồ thị import được phép bởi dependency_checks.py (không có vòng)»">
+size 980 400
+box ov 400 20 180 50 plain "overview" "«read model‖read model»"
+box ru 150 110 150 50 test "runs"
+box bu 400 110 180 50 test "builds"
+box oa 700 110 150 50 plain "oauth"
+box re 150 210 150 50 soft "records" "«no tables‖không có table»"
+box fi 400 210 180 50 dev "files"
+box in 700 210 150 50 plain "invitations"
+box pr 400 300 180 50 dev "projects" "«roles · folders‖roles · folders»"
+box de 150 300 150 50 plain "devices"
+box us 700 300 150 50 plain "users"
+box ac 880 210 90 50 soft "activity" "«all →‖tất cả →»"
+box st 20 20 120 50 soft "storage" "«blobs‖blobs»"
+edge ov -> bu : {muted}
+edge ru -> bu : {muted}
+edge ru -> re : {muted}
+edge bu -> re : {muted}
+edge bu -> fi : {muted}
+edge fi -> pr : {muted}
+edge ru.b80 -> pr.l30 : {muted}
+edge oa.b -> in.t : {muted}
+edge in -> pr : {muted}
+edge in -> us : {muted}
+edge pr -> de : {muted}
+edge pr -> us : {muted}
+edge de.b -> us.b : {muted}
+note 490 385 "«simplified: overview also reads projects, files, runs; oauth also uses devices, users, projects; runs uses devices, users‖rút gọn: overview còn đọc projects, files, runs; oauth còn dùng devices, users, projects; runs dùng devices, users»"
+  </dgm>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«Module‖Module»</th><th>«Tables‖Tables»</th><th>«Owns‖Phụ trách»</th></tr></thead>
+    <tbody>
+      <tr><td><code>users</code></td><td><code>workspaces users sessions</code></td><td>«users, web sessions (hashed ids), sign-in, admin flag‖users, web session (id được hash), sign-in, cờ admin»</td></tr>
+      <tr><td><code>devices</code></td><td><code>devices oauth_grants oauth_tokens</code></td><td>«a user's named computers, grants, hashed tokens, revocation‖các máy có tên của user, grants, token đã hash, revocation»</td></tr>
+      <tr><td><code>oauth</code></td><td><code>oauth_clients oauth_requests oauth_codes</code></td><td>«client registration, pending connect requests (10 min), codes (2 min)‖đăng ký client, connect request đang chờ (10 phút), code (2 phút)»</td></tr>
+      <tr><td><code>invitations</code></td><td><code>invitations</code></td><td>«one e-mail, one role, one project; hashed link, 7 days‖một e-mail, một role, một project; link đã hash, 7 ngày»</td></tr>
+      <tr><td><code>projects</code></td><td><code>projects project_members folders</code></td><td>«roles (≥ 1 owner), folder tree, <code>FOLDER_RULES</code>, <code>push_creates_folders</code>‖roles (≥ 1 owner), cây folder, <code>FOLDER_RULES</code>, <code>push_creates_folders</code>»</td></tr>
+      <tr><td><code>files</code></td><td><code>revisions file_versions</code></td><td>«pushes → revisions, versions, reads, full-text search, <code>PUSH_RULES</code>‖push → revision, version, đọc, full-text search, <code>PUSH_RULES</code>»</td></tr>
+      <tr><td><code>records</code></td><td>—</td><td>«files of builds and runs: <code>RecordPolicy</code>, <code>RECORD_RULES</code>, intake, reader‖file của builds và runs: <code>RecordPolicy</code>, <code>RECORD_RULES</code>, intake, reader»</td></tr>
+      <tr><td><code>builds</code> · <code>runs</code></td><td><code>builds build_files</code> · <code>runs run_files run_pulls</code></td><td>«publish, pin; test runs, error counts, who pulled‖publish, pin; test run, đếm lỗi, ai đã pull»</td></tr>
+      <tr><td><code>activity</code> · <code>overview</code></td><td><code>activity</code> · —</td><td>«every action and refusal; a read model of one project‖mọi hành động và lần bị từ chối; read model của một project»</td></tr>
+      <tr><td><code>storage</code></td><td><code>blobs</code></td><td>«where each blob lives, sync, cache (ADR 0008)‖mỗi blob đang ở đâu, sync, cache (ADR 0008)»</td></tr>
+    </tbody></table></div>
+
+  <h3 id="arch-principles"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Ten principles (changing one needs an ADR)‖Mười nguyên tắc (đổi một cái cần ADR)»</h3>
+  <div class="cards">
+    <div class="card"><span class="k">1 · 2</span><h4>«Modules, layers‖Modules, layers»</h4><p>«Modules own tables; adapters are thin; a rule is written once.‖Module sở hữu table; adapter mỏng; mỗi rule viết một lần.»</p></div>
+    <div class="card"><span class="k">3</span><h4>«Ports‖Ports»</h4><p>«Database, storage, clock, ids reached through interfaces (<code>shared/ports.py</code>).‖Database, storage, clock, id được truy cập qua interface (<code>shared/ports.py</code>).»</p></div>
+    <div class="card"><span class="k">4</span><h4>«Tenancy‖Tenancy»</h4><p>«Every business row has <code>workspace_id</code>; every query is scoped by it.‖Mọi business row có <code>workspace_id</code>; mọi query đều scope theo nó.»</p></div>
+    <div class="card"><span class="k">5</span><h4>«Side effects never fail the main action‖Side effect không làm hỏng hành động chính»</h4><p>«Indexing, sync, previews after commit or in a worker.‖Indexing, sync, preview chạy sau commit hoặc trong worker.»</p></div>
+    <div class="card"><span class="k">6</span><h4>«Idempotent agent writes‖Ghi idempotent từ agent»</h4><p>«Every create takes a <code>client_key</code>; a retry does not duplicate.‖Mọi lệnh tạo nhận <code>client_key</code>; retry không tạo bản trùng.»</p></div>
+    <div class="card"><span class="k">7</span><h4>«Bounded answers‖Câu trả lời có giới hạn»</h4><p>«Paginated lists, sliced content (≤ 400 lines); never a whole log.‖List có phân trang, content cắt lát (≤ 400 dòng); không bao giờ trả nguyên một log.»</p></div>
+    <div class="card"><span class="k">8</span><h4>«Content is data‖Content là data»</h4><p>«Stored text is untrusted and marked with its origin.‖Text lưu trữ là untrusted và được đánh dấu nguồn gốc.»</p></div>
+    <div class="card"><span class="k">9 · 10</span><h4>«Observable, twelve-factor‖Observable, twelve-factor»</h4><p>«Structured logs with request id, no secret; settings from env.‖Log có cấu trúc kèm request id, không có secret; cấu hình từ env.»</p></div>
+  </div>
+
+  <h3 id="arch-errors"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Errors state cause and fix (ADR 0014)‖Lỗi nêu cause và fix (ADR 0014)»</h3>
+  <div class="two">
+    <div class="code"><div class="cap">REST</div><pre>{ "error": {
+    "code": "push_refused",
+    "message": "…",
+    "cause": "2 files cannot be stored.",
+    "fix": "Rename or move them, then push again.",
+    "details": { "problems": [
+      { "path": "Logs/Run.txt", "code": "name_case_clash",
+        "message": "…", "fix": "Use the spelling logs/…" }
+    ] } } }</pre></div>
+    <div class="code"><div class="cap">MCP</div><pre>push_refused: 2 files cannot be stored.
+Fix: Rename or move them, then push again.
+- Logs/Run.txt  name_case_clash: … Fix: Use the spelling logs/…
+- notes.exe     type_not_allowed: … Fix: …</pre></div>
+  </div>
+  <p>«Code raises <code>AppError(cause, *, fix, problems)</code>. Reasons used more than once are <code>ProblemSpec</code>s in catalogs (<code>shared/problems.py</code>, <code>modules/&lt;m&gt;/problems.py</code>) with unique codes, checked by <code>test_problem_catalogs.py</code>. Top-level codes are contract; problem codes are additive. An unreachable database is <code>503</code> + <code>Retry-After</code>, never a 500.‖Code raise <code>AppError(cause, *, fix, problems)</code>. Lý do dùng lại nhiều lần là các <code>ProblemSpec</code> trong catalog (<code>shared/problems.py</code>, <code>modules/&lt;m&gt;/problems.py</code>), code là duy nhất, có <code>test_problem_catalogs.py</code> kiểm tra. Code cấp cao nhất là contract; problem code chỉ thêm vào. Database không kết nối được trả <code>503</code> + <code>Retry-After</code>, không bao giờ 500.»</p>
+
+  <h3 id="arch-extend"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Where a new rule goes‖Rule mới đặt ở đâu»</h3>
+  <p>«Decisions are ordered tuples of pure functions, each with a test. Adding a case is a function, not an edit of a service. <code>single_place_checks.py</code> holds each decision to its one file.‖Các quyết định là tuple có thứ tự của pure function, mỗi function có test. Thêm một case là thêm một function, không phải sửa service. <code>single_place_checks.py</code> giữ mỗi quyết định nằm đúng một file.»</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«To add‖Muốn thêm»</th><th>«You add‖Bạn thêm»</th><th>«You do not edit‖Không sửa»</th></tr></thead>
+    <tbody>
+      <tr><td>«A rule for a pushed file‖Rule cho một file được push»</td><td>«a function in <code>files/push_rules.py</code> <code>PUSH_RULES</code> + its spec in <code>files/problems.py</code>‖một function trong <code>files/push_rules.py</code> <code>PUSH_RULES</code> + spec trong <code>files/problems.py</code>»</td><td><code>plan_push</code>, <code>FilesService</code>, adapters</td></tr>
+      <tr><td>«A rule over a whole push‖Rule cho cả lần push»</td><td><code>PUSH_BATCH_RULES</code></td><td>«same‖như trên»</td></tr>
+      <tr><td>«A rule for creating a folder‖Rule cho việc tạo folder»</td><td><code>FOLDER_RULES</code> (<code>projects/structure.py</code>)</td><td>«push rules, the web dialog‖push rules, dialog trên web»</td></tr>
+      <tr><td>«A rule for build/run files‖Rule cho file của build/run»</td><td><code>RECORD_RULES</code> (<code>records/domain.py</code>)</td><td><code>BuildsService</code>, <code>RunsService</code></td></tr>
+      <tr><td>«A new kind of record‖Loại record mới»</td><td>«a <code>RecordPolicy</code> + a module using <code>RecordIntake</code>/<code>RecordReader</code>‖một <code>RecordPolicy</code> + module dùng <code>RecordIntake</code>/<code>RecordReader</code>»</td><td><code>records</code></td></tr>
+      <tr><td>«A new content kind‖Content kind mới»</td><td>«a <code>ContentKind</code> + detector in <code>shared/content_kind.py</code>, a panel in <code>FileKindPanel</code>‖một <code>ContentKind</code> + detector trong <code>shared/content_kind.py</code>, một panel trong <code>FileKindPanel</code>»</td><td>«callers of <code>sniff()</code>‖các chỗ gọi <code>sniff()</code>»</td></tr>
+      <tr><td>«A new error reason‖Lý do lỗi mới»</td><td>«a <code>ProblemSpec</code> in the module's catalog‖một <code>ProblemSpec</code> trong catalog của module»</td><td>«adapters, clients‖adapters, clients»</td></tr>
+      <tr><td>«A new tree in the web‖Cây mới trên web»</td><td>«a model adapter in <code>web/src/lib/tree-model.ts</code>‖một model adapter trong <code>web/src/lib/tree-model.ts</code>»</td><td><code>components/ui/Tree.tsx</code></td></tr>
+    </tbody></table></div>
+
+  <h3 id="arch-contracts"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Contracts are public API‖Contracts là public API»</h3>
+  <dgm kind="flow" title="«Code → snapshot → generated web client; check.py fails on any drift‖Code → snapshot → web client được sinh; check.py fail khi có bất kỳ lệch nào»">
+size 980 200
+box a 10 60 190 70 hub "«Pydantic schemas‖Pydantic schemas»" "«+ MCP tool defs‖+ MCP tool defs»"
+box b 260 60 190 70 dev "python -m app.contracts write" "«(owner-approved change)‖(thay đổi owner đã duyệt)»"
+box c 510 20 200 60 plain "contracts/openapi.json"
+box d 510 110 200 60 plain "contracts/mcp-tools.json"
+box e 770 20 200 60 plain "web/src/api/api-types.ts" "npm run gen:api"
+box f 770 110 200 60 test "«other users' agents‖agent của user khác»" "«older plugins too‖cả plugin cũ»"
+edge a -> b : {ink}
+edge b.r -> c.l : {ink}
+edge b.r -> d.l : {ink}
+edge c -> e : {ink}
+edge d -> f : {muted}
+  </dgm>
+  <p>«Additive only: new optional fields, new tools, new endpoints. Removing, renaming, changing a type or a meaning is <strong>breaking</strong>: an ADR, a version bump, the owner, and a migration note for clients.‖Chỉ thêm vào (additive): field optional mới, tool mới, endpoint mới. Xoá, đổi tên, đổi type hay đổi ý nghĩa là <strong>breaking</strong>: cần ADR, bump version, owner duyệt, và ghi chú migration cho client.»</p>
+  <div class="src"><span>«Source‖Source»</span><code>docs/architecture.md</code><code>server/app/services.py</code><code>scripts/checks/architecture_checks.py</code><code>dependency_checks.py</code><code>single_place_checks.py</code></div>
+</section>
