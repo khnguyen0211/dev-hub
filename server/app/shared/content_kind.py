@@ -1,0 +1,98 @@
+"""Content kind: the one place that decides whether stored bytes are text (and in which encoding), an archive or
+another binary (plan 005 D5.4, D10.5; check R3).
+
+`sniff(head)` runs `DETECTORS` in order on the first `SNIFF_BYTES` of a file; the first detector that answers wins.
+Archives are known by their signature and never opened (ADR 0015). Text is UTF-8 (with or without BOM) or UTF-16
+with a BOM; UTF-16 without a BOM and UTF-32 are binary, as are files with NUL bytes. A new kind is a `ContentKind`
+member and a detector here, nothing else.
+"""
+
+import codecs
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import StrEnum
+
+SNIFF_BYTES = 8192
+
+
+class ContentKind(StrEnum):
+    TEXT = "text"
+    ARCHIVE = "archive"
+    BINARY = "binary"
+
+
+@dataclass(frozen=True, slots=True)
+class Sniffed:
+    kind: ContentKind
+    encoding: str | None = None  # the codec to read text with; None for archives and binaries
+
+    @property
+    def is_text(self) -> bool:
+        return self.kind is ContentKind.TEXT
+
+
+Detector = Callable[[bytes], Sniffed | None]
+
+ARCHIVE_SIGNATURES = (
+    b"PK\x03\x04",  # zip (also docx, xlsx, jar, apk)
+    b"PK\x05\x06",  # empty zip
+    b"PK\x07\x08",  # spanned zip
+    b"7z\xbc\xaf\x27\x1c",  # 7-Zip
+    b"Rar!\x1a\x07",  # RAR 4 and 5
+    b"\x1f\x8b",  # gzip (also .tar.gz)
+)
+TEXT = Sniffed(ContentKind.TEXT, "utf-8")
+ARCHIVE = Sniffed(ContentKind.ARCHIVE)
+BINARY = Sniffed(ContentKind.BINARY)
+
+
+def archive_signature(head: bytes) -> Sniffed | None:
+    return ARCHIVE if head.startswith(ARCHIVE_SIGNATURES) else None
+
+
+def utf32_bom(head: bytes) -> Sniffed | None:
+    """Before `text_bom`: the UTF-16 LE BOM is a prefix of the UTF-32 LE BOM."""
+    return BINARY if head.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)) else None
+
+
+def text_bom(head: bytes) -> Sniffed | None:
+    if head.startswith(codecs.BOM_UTF8):
+        return Sniffed(ContentKind.TEXT, "utf-8-sig")
+    if head.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return Sniffed(ContentKind.TEXT, "utf-16")  # the codec reads the BOM, picks the byte order and drops it
+    return None
+
+
+def nul_bytes(head: bytes) -> Sniffed | None:
+    return BINARY if b"\x00" in head else None
+
+
+def utf8_text(head: bytes) -> Sniffed | None:
+    try:
+        head.decode("utf-8")
+    except UnicodeDecodeError as exc:  # a multi-byte character cut at the end of the head is still text
+        return TEXT if exc.start >= len(head) - 4 and exc.reason == "unexpected end of data" else None
+    return TEXT
+
+
+def fallback_binary(_head: bytes) -> Sniffed | None:
+    return BINARY
+
+
+DETECTORS: tuple[Detector, ...] = (archive_signature, utf32_bom, text_bom, nul_bytes, utf8_text, fallback_binary)
+
+
+def sniff(head: bytes) -> Sniffed:
+    """The kind of a file from its first bytes (at most `SNIFF_BYTES` are looked at). An empty file is empty text."""
+    head = head[:SNIFF_BYTES]
+    if not head:
+        return TEXT
+    for detector in DETECTORS:
+        if (found := detector(head)) is not None:
+            return found
+    return BINARY  # not reached: fallback_binary always answers
+
+
+def decode(data: bytes, encoding: str) -> str:
+    """Text of a file `sniff` called text; undecodable bytes become U+FFFD and NUL characters are removed."""
+    return data.decode(encoding, errors="replace").replace("\x00", "")

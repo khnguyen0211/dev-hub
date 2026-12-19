@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.db import insert_or_conflict
 from app.modules.projects.models import Folder, Project, ProjectMember
+from app.shared.names import name_key
 
 
 class ProjectsRepository:
@@ -45,7 +46,9 @@ class ProjectsRepository:
         project = Project(workspace_id=workspace_id, name=name, description=description, created_by=created_by)
         self.session.add(project)
         await self.session.flush()
-        self.session.add(Folder(project_id=project.id, path="", description="Project root", created_by=created_by))
+        self.session.add(
+            Folder(project_id=project.id, path="", path_key="", description="Project root", created_by=created_by)
+        )
         return project
 
     async def lock(self, project_id: UUID) -> None:
@@ -117,6 +120,7 @@ class ProjectsRepository:
         folder = Folder(
             project_id=project_id,
             path=path,
+            path_key=name_key(path),
             description=description,
             allowed_extensions=allowed_extensions,
             is_open=is_open,

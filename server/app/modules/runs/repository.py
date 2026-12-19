@@ -20,6 +20,7 @@ class NewRunFile:
     is_text: bool
     line_count: int | None
     error_count: int
+    kind: str = "binary"  # ContentKind of shared/content_kind.py
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +116,7 @@ class RunsRepository:
                 sha256=f.sha256,
                 size=f.size,
                 content_type=f.content_type,
+                kind=f.kind,
                 is_text=f.is_text,
                 line_count=f.line_count,
                 error_count=f.error_count,

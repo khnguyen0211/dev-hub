@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Computed, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, CheckConstraint, Computed, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -30,10 +30,13 @@ class FileVersion(Base):
         UniqueConstraint("project_id", "path", "version"),
         Index("ix_file_versions_project_revision", "project_id", "revision_number"),
         Index("ix_file_versions_search", "search", postgresql_using="gin"),
+        Index(None, "project_id", "path_key"),
+        CheckConstraint("kind in ('text', 'archive', 'binary')", name="kind"),
     )
     id: Mapped[UUID] = uuid_pk()
     project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
     path: Mapped[str] = mapped_column(Text)
+    path_key: Mapped[str] = mapped_column(Text)  # name_key(path)
     folder_id: Mapped[UUID] = mapped_column(ForeignKey("folders.id"))
     version: Mapped[int] = mapped_column(Integer)
     revision_id: Mapped[UUID] = mapped_column(ForeignKey("revisions.id", ondelete="CASCADE"))
@@ -41,6 +44,7 @@ class FileVersion(Base):
     sha256: Mapped[str | None] = mapped_column(String(64))
     size: Mapped[int] = mapped_column(BigInteger, default=0)
     content_type: Mapped[str] = mapped_column(Text, default="application/octet-stream")
+    kind: Mapped[str] = mapped_column(Text, default="binary", server_default="binary")  # shared/content_kind.py
     text_content: Mapped[str | None] = mapped_column(Text)
     line_count: Mapped[int | None] = mapped_column(Integer)
     search: Mapped[str | None] = mapped_column(

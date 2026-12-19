@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.files.models import FileVersion, Revision
+from app.shared.names import name_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +20,7 @@ class StoredContent:
     content_type: str
     text_content: str | None = None
     line_count: int | None = None
+    kind: str = "binary"  # ContentKind of shared/content_kind.py; a deletion keeps the default
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +64,7 @@ class FilesRepository:
             FileVersion(
                 project_id=revision.project_id,
                 path=v.path,
+                path_key=name_key(v.path),
                 folder_id=v.folder_id,
                 version=v.version,
                 revision_id=row.id,
@@ -69,6 +72,7 @@ class FilesRepository:
                 sha256=v.content.sha256,
                 size=v.content.size,
                 content_type=v.content.content_type,
+                kind=v.content.kind,
                 text_content=v.content.text_content,
                 line_count=v.content.line_count,
             )

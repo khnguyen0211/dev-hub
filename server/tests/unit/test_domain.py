@@ -11,7 +11,7 @@ from app.modules.projects.domain import Permission, Role
 from app.modules.users import domain as users
 from app.shared.content import Origin, wrap_content
 from app.shared.errors import InvalidInput
-from app.shared.text import count_lines, decode_text, grep_lines, is_error_line, slice_lines
+from app.shared.text import count_lines, grep_lines, is_error_line, slice_lines
 
 SHA = "a" * 64
 FOLDERS = {"": FolderRule("", []), "knowledge": FolderRule("knowledge", [".md"]), "logs": FolderRule("logs", [])}
@@ -93,7 +93,6 @@ def test_passwords() -> None:
 
 
 def test_text_helpers() -> None:
-    assert decode_text(b"\x00\x01") is None and decode_text("ă".encode()) == "ă"
     assert count_lines("a\nb\n") == 2 and count_lines("a\nb") == 2 and count_lines("") == 0
     assert slice_lines("a\nb\nc", 2, 5) == [(2, "b"), (3, "c")]
     assert grep_lines([(1, "INFO"), (2, "ERROR x")], "error", 5) == [(2, "ERROR x")]

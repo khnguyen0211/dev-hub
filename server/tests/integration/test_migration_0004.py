@@ -5,38 +5,12 @@ Upgrade keeps projects, revisions and runs with their labels, makes every user a
 the workspace, and drops machines, their tokens and pulls. Downgrade refuses while device grants exist.
 """
 
-import os
-import subprocess
-import sys
 import uuid
 
 import pytest
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
 
-from tests.integration.conftest import SERVER, TEST_DB
-
-
-def _alembic(*args: str, drops_data: bool = True) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "DEVHUB_DATABASE_URL": TEST_DB, "DEVHUB_DOWNGRADE_FORGETS_REMOTE_FILES": "1"}
-    if drops_data:
-        env["DEVHUB_DOWNGRADE_DROPS_DATA"] = "1"
-    else:
-        env.pop("DEVHUB_DOWNGRADE_DROPS_DATA", None)
-    return subprocess.run(  # noqa: S603  (fixed alembic arguments)
-        [sys.executable, "-m", "alembic", *args], cwd=SERVER, env=env, capture_output=True, text=True
-    )
-
-
-async def _sql(*statements: str) -> list[list[tuple]]:
-    engine = create_async_engine(TEST_DB)
-    results = []
-    async with engine.begin() as conn:
-        for statement in statements:
-            result = await conn.execute(text(statement))
-            results.append(list(result.all()) if result.returns_rows else [])
-    await engine.dispose()
-    return results
+from tests.integration.migration_support import alembic as _alembic
+from tests.integration.migration_support import sql as _sql
 
 
 async def test_upgrade_keeps_data_and_makes_users_owners() -> None:
@@ -91,6 +65,7 @@ async def test_downgrade_refuses_while_devices_are_connected() -> None:
         f"insert into oauth_grants (id, device_id, client_id, client_name) "
         f"values ('{uuid.uuid4()}', '{device}', 'c1', 'Claude Code')",
     )
+    assert _alembic("downgrade", "0004").returncode == 0  # later migrations would roll back with the refusal
     refused = _alembic("downgrade", "0003", drops_data=False)
     assert refused.returncode != 0
     assert "devices" in refused.stderr and "would be lost" in refused.stderr
@@ -117,6 +92,7 @@ async def test_downgrade_refuses_while_roles_or_invitations_exist(kept: str) -> 
     else:
         rows.append(f"insert into project_members (project_id, user_id, role) values ('{project}', '{user}', 'owner')")
     await _sql(*rows)
+    assert _alembic("downgrade", "0004").returncode == 0  # later migrations would roll back with the refusal
     refused = _alembic("downgrade", "0003", drops_data=False)
     assert refused.returncode != 0
     assert "would be lost" in refused.stderr

@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # Production: deploys the newest commit of main ON THE VPS, as devhub, by the owner (plan 004 D5.4, runbook
-# deploy/CLAUDE.md "Update"). Backup → fast-forward pull of main → rebuild and start → readiness check.
+# deploy/CLAUDE.md "Update"). Backup → fast-forward pull of main → names check in the new image → rebuild and start
+# → readiness check.
 # Stops at the first failure and says what to do. Going back to an older commit is a restore, never automated
 # (migrations may not go back).
 set -eu
@@ -34,6 +35,13 @@ else
   echo "Updating $old → $new:"
   git log --oneline "$old..$new"
 fi
+# Before the new version migrates: names that clash (letter case, or a folder and a file) would stop migration 0005
+# with the server down. `run` replaces the image's CMD (where `alembic upgrade head` lives), so this never migrates;
+# --no-deps uses the running database (plan 005 D8).
+compose="docker compose -f compose.yaml -f deploy/compose.prod.yaml"
+$compose build server || fail "the new server image did not build; the running version was not touched"
+$compose run --rm --no-deps server python -m app.cli names check ||
+  fail "names clash in the data (listed above); the running version was not touched. Rename one of each pair, then run update.sh again"
 sh scripts/prod/start.sh || fail "the new version did not start; see the log, restore from backups/ if needed (runbook \"Restore\")"
 # Each rebuild leaves the previous images behind; remove the unused ones so the disk does not fill (review).
 docker image prune -f >/dev/null || echo "docker image prune failed; run it later by hand." >&2

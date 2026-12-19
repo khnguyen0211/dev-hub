@@ -79,6 +79,7 @@ class RunsService:
                     is_text=scan.is_text,
                     line_count=scan.line_count,
                     error_count=scan.error_count,
+                    kind=scan.kind,
                 )
             )
         await self.projects.lock(ref.id)  # gap-free run numbers

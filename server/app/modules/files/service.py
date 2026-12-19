@@ -20,9 +20,10 @@ from app.modules.projects.domain import Permission
 from app.modules.projects.schemas import ProjectRef
 from app.modules.projects.service import ProjectsService
 from app.shared.actor import Actor
+from app.shared.content_kind import SNIFF_BYTES, decode, sniff
 from app.shared.errors import Conflict, InvalidInput, NotFound, PushRefused, TooLarge
 from app.shared.ports import StoredBlob
-from app.shared.text import count_lines, decode_text
+from app.shared.text import count_lines
 
 if TYPE_CHECKING:
     from app.services import AppContext
@@ -233,15 +234,20 @@ class FilesService:
                 )
             if blob.sha256 != wanted[planned.path].sha256.lower():
                 raise PushRefused.of(FILES.problem("sha_mismatch", planned.path, path=planned.path))
-            text = None
-            if blob.size <= self.ctx.settings.text_max_bytes:
-                text = decode_text(await self.ctx.storage.read_head(ref.workspace_id, blob.sha256, blob.size))
+            # The kind from the first bytes; the text (for search and read_file) only up to text_max_bytes.
+            readable = blob.size <= self.ctx.settings.text_max_bytes
+            data = await self.ctx.storage.read_head(
+                ref.workspace_id, blob.sha256, blob.size if readable else min(blob.size, SNIFF_BYTES)
+            )
+            found = sniff(data)
+            text = decode(data, found.encoding) if readable and found.encoding is not None else None
             stored[planned.path] = StoredContent(
                 sha256=blob.sha256,
                 size=blob.size,
                 content_type=mimetypes.guess_type(planned.path)[0]
                 or ("text/plain" if text is not None else "application/octet-stream"),
-                text_content=text.replace("\x00", "") if text is not None else None,
+                text_content=text,
+                kind=found.kind,
                 line_count=count_lines(text) if text is not None else None,
             )
         return stored
