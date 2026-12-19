@@ -7,7 +7,8 @@
 #   - refuses a commit that is not on origin/main (exit 2);
 #   - waits for a deploy already running (one lock, shared with update.sh), then skips when the clone already
 #     contains the commit and the server answers the clone's commit (a newer, checked commit is running);
-#   - otherwise runs `update.sh <commit>`, which deploys exactly that commit (never an unchecked newer one).
+#   - otherwise runs `update.sh <commit>` OF THAT COMMIT (a copy, scripts/prod/.update-runner.sh, ADR 0018), which
+#     deploys exactly that commit (never an unchecked newer one).
 # update.sh runs in the background with its output in ~/deploy-logs/ on the VPS: a dropped SSH session cannot kill it
 # half-way (SIGPIPE), and only its status lines reach the client, since the Actions log of a public repository is
 # public and the full log can name projects and files (names check). Exit: 0 deployed or current, 1 failed, 2 refused.
@@ -18,7 +19,8 @@ installed=${DEVHUB_CI_DEPLOY_BIN:-$HOME/.local/bin/devhub-ci-deploy}
 lock=${DEVHUB_DEPLOY_LOCK:-$HOME/.devhub-deploy.lock}
 logs=$HOME/deploy-logs
 keep_logs=20
-status_lines='^(Current commit|Backup written|Updating |No new commit|no names clash|names clash|dev-hub is up|The server answers|Update done|update\.sh stopped|Server log:|Backups )'
+status_lines='^(Running the update\.sh|Current commit|Backup written|Updating |No new commit|no names clash|names clash|dev-hub is up|The server answers|The new version did not start|Update done|update\.sh stopped|Server log:|Backups )'
+runner=scripts/prod/.update-runner.sh # git-ignored through .git/info/exclude; update.sh uses the same path
 
 refuse() { echo "ci_deploy refused: $*" >&2; exit 2; }
 fail() { echo "ci_deploy failed: $*" >&2; exit 1; }
@@ -44,12 +46,15 @@ sha=$(git rev-parse "$sha")
 short=$(git rev-parse --short "$sha")
 
 # Already current: the clone contains the commit and the server answers the clone's commit (start.sh's own check).
+# The answered short id is resolved to a full one, so a short id of another length still compares (review #9).
 head=$(git rev-parse --short HEAD)
 if git merge-base --is-ancestor "$sha" HEAD; then
   url=$(docker compose -f compose.yaml -f deploy/compose.prod.yaml config | grep -m1 'DEVHUB_PUBLIC_URL:' | awk '{print $2}')
   answered=$(curl -fsS --max-time 5 "$url/api/v1/meta" 2>/dev/null |
     sed -n 's/.*"commit":"\{0,1\}\([0-9a-f]*\).*/\1/p') || answered=
-  if [ "$answered" = "$head" ]; then
+  answered_full=
+  [ -z "$answered" ] || answered_full=$(git rev-parse --quiet --verify "$answered^{commit}" 2>/dev/null) || answered_full=
+  if [ -n "$answered_full" ] && [ "$answered_full" = "$(git rev-parse HEAD)" ]; then
     echo "The server already runs $head, which contains $short; nothing to deploy."
     echo "DEPLOYED $head"
     exit 0
@@ -59,7 +64,11 @@ fi
 mkdir -p "$logs"
 log=$logs/deploy-$(date +%F-%H%M%S)-$short.log
 echo "Deploying $short (full log on the VPS: $log)"
-DEVHUB_DEPLOY_LOCK_HELD=1 nohup sh scripts/prod/update.sh "$sha" >"$log" 2>&1 </dev/null &
+# The deploy steps are those of the commit being deployed, not of the running one (ADR 0018).
+grep -qxF "/$runner" .git/info/exclude 2>/dev/null || echo "/$runner" >>.git/info/exclude ||
+  fail "cannot write .git/info/exclude in $repo"
+git show "$sha:scripts/prod/update.sh" >"$runner" || fail "cannot read scripts/prod/update.sh of $short"
+DEVHUB_UPDATE_RUNNER=$sha DEVHUB_DEPLOY_LOCK_HELD=1 nohup sh "$runner" "$sha" >"$log" 2>&1 </dev/null &
 pid=$!
 # Status lines only; if the client goes away, this pipe dies and update.sh keeps going (it holds the lock, fd 9).
 tail -n +1 -f --pid="$pid" "$log" | grep --line-buffered -E "$status_lines" || true

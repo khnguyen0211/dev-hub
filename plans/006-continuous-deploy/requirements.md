@@ -43,6 +43,18 @@ quyền ssh vào server và làm mọi thứ vs project này … Còn về plan 
   It runs detached (`nohup`, log in `~/deploy-logs/`), so a dropped SSH session cannot stop it half-way; the client
   gets status lines only (public Actions log). Last line `DEPLOYED <short commit>`; then `smoke_prod.py --commit`.
 - FR-6 (S3): when the clone contains the commit and the server answers the clone's commit, it skips the rebuild.
+  Changed (T11): the answered short id is resolved to a full commit before comparing.
+
+Added after the review of 2026-12-19 (owner: "fix toàn bộ các nợ kĩ thuật, các issues vừa tìm thấy"; ADR 0018):
+- FR-7: `check` runs `check.py --full`, `e2e.py --down` (with the browser walks), shellcheck, actionlint, the deploy
+  sandbox test and the image build; any red job means no deploy.
+- FR-8: a push whose changes since the running commit touch nothing production builds or reads is not deployed;
+  the running version is smoke-tested. A manual run always deploys; anything unknown deploys.
+- FR-9: the deploy steps are those of the target commit; a failure before the start leaves the clone and image tags
+  on the running commit; a failed start with an unchanged schema starts the previous images again.
+- FR-10: a failed run opens or comments on one issue "Production deploy failed"; the next green run closes it.
+- FR-11: backups keep 20 pairs and at most 20 GB, never fewer than the newest pair; old image tags are removed.
+- FR-12: `main` refuses force pushes and deletion; Actions must be pinned to a commit SHA.
 
 ## 5. Non-functional requirements
 - Secrets only in the GitHub environment `production` (deployment branch `main`); no IP, login or key in the repo
@@ -50,8 +62,9 @@ quyền ssh vào server và làm mọi thứ vs project này … Còn về plan 
 - Job timeout 45 min (a cold VPS build of both images takes minutes).
 
 ## 6. Out of scope
-- Image registry (GHCR) and pulling prebuilt images (ADR 0017 alternative); staging; automatic rollback (going
-  back is a restore, ADR 0012); notifications beyond GitHub's own failed-run e-mail.
+- Image registry (GHCR) and pulling prebuilt images (ADR 0017 alternative); staging; rollback after a schema
+  change (a restore); off-site backups. Changed (T11): rollback without a schema change and the failure issue are
+  in scope (FR-9, FR-10).
 
 ## 7. Mockup
 None: nothing visible changes.
@@ -64,6 +77,10 @@ None: nothing visible changes.
 - AC-6 (S3, S7, FR-3, FR-5): exact commit, lock, dropped client, failure exit — verified in a VPS sandbox (T10).
 - AC-4 (S1, S2, S5): the first push to `main` with `deploy.yml` → a green `deploy` run in Actions — owner's push.
 - AC-5 (S4): a manual run on `main` → green — owner or agent after AC-4.
+- AC-7 (FR-9, FR-11): the sandbox test passes its 15 cases and fails on the old scripts — verified (T12).
+- AC-8 (FR-8): `deploy_changes.py` tests pass, a rename out of `server/` deploys — verified (T13).
+- AC-9 (FR-7): `check.py --full` and `e2e.py` green locally — verified (T11); on GitHub with AC-4.
+- AC-10 (FR-12): the ruleset and SHA pinning are active — verified (T14).
 
 ## 9. Decisions waiting for the owner
 - None blocking. The owner reviews ADR 0017 and this plan afterwards (own words above).

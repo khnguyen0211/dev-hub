@@ -1,6 +1,9 @@
-# dev-hub continuous deploy (ADR 0017, plan 006): when the `check` workflow passes on a push to main, deploy that
-# commit (exactly that one) to production over SSH, then smoke-test it from outside. Also runs by hand (Actions →
-# deploy → Run workflow, branch main) for the tip of main, only when `check` passed for that commit.
+# dev-hub continuous deploy (ADR 0017, 0018, plan 006): when the `check` workflow passes on a push to main, deploy
+# that commit (exactly that one) to production over SSH, then smoke-test it from outside. Also runs by hand (Actions
+# → deploy → Run workflow, branch main) for the tip of main, only when `check` passed for that commit.
+# A push whose changes since the running commit are all outside what production runs (docs, plans, …:
+# scripts/deploy_changes.py) is not deployed; the smoke test still checks the running version. A manual run always
+# deploys. A failed run opens (or comments on) the issue "Production deploy failed"; the next green run closes it.
 # The SSH key lives in the GitHub environment `production` (deployment branches: main only) and is a forced command
 # on the VPS (`scripts/prod/ci_deploy.sh`): it can only ask for "deploy <commit>", which runs `update.sh`.
 # Secrets of the environment: DEPLOY_SSH_KEY (private key), DEPLOY_HOST, DEPLOY_USER, DEPLOY_KNOWN_HOSTS (the VPS's
@@ -17,6 +20,7 @@ on:
 permissions:
   contents: read
   actions: read # the manual run looks up the `check` result of its commit
+  issues: write # the "Production deploy failed" issue
 
 # One deploy at a time, never cancelled half-way (update.sh replaces containers). GitHub keeps one pending run per
 # group: a third run replaces the pending one (shown as cancelled); the newest commit contains the skipped ones.
@@ -47,10 +51,12 @@ jobs:
     env:
       COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
       PUBLIC_URL: https://dev-hub.cloud
+      FAILED_ISSUE_TITLE: Production deploy failed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.COMMIT }}
+          fetch-depth: 0 # deploy_changes.py diffs the running commit against this one
           persist-credentials: false
 
       - name: The checks of a manual run's commit passed
@@ -64,7 +70,28 @@ jobs:
             exit 1
           fi
 
+      - name: Does this commit change what production runs
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          running=$(curl -fsS --max-time 10 "$PUBLIC_URL/api/v1/meta" | python3 -c 'import json, sys; print(json.load(sys.stdin).get("commit") or "")') || running=
+          case $running in *[!0-9a-f]*) running= ;; esac # only a commit id goes into the outputs
+          echo "running=$running" >> "$GITHUB_OUTPUT"
+          verdict=; reason=
+          if [ "$EVENT" = workflow_dispatch ]; then
+            verdict=deploy; reason="manual run: always deploys"
+          else
+            { read -r verdict; read -r reason; } < <(python3 scripts/deploy_changes.py "$running" "$COMMIT") || true
+          fi
+          # Anything but a clear "skip" deploys (a failed helper must never leave production behind).
+          [ "$verdict" = skip ] || { [ "$verdict" = deploy ] || reason="no verdict from deploy_changes.py"; verdict=deploy; }
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+          echo "$verdict: $reason"
+          echo "**${verdict}**: $reason" >> "$GITHUB_STEP_SUMMARY"
+
       - name: SSH key and the VPS's host key
+        if: steps.changes.outputs.verdict == 'deploy'
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -80,6 +107,7 @@ jobs:
 
       - name: Deploy (update.sh on the VPS)
         id: deploy
+        if: steps.changes.outputs.verdict == 'deploy'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -98,5 +126,36 @@ jobs:
 
       - name: Smoke test from outside
         env:
-          DEPLOYED: ${{ steps.deploy.outputs.commit }}
-        run: python3 scripts/smoke_prod.py "$PUBLIC_URL" --commit "$DEPLOYED"
+          # The commit just deployed, or the one still running when nothing needed deploying.
+          EXPECTED: ${{ steps.deploy.outputs.commit || steps.changes.outputs.running }}
+        run: |
+          [ -n "$EXPECTED" ] || { echo "::error::No commit to check: the deploy reported none and the server answered none"; exit 1; }
+          python3 scripts/smoke_prod.py "$PUBLIC_URL" --commit "$EXPECTED"
+
+      # Alerting (ADR 0018): one open issue while production deploys fail, so a failure is seen even when nobody
+      # watches Actions; it carries no log line (the repository is public), only the commit and the run.
+      - name: Open or update the deploy failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }} # works even when the checkout failed
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="Deploy of \`${COMMIT:0:7}\` failed: $RUN_URL. Production keeps the last version that started (the run log says which); see deploy/CLAUDE.md \"Continuous deploy\"."
+          number=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$FAILED_ISSUE_TITLE\") | .number" | head -n 1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$FAILED_ISSUE_TITLE" --body "$body"
+          fi
+
+      - name: Close the deploy failure issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$FAILED_ISSUE_TITLE\") | .number" |
+            while read -r number; do
+              gh issue close "$number" --comment "Production runs a good version again (commit \`${COMMIT:0:7}\`, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            done

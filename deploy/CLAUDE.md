@@ -124,11 +124,17 @@ shows `last_error = "config: <setting>"`.
    `rclone copy -M` once more for objects written in between, then `storage verify` with the live keys. The old
    bucket is never written; delete it only after the owner decides.
 
-## Continuous deploy (ADR 0017, plan 006)
+## Continuous deploy (ADR 0017, 0018, plan 006)
 
-A push to `main` deploys itself: `check` passes → `.github/workflows/deploy.yml` (environment `production`) runs
+A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S18 with the browser walks,
+shellcheck, actionlint, the deploy sandbox test, the image build) → `.github/workflows/deploy.yml` (environment
+`production`) asks `scripts/deploy_changes.py` whether anything production runs changed since the commit the server
+answers (docs, plans, mockups, evals, plugin, CI and harness files do not count; a manual run always deploys) → runs
 `ssh … "deploy <commit>"` → the VPS runs the forced command `~/.local/bin/devhub-ci-deploy` (a copy of
-`scripts/prod/ci_deploy.sh`) → `update.sh` (below) → the runner runs `smoke_prod.py --commit`. A redeploy by hand:
+`scripts/prod/ci_deploy.sh`) → the `update.sh` **of that commit** (copied to `scripts/prod/.update-runner.sh`,
+ignored through `.git/info/exclude`) → the runner runs `smoke_prod.py --commit` (the running commit when skipped).
+A failed run opens the GitHub issue "Production deploy failed" (or comments on the open one); the next green run
+closes it. A redeploy by hand:
 GitHub → Actions → deploy → Run workflow, branch `main` (refused unless `check` passed for that commit). Each run
 deploys exactly its commit (`update.sh <commit>`). The Actions log (public: the repository is public) shows only
 `update.sh`'s status lines; the full log is `~/deploy-logs/deploy-<date>-<commit>.log` on the VPS (newest 20), named
@@ -148,18 +154,27 @@ Stop continuous deploy: delete that line (the runs then fail at SSH), or disable
 
 ## Update (owner, on the VPS)
 
-The same steps by hand, when Actions is down: `cd ~/dev-hub && sh scripts/prod/update.sh`. It refuses on a changed working tree, a branch other than `main` or less
-than 15 GB free; then backs up (`backup.sh`), pulls `main` fast-forward only, builds the new server image and runs
-`python -m app.cli names check` in it against the running database (read only, never migrates), then rebuilds and
-starts (`start.sh`) and waits for `/api/ready`. It stops at the first failure and prints the log command. Migrations
+The same steps by hand, when Actions is down: `cd ~/dev-hub && sh scripts/prod/update.sh` (the tip of `main`; it
+first switches to the `update.sh` of that commit). It refuses on a changed working tree, a branch other than `main`
+or less than 15 GB free; then fast-forwards to the commit, backs up (`backup.sh`), builds the new server image and
+runs `python -m app.cli names check` in it against the running database (read only, never migrates), then rebuilds
+and starts (`start.sh`) and waits for `/api/ready`. It stops at the first failure and prints the log command. The
+clone's HEAD is always the commit that runs: a failure before the start puts the clone back. Before the deploy it
+tags the running images `devhub-server:previous` and `devhub-proxy:previous` and reads the schema revision
+(`alembic_version`); when the new version does not start and the revision did not change, it starts the previous
+images again (`DEVHUB_START_NO_BUILD=1 start.sh`) and still reports the failure. After a good deploy it removes tags
+of older versions (`devhub-server:0.1.0`). Migrations
 run at server start. The image carries the commit it was built from (`DEVHUB_COMMIT`, plan 005 FR-16): `start.sh`
 stops unless `/api/v1/meta` answers the commit just pulled, and the web rail shows `0.3.0 · <commit>`. After the
 update, from the PC: `python scripts/smoke_prod.py https://dev-hub.cloud --commit <commit>`.
 
 | `update.sh` stops with | Then |
 |---|---|
-| "names clash in the data (listed above)" | The old containers keep running on the old image and schema; the clone is at the new commit. Rename one of each listed pair (web, or `devhub` push and delete), then run `update.sh` again ("No new commit to deploy; rebuilding anyway" is expected) |
-| "the new server image did not build" | Nothing changed; read the build output, fix on `develop`, deploy again |
+| "names clash in the data (listed above)" | The old containers keep running on the old image and schema; the clone is back on the old commit. Rename one of each listed pair (web, or `devhub` push and delete), then deploy again (Actions → deploy → Run workflow) |
+| "the new server image did not build" | Nothing changed (the clone is back on the old commit); read the build output, fix on `develop`, deploy again |
+| "<new> did not start; <old> runs again (schema … unchanged)" | Production is back on the old version. Read the full log (`~/deploy-logs/`) and the server's logs, fix on `develop`, deploy again |
+| "the new version did not start and the database schema changed" | Not undone automatically (old code is never started on a newer schema): restore the backup this run wrote (below), or fix forward on `develop` |
+| "<x> did not start, and <y> did not start again either" | Restore from `backups/` (below) |
 | "the server answers commit <x>, expected <y>" | The new container did not replace the old one: `docker compose -f compose.yaml -f deploy/compose.prod.yaml ps`, then the server's logs |
 Going back to an older commit is a restore (below), never an older commit on the newer database. Then run the smoke
 test from the PC.
@@ -180,7 +195,8 @@ docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine:3.23 tar czf /bac
 Scripts for each environment: `scripts/dev/` (hot reload on the host; the first start after `reset` seeds
 sample data as users An and Binh, `start-empty.cmd` creates only the admin An; `DEVHUB_PUBLIC_URL` is the Vite
 origin `http://localhost:5173`, so connect Claude Code to `http://localhost:5173/mcp`), `scripts/stg/` (the
-production images on this machine, port 8088), `scripts/prod/` (`bootstrap.sh` once, `start.sh`, `update.sh`, `stop.sh`, `backup.sh`, run on the VPS).
+production images on this machine, port 8088), `scripts/prod/` (`bootstrap.sh` once, `start.sh`, `update.sh`, `stop.sh`, `backup.sh`, `ci_deploy.sh` the forced command,
+run on the VPS; `tests/deploy_sandbox_test.sh` tests them with stub docker, in CI).
 The sign-in of the seeded users is in `.local/<env>/login.txt` (gitignored).
 
 Migration 0004 (plan 003) drops the plan 001 machines and their tokens: after it runs on a server that held data,
@@ -190,7 +206,9 @@ restoring that backup (below), not `alembic downgrade`: the downgrade of 0004 re
 invitation or role exists, since machines cannot hold them (plan 003 I32); only an empty test database passes
 `DEVHUB_DOWNGRADE_DROPS_DATA=1`.
 
-`backup.sh` keeps the newest 3 pairs (`DEVHUB_BACKUPS_KEEP`); copy one to your PC to keep it longer:
+`backup.sh` keeps the newest 20 pairs (`DEVHUB_BACKUPS_KEEP`; every deploy writes one, ADR 0018), then drops the oldest
+while `backups/` is over 20 GB (`DEVHUB_BACKUPS_MAX_GB`; the newest pair always stays). They stay on the VPS disk only,
+so copy one to your PC to keep it longer:
 `scp devhub@<ip>:dev-hub/backups/devhub-<stamp>.dump .` and the `blobs-<stamp>.tgz` of the same stamp.
 
 Restore (owner, on the VPS, from `~/dev-hub`; `<stamp>` names the pair to restore). It replaces the database and

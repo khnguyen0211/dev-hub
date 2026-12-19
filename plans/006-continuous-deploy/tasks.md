@@ -16,6 +16,12 @@
 | T7 | Docs: ADR 0017, runbook, architecture, security, roadmap | `docs/decisions/0017-continuous-deploy-from-main-over-a-forced-ssh-command.md`, `deploy/CLAUDE.md`, `docs/architecture.md`, `docs/security.md`, `docs/roadmap.md` | D8 | `python scripts/check.py` | [x] | see journal 2026-12-19-1945 |
 | T9 | Reviewer findings 1–9: exact commit, detached run, shared lock, status lines only, docs | `scripts/prod/ci_deploy.sh`, `scripts/prod/update.sh`, `.github/workflows/deploy.yml`, `deploy/CLAUDE.md` | D6, D7, D10.3 | shellcheck, actionlint | [x] | `SHELLCHECK-OK`, `ACTIONLINT-OK`; installed copy sha256 `179a647f…97fd` = repo |
 | T10 | Sandbox on the VPS (`/tmp`, stub docker, bare origin), then prod skip | `scripts/prod/ci_deploy.sh` | D5, D7 | 6 cases | [x] | asked c2 with tip c3 → deployed c2; secret-like line filtered; lock refuses `update.sh` by hand (exit 1); bad target exit 1; client killed after 5 s → `update.sh` finished, no process left; older c1 → skip; start fails → exit 1 with log path. Prod: `deploy 888d0096…` → "already runs 888d009", exit 0. Sandbox and logs removed |
+| T11 | Review items 1–10 (owner 2026-12-19: "fix toàn bộ"): CI gate `--full` + e2e + actionlint + sandbox test; target's `update.sh`; clone put back on failure; rollback when the schema is unchanged; failure issue; skip of non-runtime pushes; full-id skip; 20 backups; old image tags removed | `.github/workflows/check.yml`, `.github/workflows/deploy.yml`, `scripts/prod/update.sh`, `scripts/prod/start.sh`, `scripts/prod/backup.sh`, `scripts/prod/ci_deploy.sh`, `scripts/deploy_changes.py` | ADR 0018 | shellcheck v0.11.0, `bash -n`, actionlint 1.7.12 | [x] | `shellcheck exit 0`, `actionlint 0` (2026-12-19); `check.py --full` GREEN; `e2e.py` S1–S18 + S11 browser GREEN (port 8090) |
+| T12 | Sandbox test of the deploy scripts, in the repo and in CI | `scripts/prod/tests/deploy_sandbox_test.sh` | ADR 0018 | cases on Linux (VPS `/tmp`, stub docker and curl, HOME in the sandbox) | [x] | first 12 cases: new `pass 12, fail 0`, old scripts (`888d009` + `be19676` ci_deploy) `pass 3, fail 9` (the test can fail); after the reviewer fixes, 15 cases `pass 15, fail 0`; sandboxes removed |
+| T13 | `deploy_changes.py` and its tests | `scripts/deploy_changes.py`, `scripts/checks/tests/test_deploy_changes.py` | ADR 0018 | `python scripts/check.py` | [x] | 12 tests OK (incl. real git); without `--no-renames` the rename test fails |
+| T14 | GitHub settings: ruleset on `main`, SHA-pinned actions | — | ADR 0018 | `gh api …/rules/branches/main` | [x] | ruleset 29989915 `["non_fast_forward","deletion"]` on `main`, none on `develop`; `sha_pinning_required: true`; every `uses:` pinned |
+| T15 | Reviewer findings 1–9 on T11–T14: design docs, first deploy (new `ci_deploy.sh` installed by hand), `--no-renames`, image tags put back, rollback commit from the image label and the target's `start.sh`, size cap on backups, messages, `GH_REPO` | `scripts/prod/*.sh`, `scripts/deploy_changes.py`, `.github/workflows/deploy.yml`, plan files | ADR 0018 | shellcheck, actionlint, sandbox, unit tests | [x] | see T12, T13; VPS install in T16 |
+| T16 | VPS: install the new forced command before the push (review finding 2) | `scripts/prod/ci_deploy.sh` | ADR 0018 | sha256 installed = repo; skip on prod | [x] | both `ac8e2741…3d80`; backup `devhub-ci-deploy.bak-be19676`; `deploy <888d009 full>` → "already runs 888d009", exit 0; `deploy xyz` → exit 2; clone clean, prod `888d009` |
 | T8 | AC-4 first GitHub run, AC-5 manual run | `.github/workflows/deploy.yml` | D9 | Actions → deploy green | [ ] | needs the owner's push of `develop` and `main` |
 
 ## 2. Verification
@@ -31,6 +37,19 @@
 - I3. The CI private key was deleted from the PC after T4, so T9's script was tested with the owner's key setting
   `SSH_ORIGINAL_COMMAND` (same script, same user); the forced-command path itself was shown in T5–T6. Decided by: agent.
 
+- I4. Rollback is automatic only when `alembic_version` is unchanged; a migrated database is never run with older
+  code (ADR 0018). Decided by: agent.
+- I5. The failure alert is one GitHub issue (opened, commented, closed by the workflow), no new service or secret.
+  Decided by: agent.
+- I6. The ruleset has no required status check: it would refuse `git push origin develop main` (checks run after the
+  push). Decided by: agent.
+- I7. Default backups 3 → 20 (about 100 KB each today); off-site copies wait for the owner (data retention).
+  Decided by: agent, under the owner's "fix toàn bộ".
+- I8. Review item 7 (GHCR) not done: no evidence the VPS build is a bottleneck (3 GB free memory, about a minute);
+  it adds a registry credential (ADR 0018 "Alternatives"). Decided by: agent; the owner may overrule.
+- I9. Review item 9 fixed in `ci_deploy.sh` (resolve the answered id), not by a full id in `/api/v1/meta`: that would
+  change a REST contract and the web rail. Decided by: agent.
+
 ## 4. For a later plan
-- actionlint in `check.py` (needs the owner: a new tool dependency).
+- Off-site backups (R2 `backups/` prefix with a lifecycle rule): data retention, the owner's call.
 - GHCR images when VPS builds get slow.

@@ -42,6 +42,8 @@ test results of client projects). Treat every part as exposed.
   forced command on the VPS (`restrict,command=`, `scripts/prod/ci_deploy.sh`): it can only deploy a commit already on
   `main`. Revoke it by deleting the `devhub-ci-deploy` line in `~devhub/.ssh/authorized_keys`. Actions logs are public
   (public repository): the deploy sends only status lines; the full log stays on the VPS.
+- GitHub repository settings (ADR 0018): the ruleset "main: no force push, no deletion" (no bypass) and Actions
+  that must be pinned to a full commit SHA. The deploy failure issue carries only the commit and the run link.
 - Production is reached only by the owner, or with the owner's approval in the prompt (the guard asks for
   `ssh`, `scp`, `rsync`, also after `sudo`/`env`; `docker -H`, `--context`, `--config`, `docker context use|create`;
   `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG` in the command). The production compose file run on the owner's PC

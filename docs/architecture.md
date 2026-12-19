@@ -11,7 +11,7 @@ yet live in their plan. First full version: plan 001.
 | Server | Python, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic; one service exposes REST and MCP |
 | Web | React + Vite single-page app, TypeScript, TanStack Query, Radix primitives with the mockup's own CSS, Tailwind for tokens; API client generated from OpenAPI |
 | Client | Claude Code plugin (skill, MCP configuration, `devhub` CLI in Python, standard library only) distributed from this repository as a marketplace |
-| Deploy | Docker Compose: postgres, server, Caddy (serves the web app, proxies `/api` and `/mcp`, TLS in production); production is one Akamai Linode; GitHub Actions checks every push and, when `check` passes on `main`, deploys it over a forced SSH command that runs `scripts/prod/update.sh` (ADR 0012, 0017, runbook `deploy/CLAUDE.md`) |
+| Deploy | Docker Compose: postgres, server, Caddy (serves the web app, proxies `/api` and `/mcp`, TLS in production); production is one Akamai Linode; GitHub Actions checks every push (full checks, e2e) and, when `check` passes on `main` and the push changes what production runs, deploys it over a forced SSH command that runs the commit's own `scripts/prod/update.sh`, which starts the previous images again when a start fails without a schema change (ADR 0012, 0017, 0018, runbook `deploy/CLAUDE.md`) |
 
 Exact versions: plan 001 tech design D10.2, pinned in `server/pyproject.toml` + `uv.lock` and `web/package.json` + lock.
 

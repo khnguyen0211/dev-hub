@@ -11,7 +11,13 @@ compose() { docker compose -f compose.yaml -f deploy/compose.prod.yaml "$@"; }
 # The image carries the commit it was built from (plan 005 FR-16); update.sh passes the one it pulled.
 DEVHUB_COMMIT=${DEVHUB_COMMIT:-$(git rev-parse --short HEAD)}
 export DEVHUB_COMMIT
-compose up -d --build --wait
+# DEVHUB_START_NO_BUILD=1: start the images already tagged (update.sh, when it starts the previous version again
+# after a failed deploy, ADR 0018); otherwise build them from the clone.
+if [ -n "${DEVHUB_START_NO_BUILD:-}" ]; then
+  compose up -d --no-build --wait
+else
+  compose up -d --build --wait
+fi
 url=$(compose config | grep -m1 'DEVHUB_PUBLIC_URL:' | awk '{print $2}')
 
 # `up --wait` only waits for the proxy's internal health check; Caddy gets the TLS certificate in the background,
@@ -29,7 +35,9 @@ until last_error=$(curl -fsS --max-time 5 -o /dev/null "$url/api/ready" 2>&1); d
 done
 meta=$(curl -fsS --max-time 5 "$url/api/v1/meta") || { echo "$url/api/v1/meta did not answer; see the server's logs." >&2; exit 1; }
 answered=$(printf '%s' "$meta" | sed -n 's/.*"commit":"\{0,1\}\([0-9a-f]*\).*/\1/p')
-if [ "$answered" != "$DEVHUB_COMMIT" ]; then
+# Short ids of one commit can differ in length (git lengthens them as the repository grows): one must start the other.
+same_commit() { [ -n "$1" ] && [ -n "$2" ] && { case $1 in "$2"*) true ;; *) case $2 in "$1"*) true ;; *) false ;; esac ;; esac; }; }
+if ! same_commit "$answered" "$DEVHUB_COMMIT"; then
   echo "The server answers commit ${answered:-none}, expected $DEVHUB_COMMIT; the new container did not replace the old one." >&2
   echo "  docker compose -f compose.yaml -f deploy/compose.prod.yaml ps; ... logs --tail 100 server" >&2
   exit 1

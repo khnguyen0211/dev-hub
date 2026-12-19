@@ -1,6 +1,9 @@
-# dev-hub CI (plan 004 D5.5, ADR 0012): fast checks, shellcheck of the production scripts, the production image
-# build. Runs on every push and pull request; uses no secret and never reaches the VPS. When it passes on a push to
-# main, deploy.yml deploys (ADR 0017): keep the workflow name `check`, deploy.yml listens for it.
+# dev-hub CI (plan 004 D5.5, ADR 0012, 0018): the full checks (`check.py --full`: fast checks, server integration
+# tests and migrations against Postgres, web and Storybook builds), the end-to-end scenarios S1–S18 with the browser
+# walks (`e2e.py`), shellcheck and actionlint, the production image build. Runs on every push and pull request; uses
+# no secret and never reaches the VPS. When every job passes on a push to main, deploy.yml deploys (ADR 0017): keep
+# the workflow name `check`, deploy.yml listens for it. The gate before production is this workflow (ADR 0018),
+# not only the local `check.py --full` and `e2e.py` of the release step (ADR 0016).
 # Actions are pinned to the commit of their release tag (checked with `git ls-remote` on 2026-12-18).
 name: check
 
@@ -17,7 +20,7 @@ concurrency:
 
 jobs:
   checks:
-    name: fast checks (scripts/check.py)
+    name: full checks (scripts/check.py --full)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -41,11 +44,40 @@ jobs:
       - name: Web dependencies
         working-directory: web
         run: npm ci --no-audit --no-fund
-      - name: Fast checks
-        run: python scripts/check.py
+      - name: Test database (deploy/compose.test.yaml)
+        run: docker compose -f deploy/compose.test.yaml up -d --wait
+      - name: Full checks
+        run: python scripts/check.py --full
+      - name: Remove the test database
+        if: always()
+        run: docker compose -f deploy/compose.test.yaml down -v
+
+  e2e:
+    name: end-to-end (scripts/e2e.py, S1–S18 and browser walks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # npm ci runs third-party scripts; no token left in .git/config
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web dependencies and the Playwright browser
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Scenarios against a fresh stack (removed afterwards)
+        run: python scripts/e2e.py --down
 
   scripts:
-    name: production scripts (shellcheck)
+    name: production scripts and workflows (shellcheck, actionlint)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -53,9 +85,13 @@ jobs:
         with:
           persist-credentials: false # npm ci runs third-party scripts; no token left in .git/config
       - name: shellcheck (same image as the local check, plan 004 D10.9)
-        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.11.0 scripts/prod/*.sh
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.11.0 scripts/prod/*.sh scripts/prod/tests/*.sh
       - name: bash -n
         run: for f in scripts/prod/*.sh; do bash -n "$f"; done
+      - name: Deploy scripts in a sandbox (stub docker, bare origin; ADR 0018)
+        run: bash scripts/prod/tests/deploy_sandbox_test.sh
+      - name: actionlint (the workflows, with shellcheck of their run steps)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
 
   images:
     name: production images build
