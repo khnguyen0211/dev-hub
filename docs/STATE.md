@@ -7,7 +7,7 @@ Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in produc
 (plan 004, ADR 0012). Plan 004 `plans/004-deploy-akamai/`: In progress, T1–T10 done, T11–T12 open on AC-5, AC-6,
 AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 **Plan 005** `plans/005-project-trees-and-sub-folders/`: In progress. G1–G7 done; T17 steps 1–5 done by the agent
-2026-12-19 (deploy of `1c7dba6`); I33 (plugin 0.3.2) committed on `develop` after the deploy, not pushed. Left: the
+2026-12-19 (deploy of `1c7dba6`); I33 (plugin 0.3.2) released 2026-12-19 (`888d009` on `main` and `develop`, pushed, CI green). Left: the
 owner's steps 6–7 of `tasks.md` §2 (AC-10), then status `Done`.
 
 ## Now
@@ -21,10 +21,10 @@ owner's steps 6–7 of `tasks.md` §2 (AC-10), then status `Done`.
   stopped its use). Test data, may be cleared.
 - Repository: private `khnguyen0211/dev-hub`. **Git flow ADR 0016**: commit all work on `develop`, never create a
   branch, never commit on `main`; release = `git checkout main && git merge --ff-only develop && git checkout
-  develop` only when the owner asks, with `check.py --full` + `e2e.py` green. `main` = `origin/main` = `1c7dba6`
-  (deployed); `develop` one commit ahead (I33), not pushed.
-- Plugin: 0.3.2 on `develop` (CLI prints UTF-8 whatever the code page); `main` holds 0.3.1, which crashes
-  `devhub --json` refusals on Windows pipes. Devices still run 0.3.0.
+  develop` only when the owner asks, with `check.py --full` + `e2e.py` green. `main` = `develop` = `origin/*` = `888d009`
+  (prod runs `1c7dba6`: `888d009` changes only the plugin and docs, no redeploy needed).
+- Plugin: 0.3.2 on `main` (CLI prints UTF-8 whatever the code page). Devices still run 0.3.0, whose
+  `devhub --json` refusals crash on Windows pipes until updated.
 - This PC: MCP `dev-hub` → production (not signed in here), `dev-hub-local` → http://localhost:5173/mcp; the repo's CLI
   (`python -m devhub_cli`) is signed in to production as the owner @ `agent-test-pc`; all hooks off here
   (`.claude/settings.local.json`, owner 2026-12-18).
@@ -33,11 +33,9 @@ owner's steps 6–7 of `tasks.md` §2 (AC-10), then status `Done`.
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner: release I33 (`--ff-only` to `main`, `git push origin develop main`) so devices get plugin 0.3.2; no
-   server change, so no deploy is needed (`update.sh` would rebuild the same server code).
-2. Owner, T17 steps 6–7 (`tasks.md` §2): `claude plugin update dev-hub` on `dev-pc` and `test-pc` (0.3.2), then a
+1. Owner, T17 steps 6–7 (`tasks.md` §2): `claude plugin update dev-hub` on `dev-pc` and `test-pc` (0.3.2), then a
    push into a new `Logs/<ticket>/` from Claude Code (AC-10). Then plan 005 `Done` (status line + roadmap).
-3. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`.
+2. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`.
 
 ## Waiting for the owner
 - FR-6 says a run takes "1 to 100" files; the code keeps 0 to 100 (I24: MCP `push_run` logs optional since 0.1.0).
