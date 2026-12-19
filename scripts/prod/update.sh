@@ -1,12 +1,15 @@
 #!/usr/bin/env sh
-# Production: deploys the newest commit of main ON THE VPS, as devhub, by the owner (plan 004 D5.4, runbook
-# deploy/CLAUDE.md "Update"). Backup → fast-forward pull of main → names check in the new image → rebuild and start
-# → readiness check.
+# Production: deploys a commit of main ON THE VPS, as devhub (plan 004 D5.4, runbook deploy/CLAUDE.md "Update").
+# `sh scripts/prod/update.sh` deploys the newest commit of main (by hand); `sh scripts/prod/update.sh <commit>`
+# deploys exactly that commit, which must be on origin/main (continuous deploy, ci_deploy.sh, ADR 0017).
+# Backup → fast-forward to the commit → names check in the new image → rebuild and start → readiness check.
+# One deploy at a time: the lock ~/.devhub-deploy.lock (ci_deploy.sh takes it first and sets DEVHUB_DEPLOY_LOCK_HELD).
 # Stops at the first failure and says what to do. Going back to an older commit is a restore, never automated
 # (migrations may not go back).
 set -eu
 cd "$(dirname "$0")/../.."
 MIN_FREE_GB=15
+target=${1:-}
 
 fail() {
   echo "update.sh stopped: $*" >&2
@@ -15,6 +18,11 @@ fail() {
   exit 1
 }
 
+if [ -z "${DEVHUB_DEPLOY_LOCK_HELD:-}" ]; then
+  exec 9>"${DEVHUB_DEPLOY_LOCK:-$HOME/.devhub-deploy.lock}"
+  flock -n 9 || fail "another deploy is running (lock ~/.devhub-deploy.lock); wait for it, then run update.sh again"
+fi
+case $target in *[!0-9a-f]*) fail "not a commit id: $target" ;; esac
 [ -z "$(git status --porcelain)" ] || fail "the working tree has changes (git status); the VPS clone must stay clean"
 branch=$(git rev-parse --abbrev-ref HEAD)
 [ "$branch" = main ] || fail "the branch is $branch; run 'git checkout main' first"
@@ -27,10 +35,16 @@ free_kb=$(df -Pk . | awk 'NR == 2 { print $4 }')
 old=$(git rev-parse --short HEAD)
 echo "Current commit: $old"
 sh scripts/prod/backup.sh || fail "the backup failed; nothing was changed"
-git pull --ff-only origin main || fail "git pull --ff-only failed; nothing was changed after the backup"
+if [ -n "$target" ]; then
+  git fetch --quiet origin main || fail "git fetch origin main failed; nothing was changed after the backup"
+  git merge-base --is-ancestor "$target" origin/main || fail "commit $target is not on origin/main; nothing was changed"
+  git merge --ff-only --quiet "$target" || fail "git merge --ff-only $target failed; nothing was changed after the backup"
+else
+  git pull --ff-only origin main || fail "git pull --ff-only failed; nothing was changed after the backup"
+fi
 new=$(git rev-parse --short HEAD)
 if [ "$old" = "$new" ]; then
-  echo "No new commit on main; rebuilding $new anyway."
+  echo "No new commit to deploy; rebuilding $new anyway."
 else
   echo "Updating $old → $new:"
   git log --oneline "$old..$new"

@@ -14,6 +14,7 @@ The status word is copied from the first line of each plan's `requirements.md` (
 | 003 | [Users, project roles, invitations and device sign-in](../plans/003-users-and-agent-sign-in/requirements.md) | 1 | Done |
 | 004 | [Deploy dev-hub on one Akamai VPS](../plans/004-deploy-akamai/requirements.md) | 1 | In progress |
 | 005 | [Folders from a push, files of builds and runs, project-rooted trees, errors that say why and how](../plans/005-project-trees-and-sub-folders/requirements.md) | 1 | In progress |
+| 006 | [Continuous deploy of main to production](../plans/006-continuous-deploy/requirements.md) | 1 | Waiting for owner check |
 
 ## Backlog
 
@@ -28,8 +29,7 @@ Items not yet in a plan, by phase. A plan takes items from here.
 - [ ] Rename and move folders (plan 005 risk "folders created by typos"; today an owner deletes empty ones).
 - [ ] Describe the error envelope (`cause`, `fix`, `details.problems`) in the OpenAPI document (plan 005 risk; the
   web types it by hand in `lib/api.ts`).
-- [ ] Continuous deploy (ADR 0012 option B: images built by Actions, deploy over SSH with approval): owner to decide
-  backlog or ADR.
+- [x] Continuous deploy: plan 006 (ADR 0017). Later: images built by Actions to GHCR when VPS builds get slow.
 - [ ] Mockup parts without server data yet: bound folders and storage on Projects, build "pulled by", lineage range
   switch, "N not pulled" counter, translated readiness labels (contract additions, owner decides).
 - [ ] CLI checks `min_plugin_version`; code-split the web bundle.

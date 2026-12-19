@@ -1,6 +1,6 @@
 # 0012. Run production on one VPS, deployed by hand; CI only checks
 
-- Status: Accepted
+- Status: Accepted; "no automatic deploy" and "CI never reaches the VPS" superseded by 0017 (2026-12-19)
 - Date: 2026-12-18
 - Decided by: owner (plan 004, 2026-12-18: "ko cần quá phức tạp … happy case thôi", "tương tác trên server sẽ do
   tôi làm, bạn ko đc tự access vào server", no staging, CI fast checks only)

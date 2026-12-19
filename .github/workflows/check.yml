@@ -1,5 +1,6 @@
 # dev-hub CI (plan 004 D5.5, ADR 0012): fast checks, shellcheck of the production scripts, the production image
-# build. Runs on every push and pull request; uses no secret and never reaches the VPS (deploy is update.sh, by hand).
+# build. Runs on every push and pull request; uses no secret and never reaches the VPS. When it passes on a push to
+# main, deploy.yml deploys (ADR 0017): keep the workflow name `check`, deploy.yml listens for it.
 # Actions are pinned to the commit of their release tag (checked with `git ls-remote` on 2026-12-18).
 name: check
 

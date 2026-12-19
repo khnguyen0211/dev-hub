@@ -38,6 +38,10 @@ test results of client projects). Treat every part as exposed.
 
 - `.env` files and anything under `secrets/` are never read or printed (deny rules + guard hook).
   Configuration examples live in `.env.example` with placeholder values.
+- Continuous deploy (ADR 0017): the GitHub environment `production` (branch `main` only) holds an SSH key that is a
+  forced command on the VPS (`restrict,command=`, `scripts/prod/ci_deploy.sh`): it can only deploy a commit already on
+  `main`. Revoke it by deleting the `devhub-ci-deploy` line in `~devhub/.ssh/authorized_keys`. Actions logs are public
+  (public repository): the deploy sends only status lines; the full log stays on the VPS.
 - Production is reached only by the owner, or with the owner's approval in the prompt (the guard asks for
   `ssh`, `scp`, `rsync`, also after `sudo`/`env`; `docker -H`, `--context`, `--config`, `docker context use|create`;
   `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG` in the command). The production compose file run on the owner's PC

@@ -1,0 +1,102 @@
+# dev-hub continuous deploy (ADR 0017, plan 006): when the `check` workflow passes on a push to main, deploy that
+# commit (exactly that one) to production over SSH, then smoke-test it from outside. Also runs by hand (Actions →
+# deploy → Run workflow, branch main) for the tip of main, only when `check` passed for that commit.
+# The SSH key lives in the GitHub environment `production` (deployment branches: main only) and is a forced command
+# on the VPS (`scripts/prod/ci_deploy.sh`): it can only ask for "deploy <commit>", which runs `update.sh`.
+# Secrets of the environment: DEPLOY_SSH_KEY (private key), DEPLOY_HOST, DEPLOY_USER, DEPLOY_KNOWN_HOSTS (the VPS's
+# host key line, checked against the key the owner's PC already trusts). Runbook: deploy/CLAUDE.md "Continuous deploy".
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # the manual run looks up the `check` result of its commit
+
+# One deploy at a time, never cancelled half-way (update.sh replaces containers). GitHub keeps one pending run per
+# group: a third run replaces the pending one (shown as cancelled); the newest commit contains the skipped ones.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash # -e and pipefail
+
+jobs:
+  deploy:
+    name: deploy to production
+    # A push to main of this repository whose checks passed (never a pull request, never a fork), or a manual run on main.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://dev-hub.cloud
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+      PUBLIC_URL: https://dev-hub.cloud
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+
+      - name: The checks of a manual run's commit passed
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?head_sha=$COMMIT&event=push&status=success" --jq '.total_count')
+          if [ "$passed" -lt 1 ]; then
+            echo "::error::No successful push run of 'check' for $COMMIT; deploy refused"
+            exit 1
+          fi
+
+      - name: SSH key and the VPS's host key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::The production environment lacks DEPLOY_SSH_KEY or DEPLOY_KNOWN_HOSTS (runbook deploy/CLAUDE.md)"
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy (update.sh on the VPS)
+        id: deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $COMMIT" 2>&1 | tee deploy.log
+          deployed=$(sed -n 's/^DEPLOYED \([0-9a-f]*\)$/\1/p' deploy.log | tail -n 1)
+          [ -n "$deployed" ] || { echo "::error::The VPS did not report a deployed commit"; exit 1; }
+          echo "commit=$deployed" >> "$GITHUB_OUTPUT"
+          echo "Deployed \`$deployed\` (asked for \`${COMMIT:0:7}\`) to $PUBLIC_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
+
+      - name: Smoke test from outside
+        env:
+          DEPLOYED: ${{ steps.deploy.outputs.commit }}
+        run: python3 scripts/smoke_prod.py "$PUBLIC_URL" --commit "$DEPLOYED"

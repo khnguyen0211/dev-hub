@@ -124,9 +124,31 @@ shows `last_error = "config: <setting>"`.
    `rclone copy -M` once more for objects written in between, then `storage verify` with the live keys. The old
    bucket is never written; delete it only after the owner decides.
 
+## Continuous deploy (ADR 0017, plan 006)
+
+A push to `main` deploys itself: `check` passes → `.github/workflows/deploy.yml` (environment `production`) runs
+`ssh … "deploy <commit>"` → the VPS runs the forced command `~/.local/bin/devhub-ci-deploy` (a copy of
+`scripts/prod/ci_deploy.sh`) → `update.sh` (below) → the runner runs `smoke_prod.py --commit`. A redeploy by hand:
+GitHub → Actions → deploy → Run workflow, branch `main` (refused unless `check` passed for that commit). Each run
+deploys exactly its commit (`update.sh <commit>`). The Actions log (public: the repository is public) shows only
+`update.sh`'s status lines; the full log is `~/deploy-logs/deploy-<date>-<commit>.log` on the VPS (newest 20), named
+in the run. `update.sh` runs detached, so cancelling the run does not stop a deploy half-way. One lock
+(`~/.devhub-deploy.lock`) covers CI and `update.sh` by hand. A failed run is red; the table under "Update" says what
+to do.
+
+| Piece | Where |
+|---|---|
+| GitHub environment `production` | Settings → Environments; deployment branches: `main` only. Secrets `DEPLOY_SSH_KEY` (private key), `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KNOWN_HOSTS` (the line of `ssh-keyscan -t ed25519 <ip>`, after its fingerprint matched `ssh-keygen -lF <ip>` on the PC) |
+| Forced command | `~devhub/.ssh/authorized_keys`: `restrict,command="/home/devhub/.local/bin/devhub-ci-deploy" ssh-ed25519 AAAA… devhub-ci-deploy` |
+| Installed script | `install -m 755 scripts/prod/ci_deploy.sh ~/.local/bin/devhub-ci-deploy` (once; later deploys refresh it from `main`) |
+
+Rotate the key: `ssh-keygen -t ed25519 -N "" -C devhub-ci-deploy -f <tmp>/id` on the PC, replace the
+`devhub-ci-deploy` line on the VPS, `gh secret set DEPLOY_SSH_KEY --env production < <tmp>/id`, delete `<tmp>`.
+Stop continuous deploy: delete that line (the runs then fail at SSH), or disable the workflow in Actions.
+
 ## Update (owner, on the VPS)
 
-`cd ~/dev-hub && sh scripts/prod/update.sh`. It refuses on a changed working tree, a branch other than `main` or less
+The same steps by hand, when Actions is down: `cd ~/dev-hub && sh scripts/prod/update.sh`. It refuses on a changed working tree, a branch other than `main` or less
 than 15 GB free; then backs up (`backup.sh`), pulls `main` fast-forward only, builds the new server image and runs
 `python -m app.cli names check` in it against the running database (read only, never migrates), then rebuilds and
 starts (`start.sh`) and waits for `/api/ready`. It stops at the first failure and prints the log command. Migrations
@@ -136,7 +158,7 @@ update, from the PC: `python scripts/smoke_prod.py https://dev-hub.cloud --commi
 
 | `update.sh` stops with | Then |
 |---|---|
-| "names clash in the data (listed above)" | The old containers keep running on the old image and schema; the clone is at the new commit. Rename one of each listed pair (web, or `devhub` push and delete), then run `update.sh` again ("No new commit on main; rebuilding anyway" is expected) |
+| "names clash in the data (listed above)" | The old containers keep running on the old image and schema; the clone is at the new commit. Rename one of each listed pair (web, or `devhub` push and delete), then run `update.sh` again ("No new commit to deploy; rebuilding anyway" is expected) |
 | "the new server image did not build" | Nothing changed; read the build output, fix on `develop`, deploy again |
 | "the server answers commit <x>, expected <y>" | The new container did not replace the old one: `docker compose -f compose.yaml -f deploy/compose.prod.yaml ps`, then the server's logs |
 Going back to an older commit is a restore (below), never an older commit on the newer database. Then run the smoke
