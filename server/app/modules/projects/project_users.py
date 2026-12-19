@@ -73,7 +73,11 @@ class ProjectUsersService:
         name = await self._name_of(roles, user_id)
         self._keep_an_owner(roles, user_id, None)
         if user_id == actor.user_id:
-            raise Conflict("Use Leave to give up your own role.", {"reason": "use_leave"})
+            raise Conflict(
+                "You cannot remove yourself from the project here.",
+                fix="Use Leave to give up your own role.",
+                details={"reason": "use_leave"},
+            )
         await self.repo.remove_user(ref.id, user_id)
         self.activity.record(actor, ref.id, "remove_user", "users", f"removed {name}")
         await self.session.commit()
@@ -110,12 +114,14 @@ class ProjectUsersService:
     async def _name_of(self, roles: dict[UUID, str], user_id: UUID) -> str:
         user = await self.users.user(user_id) if user_id in roles else None
         if user is None:
-            raise NotFound("This user has no role in the project.")
+            raise NotFound("This user has no role in the project.", fix="Reload the users of the project.")
         return user.name
 
     @staticmethod
     def _keep_an_owner(roles: dict[UUID, str], user_id: UUID, new_role: str | None) -> None:
         if domain.leaves_no_owner(roles, user_id, new_role):
             raise Conflict(
-                "A project keeps at least one owner: make another user owner first.", {"reason": "last_owner"}
+                "A project keeps at least one owner, and this change would leave none.",
+                fix="Make another user owner first.",
+                details={"reason": "last_owner"},
             )

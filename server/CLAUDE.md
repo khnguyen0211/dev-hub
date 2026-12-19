@@ -8,12 +8,12 @@ The dev-hub server: one FastAPI process serving REST (`/api/v1`), MCP (`/mcp`) a
 | Path | What |
 |---|---|
 | `app/main.py`, `services.py`, `config.py` | App factory (`uvicorn app.main:create_app --factory`), service wiring, `DEVHUB_*` settings |
-| `app/api/` | REST: `routes/` (system, projects, files, builds_runs), `deps.py` (actor, CSRF, client address), `uploads.py` (streaming limits), `downloads.py`, `errors.py` (one JSON error shape; an unreachable database, `infra/database_down.py`, is 503 with `Retry-After`) |
-| `app/mcp/` | MCP server (`server.py`), tools (`tools_files.py`, `tools_runs.py`), `presenters.py` (stored text inside origin blocks) |
+| `app/api/` | REST: `routes/` (system, projects, files, builds_runs), `deps.py` (actor, CSRF, client address), `uploads.py` (streaming limits), `downloads.py`, `errors.py` (one JSON error shape `{code, message, cause, fix, details}`, ADR 0014; an unreachable database, `infra/database_down.py`, is 503 with `Retry-After`) |
+| `app/mcp/` | MCP server (`server.py`), `errors.py` (tool error text: code, cause, `Fix:`, problem lines), tools (`tools_files.py`, `tools_runs.py`), `presenters.py` (stored text inside origin blocks) |
 | `app/modules/<name>/` | users, devices, oauth, invitations, projects, files, builds, runs, activity: `models.py` (tables), `repository.py` (every statement, ADR 0007), `service.py` (use cases, authorization, transaction), `schemas.py` (contract), `domain.py` (rules, no I/O); overview is a read model (`schemas.py`, `service.py`) |
 | `app/infra/db.py` | Engine, base, `ping`, `write_or_conflict` / `commit_or_conflict`: the expected violation (by SQLSTATE) becomes a conflict the service answers; any other integrity error is raised. Used by push, run, build and folder delete; `insert_or_conflict` for the other check-then-insert paths (A5). `app/infra/database_down.py`: `is_database_down` tells a lost or unreachable database (503 + `Retry-After`) from an error the database answered (500), for REST, the MCP app and `/authorize` |
 | `app/modules/storage/` | Remote-first storage with local fallback (ADR 0008): `service.py` (store, local path, status, check, verify), `remote_guard.py` (the only caller of the remote: deadline, up/down, never raises), `background.py` (sync, cache, supervisor), `remote_config.py` (settings → config or problem), `domain.py`, `models.py` (`blobs`), `repository.py` |
-| `app/shared/`, `app/infra/` | Actor and permissions, errors, paging, content wrapping, ports (`ObjectStore`) / database, blob store on disk, S3 adapter (`object_store_s3.py`, the only `boto3` user), clock, logging |
+| `app/shared/`, `app/infra/` | Actor and permissions, errors (`AppError(cause, *, fix, problems)`) and problem catalogs (`shared/problems.py`, `modules/<m>/problems.py`), paging, content wrapping, ports (`ObjectStore`) / database, blob store on disk, S3 adapter (`object_store_s3.py`, the only `boto3` user), clock, logging |
 | `app/contracts.py` | Writes `contracts/openapi.json` and `contracts/mcp-tools.json` |
 | `app/cli.py` | `python -m app.cli create-owner --email … [--name …]` (an admin user; password from `DEVHUB_OWNER_PASSWORD` or a prompt), `storage check` (list, write, read back on the remote), `storage verify [--deep]` (bucket against the `blobs` records) |
 | `migrations/` | Alembic; run at container start |
@@ -45,6 +45,8 @@ The dev-hub server: one FastAPI process serving REST (`/api/v1`), MCP (`/mcp`) a
 - Every route depends on `ActorDep` or `WebSessionDep` (web-session-only actions, plan 003 D10.7) or is listed as
   public in `tests/integration/test_security.py`; the OAuth endpoints are the MCP SDK's handlers, adapted by
   `mcp/oauth_provider.py`, which holds no rule.
+- Every error states its cause and its fix (ADR 0014): `fix` is a required keyword of `AppError`; a reason used more
+  than once is a `ProblemSpec` in the module's `problems.py` (codes unique, checked by `test_problem_catalogs.py`).
 - Writes from agents take a `client_key`; re-check it after taking the project lock.
 - A change to a schema in `schemas.py` or a tool signature is a contract change: update the snapshot in the
   same commit, additive only (CLAUDE.md rule 6).

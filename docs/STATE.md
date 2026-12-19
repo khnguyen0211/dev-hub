@@ -1,13 +1,13 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 12:43 (plan 005 revised after the owner's answers).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 13:16 (plan 005 G2 done: every error states cause and fix).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
 (plan 004, ADR 0012). Plan 004 `plans/004-deploy-akamai/`: In progress, T1–T10 done, T11–T12 open on AC-5, AC-6,
 AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
-**Plan 005** `plans/005-project-trees-and-sub-folders/`: Waiting for approval (branch
-`plan/005-project-trees-and-sub-folders`; mockup round 2 approved; §9 accepted and review findings fixed 2026-12-19).
+**Plan 005** `plans/005-project-trees-and-sub-folders/`: In progress (approved 2026-12-19; branch
+`plan/005-project-trees-and-sub-folders`). G1 (T1 checks) and G2 (T2–T4 error model) done; G3 next.
 
 ## Now
 - Production: one Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only, no root login, no
@@ -23,16 +23,18 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner sets plan 005 `Approved` (requirements §9 answered; revision D10.13–D10.20). Then T1 (checks before code,
-   ADR 0014 → Accepted), G2–G5; before T6 the read-only production precheck of `tasks.md` §0 (owner, or agent over
-   SSH with approval in the prompt); then G6–G7, each closed with `/checkpoint`; one deploy at the end (T17).
-2. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`.
-3. Deploy of a change: branch → `develop` → `main` (agent, when asked), `git push origin main develop` (owner), CI
+1. Plan 005 G3: T5 `server/app/shared/names.py` (`name_key`, `find_name_clashes`) and `content_kind.py` (D5.4
+   detectors), then T6 migration 0005, `python -m app.cli names check`, `update.sh`, runbook (`tasks.md` rows T5–T6).
+   Then G4 (T7–T8 folders and push), G5 (T9–T10 records, plugin 0.3.0), G6 (T11–T12 web), G7 (T13–T16 verify,
+   docs), each closed with `/checkpoint`; T17 (merge, deploy) is the owner's.
+2. Stop point before T17 at the latest: the read-only production precheck of `tasks.md` §0 (owner, or agent over
+   SSH with approval in the prompt); any row printed → design the clash away with the owner.
+3. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`.
+4. Deploy of a change: branch → `develop` → `main` (agent, when asked), `git push origin main develop` (owner), CI
    green, `update.sh` on the VPS, then `python scripts/smoke_prod.py https://dev-hub.cloud`.
-4. Later: `evals/run.py` (scenario runner), plan 003 `tasks.md` §4 items.
 
 ## Waiting for the owner
-- Plan 005 status `Approved` (the revised plan); who runs the production precheck before T6.
+- Who runs the production precheck of plan 005 `tasks.md` §0 (read-only SQL); review of plan 005 I1–I6.
 - Change the web password if the one posted in the chat was used.
 - The same no-prompt policy in `~/.claude` for other projects (only this repository is set).
 - OAuth metadata lists `client_secret_post`/`basic`, not `none` (SDK default, D4.2): add `none`? (plan 003 I39)
@@ -42,7 +44,9 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; auto memory reminds from 2027-02-15).
 
 ## Recent decisions
-- Owner 2026-12-19: plan 005 §9 all accepted; folder and file never share a name (lookup, D10.14); explicit creation
+- Agent 2026-12-19 (plan 005 `tasks.md` §3): I3 MCP SDK prefix kept, I4 no 405 under /api, I5 request id on 500s
+  (old bug), I6 one `ErrorText` for web errors and `error:` prefix in the CLI.
+- Owner 2026-12-19: plan 005 approved for implementation; §9 all accepted; folder and file never share a name (lookup, D10.14); explicit creation
   makes parents (D10.15); deploy once after the whole plan.
 - Owner 2026-12-18/19: a push creates folders when the project allows it (ADR 0013, partly supersedes 0005); builds
   and runs hold files only, archives never opened (ADR 0015); every error states cause and fix (ADR 0014, shape

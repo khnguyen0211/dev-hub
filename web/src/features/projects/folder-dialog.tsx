@@ -8,6 +8,7 @@ import { Note } from "../../components/ui/Note";
 import { pickFolder, type ScannedFolder } from "../../lib/folder-scan";
 import { countOf } from "../../lib/format";
 import { useT } from "../../lib/i18n";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 export type FolderDraft = {
   id?: string; path: string; description: string; types: string; open: boolean;
@@ -35,7 +36,7 @@ export function FolderDialog({ draft, setDraft, onSave, busy, error }: {
       footer={<><Button onClick={() => setDraft(null)}>{t("Cancel", "Huỷ")}</Button>
         <Button variant="ink" onClick={onSave} disabled={busy || !draft?.path.trim()}>{t("Save", "Lưu")}</Button></>}>
       {draft && <>
-        {error && <Note tone="fail">{error.message}</Note>}
+        {error && <Note tone="fail"><ErrorText error={error} /></Note>}
         <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
           <div className="grow">
             <Input label={t("Path", "Đường dẫn")} value={draft.path} disabled={Boolean(draft.id)} placeholder="bench-notes"

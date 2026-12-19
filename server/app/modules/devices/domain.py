@@ -24,7 +24,9 @@ def validate_device_name(name: str) -> str:
     name = name.strip()
     if not DEVICE_NAME.match(name):
         raise InvalidInput(
-            "A device name uses lowercase letters, digits and dashes, e.g. dev-pc.", {"reason": "device_name"}
+            f"{name!r} is not a device name: it uses lowercase letters, digits and dashes only.",
+            fix="Use a name such as dev-pc or test-rig-1.",
+            details={"reason": "device_name"},
         )
     return name
 

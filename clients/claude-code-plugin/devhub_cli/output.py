@@ -22,6 +22,8 @@ class Out:
             print(text)
 
     def error(self, text: str, data: dict[str, Any] | None = None) -> None:
+        """`error: <first line>` then the rest (fix, problems) on stderr; with --json also one document on stdout."""
         if self.as_json:
             print(json.dumps({"error": text, **(data or {})}, ensure_ascii=False))
-        print(f"devhub: {text}", file=sys.stderr)
+        first, *rest = text.splitlines() or [""]
+        print("\n".join([f"error: {first}", *rest]), file=sys.stderr)

@@ -86,7 +86,8 @@ class ConnectService:
         client = await self.repo.client(request.client_id) if request else None
         if request is None or client is None:
             raise NotFound(
-                "This link cannot connect anything: it expired or was used. Start again from the program.",
-                {"reason": "connect_request_invalid"},
+                "This link cannot connect anything: it expired or was used.",
+                fix="Start the sign-in again from the program (devhub login, or /mcp in Claude Code).",
+                details={"reason": "connect_request_invalid"},
             )
         return request, client

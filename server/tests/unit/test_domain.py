@@ -71,7 +71,7 @@ def test_plan_lists_every_problem() -> None:
         {},
         100,
     )
-    assert [p.code for p in plan.problems] == ["outside_structure", "type_not_allowed", "too_large", "invalid_path"]
+    assert [p.code for p in plan.problems] == ["outside_structure", "type_not_allowed", "too_large", "listed_twice"]
     assert not plan.only_stale
 
 

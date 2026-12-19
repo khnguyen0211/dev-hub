@@ -120,7 +120,14 @@ async def test_push_files_dry_run_then_real_and_refusal(hub: Hub) -> None:
     assert done["revision"] == 1
     assert refused.is_error
     text = refused.content[0].text  # type: ignore[union-attr]
-    assert "push_refused" in text and "tmp/x.md" in text and "only an owner adds folders" in text
+    lines = text.splitlines()
+    # The SDK puts "Error executing tool push_files: " before the text (mcp/errors.py) of the error.
+    assert lines[0] == (
+        "Error executing tool push_files: push_refused: The push was refused as a whole; nothing was taken: "
+        "1 problem(s)."
+    )
+    assert lines[1].startswith("Fix: ")
+    assert lines[2].startswith("- tmp/x.md [outside_structure]: Folder tmp/ does not exist") and " Fix: " in lines[2]
 
 
 async def test_dev_reads_run_log_with_grep(hub: Hub) -> None:

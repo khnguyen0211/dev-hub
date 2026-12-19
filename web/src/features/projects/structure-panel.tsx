@@ -12,6 +12,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { useT } from "../../lib/i18n";
 import { EmptyRow } from "../../components/ui/DataTable";
 import { emptyDraft as empty, FolderDialog, type FolderDraft } from "./folder-dialog";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 
 export function StructurePanel({ project, canManage }: { project: string; canManage: boolean }) {
@@ -44,7 +45,7 @@ export function StructurePanel({ project, canManage }: { project: string; canMan
   return (
     <Panel flush title={t("Structure (folders)", "Cấu trúc (thư mục)")}
       actions={canManage && <Button size="sm" icon="plus" onClick={() => setDraft(empty)}>{t("Folder", "Thư mục")}</Button>}>
-      {error && !draft && <div style={{ padding: 10 }}><Note tone="fail">{error.message}</Note></div>}
+      {error && !draft && <div style={{ padding: 10 }}><Note tone="fail"><ErrorText error={error} /></Note></div>}
       {folders.isPending ? <Skeleton lines={4} /> : folders.isError ? <ErrorState error={folders.error} /> : (
         <table className="tbl" aria-label={t("Folders", "Thư mục")}>
           <thead><tr><th>{t("Folder", "Thư mục")}</th><th>{t("Description", "Mô tả")}</th><th>{t("Types", "Loại tệp")}</th><th /></tr></thead>

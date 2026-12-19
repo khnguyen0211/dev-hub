@@ -37,8 +37,8 @@ class Registration:
     redirect_uris: list[str]
 
 
-def _refused(reason: str, message: str) -> InvalidInput:
-    return InvalidInput(message, {"reason": reason})
+def _refused(reason: str, cause: str, fix: str) -> InvalidInput:
+    return InvalidInput(cause, fix=fix, details={"reason": reason})
 
 
 def redirect_uri_allowed(uri: str) -> bool:
@@ -62,18 +62,31 @@ def redirect_uri_allowed(uri: str) -> bool:
 def validate_registration(redirect_uris: list[str], grant_types: list[str], client_name: str | None) -> Registration:
     """The stored registration, or InvalidInput with details.reason invalid_redirect_uri / invalid_client_metadata."""
     if not redirect_uris or len(redirect_uris) > MAX_REDIRECT_URIS:
-        raise _refused("invalid_redirect_uri", f"Register 1 to {MAX_REDIRECT_URIS} redirect URIs.")
+        raise _refused(
+            "invalid_redirect_uri",
+            f"A client registers 1 to {MAX_REDIRECT_URIS} redirect URIs.",
+            "Register fewer redirect URIs.",
+        )
     for uri in redirect_uris:
         if not redirect_uri_allowed(uri):
             raise _refused(
                 "invalid_redirect_uri",
-                f"Redirect URI {uri!r} is not allowed: use http on 127.0.0.1, localhost or [::1].",
+                f"Redirect URI {uri!r} is not allowed: only loopback addresses are.",
+                "Use http on 127.0.0.1, localhost or [::1].",
             )
     if not set(grant_types) <= GRANT_TYPES:
-        raise _refused("invalid_client_metadata", "Only the authorization_code and refresh_token grants are offered.")
+        raise _refused(
+            "invalid_client_metadata",
+            "Only the authorization_code and refresh_token grants are offered.",
+            "Register with grant_types authorization_code and refresh_token.",
+        )
     name = "".join(ch for ch in (client_name or "") if ch.isprintable()).strip() or DEFAULT_CLIENT_NAME
     if len(name) > MAX_CLIENT_NAME:
-        raise _refused("invalid_client_metadata", f"The client name has more than {MAX_CLIENT_NAME} characters.")
+        raise _refused(
+            "invalid_client_metadata",
+            f"The client name has more than {MAX_CLIENT_NAME} characters.",
+            "Register with a shorter client_name.",
+        )
     return Registration(client_name=name, redirect_uris=list(redirect_uris))
 
 
@@ -87,9 +100,13 @@ def is_client_id(value: str) -> bool:
 
 def validate_authorization(code_challenge: str, state: str | None) -> None:
     if not CODE_CHALLENGE.match(code_challenge):
-        raise _refused("invalid_request", "code_challenge must be the base64url SHA-256 of the verifier (S256).")
+        raise _refused(
+            "invalid_request",
+            "code_challenge is not a base64url SHA-256 of a verifier.",
+            "Send the S256 code_challenge of your PKCE verifier.",
+        )
     if state is not None and (len(state) > MAX_STATE or "\x00" in state):
-        raise _refused("invalid_request", f"state must be at most {MAX_STATE} characters.")
+        raise _refused("invalid_request", f"state is longer than {MAX_STATE} characters.", "Send a shorter state.")
 
 
 def with_query(uri: str, **params: str | None) -> str:

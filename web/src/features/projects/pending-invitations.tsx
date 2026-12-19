@@ -14,6 +14,7 @@ import { WhoTag } from "../../components/ui/WhoTag";
 import { absoluteTime, isDue, relativeTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { InvitationLink } from "./invite-form";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 export function PendingInvitations({ project, canManage }: { project: string; canManage: boolean }) {
   const { t, lang } = useI18n();
@@ -26,7 +27,7 @@ export function PendingInvitations({ project, canManage }: { project: string; ca
   const error = newLink.error ?? withdraw.error;
   return (
     <Panel flush title={t("Pending invitations", "Lời mời đang chờ")}>
-      {error && <div style={{ padding: "12px 14px 0" }}><Note tone="fail">{error.message}</Note></div>}
+      {error && <div style={{ padding: "12px 14px 0" }}><Note tone="fail"><ErrorText error={error} /></Note></div>}
       {invitations.isPending ? <Skeleton lines={2} /> : invitations.isError ? <ErrorState error={invitations.error} onRetry={() => invitations.refetch()} /> : (
         <table className="tbl" aria-label={t("Pending invitations", "Lời mời đang chờ")}>
           <thead><tr><th>E-mail</th><th>{t("Role", "Vai trò")}</th><th>{t("Invited by", "Mời bởi")}</th><th>{t("Expires", "Hết hạn")}</th><th aria-label={t("Actions", "Thao tác")} /></tr></thead>

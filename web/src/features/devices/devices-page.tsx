@@ -17,6 +17,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { DeviceTag } from "../../components/ui/WhoTag";
 import { absoluteTime, isDue, relativeTime, shortDate } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 const SOON_MS = 7 * 86_400_000;
 
@@ -53,7 +54,7 @@ export function DevicesPage() {
           <h1>{t("My devices", "Thiết bị của tôi")}</h1>
           <p className="sub">{t("Each computer where Claude Code or the CLI works as you. A device has no rights of its own: it works with your role in each project. Only you see this list.",
             "Mỗi máy tính nơi Claude Code hoặc CLI làm việc với tài khoản của bạn. Thiết bị không có quyền riêng: nó làm việc với vai trò của bạn trong từng project. Chỉ bạn thấy danh sách này.")}</p></div></div>
-        {revoke.error && <Note tone="fail">{revoke.error.message}</Note>}
+        {revoke.error && <Note tone="fail"><ErrorText error={revoke.error} /></Note>}
         {devices.isPending ? <Skeleton lines={4} /> : devices.isError ? <ErrorState error={devices.error} onRetry={() => devices.refetch()} />
           : devices.data.length === 0 ? (
             <Panel>

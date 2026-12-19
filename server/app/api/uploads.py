@@ -17,6 +17,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 from app.modules.projects.domain import Permission
 from app.shared.actor import Actor
 from app.shared.errors import InvalidInput, StorageFailed, TooLarge
+from app.shared.problems import validation_problems
 
 if TYPE_CHECKING:
     from app.services import Services
@@ -43,7 +44,8 @@ class _LimitedParser(MultiPartParser):
             if self._part_bytes > self._file_limit:
                 raise TooLarge(
                     f"A file is larger than the limit of {self._file_limit} bytes; nothing was taken.",
-                    {"limit": self._file_limit},
+                    fix="Send a smaller file, or split or zip it below the limit.",
+                    details={"limit": self._file_limit},
                 )
         super().on_part_data(data, start, end)
 
@@ -60,7 +62,11 @@ async def _counted(request: Request, limit: int) -> AsyncGenerator[bytes]:
     async for chunk in request.stream():
         total += len(chunk)
         if total > limit:
-            raise TooLarge(f"The upload is larger than {limit} bytes in total; split it.", {"limit": limit})
+            raise TooLarge(
+                f"The upload is larger than {limit} bytes in total; nothing was taken.",
+                fix="Split it over several calls.",
+                details={"limit": limit},
+            )
         yield chunk
 
 
@@ -68,26 +74,45 @@ async def parse_multipart[M: BaseModel](
     request: Request, field: str, model: type[M], file_limit: int, request_limit: int
 ) -> tuple[M, dict[int, UploadFile]]:
     if not request.headers.get("content-type", "").startswith("multipart/form-data"):
-        raise InvalidInput(f"Send multipart/form-data with a JSON field {field!r} and parts file0, file1, …")
+        raise InvalidInput(
+            "The body is not multipart/form-data.",
+            fix=f"Send multipart/form-data with a JSON field {field!r} and parts file0, file1, …",
+        )
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > request_limit:
-        raise TooLarge(f"The upload is larger than {request_limit} bytes in total; split it.", {"limit": request_limit})
+        raise TooLarge(
+            f"The upload is larger than {request_limit} bytes in total; nothing was taken.",
+            fix="Split it over several calls.",
+            details={"limit": request_limit},
+        )
     try:
         form = await _LimitedParser(request, _counted(request, request_limit), file_limit).parse()
     except MultiPartException as exc:
-        raise InvalidInput(f"The multipart body is not valid: {exc.message}") from exc
+        raise InvalidInput(
+            f"The multipart body is not valid: {exc.message}.",
+            fix=f"Send multipart/form-data with a JSON field {field!r} and parts file0, file1, …",
+        ) from exc
     except OSError as exc:  # temporary storage full or failing
-        raise StorageFailed("The server could not store the upload; tell the admin (storage).") from exc
+        raise StorageFailed(
+            "The server could not keep the upload on its disk; nothing was taken.",
+            fix="Retry later; if it fails again, tell the admin (storage).",
+        ) from exc
     raw = form.get(field)
     if not isinstance(raw, str):
         await form.close()
-        raise InvalidInput(f"The multipart field {field!r} (JSON) is missing.")
+        raise InvalidInput(
+            f"The multipart field {field!r} (JSON) is missing.", fix=f"Add the JSON field {field!r} to the form."
+        )
     try:
         meta = model.model_validate_json(raw)
     except ValidationError as exc:
         await form.close()
-        problems = [{"where": ".".join(str(p) for p in e["loc"]), "message": e["msg"]} for e in exc.errors()][:20]
-        raise InvalidInput(f"The {field} JSON is not valid; see details.", {"problems": problems}) from exc
+        problems = validation_problems(list(exc.errors()))  # type: ignore[arg-type]
+        raise InvalidInput(
+            f"{len(problems)} field(s) of the {field} JSON are not valid; nothing was taken.",
+            fix="Correct each field in details.problems as its message says and send the request again.",
+            problems=problems,
+        ) from exc
     parts: dict[int, UploadFile] = {}
     for key, value in form.multi_items():
         if key.startswith("file") and key[4:].isdigit() and isinstance(value, UploadFile):

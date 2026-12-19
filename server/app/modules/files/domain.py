@@ -5,7 +5,9 @@ A push is accepted as a whole or refused as a whole (ADR 0005); this function is
 
 from dataclasses import dataclass, field
 
-from app.modules.projects.domain import extension_allowed, parent_of, path_problem
+from app.modules.files.problems import FILES, STALE_EXISTS, STALE_GONE, STALE_NEWER
+from app.modules.projects.domain import extension_allowed, extension_of, parent_of, path_problem
+from app.shared.problems import Problem
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,13 +36,6 @@ class PlannedFile:
     action: str  # add | update | unchanged
     version: int  # the version the push creates (or the current one when unchanged)
     folder_path: str
-
-
-@dataclass(frozen=True, slots=True)
-class Problem:
-    path: str
-    code: str
-    message: str
 
 
 @dataclass
@@ -73,7 +68,7 @@ def plan_push(
         live = existing is not None and existing.sha256 is not None
         expected = existing.version if (existing and live) else None
         if item.base_version != expected:
-            plan.problems.append(Problem(item.path, "stale_base", _stale_message(item.base_version, expected)))
+            plan.problems.append(stale_problem(item.path, item.base_version, expected))
             continue
         if existing and live and existing.sha256 == item.sha256:
             plan.files.append(PlannedFile(item.path, "unchanged", existing.version, folder.path))
@@ -85,31 +80,40 @@ def plan_push(
 
 def _item_problem(item: PushItem, folders: dict[str, FolderRule], max_bytes: int, seen: set[str]) -> Problem | None:
     if item.path in seen:
-        return Problem(item.path, "invalid_path", "listed twice in the same push")
+        return FILES.problem("listed_twice", item.path, path=item.path)
     reason = path_problem(item.path)
     if reason or item.path == "":
-        return Problem(item.path, "invalid_path", f"path {reason or 'is empty'}")
+        return FILES.problem("invalid_path", item.path, path=item.path, reason=reason or "is empty")
     if len(item.sha256) != 64 or any(c not in "0123456789abcdef" for c in item.sha256):
-        return Problem(item.path, "invalid_path", "sha256 must be 64 lowercase hex characters")
+        return FILES.problem("invalid_sha256", item.path, path=item.path)
     folder = folders.get(parent_of(item.path))
     if folder is None:
-        target = parent_of(item.path) or "(root)"
-        return Problem(
-            item.path,
-            "outside_structure",
-            f"folder {target}/ is not in the project structure; only an owner adds folders",
-        )
+        return FILES.problem("outside_structure", item.path, folder=parent_of(item.path) or "(root)")
     if not extension_allowed(item.path, folder.allowed_extensions):
-        allowed = " ".join(folder.allowed_extensions)
-        return Problem(item.path, "type_not_allowed", f"folder {folder.path or '(root)'}/ takes only {allowed}")
+        return FILES.problem(
+            "type_not_allowed",
+            item.path,
+            folder=folder.path or "(root)",
+            allowed=" ".join(folder.allowed_extensions),
+            path=item.path,
+            ext=_extension(item.path),
+        )
     if item.size > max_bytes:
-        return Problem(item.path, "too_large", f"{item.size} bytes is over the limit of {max_bytes}")
+        return FILES.problem("too_large", item.path, path=item.path, size=item.size, limit=max_bytes)
     return None
 
 
-def _stale_message(base: int | None, expected: int | None) -> str:
+def _extension(path: str) -> str:
+    return extension_of(path) or "a file without an extension"
+
+
+def stale_problem(path: str, base: int | None, expected: int | None) -> Problem:
+    """`stale_base`: the file changed on the server since the caller read it (version `base`)."""
     if expected is None:
-        return f"based on version {base}, but the file no longer exists; pull, then push it as a new file"
-    if base is None:
-        return f"the file already exists at version {expected}; pull it, merge, and push with base_version {expected}"
-    return f"based on version {base}, but version {expected} is newer; pull it, merge, and push again"
+        reason, remedy = STALE_GONE
+    elif base is None:
+        reason, remedy = STALE_EXISTS
+    else:
+        reason, remedy = STALE_NEWER
+    values = {"base": base, "expected": expected}
+    return FILES.problem("stale_base", path, path=path, reason=reason.format(**values), remedy=remedy.format(**values))

@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return dispatch(args, out, Path.cwd())
     except ApiError as exc:
-        out.error(str(exc), {"code": exc.error_code, "details": exc.details})
+        out.error("\n".join(exc.lines()), exc.data())
         return exc.code
     except CliError as exc:
         out.error(str(exc))

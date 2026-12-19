@@ -36,15 +36,22 @@ async def current_actor(request: Request, services: ServicesDep) -> Actor:
     if header.lower().startswith("bearer "):
         actor = await services.tokens.actor_from_access_token(header[7:].strip())
         if actor is None:
-            raise Unauthenticated("The device token is unknown, expired or revoked; run `devhub login` again.")
+            raise Unauthenticated(
+                "The device token is unknown, expired or revoked.",
+                fix="Connect the device again: `devhub login <address>` for the CLI, `claude mcp login dev-hub` for "
+                "Claude Code.",
+            )
         return actor
     if request.cookies.get(SESSION_COOKIE):
         actor = await web_session_of(request, services)
         if actor is None:
-            raise Unauthenticated("Your session has ended; sign in again.")
+            raise Unauthenticated("Your session has ended.", fix="Sign in again on the web.")
         require_change_header(request)
         return actor
-    raise Unauthenticated("Sign in on the web, or connect this device with `devhub login`.")
+    raise Unauthenticated(
+        "The request carries no sign-in.",
+        fix="Sign in on the web, or connect this device with `devhub login <address>`.",
+    )
 
 
 async def web_session_of(request: Request, services: Services) -> Actor | None:
@@ -70,7 +77,11 @@ def require_change_header(request: Request) -> None:
     """CSRF: a browser change carries a header that another site's form or link cannot set. Public changes
     (sign-in, join) depend on it directly, signed-in ones through `current_actor`."""
     if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != "1":
-        raise Forbidden("Missing the X-DevHub-Request header on a change made from the web.")
+        raise Forbidden(
+            "A change made with the web session lacks the X-DevHub-Request header (protection against forged "
+            "requests).",
+            fix="Send the header X-DevHub-Request: 1 with the request.",
+        )
 
 
 PUBLIC_CHANGE = [Depends(require_change_header)]

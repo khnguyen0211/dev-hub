@@ -95,11 +95,9 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
     try:
         result = client.multipart(f"/api/v1/projects/{segment(binding.project)}/pushes", "manifest", manifest, uploads)
     except ApiError as exc:
-        problems = exc.details.get("problems") or []
-        lines = [str(exc)] + [f"  {p.get('path')}: {p.get('code')} – {p.get('message')}" for p in problems[:50]]
-        if any(p.get("code") == "stale_base" for p in problems):
-            lines.append("Run `devhub pull` to get the newest versions, merge your change, then push again.")
-        raise CliError("\n".join(lines)) from exc
+        if any(p.get("code") == "stale_base" for p in exc.problems):
+            exc.hints.append("Run `devhub pull` to get the newest versions, merge your change, then push again.")
+        raise
     if not dry_run:
         by_path = {i["path"]: i["file"] for i in plan["items"]}
         for entry in result["files"]:

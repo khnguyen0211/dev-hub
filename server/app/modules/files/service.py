@@ -13,6 +13,7 @@ from app.infra.db import write_or_conflict
 from app.modules.activity.service import ActivityService
 from app.modules.files.domain import CurrentFile, FolderRule, PushItem, PushPlan, plan_push
 from app.modules.files.models import Revision
+from app.modules.files.problems import FILES
 from app.modules.files.repository import FilesRepository, NewRevision, NewVersion, StoredContent
 from app.modules.files.schemas import DeleteIn, PushFileIn, PushFileResult, PushManifest, PushResult
 from app.modules.projects.domain import Permission
@@ -57,13 +58,19 @@ class FilesService:
     async def resolve_revision(self, ref: ProjectRef, revision: int | None, build: str | None) -> int:
         """The revision to read: a build's revision, an explicit one, or the newest."""
         if revision is not None and build is not None:
-            raise InvalidInput("Give either revision or build, not both.")
+            raise InvalidInput(
+                "Both revision and build were given; they name a point in two ways.",
+                fix="Give either revision or build, not both.",
+            )
         newest = await self.repo.newest_revision(ref.id)
         if build is not None:
             return await self.build_revision(ref.id, build)
         if revision is not None:
             if revision < 1 or revision > newest:
-                raise NotFound(f"Revision {revision} does not exist; the newest is r{newest}.")
+                raise NotFound(
+                    f"Revision {revision} does not exist; the newest is r{newest}.",
+                    fix=f"Give a revision from 1 to {newest}, or leave it out to read the newest.",
+                )
             return revision
         return newest
 
@@ -111,7 +118,8 @@ class FilesService:
             if done := await self.repo.revision_by_key(ref.id, manifest.client_key):
                 return await self._stored_result(done)
             raise Conflict(
-                "Another push with the same client_key was stored meanwhile; nothing was taken. Pull, then push."
+                "Another push with the same client_key was stored meanwhile; nothing was taken.",
+                fix="Pull, then push again with a new client_key.",
             )
         return PushResult(revision=number, dry_run=False, files=_results(plan))
 
@@ -134,7 +142,8 @@ class FilesService:
             if len(data) > limit or total > self.ctx.settings.mcp_call_max_bytes:
                 raise TooLarge(
                     f"{path}: inline content is limited to {limit} bytes per file and "
-                    f"{self.ctx.settings.mcp_call_max_bytes} per call; use `devhub push` for larger files."
+                    f"{self.ctx.settings.mcp_call_max_bytes} per call.",
+                    fix="Push larger files with `devhub push`, or send fewer files per call.",
                 )
             items.append(
                 PushFileIn(path=path, sha256=hashlib.sha256(data).hexdigest(), size=len(data), base_version=base)
@@ -153,7 +162,14 @@ class FilesService:
         current = await self.repo.newest_versions(ref.id, data.paths)
         missing = [p for p in data.paths if p not in current or current[p].sha256 is None]
         if missing:
-            raise NotFound(f"Not in the newest revision: {', '.join(missing[:10])}.")
+            raise NotFound.of(
+                FILES.problem(
+                    "not_in_newest",
+                    missing[0],
+                    paths=", ".join(missing[:10]),
+                    verb="is" if len(missing) == 1 else "are",
+                )
+            )
         number = await self.repo.newest_revision(ref.id) + 1
         await self.repo.add_revision(
             _new_revision(ref, number, data.message or "delete", actor, data.client_key),
@@ -188,20 +204,19 @@ class FilesService:
         return plan_push(items, folders, current, self.ctx.settings.max_file_bytes)
 
     async def _refuse(self, actor: Actor, ref: ProjectRef, plan: PushPlan) -> None:
-        problems = [{"path": p.path, "code": p.code, "message": p.message} for p in plan.problems]
-        summary = "refused: " + "; ".join(f"{p.path} ({p.code})" for p in plan.problems[:5])
+        summary = "refused: " + "; ".join(f"{p.subject} ({p.code})" for p in plan.problems[:5])
         await self.activity.record_refusal(actor, ref.id, "push_files", "files", summary)
-        count = len(problems)
+        count = len(plan.problems)
         if plan.only_stale:
             raise Conflict(
-                f"{count} file(s) changed on the server since you read them; nothing was taken. "
-                "Pull, merge, and push again.",
-                {"problems": problems},
+                f"{count} file(s) changed on the server since you read them; nothing was taken.",
+                fix="Pull, merge, and push again with the versions you pulled as base_version.",
+                problems=plan.problems,
             )
         raise PushRefused(
-            f"The push was refused as a whole; nothing was taken. {count} problem(s): see details. "
-            "get_project shows the folders and the file types each takes.",
-            {"problems": problems},
+            f"The push was refused as a whole; nothing was taken: {count} problem(s).",
+            fix="Fix each problem as its line says, then push all the files again.",
+            problems=plan.problems,
         )
 
     async def _stored_parts(
@@ -213,23 +228,11 @@ class FilesService:
         for planned in plan.changed:
             blob = staged.get(index_of[planned.path])
             if blob is None:
-                raise PushRefused(
-                    f"No content was sent for {planned.path} (part file{index_of[planned.path]}).",
-                    {"problems": [{"path": planned.path, "code": "missing_part", "message": "content part missing"}]},
+                raise PushRefused.of(
+                    FILES.problem("missing_part", planned.path, path=planned.path, part=f"file{index_of[planned.path]}")
                 )
             if blob.sha256 != wanted[planned.path].sha256.lower():
-                raise PushRefused(
-                    f"The content of {planned.path} does not match its sha256; nothing was taken.",
-                    {
-                        "problems": [
-                            {
-                                "path": planned.path,
-                                "code": "sha_mismatch",
-                                "message": "content differs from the manifest",
-                            }
-                        ]
-                    },
-                )
+                raise PushRefused.of(FILES.problem("sha_mismatch", planned.path, path=planned.path))
             text = None
             if blob.size <= self.ctx.settings.text_max_bytes:
                 text = decode_text(await self.ctx.storage.read_head(ref.workspace_id, blob.sha256, blob.size))

@@ -39,8 +39,9 @@ def require_web_session(actor: UserActor, action: str) -> None:
     """Web-session-only actions (requirements FR-10) refuse a device token, whatever the user's role."""
     if actor.via_device:
         raise Forbidden(
-            f"{action} needs the web: sign in to dev-hub in a browser and do it there.",
-            {"reason": "web_session_required"},
+            f"{action} is done only in a web session, never from a device.",
+            fix="Ask the user to sign in to dev-hub in a browser and do it there.",
+            details={"reason": "web_session_required"},
         )
 
 

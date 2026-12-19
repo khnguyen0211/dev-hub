@@ -22,6 +22,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import SERVER_VERSION
 from app.infra.database_down import RETRY_AFTER_SECONDS, describe, is_database_down
+from app.mcp.errors import format_tool_error
 from app.mcp.oauth_provider import DevHubOAuthProvider, actor_from_claims
 from app.modules.oauth.domain import SCOPE
 from app.services import AppContext, Services, open_services
@@ -42,7 +43,10 @@ def current_user() -> UserActor:
     """The signed-in user and their device, as `DevHubOAuthProvider.load_access_token` put them in the claims."""
     token = get_access_token()
     if token is None or not token.claims:
-        raise Unauthenticated("Connect dev-hub again: the device's sign-in has ended.")
+        raise Unauthenticated(
+            "This device's sign-in to dev-hub has ended.",
+            fix="Sign in again: run `claude mcp login dev-hub` (or /mcp → dev-hub → Authenticate), then call again.",
+        )
     return actor_from_claims(token.claims)
 
 
@@ -65,26 +69,17 @@ class ToolContext:
 
 
 def tool_errors(fn: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
-    """Turns AppError into a ToolError carrying the stable code, the message and the details."""
+    """Turns any exception into a ToolError whose text states the code, the cause and the fix (`mcp/errors.py`)."""
 
     @functools.wraps(fn)
     async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         try:
             return await fn(*args, **kwargs)
-        except AppError as exc:
-            detail = ""
-            problems = exc.details.get("problems")
-            if isinstance(problems, list):
-                detail = "\n" + "\n".join(
-                    f"- {p.get('path', p.get('where', ''))}: {p.get('message')}" for p in problems
-                )
-            raise ToolError(f"{exc.code}: {exc.message}{detail}") from exc
-        except ValidationError as exc:  # a model built inside a tool from its arguments (e.g. RunMeta)
-            lines = [f"- {'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()[:20]]
-            raise ToolError("invalid_input: Some arguments are not valid:\n" + "\n".join(lines)) from exc
+        except (AppError, ValidationError) as exc:
+            raise ToolError(format_tool_error(exc)) from exc
         except Exception as exc:
             log.exception("MCP tool %s failed", fn.__name__)
-            raise ToolError("internal: Something failed on the server; try again or tell the admin.") from exc
+            raise ToolError(format_tool_error(exc)) from exc
 
     return wrapper
 
