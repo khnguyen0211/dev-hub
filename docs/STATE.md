@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 15:58 (plan 005 G1–G4 and T10 deployed to production at `c650089`; T9 next).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 16:09 (plan 005 G1–G4 and T10 deployed; T18 "which code runs" added, owner chose B; T9 next).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -15,7 +15,7 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 - Production: one Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only, no root login, no
   Akamai Backups), firewall `devhub-fw` + ufw; DNS A record at PA Việt Nam; Let's Encrypt through Caddy; R2 on
   (`devhub/prod/`, `storage check` PASS). Deployed `c650089` 2026-12-19 15:5x (migration 0005, `names check` clean,
-smoke GREEN 9/9). Web still shows the open-folder control and no setting switch (T12); meta says 0.2.0 (T15).
+smoke GREEN 9/9). Web still shows the open-folder control and no setting switch (T12); meta says 0.2.0 (T18).
 - Repository: private `khnguyen0211/dev-hub`; `main` = `develop` = `c650089`, pushed, CI green.
 - Users on prod: the owner (admin) and one member; project `fanatec-core`; devices `dev-pc` and `test-pc` connected.
 - This PC: Claude Code MCP `dev-hub` → production, `dev-hub-local` → http://localhost:5173/mcp. All hooks are off on
@@ -32,7 +32,7 @@ smoke GREEN 9/9). Web still shows the open-folder control and no setting switch 
 2. G6: T11 web `Tree` + `lib/tree-model.ts`, T12 structure panel (setting switch, `is_open` controls removed:
    `web/src/features/projects/structure-panel.tsx`, `files/file-inspector.tsx`, `files-page.tsx` still use it).
 3. G7: T13 e2e S17/S18, T14 scenario evals (`push_files`, `get_project` texts changed), T15 docs + `claude-cloud/`
-   rename + `SERVER_VERSION` 0.3.0, T16 `check.py --full`, `e2e.py`, browser, reviewer. T17 deploy is the owner's.
+   rename, T18 (new) version + commit in meta, web, `devhub status`, deploy check, plugin 0.3.1, T16 verify. T17 owner.
 4. Production precheck of `tasks.md` §0: done 2026-12-19, `(0 rows)` (prod data is the owner's test data: "nếu có gì
    sai thì chỉ clear thôi"). Run `names check` again in `update.sh` at T17 (it does so by itself).
 5. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`. Deploy of a change: branch → `develop` → `main` (agent, when asked), `git push origin main develop` (owner), CI

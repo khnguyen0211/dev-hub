@@ -266,7 +266,8 @@ Models: `Project.push_creates_folders`, `Folder.path_key`, `Folder.created_revis
 
 All changes are additive. Snapshots `contracts/openapi.json` and `contracts/mcp-tools.json` are regenerated in the
 tasks that change them; `web/src/api/api-types.ts` is regenerated from the OpenAPI snapshot. `SERVER_VERSION`
-becomes `0.3.0`; `MIN_PLUGIN_VERSION` stays `0.2.0`.
+becomes `0.3.0`; `MIN_PLUGIN_VERSION` stays `0.2.0`. `server/pyproject.toml`, `web/package.json` and the image tags in
+`compose.yaml` carry the same number (D8, D10.23).
 
 ### D4.1 Error envelope (REST, every endpoint)
 
@@ -306,6 +307,7 @@ OpenAPI document is backlog (D11).
 | `POST /projects` | `ProjectIn.push_creates_folders: bool = true` |
 | `POST /projects`, `GET /projects/{p}` | `ProjectOut.push_creates_folders: bool` (the list `GET /projects` answers `ProjectSummary` from `overview`, unchanged) |
 | `PATCH /projects/{p}` (new) | body `ProjectSettingsIn {push_creates_folders: bool}` (`model_config = ConfigDict(extra="forbid")`, so an unknown field is 422); needs `manage_structure` (project owner; device or web); 200 `ProjectOut`; activity action `update_project`, kind `project`, summary "pushes create folders: on" / "off"; the same value again is 200 and records nothing |
+| `GET /api/v1/meta` (public, as today) | The answer becomes the model `MetaOut {server_version: str, min_plugin_version: str, mcp_path: str, commit: str \| None}` (was an untyped `dict[str, str]`; the three fields keep their values). `commit`: the short git commit (7 to 40 lowercase hex characters) the server image was built from, `null` when the image was built without one (a plain `docker compose build`, tests); description "The git commit this server was built from; null when unknown." (FR-16, D10.21) |
 | `POST /projects/{p}/files`, `/files:delete` | `PushResult.created_folders: list[str] = []` (paths without trailing slash, parents first; dry run: the folders it would create; a retry with a stored `client_key`: the folders whose `created_revision` is that revision; delete: `[]`) |
 | `GET /projects/{p}/folders`, `POST`, `PATCH` | `FolderOut.created_revision: int \| None` (null for folders made explicitly or before 0.3.0); `is_open` stays in `FolderIn`, `FolderPatch` and `FolderOut` with the description "Deprecated since 0.3.0: has no effect; folder creation follows the project's push_creates_folders" (it is still stored as given, `false` for folders made by a push) |
 | `POST /projects/{p}/folders`, `folders:init` | missing parent folders are created in the same request (FR-4, D5.2); the answer is unchanged (`POST`: the named folder; `init`: every folder) |
@@ -363,11 +365,20 @@ listed, following the tool's input schema, and call again.` / one line per argum
 - Server errors print `error: <cause>`, `fix:   <fix>`, then `  - <path> [<code>]: <cause> → <fix>` per problem; an
   answer without `cause` (a 0.2.0 server) prints `message` as today. `--json` output carries `cause`, `fix`,
   `problems`.
+- `devhub status` prints `Server <url> (version 0.3.0, commit c650089) as …`; an answer without `commit` (or `null`)
+  prints the version alone, as today; `--json` gains `server_commit` (`null` when unknown) (FR-16).
+- Release: plugin 0.3.0 reached users with the early deploy of 2026-12-19, so plugin changes made after it (this
+  `status` line, the skill's run limit of T9) ship as **0.3.1** with one `CHANGELOG.md` entry (D10.24).
 
 ### D4.5 Web client
 
 `ApiError` gains `cause: string`, `fix: string | undefined`, `problems: Problem[]`; `ErrorState` shows the cause, then
 "Fix: …" (or "Cách sửa: …"), then the code. Forms show the problem whose `path` matches a field under that field.
+
+The rail (`components/layout/Rail.tsx`) and the sign-in frame (`features/auth/sign-in-frame.tsx`) show
+`formatServerVersion(meta)` from `web/src/lib/server-version.ts`: `0.3.0 · c650089`, the version alone when `commit` is
+`null` or absent (a 0.2.0 server), nothing while `meta` loads; the element's `title` says "Server 0.3.0, commit
+c650089". One function, one unit test of the three cases (FR-16).
 
 ## D5. Flows
 
@@ -601,6 +612,29 @@ commit; answer `ProjectOut` (with `push_creates_folders`) either way. `create(ac
 - Migration 0005 runs at server start as every migration. It sets `push_creates_folders = true` on every existing
   project (the default the owner chose): after the deploy, pushes to `fanatec-core` create folders until an owner
   turns the setting off in Projects → Structure. T17 says so to the owner.
+- **Which code runs** (FR-16, D10.21–D10.23). No new environment setting for the owner to fill in: the commit is a
+  build argument the scripts compute.
+  - `server/Dockerfile`, last stage, after every `COPY`: `ARG DEVHUB_COMMIT=`, `ENV DEVHUB_COMMIT=$DEVHUB_COMMIT`,
+    `LABEL org.opencontainers.image.revision=$DEVHUB_COMMIT`. These are metadata layers only, so a new commit
+    rebuilds no layer with content and the build cache keeps working.
+  - `compose.yaml`, service `server`: `build: {context: ./server, args: {DEVHUB_COMMIT: "${DEVHUB_COMMIT:-}"}}`; the
+    image tags become `devhub-server:0.3.0` and `devhub-proxy:0.3.0`.
+  - `server/app/config.py`: `Settings.commit: str | None` (from `DEVHUB_COMMIT`); an empty value is `None`; any other
+    value must match `^[0-9a-f]{7,40}$`, checked at start like every setting (a wrong value is a build-script bug).
+    `meta()` answers `MetaOut` with it.
+  - `scripts/prod/start.sh`: `DEVHUB_COMMIT=${DEVHUB_COMMIT:-$(git rev-parse --short HEAD)}` exported before `compose
+    up -d --build --wait`; after `/api/ready` answers it reads `$url/api/v1/meta` and exits 1 unless the answered
+    `commit` equals `$DEVHUB_COMMIT`: "the server answers commit <x>, expected <y>; the new container did not
+    replace the old one (docker compose ps, logs)". `scripts/prod/update.sh` exports `DEVHUB_COMMIT=$new` before its
+    `build server`, so the image that ran `names check` is the one `start.sh` starts (same build, from the cache).
+  - `scripts/e2e.py` builds with `DEVHUB_COMMIT` = `git rev-parse --short HEAD`; S1 asserts `/api/v1/meta` answers
+    it. `scripts/smoke_prod.py` check 4 requires `server_version` and `mcp_path`, prints `version · commit` in its
+    PASS line, and with `--commit <sha>` fails when the answered commit differs.
+  - `scripts/checks/version_checks.py` (registered in `scripts/check.py`): `SERVER_VERSION` in
+    `server/app/config.py` equals `version` in `server/pyproject.toml` and in `web/package.json` and the tags of
+    `devhub-server:` and `devhub-proxy:` in `compose.yaml`; a difference fails naming each file and its number.
+    `server/uv.lock` and `web/package-lock.json` are refreshed with the bump (`uv lock`, `npm install
+    --package-lock-only`). The plugin keeps its own version (`plugin.json`, D10.24).
 
 ## D9. Testing strategy
 
@@ -694,6 +728,10 @@ console read.
 | D10.18 | Validation problems keep `where` next to `path` | Rename to `path` only | Rule 6: contracts are additive, even where no known client reads the field | agent |
 | D10.19 | Folder clash rules run before `creation_allowed` | Permission first | A misspelt `logs/` with the setting off is answered with the spelling to use, the one fix that works | agent |
 | D10.20 | The push codes for a twice-listed path and a bad sha256 become `listed_twice` and `invalid_sha256` | Keep `invalid_path` for both | Problem codes become a contract with ADR 0014; precise codes now, before the contract applies; no client reads them | agent |
+| D10.21 | `/api/v1/meta` answers `commit` next to the version; the web, `devhub status` and the deploy show or check it | A: keep the hand-set version only; C: a number that counts deploys | Nothing told which deploy ran (the web said 0.2.0 after plan 005 G1–G4 were live); a release version must keep its meaning for plugin compatibility, so the commit is added beside it | owner (§9.8, "tôi chọn B", 2026-12-19) |
+| D10.22 | The commit is baked into the image (build argument, `ENV`, OCI label) | An environment value set by `update.sh` at `up` | The image tells the truth however it is started (a plain `docker compose up` cannot show a wrong commit); `docker image inspect` shows it too | agent |
+| D10.23 | One version number for server, web and image tags, held by a check | Read it at run time from package metadata | The web build and `compose.yaml` cannot read Python; a check covers all four places and fails before a commit | agent |
+| D10.24 | Plugin changes after the early deploy ship as 0.3.1 | Change 0.3.0 again | 0.3.0 already reached users on 2026-12-19; a changed release under the same number would not be fetched | agent |
 
 ## D11. Risks and open points
 

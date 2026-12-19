@@ -90,6 +90,7 @@ Two requirements for this plan, owner, 2026-12-19:
 | FR-13 | Web Structure panel: the setting as a switch (owners), a `Created by` column, the folder dialog without the open flag and with the server's case-clash refusal shown under the path; new-project dialog with the setting; a folder created by the newest revision shows `new · rN` in the Files tree | S2, S3, S7 |
 | FR-14 | `python -m app.cli names check` lists, per project, every pair of names that share a key (spelling differs only in case, or a folder and a live file with one name) (read-only); migration 0005 stops, listing them, when any exist | S9 |
 | FR-15 | No document of the repository names `claude-cloud/` as the working folder; the old Claude Code project folder and the leftover `../claude-cloud/` are listed as owner actions | — |
+| FR-16 | The server says which code it runs: `GET /api/v1/meta` answers `commit`, the short git commit its image was built from (`null` when the image was built outside a git checkout); the web shows `0.3.0 · c650089` next to the product name, `devhub status` prints both, and the deploy stops when the started server answers another commit than the one pulled. The server, the web and the image tags carry one version number, checked by `check.py` | — (owner, 2026-12-19, after the partial deploy) |
 
 ## 5. Non-functional requirements
 
@@ -100,7 +101,7 @@ Two requirements for this plan, owner, 2026-12-19:
   a required keyword of every application error) and by catalog tests.
 - **Contracts**: additive only (new optional fields, one new endpoint, one new PATCH; every field of today's error
   answers stays, including `where` in validation problems). Server version 0.3.0; plugin 0.3.0; `min_plugin_version`
-  stays 0.2.0 (an older plugin keeps working; it shows `message`). The MCP server's instructions text joins the MCP
+  stays 0.2.0 (an older plugin keeps working; it shows `message`). `/api/v1/meta` gains `commit` (FR-16). The MCP server's instructions text joins the MCP
   snapshot, so it cannot drift from the tools again.
 - **Limits**: build 20 files, run 100 files (was 20), a push or one explicit folder creation creates at most 200
   folders, folder depth bounded by the existing 400-character path limit; content is sniffed from the first 8 KB only.
@@ -141,6 +142,7 @@ name clash, normal, empty project), `projects.html` (normal, new).
 | AC-10 | S9 on production: `names check` reports none, `update.sh` green, `smoke_prod.py` GREEN, the owner pushes into a new folder from Claude Code | Owner |
 | AC-11 | `git grep -n "claude-cloud" -- . ":!docs/journal" ":!plans/005-project-trees-and-sub-folders"` prints nothing (the journal is history; this plan quotes the request) | command output |
 | AC-12 | `python scripts/check.py --full` and `python scripts/e2e.py` green; reviewer findings fixed or listed | command output |
+| AC-13 | FR-16: locally `e2e.py` S1 reads `commit` equal to `git rev-parse --short HEAD`; on production `/api/v1/meta` answers `server_version` `0.3.0` and the deployed commit, the web rail shows both, and `update.sh` checked the commit before "Update done"; `check.py` fails when one of the version numbers differs (sample test) | e2e S1, `python scripts/check.py`, T17 |
 
 ## 9. Decisions
 
@@ -165,3 +167,7 @@ makes missing parents, D10.15); "5. ko cần, sau khi làm xong plan mới deplo
    `new · rN` on folders created by the newest revision. **Accepted.**
 7. **Deploy** (`scripts/prod/update.sh`): run the read-only `names check` in the new image before the new version
    starts, and stop the update when it finds clashes (tech design D8). **Accepted.**
+8. **Which code runs** (FR-16, added after G1–G4 and T10 were deployed early): the web showed `0.2.0` and nothing
+   told which deploy ran. Options were A (keep the hand-set version), B (version plus the git commit, baked into the
+   image and checked by the deploy) and C (a version that counts deploys, which loses its meaning for plugin
+   compatibility). Owner, 2026-12-19: "tôi chọn B, bổ sung thêm vào plan 005 đi". **Accepted** (tech design D10.21).
