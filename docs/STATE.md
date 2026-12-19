@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 14:54 (plan 005 G4 done: folders from a push; plugin 0.3.0 (T10) done; G5 T9 next).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 15:58 (plan 005 G1–G4 and T10 deployed to production at `c650089`; T9 next).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -8,14 +8,15 @@ Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in produc
 AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 **Plan 005** `plans/005-project-trees-and-sub-folders/`: In progress (approved 2026-12-19; branch
 `plan/005-project-trees-and-sub-folders`). G1 (T1), G2 (T2–T4 errors), G3 (T5–T6 names, kinds, migration 0005), G4 (T7–T8 folders from a push,
-`PATCH /projects/{p}`, `created_folders`, `kind`) and T10 (plugin 0.3.0) done and committed, not pushed. T9 next.
+`PATCH /projects/{p}`, `created_folders`, `kind`) and T10 (plugin 0.3.0) done, merged and **deployed** (owner
+2026-12-19: "deploy luôn", before the plan ends). T9 next; the rest deploys when done.
 
 ## Now
 - Production: one Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only, no root login, no
   Akamai Backups), firewall `devhub-fw` + ufw; DNS A record at PA Việt Nam; Let's Encrypt through Caddy; R2 on
-  (`devhub/prod/`, `storage check` PASS). Smoke test GREEN 8/8 (2026-12-18). `update.sh` ran green once.
-- Repository: private `khnguyen0211/dev-hub`; `main` deployed (`0407c64`); `develop` has the merge of
-  `fix/state-after-first-deploy` (`3922e4a`, docs only, not pushed).
+  (`devhub/prod/`, `storage check` PASS). Deployed `c650089` 2026-12-19 15:5x (migration 0005, `names check` clean,
+smoke GREEN 9/9). Web still shows the open-folder control and no setting switch (T12); meta says 0.2.0 (T15).
+- Repository: private `khnguyen0211/dev-hub`; `main` = `develop` = `c650089`, pushed, CI green.
 - Users on prod: the owner (admin) and one member; project `fanatec-core`; devices `dev-pc` and `test-pc` connected.
 - This PC: Claude Code MCP `dev-hub` → production, `dev-hub-local` → http://localhost:5173/mcp. All hooks are off on
   this PC (`.claude/settings.local.json`, owner 2026-12-18); the committed guard still applies elsewhere.
@@ -56,5 +57,5 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 - Owner 2026-12-19: plan 005 approved; §9 accepted; folder and file never share a name (D10.14); explicit creation
   makes parents (D10.15); deploy once after the whole plan. ADR 0013 (push creates folders), 0014 (cause and fix),
   0015 (builds and runs hold files only); mockup 005 round 2 approved.
-- Owner 2026-12-18: deploy by clone + build on the VPS; no Akamai Backups; agent may operate the VPS over SSH.
-- ADR 0012 one VPS, manual deploy, CI only checks; ADR 0011 users, devices and OAuth; ADR 0009 branches.
+- Owner 2026-12-18: clone + build on the VPS, no Akamai Backups, agent may operate the VPS over SSH; ADR 0012 one
+  VPS, manual deploy, CI only checks; ADR 0011 users, devices and OAuth; ADR 0009 branches.
