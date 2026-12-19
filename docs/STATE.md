@@ -43,12 +43,11 @@ smoke GREEN 9/9). Web still shows the open-folder control and no setting switch 
 - Review of plan 005 I1–I21 (`tasks.md` §3).
 - Local `.env`: the Postgres password holds `@`, which `DEVHUB_DATABASE_URL` in `compose.yaml` does not encode, so
   the local Docker stack's server cannot reach its database (found 2026-12-19 in T6). Change the password or encode it.
-- Change the web password if the one posted in the chat was used.
 - The same no-prompt policy in `~/.claude` for other projects (only this repository is set).
 - OAuth metadata lists `client_secret_post`/`basic`, not `none` (SDK default, D4.2): add `none`? (plan 003 I39)
 - "account" in the join and connect pages and in `has_account` versus `docs/glossary.md`: allow it or rename.
 - Review of the agent decisions I1–I22 and I34–I40 (plan 003 `tasks.md` §3), plan 004 I1–I8.
-- Trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6). (The `claude-cloud/` rename is plan 005 T15.)
+- Trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6); change the web password if the one posted in the chat was used.
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; auto memory reminds from 2027-02-15).
 
 ## Recent decisions
