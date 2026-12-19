@@ -24,6 +24,7 @@ from app.modules.invitations.service import InvitationsService
 from app.modules.oauth.connect import ConnectService
 from app.modules.oauth.service import OAuthService
 from app.modules.overview.service import OverviewService
+from app.modules.projects.folders_service import FoldersService
 from app.modules.projects.project_users import ProjectUsersService
 from app.modules.projects.service import ProjectsService
 from app.modules.runs.service import RunsService
@@ -91,6 +92,16 @@ class Services:
         return ProjectsService(self.session, self.activity)
 
     @cached_property
+    def folders(self) -> FoldersService:
+        # Files own the file versions; folders ask which live file holds a name through this lookup (no cycle).
+        return FoldersService(
+            self.session,
+            self.projects,
+            self.activity,
+            lambda project_id, keys: self.files.live_paths_by_key(project_id, keys),
+        )
+
+    @cached_property
     def project_users(self) -> ProjectUsersService:
         return ProjectUsersService(self.session, self.projects, self.users, self.devices, self.activity)
 
@@ -105,6 +116,7 @@ class Services:
             self.session,
             self.ctx,
             self.projects,
+            self.folders,
             self.activity,
             lambda project_id, version: self.builds.revision_of(project_id, version),
         )

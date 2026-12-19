@@ -310,6 +310,15 @@
         "title": "ConnectViewOut",
         "type": "object"
       },
+      "ContentKind": {
+        "enum": [
+          "text",
+          "archive",
+          "binary"
+        ],
+        "title": "ContentKind",
+        "type": "string"
+      },
       "CurrentDevice": {
         "properties": {
           "id": {
@@ -450,6 +459,10 @@
             "title": "Is Text",
             "type": "boolean"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ContentKind",
+            "description": "What the bytes are: text (read and searched here), archive or binary (downloaded only)"
+          },
           "path": {
             "title": "Path",
             "type": "string"
@@ -487,6 +500,7 @@
           "size",
           "sha256",
           "is_text",
+          "kind",
           "content_type",
           "pushed_by",
           "pushed_at"
@@ -499,6 +513,10 @@
           "deleted": {
             "title": "Deleted",
             "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ContentKind",
+            "description": "What the bytes are: text (read and searched here), archive or binary (downloaded only)"
           },
           "pushed_at": {
             "format": "date-time",
@@ -539,6 +557,7 @@
           "deleted",
           "sha256",
           "size",
+          "kind",
           "pushed_by",
           "pushed_at"
         ],
@@ -569,6 +588,7 @@
           },
           "is_open": {
             "default": false,
+            "description": "Deprecated since 0.3.0: has no effect; folder creation follows the project's push_creates_folders",
             "title": "Is Open",
             "type": "boolean"
           },
@@ -605,6 +625,18 @@
             "title": "Created By",
             "type": "string"
           },
+          "created_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The push revision that created this folder; null for a folder made explicitly",
+            "title": "Created Revision"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -615,6 +647,7 @@
             "type": "string"
           },
           "is_open": {
+            "description": "Deprecated since 0.3.0: has no effect; folder creation follows the project's push_creates_folders",
             "title": "Is Open",
             "type": "boolean"
           },
@@ -673,6 +706,7 @@
                 "type": "null"
               }
             ],
+            "description": "Deprecated since 0.3.0: has no effect; folder creation follows the project's push_creates_folders",
             "title": "Is Open"
           }
         },
@@ -1409,6 +1443,12 @@
             "maxLength": 63,
             "title": "Name",
             "type": "string"
+          },
+          "push_creates_folders": {
+            "default": true,
+            "description": "True: a push creates the folders its paths need (they take the file types of their parent); false: files go into existing folders and only owners add folders",
+            "title": "Push Creates Folders",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1443,6 +1483,11 @@
             "title": "Permissions",
             "type": "array"
           },
+          "push_creates_folders": {
+            "description": "True: a push creates the folders its paths need (they take the file types of their parent); false: files go into existing folders and only owners add folders",
+            "title": "Push Creates Folders",
+            "type": "boolean"
+          },
           "role": {
             "enum": [
               "owner",
@@ -1457,10 +1502,27 @@
           "description",
           "role",
           "permissions",
+          "push_creates_folders",
           "created_by",
           "created_at"
         ],
         "title": "ProjectOut",
+        "type": "object"
+      },
+      "ProjectSettingsIn": {
+        "additionalProperties": false,
+        "description": "The settings a project owner changes (`PATCH /projects/{project}`).",
+        "properties": {
+          "push_creates_folders": {
+            "description": "True: a push creates the folders its paths need (they take the file types of their parent); false: files go into existing folders and only owners add folders",
+            "title": "Push Creates Folders",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "push_creates_folders"
+        ],
+        "title": "ProjectSettingsIn",
         "type": "object"
       },
       "ProjectSummary": {
@@ -1633,6 +1695,14 @@
       },
       "PushResult": {
         "properties": {
+          "created_folders": {
+            "description": "Folders this push created (on a dry run: would create), parents first; empty when none",
+            "items": {
+              "type": "string"
+            },
+            "title": "Created Folders",
+            "type": "array"
+          },
           "dry_run": {
             "title": "Dry Run",
             "type": "boolean"
@@ -2933,6 +3003,57 @@
           }
         },
         "summary": "Get Project",
+        "tags": [
+          "projects"
+        ]
+      },
+      "patch": {
+        "description": "Changes a project's settings (project owners): push_creates_folders.",
+        "operationId": "update_project_api_v1_projects__project__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "title": "Project",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Project",
         "tags": [
           "projects"
         ]

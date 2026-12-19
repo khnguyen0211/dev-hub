@@ -1,7 +1,7 @@
 """S2, S4, S10: pushes as whole-or-nothing revisions, versions, reads at a revision, search, deletion."""
 
 from tests.integration.conftest import Hub
-from tests.integration.helpers import P, push, standard_project
+from tests.integration.helpers import P, push, set_creates_folders, standard_project
 
 FLOW_V1 = b"# Firmware update flow\n\nR1 Send DISPLAY_CLEAR and wait for the ack.\n"
 FLOW_V2 = FLOW_V1 + b"R4 Never flash while the display is on; report ClearDisplayFailed.\n"
@@ -37,6 +37,7 @@ async def test_push_with_nothing_changed_makes_no_revision(hub: Hub) -> None:
 
 async def test_push_refused_as_a_whole_lists_every_problem(hub: Hub) -> None:
     _, dev, test, _, _ = await standard_project(hub)
+    await set_creates_folders(dev, False)  # results/ is then outside the structure
     response = await push(
         test,
         {
@@ -78,6 +79,7 @@ async def test_dry_run_stores_nothing(hub: Hub) -> None:
         "revision": None,
         "dry_run": True,
         "files": [{"path": "knowledge/flow.md", "action": "add", "version": 1}],
+        "created_folders": [],
     }
     assert (await dev.get(f"{P}/tree")).json()["revision"] == 0
 

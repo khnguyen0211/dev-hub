@@ -91,6 +91,12 @@ async def add_user(owner: httpx.AsyncClient, user: httpx.AsyncClient, role: str 
     assert accepted.status_code == 200, accepted.text
 
 
+async def set_creates_folders(owner: httpx.AsyncClient, value: bool) -> None:
+    """Sets the project's push_creates_folders (on by default) through PATCH /projects/{project}."""
+    answer = await owner.patch(P, json={"push_creates_folders": value})
+    assert answer.status_code == 200 and answer.json()["push_creates_folders"] is value, answer.text
+
+
 async def standard_project(hub: Hub):  # type: ignore[no-untyped-def]
     """An (admin, owner of sample-project) on the web and on device dev-pc; Binh, a member, on device test-pc.
 

@@ -22,7 +22,7 @@ async def _snapshots() -> dict[str, Any]:
     from app.config import Settings
     from app.main import build_context, create_app
     from app.mcp import tools_files, tools_runs
-    from app.mcp.server import build_mcp
+    from app.mcp.server import INSTRUCTIONS, build_mcp
 
     settings = Settings(public_url="https://devhub.example.com")
     context = build_context(settings)
@@ -35,7 +35,8 @@ async def _snapshots() -> dict[str, Any]:
         key=lambda t: t["name"],
     )
     await context.db.dispose()
-    return {"mcp-tools.json": {"tools": tools}, "openapi.json": app.openapi()}
+    # The server's instructions reach every agent at initialize: a contract like the tools (plan 005 D4.3).
+    return {"mcp-tools.json": {"instructions": INSTRUCTIONS, "tools": tools}, "openapi.json": app.openapi()}
 
 
 def _render(value: Any) -> str:

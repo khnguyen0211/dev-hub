@@ -38,8 +38,9 @@ export function useFolders(project: string) {
 export function useCreateProject() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { name: string; description: string }) =>
-      unwrap(await api.POST("/api/v1/projects", { body })),
+    // push_creates_folders is on unless the dialog says otherwise (the server's default too).
+    mutationFn: async (body: { name: string; description: string; push_creates_folders?: boolean }) =>
+      unwrap(await api.POST("/api/v1/projects", { body: { push_creates_folders: true, ...body } })),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.projects }),
   });
 }

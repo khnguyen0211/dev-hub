@@ -124,8 +124,3 @@ def normalize_extensions(values: list[str]) -> list[str]:
 
 def extension_allowed(path: str, allowed: list[str]) -> bool:
     return not allowed or extension_of(path) in allowed
-
-
-def member_may_create_folder(path: str, open_folders: set[str]) -> bool:
-    """A member creates a folder only below an open folder (ADR 0005)."""
-    return any(ancestor in open_folders for ancestor in ancestors(path))

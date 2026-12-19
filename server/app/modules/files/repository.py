@@ -42,6 +42,9 @@ class NewRevision:
     client_key: str | None
 
 
+KEY_CHUNK = 10_000  # bound parameters per statement, well below the 32767 asyncpg accepts
+
+
 class FilesRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -93,7 +96,9 @@ class FilesRepository:
         return list(
             (
                 await self.session.scalars(
-                    select(FileVersion).where(FileVersion.revision_id == revision_id).order_by(FileVersion.path)
+                    select(FileVersion)
+                    .where(FileVersion.revision_id == revision_id)
+                    .order_by(FileVersion.path.collate("C"))  # the order of the first answer (code points)
                 )
             ).all()
         )
@@ -109,6 +114,22 @@ class FilesRepository:
             .ext(distinct_on(FileVersion.path))
         )
         return {v.path: v for v in await self.session.scalars(query)}
+
+    async def live_paths_by_key(self, project_id: UUID, keys: list[str]) -> dict[str, str]:
+        """key → path of the newest version of each path whose name key is in `keys`, when it is not a deletion.
+
+        In chunks: a push of 2000 deep paths can name more keys than one statement may bind (asyncpg: 32767)."""
+        found: dict[str, str] = {}
+        for start in range(0, len(keys), KEY_CHUNK):
+            query = (
+                select(FileVersion.path, FileVersion.path_key, FileVersion.sha256)
+                .where(FileVersion.project_id == project_id, FileVersion.path_key.in_(keys[start : start + KEY_CHUNK]))
+                .order_by(FileVersion.path, FileVersion.version.desc())
+                .ext(distinct_on(FileVersion.path))
+            )
+            rows = (await self.session.execute(query)).all()
+            found.update({key: path for path, key, sha256 in rows if sha256 is not None})
+        return found
 
     def _as_of(self, project_id: UUID, revision: int):  # type: ignore[no-untyped-def]
         """Subquery: the newest version of every path at `revision` (deletions included)."""

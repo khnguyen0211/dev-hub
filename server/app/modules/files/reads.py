@@ -20,6 +20,7 @@ from app.modules.files.service import FilesService
 from app.modules.projects.schemas import ProjectRef
 from app.modules.projects.service import ProjectsService
 from app.shared.actor import Actor
+from app.shared.content_kind import ContentKind
 from app.shared.errors import InvalidInput, NotFound
 from app.shared.paging import clamp_limit, decode_cursor, encode_cursor
 from app.shared.ports import RawFile
@@ -71,6 +72,7 @@ class FileReadsService:
                 deleted=v.sha256 is None,
                 sha256=v.sha256,
                 size=v.size,
+                kind=ContentKind(v.kind),
                 pushed_by=author,
                 pushed_at=v.created_at,
             )
@@ -182,6 +184,7 @@ def _entry(version: FileVersion, author: str) -> FileEntry:
         size=version.size,
         sha256=version.sha256 or "",
         is_text=version.text_content is not None,
+        kind=ContentKind(version.kind),
         content_type=version.content_type,
         pushed_by=author,
         pushed_at=version.created_at,

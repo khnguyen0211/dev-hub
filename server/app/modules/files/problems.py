@@ -5,13 +5,6 @@ from app.shared.problems import Catalog, ProblemSpec
 FILES = Catalog(
     "files",
     ProblemSpec(
-        "outside_structure",
-        "Folder {folder}/ does not exist and this project does not let a push create folders "
-        "(push_creates_folders is false).",
-        "Put the file in an existing folder listed by get_project, or ask a project owner to add {folder}/ "
-        '(web: Projects → Structure; CLI: devhub mkdir {folder}) or to turn on "Pushes create folders".',
-    ),
-    ProblemSpec(
         "type_not_allowed",
         "Folder {folder}/ takes only {allowed}; {path} is {ext}.",
         "Put the file in a folder that takes {ext} (get_project lists each folder's types), or ask a project owner "

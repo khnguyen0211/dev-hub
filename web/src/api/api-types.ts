@@ -341,7 +341,11 @@ export interface paths {
         delete: operations["delete_project_api_v1_projects__project__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Project
+         * @description Changes a project's settings (project owners): push_creates_folders.
+         */
+        patch: operations["update_project_api_v1_projects__project__patch"];
         trace?: never;
     };
     "/api/v1/projects/{project}/activity": {
@@ -970,6 +974,11 @@ export interface components {
             /** Suggested Device */
             suggested_device: string | null;
         };
+        /**
+         * ContentKind
+         * @enum {string}
+         */
+        ContentKind: "text" | "archive" | "binary";
         /** CurrentDevice */
         CurrentDevice: {
             /**
@@ -1035,6 +1044,8 @@ export interface components {
             content_type: string;
             /** Is Text */
             is_text: boolean;
+            /** @description What the bytes are: text (read and searched here), archive or binary (downloaded only) */
+            kind: components["schemas"]["ContentKind"];
             /** Path */
             path: string;
             /**
@@ -1057,6 +1068,8 @@ export interface components {
         FileVersionOut: {
             /** Deleted */
             deleted: boolean;
+            /** @description What the bytes are: text (read and searched here), archive or binary (downloaded only) */
+            kind: components["schemas"]["ContentKind"];
             /**
              * Pushed At
              * Format: date-time
@@ -1090,6 +1103,7 @@ export interface components {
             description: string;
             /**
              * Is Open
+             * @description Deprecated since 0.3.0: has no effect; folder creation follows the project's push_creates_folders
              * @default false
              */
             is_open: boolean;
@@ -1110,6 +1124,11 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string;
+            /**
+             * Created Revision
+             * @description The push revision that created this folder; null for a folder made explicitly
+             */
+            created_revision?: number | null;
             /** Description */
             description: string;
             /**
@@ -1117,7 +1136,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Is Open */
+            /**
+             * Is Open
+             * @description Deprecated since 0.3.0: has no effect; folder creation follows the project's push_creates_folders
+             */
             is_open: boolean;
             /** Path */
             path: string;
@@ -1128,7 +1150,10 @@ export interface components {
             allowed_extensions?: string[] | null;
             /** Description */
             description?: string | null;
-            /** Is Open */
+            /**
+             * Is Open
+             * @description Deprecated since 0.3.0: has no effect; folder creation follows the project's push_creates_folders
+             */
             is_open?: boolean | null;
         };
         /** HTTPValidationError */
@@ -1456,6 +1481,12 @@ export interface components {
              * @example sample-project
              */
             name: string;
+            /**
+             * Push Creates Folders
+             * @description True: a push creates the folders its paths need (they take the file types of their parent); false: files go into existing folders and only owners add folders
+             * @default true
+             */
+            push_creates_folders: boolean;
         };
         /** ProjectOut */
         ProjectOut: {
@@ -1473,10 +1504,26 @@ export interface components {
             /** Permissions */
             permissions: string[];
             /**
+             * Push Creates Folders
+             * @description True: a push creates the folders its paths need (they take the file types of their parent); false: files go into existing folders and only owners add folders
+             */
+            push_creates_folders: boolean;
+            /**
              * Role
              * @enum {string}
              */
             role: "owner" | "member";
+        };
+        /**
+         * ProjectSettingsIn
+         * @description The settings a project owner changes (`PATCH /projects/{project}`).
+         */
+        ProjectSettingsIn: {
+            /**
+             * Push Creates Folders
+             * @description True: a push creates the folders its paths need (they take the file types of their parent); false: files go into existing folders and only owners add folders
+             */
+            push_creates_folders: boolean;
         };
         /** ProjectSummary */
         ProjectSummary: {
@@ -1548,6 +1595,11 @@ export interface components {
         };
         /** PushResult */
         PushResult: {
+            /**
+             * Created Folders
+             * @description Folders this push created (on a dry run: would create), parents first; empty when none
+             */
+            created_folders?: string[];
             /** Dry Run */
             dry_run: boolean;
             /** Files */
@@ -2338,6 +2390,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_project_api_v1_projects__project__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
             };
             /** @description Validation Error */
             422: {

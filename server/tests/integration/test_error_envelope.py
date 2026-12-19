@@ -26,7 +26,14 @@ def _error(response: httpx.Response) -> dict:  # type: ignore[type-arg]
 
 async def test_push_refusal_lists_every_problem_with_its_fix(hub: Hub) -> None:
     _, dev, _, _, _ = await standard_project(hub)
-    files = {"tmp/x.md": (b"x", None), "knowledge/r.log": (b"x", None), "knowledge/a.md": (b"x", None)}
+    settings = await dev.patch(P, json={"push_creates_folders": False})
+    assert settings.status_code == 200 and settings.json()["push_creates_folders"] is False
+    files = {
+        "tmp/x.md": (b"x", None),
+        "knowledge/r.log": (b"x", None),
+        "knowledge/a.md": (b"x", None),
+        "Knowledge/b.md": (b"x", None),
+    }
     parts = manifest_parts(files)
     manifest = json.loads(parts["manifest"][1])
     manifest["files"].append(dict(manifest["files"][2]))  # knowledge/a.md listed twice
@@ -34,13 +41,15 @@ async def test_push_refusal_lists_every_problem_with_its_fix(hub: Hub) -> None:
     answer = await dev.post(f"{P}/pushes", files=parts)
     assert answer.status_code == 422, answer.text
     error = _error(answer)
-    assert error["code"] == "push_refused" and error["cause"].endswith("nothing was taken: 3 problem(s).")
+    assert error["code"] == "push_refused" and error["cause"] == "4 of 5 paths have a problem; nothing was stored."
     problems = {p["path"]: p for p in error["details"]["problems"]}
     assert [p["code"] for p in error["details"]["problems"]] == [
         "outside_structure",
         "type_not_allowed",
+        "name_case_clash",
         "listed_twice",
     ]
+    assert problems["Knowledge/b.md"]["fix"] == "Use knowledge/b.md."
     assert problems["tmp/x.md"]["message"].startswith("Folder tmp/ does not exist")
     assert "devhub mkdir tmp" in problems["tmp/x.md"]["fix"]
     assert problems["knowledge/r.log"]["message"] == "Folder knowledge/ takes only .md; knowledge/r.log is .log."
