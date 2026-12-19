@@ -5,8 +5,8 @@ description: Share and read project knowledge, builds and test runs through dev-
 
 # dev-hub
 
-dev-hub is the team's shared server for one or more projects. Each project is a folder tree whose structure
-its owners set. Users hold a role in each project (`owner` or `member`); you act for the signed-in user, with
+dev-hub is the team's shared server for one or more projects. Each project is a folder tree whose folders its
+owners describe. Users hold a role in each project (`owner` or `member`); you act for the signed-in user, with
 that user's role, from this device: you read files, add files, publish builds and push test runs.
 
 You reach it in two ways:
@@ -55,16 +55,20 @@ specs, decisions, findings), builds and test evidence. The CLI also drops secret
 Choosing where a file goes:
 1. Read the folder descriptions with `get_project`. Put the file where its intent fits (a finding from a
    bench test goes to the folder described for bench notes, not to the specs folder).
-2. If two folders fit, or none does, ask the user. Do not create folders to make something fit; only the
-   owner shapes the structure (members may add a sub-folder inside a folder marked open).
+2. If two folders fit, or none does, ask the user. A push creates the folders its paths need when the project's
+   `push_creates_folders` is true (`get_project` shows it; a new folder takes the file types of its parent), so
+   a typo makes a stray folder: check the `created_folders` of the dry run with the user. When it is false,
+   files go into existing folders and only an owner adds folders.
+   Names ignore letter case: write a folder exactly as `get_project` shows it (`Logs/`, not `logs/`).
 3. Always show a dry run first: `push_files` defaults to `dry_run: true`; `devhub push --dry-run`. Show the
    plan to the user, then repeat with `dry_run: false` (MCP) or without `--dry-run` (CLI).
 4. When you change an existing file, pass the version you read as `base_version`. A `stale_base` refusal
    means someone pushed a newer version: read it again, merge, and retry.
 5. Reuse the same `client_key` when you retry the same write, so it is not stored twice.
 
-A refused push lists every problem (outside the structure, type not allowed, too large, stale). Fix all of
-them, or ask the user, before retrying.
+Every error states its cause and a `Fix:` line, and a refused push lists every problem with its own fix
+(letter-case clash, folder and file with one name, type not allowed, too large, stale). Do what each fix says,
+or ask the user, then retry once.
 
 ## Common flows
 
@@ -72,8 +76,8 @@ them, or ask the user, before retrying.
 |---|---|
 | Dev machine shares project knowledge | `devhub bind <project>` once in the project folder; `devhub push knowledge --dry-run`, then `devhub push knowledge -m "why"` |
 | Start a project from a folder (you become its owner) | `devhub init <project> --from .` (plan only), then add `--yes` |
-| Publish a build | `devhub publish-build 1.4.2-rc4 out/Setup.msi --commit <sha> --notes "…"` |
+| Publish a build | `devhub publish-build 1.4.2-rc4 out/Setup.msi --commit <sha> --notes "…"` (files only) |
 | Test machine gets the newest build | `devhub pull-build` (SHA-256 verified) |
-| Test machine reports a run | `devhub push-run <name> --build 1.4.2-rc4 --status fail --env device=W30 logs/` |
+| Test machine reports a run | `devhub push-run <name> --build 1.4.2-rc4 --status fail --env device=W30 logs/bench.log logs/ui.log` (files only; zip a folder first: archives are stored, never opened) |
 | Explain a build's behaviour | `search`/`read_file` with `build: "1.4.2-rc4"` |
 | Find the cause of a failed run | `list_runs` with `has_errors: true`, then `read_run_log` with `grep: "ERROR"` |
