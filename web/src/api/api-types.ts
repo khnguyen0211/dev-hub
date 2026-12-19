@@ -417,6 +417,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project}/builds/{version}/files/{name}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Build File Lines */
+        get: operations["build_file_lines_api_v1_projects__project__builds__version__files__name__lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project}/builds/{version}/pin": {
         parameters: {
             query?: never;
@@ -875,8 +892,34 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["RunOut"][];
         };
+        /** BuildFileLinesOut */
+        BuildFileLinesOut: {
+            /** File */
+            file: string;
+            /** From Line */
+            from_line: number;
+            /** Grep */
+            grep: string | null;
+            /** Lines */
+            lines: components["schemas"]["LogLine"][];
+            /** Next From Line */
+            next_from_line: number | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Published By */
+            published_by: string;
+            /** Total Lines */
+            total_lines: number;
+            /** Version */
+            version: string;
+        };
         /** BuildFileOut */
         BuildFileOut: {
+            /** @description text, archive or binary; only text files are readable on dev-hub */
+            kind: components["schemas"]["ContentKind"];
             /** Name */
             name: string;
             /** Sha256 */
@@ -1365,7 +1408,10 @@ export interface components {
              */
             free_bytes: number;
         };
-        /** LogLine */
+        /**
+         * LogLine
+         * @description One numbered line of a stored text file (run logs, build files).
+         */
         LogLine: {
             /** N */
             n: number;
@@ -1686,6 +1732,8 @@ export interface components {
             error_count: number;
             /** Is Text */
             is_text: boolean;
+            /** @description text, archive or binary; only text files are readable on dev-hub */
+            kind: components["schemas"]["ContentKind"];
             /** Line Count */
             line_count: number | null;
             /** Name */
@@ -1712,6 +1760,11 @@ export interface components {
             };
             /** Error Count */
             error_count: number;
+            /**
+             * Errors Counted
+             * @description True when at least one file is text, so error_count means something; false: shown as –
+             */
+            errors_counted: boolean;
             /** Files */
             files: components["schemas"]["RunFileOut"][];
             /** Name */
@@ -2602,6 +2655,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_file_lines_api_v1_projects__project__builds__version__files__name__lines_get: {
+        parameters: {
+            query?: {
+                from?: number;
+                limit?: number;
+                grep?: string | null;
+            };
+            header?: never;
+            path: {
+                project: string;
+                version: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildFileLinesOut"];
+                };
             };
             /** @description Validation Error */
             422: {

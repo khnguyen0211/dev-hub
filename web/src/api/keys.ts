@@ -20,6 +20,7 @@ export const keys = {
   search: (p: string, q: string, revision?: number) => ["project", p, "search", q, revision] as const,
   builds: (p: string) => ["project", p, "builds"] as const,
   build: (p: string, version: string) => ["project", p, "build", version] as const,
+  buildLines: (p: string, version: string, file: string) => ["project", p, "build", version, "lines", file] as const,
   runs: (p: string, filters: object) => ["project", p, "runs", filters] as const,
   run: (p: string, n: number) => ["project", p, "run", n] as const,
   log: (p: string, n: number, file: string, from: number, grep: string) => ["project", p, "log", n, file, from, grep] as const,

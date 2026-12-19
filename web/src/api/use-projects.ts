@@ -45,6 +45,19 @@ export function useCreateProject() {
   });
 }
 
+/** Owners only: the project's setting "Pushes create folders" (PATCH /projects/{project}). */
+export function useUpdateProject(project: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { push_creates_folders: boolean }) =>
+      unwrap(await api.PATCH("/api/v1/projects/{project}", { ...p(project), body })),
+    onSuccess: (data) => {
+      client.setQueryData(keys.project(project), data);
+      return client.invalidateQueries({ queryKey: keys.project(project) });
+    },
+  });
+}
+
 export function useCreateFolder(project: string) {
   const client = useQueryClient();
   return useMutation({
@@ -57,7 +70,7 @@ export function useCreateFolder(project: string) {
 export function useUpdateFolder(project: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...body }: { id: string; description?: string; allowed_extensions?: string[]; is_open?: boolean }) =>
+    mutationFn: async ({ id, ...body }: { id: string; description?: string; allowed_extensions?: string[] }) =>
       unwrap(await api.PATCH("/api/v1/projects/{project}/folders/{folder_id}", {
         params: { path: { project, folder_id: id } }, body,
       })),

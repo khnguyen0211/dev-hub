@@ -24,6 +24,7 @@ export type SearchOut = S["SearchOut"];
 export type Revision = S["RevisionOut"];
 export type Build = S["BuildOut"];
 export type BuildDetail = S["BuildDetail"];
+export type BuildFileLines = S["BuildFileLinesOut"];
 export type Run = S["RunOut"];
 export type RunPage = S["RunPage"];
 export type LogSlice = S["LogSliceOut"];

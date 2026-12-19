@@ -5,6 +5,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.modules.records.schemas import LogLine
+from app.shared.content_kind import ContentKind
+
 
 class RunMeta(BaseModel):
     name: str = Field(min_length=1, max_length=200, examples=["rc4-bench-run"])
@@ -31,6 +34,7 @@ class RunFileOut(BaseModel):
     is_text: bool
     line_count: int | None
     error_count: int
+    kind: ContentKind = Field(description="text, archive or binary; only text files are readable on dev-hub")
 
 
 class RunOut(BaseModel):
@@ -42,6 +46,9 @@ class RunOut(BaseModel):
     summary: str
     environment: dict[str, str]
     error_count: int
+    errors_counted: bool = Field(
+        description="True when at least one file is text, so error_count means something; false: shown as –"
+    )
     files: list[RunFileOut]
     pushed_by: str
     pulled_by: list[str]
@@ -51,11 +58,6 @@ class RunOut(BaseModel):
 class RunPage(BaseModel):
     runs: list[RunOut]
     next_cursor: str | None
-
-
-class LogLine(BaseModel):
-    n: int
-    text: str
 
 
 class LogSliceOut(BaseModel):

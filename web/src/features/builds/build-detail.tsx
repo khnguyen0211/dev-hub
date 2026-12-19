@@ -6,16 +6,17 @@ import { usePinBuild } from "../../api/use-builds-runs";
 import { WhoTag } from "../../components/ui/WhoTag";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
-import { downloadUrl } from "../../lib/api";
 import { absoluteTime, countOf, formatSize, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { buildFileUrl } from "./build-file-view";
 
-export function BuildDetail({ project, build, runs, canPin }: { project: string; build: Build; runs: Run[]; canPin: boolean }) {
+export function BuildDetail({ project, build, runs, canPin, onFile }: {
+  project: string; build: Build; runs: Run[]; canPin: boolean; onFile: (name: string) => void;
+}) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const pin = usePinBuild(project);
-  const fileUrl = (name: string) => downloadUrl(
-    `/api/v1/projects/${encodeURIComponent(project)}/builds/${encodeURIComponent(build.version)}/files/${encodeURIComponent(name)}`);
+  const fileUrl = (name: string) => buildFileUrl(project, build.version, name);
   return (
     <>
       <div className="vbar">
@@ -62,11 +63,12 @@ export function BuildDetail({ project, build, runs, canPin }: { project: string;
           </div>
           <section className="panel">
             <table className="tbl" aria-label={t("Build files", "Tệp của build")}>
-              <thead><tr><th>{t("File", "Tệp")}</th><th>{t("Size", "Kích thước")}</th><th>SHA-256</th><th /></tr></thead>
+              <thead><tr><th>{t("File", "Tệp")}</th><th>{t("Kind", "Loại")}</th><th>{t("Size", "Kích thước")}</th><th>SHA-256</th><th /></tr></thead>
               <tbody>
                 {build.files.map((f) => (
                   <tr key={f.name}>
-                    <td className="mono">{f.name}</td>
+                    <td className="mono"><button type="button" className="link mono" onClick={() => onFile(f.name)}>{f.name}</button></td>
+                    <td className="xs muted">{kindLabel(f.kind, t)}</td>
                     <td className="mono small">{formatSize(f.size)}</td>
                     <td className="mono xs" title={f.sha256}>{f.sha256.slice(0, 4)}…{f.sha256.slice(-4)}</td>
                     <td style={{ textAlign: "right" }}>
@@ -89,4 +91,9 @@ export function BuildDetail({ project, build, runs, canPin }: { project: string;
       </div>
     </>
   );
+}
+
+/** "text", "archive", "binary" in the reader's language. */
+export function kindLabel(kind: string, t: (en: string, vi: string) => string): string {
+  return kind === "text" ? t("text", "văn bản") : kind === "archive" ? t("archive", "file nén") : t("binary", "nhị phân");
 }

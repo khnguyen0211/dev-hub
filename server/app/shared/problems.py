@@ -79,6 +79,8 @@ COMMON = Catalog(
         "{remedy}",
     ),
     ProblemSpec("invalid_name", "{name} is not a plain file name: {reason}.", "{remedy}"),
+    # One code for "the same name twice" in one call: a push (paths), a build or a run (file names).
+    ProblemSpec("listed_twice", "{name} is listed twice in the same {call}.", "List each {item} once."),
 )
 
 VALIDATION_FIX = "Send a value that matches the schema at /api/openapi.json."

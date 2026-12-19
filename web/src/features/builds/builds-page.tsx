@@ -1,19 +1,25 @@
-// Builds (mockup builds.html): list | detail (build-detail.tsx) | details, runs and the agent call.
-// Pinning is offered only when the server lists the permission.
+// Builds (mockup 005 round 2 builds.html): the project's builds as a tree rooted at the project, each build a
+// folder holding its files | the build overview or the open file | details of the build or the file.
+// The build and the file live in the URL (?version=&file=). Pinning is offered only when the server lists it.
+import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Build } from "../../api/types";
 import { useBuild, useBuilds } from "../../api/use-builds-runs";
 import { useProject } from "../../api/use-projects";
 import { TopBar } from "../../components/layout/TopBar";
 import { WhoTag } from "../../components/ui/WhoTag";
-import { DataTable } from "../../components/ui/DataTable";
-import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
+import { HelpPopover } from "../../components/ui/HelpPopover";
+import { Input } from "../../components/ui/Input";
 import { KeyValue } from "../../components/ui/KeyValue";
+import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { absoluteTime, formatSize, shortDate, shortTime } from "../../lib/format";
+import { Tree } from "../../components/ui/Tree";
+import { absoluteTime, countOf, formatSize, shortDate, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
-import { BuildDetail } from "./build-detail";
+import { treeFromBuilds } from "../../lib/tree-model";
+import { BuildDetail, kindLabel } from "./build-detail";
+import { BuildFileView } from "./build-file-view";
 
 const sizeOf = (b: Build) => b.files.reduce((n, f) => n + f.size, 0);
 
@@ -22,49 +28,81 @@ export function BuildsPage() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const [filter, setFilter] = useState("");
   const builds = useBuilds(project);
   const selected = params.get("version") ?? builds.data?.[0]?.version;
+  const fileName = params.get("file") ?? undefined;
   const detail = useBuild(project, selected);
   const permissions = useProject(project).data?.permissions ?? [];
   const build = detail.data?.build;
+  const file = build?.files.find((f) => f.name === fileName);
   const total = (builds.data ?? []).reduce((n, b) => n + sizeOf(b), 0);
+  const nodes = useMemo(() => treeFromBuilds(builds.data ?? [], formatSize), [builds.data]);
+  const open = (version: string, name?: string) =>
+    setParams(name ? { version, file: name } : { version }, { replace: true });
+  const onSelect = (id: string) => {
+    const [version = "", ...rest] = id.slice(2).split("/");
+    open(version, rest.length ? rest.join("/") : undefined);
+  };
 
   return (
     <>
       <TopBar crumbs={[project, t("Builds", "Build")]} />
       <div className="ide blds">
         <section className="explorer" aria-label={t("Builds", "Build")}>
-          <div className="pane-h"><span className="lbl">{t("Builds", "Build")} {builds.data?.length ?? 0} · {formatSize(total)}</span></div>
+          <div className="flt">
+            <Input icon="filter" placeholder={t("Filter builds and files", "Lọc build và tệp")} value={filter}
+              onChange={(e) => setFilter(e.target.value)} />
+          </div>
           <div className="scroll">
-            {builds.isPending ? <Skeleton lines={6} />
-              : builds.isError ? <ErrorState error={builds.error} onRetry={() => builds.refetch()} />
-              : builds.data.length === 0 ? (
-                <EmptyState icon="box" title={t("No builds yet", "Chưa có build")}>
-                  <code>devhub publish-build 1.0.0 out/Setup.msi</code>
-                </EmptyState>
-              ) : (
-                <DataTable<Build> className="blist" label={t("Builds", "Build")} rows={builds.data} rowKey={(b) => b.version}
-                  selected={selected} onSelect={(b) => setParams({ version: b.version }, { replace: true })} columns={[
-                    { key: "v", header: t("Version", "Phiên bản"), cell: (b) => (
-                      <span className="col" style={{ gap: 0 }}>
-                        <b className="mono">{b.version}{b.pinned && <span title={t("pinned", "đã ghim")}> ●</span>}</b>
-                        <span className="xs muted mono">{shortDate(b.created_at, lang)} · {formatSize(sizeOf(b))}</span>
-                      </span>) },
-                    { key: "rev", header: t("Files", "Tệp"), cell: (b) => <span className="mono small">{b.revision !== null ? `rev r${b.revision}` : "–"}</span> },
-                    { key: "runs", header: "Runs", cell: (b) => <span className="mono small">{b.run_count}</span> },
-                    { key: "err", header: t("Errors", "Lỗi"), cell: (b) => b.error_count > 0
-                      ? <span className="chip fail sq mono">{b.error_count}</span> : <span className="mono small muted">0</span> },
-                  ]} />
-              )}
+            <div className="shelf">
+              <ProjectTreeHeader project={project} side="dev" what={`${t("Builds", "Build")} · ${builds.data?.length ?? 0}`}
+                meta={builds.data?.length ? formatSize(total) : undefined}>
+                <HelpPopover title={t("What a build is", "Build là gì")}>{t(
+                  "The files one publish sends: one file, several files or a zip, of any type. Never folders. They never change; archives are never unpacked.",
+                  "Các file của một lần publish: một file, nhiều file hoặc một zip, mọi loại. Không nhận folder. Không bao giờ bị sửa; file nén không bao giờ được giải nén.")}</HelpPopover>
+              </ProjectTreeHeader>
+              {builds.isPending ? <Skeleton lines={6} />
+                : builds.isError ? <ErrorState error={builds.error} onRetry={() => builds.refetch()} />
+                : builds.data.length === 0 ? (
+                  <div style={{ padding: "18px 14px" }} className="small muted">
+                    <b style={{ color: "var(--ink)" }}>{t("No builds yet", "Chưa có build")}</b>
+                    <p className="xs" style={{ marginTop: 6 }}>{t("Publish one file, several files or a zip. A folder: zip it first.",
+                      "Publish một file, nhiều file hoặc một file zip. Folder: nén thành zip trước.")}</p>
+                    <pre className="code" style={{ marginTop: 6 }}>devhub publish-build 1.0.0 out/Setup.exe out/notes.md</pre>
+                  </div>
+                ) : (
+                  <Tree label={t("Builds", "Build")} nodes={nodes} filter={filter} selectFolders onSelect={onSelect}
+                    selected={selected ? `b:${selected}${file ? `/${file.name}` : ""}` : undefined} />
+                )}
+            </div>
+            {builds.data && builds.data.length > 0 && (
+              <p className="xs muted" style={{ padding: "10px 12px" }}>{t("Each publish is one build (one folder). A build takes files, never folders.",
+                "Mỗi lần publish là một build (một folder). Build nhận file, không nhận folder.")}</p>
+            )}
           </div>
         </section>
         <section className="viewer" aria-label="Build">
           {!selected ? null : detail.isPending ? <Skeleton lines={8} />
             : detail.isError ? <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
-            : build && <BuildDetail project={project} build={build} runs={detail.data.runs} canPin={permissions.includes("pin_build")} />}
+            : build && (file
+              ? <BuildFileView key={`${build.version}/${file.name}`} project={project} build={build} file={file} />
+              : <BuildDetail project={project} build={build} runs={detail.data.runs} canPin={permissions.includes("pin_build")}
+                  onFile={(name) => open(build.version, name)} />)}
         </section>
         <section className="inspector scroll" aria-label={t("Details", "Chi tiết")}>
-          {build && (
+          {build && file && (
+            <div className="isec">
+              <KeyValue tight items={[
+                [t("Kind", "Loại"), <span className="chip sq">{kindLabel(file.kind, t)}</span>],
+                [t("In build", "Trong build"), <button type="button" className="link mono" onClick={() => open(build.version)}>{build.version}</button>],
+                [t("Size", "Kích thước"), <span className="mono">{formatSize(file.size)}</span>],
+                ["SHA-256", <span className="mono xs" title={file.sha256}>{file.sha256.slice(0, 4)}…{file.sha256.slice(-4)}</span>],
+              ]} />
+              {file.kind !== "text" && <p className="xs muted" style={{ marginTop: 8 }}>{t("Not read, not searched.", "Không đọc, không tìm trong nội dung.")}</p>}
+            </div>
+          )}
+          {build && !file && (
             <>
               <div className="isec">
                 <div className="lbl">{t("Details", "Chi tiết")}</div>
@@ -84,7 +122,8 @@ export function BuildsPage() {
                       style={{ background: "none", border: 0, padding: "3px 0", cursor: "pointer", color: "inherit", width: "100%", whiteSpace: "nowrap", justifyContent: "flex-start" }}
                       onClick={() => navigate(`/p/${project}/runs?run=${r.number}`)}>
                       <span className="muted">{shortDate(r.created_at, lang)}</span><span>{r.name}</span>·
-                      <span style={{ color: r.error_count > 0 ? "var(--fail)" : undefined }}>{r.error_count} {t("errors", "lỗi")}</span>
+                      <span style={{ color: r.error_count > 0 ? "var(--fail)" : undefined }}>
+                        {r.errors_counted ? countOf(r.error_count, t("error", "lỗi"), t("errors", "lỗi")) : "–"}</span>
                     </button>
                   ))}
               </div>

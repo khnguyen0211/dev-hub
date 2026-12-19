@@ -1,4 +1,5 @@
-"""Build and run routes: publish, list, detail, pin, download; push run, list, detail, log slices, download."""
+"""Build and run routes: publish, list, detail, pin, text file lines, download; push run, list, detail, log slices,
+download."""
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse
@@ -6,7 +7,7 @@ from fastapi.responses import FileResponse
 from app.api.deps import ActorDep, ServicesDep
 from app.api.downloads import file_response
 from app.api.uploads import authorize_upload, multipart_openapi, named_streams, parse_multipart
-from app.modules.builds.schemas import BuildMeta, BuildOut, PinIn
+from app.modules.builds.schemas import BuildFileLinesOut, BuildMeta, BuildOut, PinIn
 from app.modules.overview.schemas import BuildDetail
 from app.modules.projects.domain import Permission
 from app.modules.runs.schemas import LogSliceOut, RunMeta, RunOut, RunPage
@@ -44,6 +45,20 @@ async def get_build(project: str, version: str, actor: ActorDep, services: Servi
 @router.post("/builds/{version}/pin", response_model=BuildOut)
 async def pin_build(project: str, version: str, data: PinIn, actor: ActorDep, services: ServicesDep) -> BuildOut:
     return await services.builds.pin(actor, project, version, data.pinned)
+
+
+@router.get("/builds/{version}/files/{name}/lines", response_model=BuildFileLinesOut)
+async def build_file_lines(
+    project: str,
+    version: str,
+    name: str,
+    actor: ActorDep,
+    services: ServicesDep,
+    from_line: int = Query(default=1, alias="from", ge=1),
+    limit: int = Query(default=200, ge=1, le=400),
+    grep: str | None = Query(default=None, max_length=200),
+) -> BuildFileLinesOut:
+    return await services.builds.file_lines(actor, project, version, name, from_line, limit, grep)
 
 
 @router.get("/builds/{version}/files/{name}", response_class=FileResponse)

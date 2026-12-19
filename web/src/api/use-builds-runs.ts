@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../lib/api";
 import { keys } from "./keys";
+import type { BuildFileLines } from "./types";
 
 export function useBuilds(project: string) {
   return useQuery({
@@ -31,6 +32,30 @@ export function usePinBuild(project: string) {
         params: { path: { project, version } }, body: { pinned },
       })),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.project(project) }),
+  });
+}
+
+const MAX_BUILD_LINES = 4000; // release notes and manifests are short; the rest is a download away
+
+/** The lines of a build's text file (release notes), read 400 at a time up to 4000. */
+export function useBuildFileLines(project: string, version: string | undefined, file: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: keys.buildLines(project, version ?? "", file ?? ""),
+    enabled: Boolean(version && file) && enabled,
+    queryFn: async () => {
+      let from: number | null = 1;
+      const lines: { n: number; text: string }[] = [];
+      let total = 0;
+      while (from !== null && lines.length < MAX_BUILD_LINES) {
+        const page: BuildFileLines = unwrap(await api.GET("/api/v1/projects/{project}/builds/{version}/files/{name}/lines", {
+          params: { path: { project, version: version ?? "", name: file ?? "" }, query: { from, limit: 400 } },
+        }));
+        lines.push(...page.lines);
+        total = page.total_lines;
+        from = page.next_from_line ?? null;
+      }
+      return { lines, total, truncated: from !== null };
+    },
   });
 }
 

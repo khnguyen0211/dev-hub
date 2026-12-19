@@ -16,11 +16,6 @@ FILES = Catalog(
         "Use a relative path with '/' between folders and no '.', '..' or special characters, such as Logs/a.md.",
     ),
     ProblemSpec(
-        "listed_twice",
-        "{path} is listed twice in the same push.",
-        "List each path once.",
-    ),
-    ProblemSpec(
         "invalid_sha256",
         "The sha256 given for {path} is not 64 lowercase hex characters.",
         "Send the SHA-256 of the file's bytes as 64 lowercase hex characters.",

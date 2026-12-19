@@ -162,13 +162,14 @@ D2.4):
 | common | `invalid_name` | `{name} is not a plain file name: {reason}.` | `{remedy}` (the caller supplies the remedy sentence) |
 | files | `outside_structure` | `Folder {folder}/ does not exist and this project does not let a push create folders (push_creates_folders is false).` | `Put the file in an existing folder listed by get_project, or ask a project owner to add {folder}/ (web: Projects → Structure; CLI: devhub mkdir {folder}) or to turn on "Pushes create folders".` |
 | files | `type_not_allowed` | `Folder {folder}/ takes only {allowed}; {path} is {ext}.` | `Put the file in a folder that takes {ext} (get_project lists each folder's types), or ask a project owner to allow {ext} in {folder}/.` |
-| files | `stale_base`, `invalid_path`, `too_large`, `missing_part`, `sha_mismatch`, `listed_twice`, `invalid_sha256` | today's messages split into cause and fix | |
+| files | `stale_base`, `invalid_path`, `too_large`, `missing_part`, `sha_mismatch`, `invalid_sha256` (Changed: `listed_twice` moved to `COMMON`, tasks I25) | today's messages split into cause and fix | |
 | projects | `folder_creation_not_allowed` | `Only project owners add folders in {project}: "Pushes create folders" is off and you are a member.` | `Use an existing folder (get_project lists them), or ask a project owner to add {folder}/ or to turn on "Pushes create folders".` |
 | projects | `too_many_new_folders` | `This {action} would create {count} folders; one push or one folder creation makes at most {limit}.` | `Send it in parts of at most {limit} new folders, or create the structure first with devhub init.` |
 | projects | `folder_exists` | `Folder {folder}/ exists already.` | `Use it as it is, or edit it with PATCH …/folders/{id}.` |
 | records | `folder_given` | `{path} is a folder; a {record} takes files only.` | `Pass the files ({example}), or zip the folder ({zip_command}) and pass the .zip.` (CLI only) |
 | records | `too_many_files` | `A {record} takes at most {limit} files; {count} were given.` | `Pass at most {limit} files: split them over two {record}s, or zip some of them (an archive is stored as is and is not readable on dev-hub).` |
 | records | `no_files` | `A {record} needs at least one file.` | `Pass the files of the {record}.` |
+| common | `listed_twice` (Changed: tasks I25) | `{name} is listed twice in the same {call}.` | `List each {item} once.` |
 | records | `not_readable` | `{name} is {article} {kind} file; dev-hub reads text files only and never opens archives.` | `Download it with {pull_command} and open it on your computer.` |
 
 Two problem codes of a push become precise: "listed twice in the same push" and "sha256 must be 64 lowercase hex
@@ -193,7 +194,7 @@ decides the top-level code and status, which do not change for existing refusals
 | Explicit folder creation | `folder_exists`, `name_case_clash`, `name_kind_clash` | `Conflict` 409 (as today's "exists already"), via `Conflict.of(...)`; `folders:init` with several: `Conflict(cause, fix, problems)` |
 | Explicit folder creation | `too_many_new_folders`, `invalid_path` | `InvalidInput` 422 |
 | Project setting (`PATCH /projects/{p}`) by a member | the existing `require` refusal | `Forbidden` 403 |
-| Files of a build or run (`POST …/builds`, `…/runs`, MCP `push_run`) | `no_files`, `too_many_files`, `invalid_name`, `name_case_clash` | `InvalidInput` 422 with `problems` (one per file) |
+| Files of a build or run (`POST …/builds`, `…/runs`, MCP `push_run`) | `no_files` (builds only, tasks I24), `too_many_files`, `invalid_name`, `name_case_clash`, `listed_twice` | `InvalidInput` 422 with `problems` (one per file) |
 | Lines of a build or run file | `not_readable` | `InvalidInput` 422 via `InvalidInput.of(...)` |
 
 The web folder dialog and an agent's push therefore show the same cause and fix for one clash (S3) with different

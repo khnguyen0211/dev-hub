@@ -1,7 +1,6 @@
-"""Build use cases: publish (streamed files, SHA-256, the project revision at publish time), list, pin, download."""
+"""Build use cases: publish (streamed files, SHA-256, the project revision at publish time), list, pin, download,
+lines of a text file. The files' rules, intake and reading are the records module's (plan 005 D5.3)."""
 
-import mimetypes
-import re
 from typing import TYPE_CHECKING, BinaryIO
 from uuid import UUID
 
@@ -9,31 +8,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.db import write_or_conflict
 from app.modules.activity.service import ActivityService
-from app.modules.builds.models import Build
+from app.modules.builds.models import Build, BuildFile
 from app.modules.builds.repository import BuildsRepository, NewBuild, NewBuildFile
-from app.modules.builds.schemas import BuildFileOut, BuildMeta, BuildOut
+from app.modules.builds.schemas import BuildFileLinesOut, BuildFileOut, BuildMeta, BuildOut
 from app.modules.files.service import FilesService
 from app.modules.projects.domain import Permission
 from app.modules.projects.schemas import ProjectRef
 from app.modules.projects.service import ProjectsService
+from app.modules.records.domain import build_policy, check_record_files, refusal
+from app.modules.records.intake import RecordIntake
+from app.modules.records.reading import RecordReader
+from app.modules.records.schemas import RecordFileRef
 from app.shared.actor import Actor
+from app.shared.content_kind import ContentKind
 from app.shared.errors import Conflict, InvalidInput, NotFound
 from app.shared.ports import RawFile
 
 if TYPE_CHECKING:
     from app.services import AppContext
-
-FILE_NAME = re.compile(r"^[^\x00-\x1f/\\:*?\"<>|]{1,200}$")
-MAX_FILES = 20
-
-
-def validate_file_name(name: str) -> str:
-    if not FILE_NAME.match(name) or name in (".", "..") or name != name.strip():
-        raise InvalidInput(
-            f"File name {name!r} is not a plain name: it has a folder separator or a special character.",
-            fix="Pass files by plain names; zip a folder and pass the .zip.",
-        )
-    return name
 
 
 class BuildsService:
@@ -44,13 +36,18 @@ class BuildsService:
         projects: ProjectsService,
         files: FilesService,
         activity: ActivityService,
+        intake: RecordIntake,
+        reader: RecordReader,
     ) -> None:
         self.session = session
         self.ctx = ctx
         self.projects = projects
         self.files = files
         self.activity = activity
+        self.intake = intake
+        self.reader = reader
         self.repo = BuildsRepository(session)
+        self.policy = build_policy(ctx.settings)
 
     async def revision_of(self, project_id: UUID, version: str) -> int:
         build = await self._by_version(project_id, version)
@@ -62,14 +59,8 @@ class BuildsService:
         ref = await self.projects.require(actor, project, Permission.PUBLISH_BUILD)
         if done := await self.repo.by_key(ref.id, meta.client_key):
             return await self._out(done)
-        if not 1 <= len(uploads) <= MAX_FILES:
-            raise InvalidInput(
-                f"A build has 1 to {MAX_FILES} files; {len(uploads)} were given.",
-                fix=f"Pass 1 to {MAX_FILES} files; zip some of them if there are more.",
-            )
-        names = [validate_file_name(n) for n, _ in uploads]
-        if len(set(names)) != len(names):
-            raise InvalidInput("Two build files have the same name.", fix="Rename one of them, or pass only one.")
+        if problems := check_record_files([n for n, _ in uploads], self.policy):
+            raise refusal(problems, len(uploads), self.policy)
         same_version = await self.repo.by_version(ref.id, meta.version)
         if same_version is not None and same_version.client_key == meta.client_key:
             return await self._out(same_version)  # a retry whose first attempt committed meanwhile
@@ -90,13 +81,12 @@ class BuildsService:
         # Blobs first (content-addressed; an orphan from a failed insert is harmless), then one insert block.
         # No transaction stays open while files go to the remote store (plan 002): it can take minutes.
         await self.session.rollback()
-        files: list[NewBuildFile] = []
-        total = 0
-        for name, source in uploads:
-            blob = await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_build_file_bytes)
-            total += blob.size
-            content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
-            files.append(NewBuildFile(name=name, sha256=blob.sha256, size=blob.size, content_type=content_type))
+        staged = await self.intake.stage(ref.workspace_id, uploads, self.policy)
+        files = [
+            NewBuildFile(s.name, s.sha256, s.size, s.content_type, kind=s.kind.value, line_count=s.line_count)
+            for s in staged
+        ]
+        total = sum(s.size for s in staged)
         revision = meta.revision if meta.revision is not None else newest
         new = NewBuild(
             project_id=ref.id,
@@ -144,14 +134,36 @@ class BuildsService:
     async def file(self, actor: Actor, project: str, version: str, name: str) -> RawFile:
         ref = await self.projects.require(actor, project)
         build = await self._by_version(ref.id, version)
-        found = await self.repo.file(build.id, name)
-        if found is None:
-            raise NotFound(
-                f"Build {version} has no file {name}.", fix="List the build's files (list_builds) and use one."
-            )
+        found = await self._file(build, name)
         self.activity.record(actor, ref.id, "pull_build", "builds", f"{version} · {name}")
         await self.session.commit()
         return RawFile(await self.ctx.storage.local_path(ref.workspace_id, found.sha256), name, found.content_type)
+
+    async def file_lines(
+        self, actor: Actor, project: str, version: str, name: str, from_line: int, limit: int, grep: str | None
+    ) -> BuildFileLinesOut:
+        """Lines of a build's text file (release notes, a manifest); archives and binaries are refused."""
+        ref = await self.projects.require(actor, project)
+        build = await self._by_version(ref.id, version)
+        found = await self._file(build, name)
+        file = RecordFileRef(found.name, found.sha256, found.kind, found.line_count)
+
+        async def remember(kind: str, line_count: int | None) -> None:
+            self.repo.set_measure(found, kind, line_count)
+            await self.session.commit()
+
+        got = await self.reader.lines(ref.workspace_id, file, self.policy, version, from_line, limit, grep, remember)
+        return BuildFileLinesOut(
+            version=version,
+            file=name,
+            total_lines=got.total_lines,
+            from_line=got.from_line,
+            grep=grep or None,
+            lines=got.lines,
+            next_from_line=got.next_from_line,
+            published_by=build.actor_label,
+            published_at=build.created_at,
+        )
 
     async def pin(self, actor: Actor, project: str, version: str, pinned: bool) -> BuildOut:
         ref = await self.projects.require(actor, project, Permission.PIN_BUILD)
@@ -170,6 +182,16 @@ class BuildsService:
             )
         return build
 
+    async def _file(self, build: Build, name: str) -> BuildFile:
+        found = await self.repo.file(build.id, name)
+        if found is None:
+            names = [f.name for f in await self.repo.files_of(build.id)]
+            raise NotFound(
+                f"Build {build.version} has no file {name!r}.",
+                fix=f"Use one of its files: {', '.join(names) or 'it has none'}.",
+            )
+        return found
+
     async def _out(self, build: Build) -> BuildOut:
         files = await self.repo.files_of(build.id)
         return BuildOut(
@@ -180,5 +202,5 @@ class BuildsService:
             pinned=build.pinned,
             published_by=build.actor_label,
             created_at=build.created_at,
-            files=[BuildFileOut(name=f.name, size=f.size, sha256=f.sha256) for f in files],
+            files=[BuildFileOut(name=f.name, size=f.size, sha256=f.sha256, kind=ContentKind(f.kind)) for f in files],
         )

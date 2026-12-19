@@ -37,6 +37,9 @@ class McpRun(BaseModel):
     build_revision: int | None
     status: Literal["pass", "fail", "unknown"]
     error_count: int
+    errors_counted: bool = Field(
+        description="false when no file of the run is text: error_count is then 0 and not a measure"
+    )
     files: list[RunFileOut]
     pushed_by: str
     pulled_by: list[str]
@@ -103,6 +106,7 @@ def _run(project: str, run: RunOut) -> McpRun:
         build_revision=run.build_revision,
         status=run.status,
         error_count=run.error_count,
+        errors_counted=run.errors_counted,
         files=run.files,
         pushed_by=run.pushed_by,
         pulled_by=run.pulled_by,

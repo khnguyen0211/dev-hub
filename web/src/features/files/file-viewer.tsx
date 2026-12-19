@@ -6,13 +6,13 @@ import type { FileEntry } from "../../api/types";
 import { useLines } from "../../api/use-files";
 import { CodeView } from "../../components/ui/CodeView";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { FileKindPanel } from "../../components/ui/FileKindPanel";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Icon } from "../../components/ui/Icon";
 import { Note } from "../../components/ui/Note";
 import { Seg } from "../../components/ui/Seg";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { downloadUrl } from "../../lib/api";
-import { formatSize } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { Markdown } from "../../lib/markdown";
 
@@ -43,9 +43,8 @@ export function FileViewer({ project, file, version }: { project: string; file?:
       </div>
       <div className="scroll">
         {!file.is_text ? (
-          <EmptyState icon="download" title={t("Binary file", "Tệp nhị phân")}>
-            {formatSize(file.size)} · {file.content_type}. <a href={href} download>{t("Download it", "Tải về")}</a>
-          </EmptyState>
+          <FileKindPanel name={file.path.slice(cut + 1)} kind={file.kind === "archive" ? "archive" : "binary"} size={file.size}
+            sha256={file.sha256} href={href} />
         ) : lines.isPending ? <Skeleton lines={10} />
           : lines.isError ? <ErrorState error={lines.error} onRetry={() => lines.refetch()} />
           : (

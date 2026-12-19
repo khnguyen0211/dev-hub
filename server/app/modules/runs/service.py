@@ -1,32 +1,34 @@
-"""Run use cases: push (linked to a build, error lines counted), list with filters, log slices, download."""
+"""Run use cases: push (linked to a build, error lines counted), list with filters, log slices, download. The files'
+rules, intake and reading are the records module's (plan 005 D5.3)."""
 
 import io
-import mimetypes
 from typing import TYPE_CHECKING, BinaryIO
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.db import write_or_conflict
-from app.infra.text_files import read_line_slice, scan_text_file
 from app.modules.activity.service import ActivityService
-from app.modules.builds.service import MAX_FILES, BuildsService, validate_file_name
+from app.modules.builds.service import BuildsService
 from app.modules.devices.service import DevicesService
 from app.modules.projects.domain import Permission
 from app.modules.projects.service import ProjectsService
+from app.modules.records.domain import check_record_files, refusal, run_policy
+from app.modules.records.intake import RecordIntake
+from app.modules.records.reading import RecordReader
+from app.modules.records.schemas import RecordFileRef
 from app.modules.runs.models import Run, RunFile
+from app.modules.runs.presenting import RunPresenter
 from app.modules.runs.repository import NewRun, NewRunFile, RunFilter, RunsRepository
-from app.modules.runs.schemas import LogLine, LogSliceOut, RunFileOut, RunMeta, RunOut, RunPage
+from app.modules.runs.schemas import LogSliceOut, RunMeta, RunOut, RunPage
 from app.modules.users.service import UsersService
-from app.shared.actor import Actor, who_label
-from app.shared.errors import Conflict, InvalidInput, NotFound, TooLarge
+from app.shared.actor import Actor
+from app.shared.errors import Conflict, NotFound, TooLarge
 from app.shared.paging import clamp_limit, decode_cursor, encode_cursor
 from app.shared.ports import RawFile
 
 if TYPE_CHECKING:
     from app.services import AppContext
-
-MAX_SLICE = 400
 
 
 class RunsService:
@@ -39,49 +41,44 @@ class RunsService:
         activity: ActivityService,
         devices: DevicesService,
         users: UsersService,
+        intake: RecordIntake,
+        reader: RecordReader,
     ) -> None:
         self.session = session
         self.ctx = ctx
         self.projects = projects
         self.builds = builds
         self.activity = activity
-        self.devices = devices
-        self.users = users
+        self.intake = intake
+        self.reader = reader
         self.repo = RunsRepository(session)
+        self.presenter = RunPresenter(self.repo, builds, devices, users)
+        self.policy = run_policy(ctx.settings)
 
     async def push(self, actor: Actor, project: str, meta: RunMeta, uploads: list[tuple[str, BinaryIO]]) -> RunOut:
         ref = await self.projects.require(actor, project, Permission.PUSH_RUN)
         if done := await self._by_key(ref.id, meta.client_key):
             return await self._out(done)
-        if len(uploads) > MAX_FILES:
-            raise InvalidInput(
-                f"A run has at most {MAX_FILES} files; {len(uploads)} were given.",
-                fix=f"Pass at most {MAX_FILES} files; zip the rest.",
-            )
-        names = [validate_file_name(n) for n, _ in uploads]
-        if len(set(names)) != len(names):
-            raise InvalidInput("Two run files have the same name.", fix="Rename one of them, or pass only one.")
+        if problems := check_record_files([n for n, _ in uploads], self.policy):
+            raise refusal(problems, len(uploads), self.policy)
         build_id = await self.builds.build_id(ref, meta.build) if meta.build else None
         # Store and scan the files before taking the project lock, so a 500 MB log does not block other writes
         # (tech design D5.3); an orphan blob from a failed insert is harmless (content-addressed).
         await self.session.rollback()  # no transaction open while files go to the remote store (plan 002)
-        files: list[NewRunFile] = []
-        for name, source in uploads:
-            blob = await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_run_file_bytes)
-            scan = await scan_text_file(await self.ctx.storage.local_path(ref.workspace_id, blob.sha256))
-            files.append(
-                NewRunFile(
-                    name=name,
-                    sha256=blob.sha256,
-                    size=blob.size,
-                    content_type=mimetypes.guess_type(name)[0]
-                    or ("text/plain" if scan.is_text else "application/octet-stream"),
-                    is_text=scan.is_text,
-                    line_count=scan.line_count,
-                    error_count=scan.error_count,
-                    kind=scan.kind,
-                )
+        staged = await self.intake.stage(ref.workspace_id, uploads, self.policy)
+        files = [
+            NewRunFile(
+                name=s.name,
+                sha256=s.sha256,
+                size=s.size,
+                content_type=s.content_type,
+                is_text=s.is_text,
+                line_count=s.line_count,
+                error_count=s.error_count,
+                kind=s.kind,
             )
+            for s in staged
+        ]
         await self.projects.lock(ref.id)  # gap-free run numbers
         if done := await self._by_key(ref.id, meta.client_key):  # a retry that waited on the lock
             return await self._out(done)
@@ -165,29 +162,17 @@ class RunsService:
         ref = await self.projects.require(actor, project)
         run = await self._by_number(ref.id, number)
         found = await self._file(run, file)
-        if not found.is_text:
-            raise InvalidInput(
-                f"{file} is not a text file; dev-hub reads text files only.",
-                fix=f"Download it with `devhub pull-run {number}` and open it on your computer.",
-            )
-        picked = await read_line_slice(
-            await self.ctx.storage.local_path(ref.workspace_id, found.sha256),
-            from_line,
-            max(1, min(limit, MAX_SLICE)),
-            grep or None,
-        )
-        total = found.line_count or 0
-        last = picked[-1][0] if picked else total
-        more = last < total and (len(picked) >= min(limit, MAX_SLICE))
+        ref_file = RecordFileRef(found.name, found.sha256, found.kind, found.line_count)
+        got = await self.reader.lines(ref.workspace_id, ref_file, self.policy, str(number), from_line, limit, grep)
         await self._record_pull(actor, run)
         return LogSliceOut(
             run=number,
             file=file,
-            total_lines=total,
-            from_line=max(from_line, 1),
+            total_lines=got.total_lines,
+            from_line=got.from_line,
             grep=grep or None,
-            lines=[LogLine(n=n, text=t) for n, t in picked],
-            next_from_line=last + 1 if more else None,
+            lines=got.lines,
+            next_from_line=got.next_from_line,
             pushed_by=run.actor_label,
             pushed_at=run.created_at,
         )
@@ -235,38 +220,4 @@ class RunsService:
         return found
 
     async def _out(self, run: Run) -> RunOut:
-        files = await self.repo.files_of(run.id)
-        build = (await self.builds.versions_by_id({run.build_id})).get(run.build_id) if run.build_id else None
-        pulled = await self._pulled_by(run.id)
-        return RunOut(
-            number=run.number,
-            name=run.name,
-            build=build.version if build else None,
-            build_revision=build.revision_number if build else None,
-            status=run.status,
-            summary=run.summary,
-            environment=run.environment,
-            error_count=run.error_count,
-            files=[
-                RunFileOut(
-                    name=f.name,
-                    size=f.size,
-                    sha256=f.sha256,
-                    is_text=f.is_text,
-                    line_count=f.line_count,
-                    error_count=f.error_count,
-                )
-                for f in files
-            ],
-            pushed_by=run.actor_label,
-            pulled_by=pulled,
-            created_at=run.created_at,
-        )
-
-    async def _pulled_by(self, run_id: UUID) -> list[str]:
-        device_ids = await self.repo.pulled_by(run_id)
-        if not device_ids:
-            return []
-        devices = await self.devices.devices_by_ids(device_ids)
-        users = await self.users.users_by_ids([d.user_id for d in devices.values()])
-        return sorted(who_label(users[d.user_id].name, d.name) for d in devices.values())
+        return await self.presenter.out(run)

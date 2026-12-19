@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 16:30 (session close: git flow ADR 0016 in force, all work on develop; plan 005 T9 next).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 17:40 (plan 005 G5 T9 records and G6 T11–T12 web trees and structure done on develop; G7 next).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -8,7 +8,8 @@ Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in produc
 AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 **Plan 005** `plans/005-project-trees-and-sub-folders/`: In progress (approved 2026-12-19; on `develop`). G1 (T1), G2 (T2–T4 errors), G3 (T5–T6 names, kinds, migration 0005), G4 (T7–T8 folders from a push,
 `PATCH /projects/{p}`, `created_folders`, `kind`) and T10 (plugin 0.3.0) done, merged and **deployed** (owner
-2026-12-19: "deploy luôn", before the plan ends). T9 next; the rest deploys when done.
+2026-12-19: "deploy luôn", before the plan ends). G5 (T9 module `records`, build file lines, run limit 100,
+`not_readable`) and G6 (T11 web trees, T12 structure switch) done on `develop`, not deployed. G7 next.
 
 ## Now
 - Production: Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only, no root login, no Akamai
@@ -27,19 +28,15 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Plan 005 T9 (G5): module `server/app/modules/records/` (`RecordPolicy`, `RECORD_RULES`, `RecordIntake`,
-   `RecordReader`), builds and runs use it, run limit 100, `GET …/builds/{v}/files/{name}/lines`, `not_readable`,
-   MCP `list_builds`/`list_runs`/`read_run_log`/`push_run` (tech design D5.3, `tasks.md` row T9); `runs/service.py`
-   (272 lines) split. Then the skill names the run limit (I21). Close G5 with `/checkpoint`.
-2. G6: T11 web `Tree` + `lib/tree-model.ts`, T12 structure panel (setting switch, `is_open` controls removed:
-   `web/src/features/projects/structure-panel.tsx`, `files/file-inspector.tsx`, `files-page.tsx` still use it).
-3. G7: T13 e2e S17/S18, T14 scenario evals (`push_files`, `get_project` texts changed), T15 docs + `claude-cloud/`
+1. Plan 005 G7: T13 e2e S17/S18, T14 scenario evals (`push_files`, `get_project` texts changed), T15 docs + `claude-cloud/`
    rename, T18 (new) version + commit in meta, web, `devhub status`, deploy check, plugin 0.3.1, T16 verify. T17 owner.
-4. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`. Deploy: `main` takes `develop` by `--ff-only` (agent, when asked), `git push origin develop main`
+2. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`. Deploy: `main` takes `develop` by `--ff-only` (agent, when asked), `git push origin develop main`
    (owner), CI green, `update.sh` on the VPS, then `python scripts/smoke_prod.py https://dev-hub.cloud`.
 
 ## Waiting for the owner
-- Push `develop` (local and origin now hold only `develop` and `main`). Review I1–I22.
+- Push `develop` (local and origin now hold only `develop` and `main`). Review I1–I28.
+- Plan 005 FR-6 says a run takes "1 to 100" files; the code keeps 0 to 100 (I24: MCP `push_run` logs are optional
+  since 0.1.0, a minimum would break the contract). Confirm, then FR-6 is reworded.
 - Continuous deploy: option B of ADR 0012 (GHCR + Actions over SSH with approval) after plan 005; backlog or ADR?
 - Local `.env`: the Postgres password holds `@`, which `DEVHUB_DATABASE_URL` in `compose.yaml` does not encode, so
   the local Docker stack's server cannot reach its database (found 2026-12-19 in T6). Change the password or encode it.
@@ -51,7 +48,8 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 
 ## Recent decisions
 - Owner 2026-12-19: ADR 0016 (supersedes 0009): all work on `develop`, no other branch; `main` by `--ff-only`.
-- Agent 2026-12-19 (plan 005 `tasks.md` §3): I1–I22 (G4 review: setting under the lock, path order, chunks).
+- Agent 2026-12-19 (plan 005 `tasks.md` §3): I24–I28 (T9 review: a run may hold no file, one `listed_twice` code,
+  pre-0005 build files measured once, exact names on reads); I1–I22 (G4 review).
 - Owner 2026-12-19: plan 005 approved; §9 accepted; folder and file never share a name (D10.14); explicit creation
   makes parents (D10.15); then "deploy luôn" (G1–G4, T10 live early) and option B, version + commit (T18,
   D10.21). ADR 0013 (push creates folders), 0014 (cause and fix),

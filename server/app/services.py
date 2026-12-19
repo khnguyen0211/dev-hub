@@ -27,6 +27,8 @@ from app.modules.overview.service import OverviewService
 from app.modules.projects.folders_service import FoldersService
 from app.modules.projects.project_users import ProjectUsersService
 from app.modules.projects.service import ProjectsService
+from app.modules.records.intake import RecordIntake
+from app.modules.records.reading import RecordReader
 from app.modules.runs.service import RunsService
 from app.modules.storage.service import StorageService
 from app.modules.users.service import UsersService
@@ -127,11 +129,31 @@ class Services:
 
     @cached_property
     def builds(self) -> BuildsService:
-        return BuildsService(self.session, self.ctx, self.projects, self.files, self.activity)
+        return BuildsService(
+            self.session, self.ctx, self.projects, self.files, self.activity, self.records_intake, self.records_reader
+        )
+
+    @cached_property
+    def records_intake(self) -> RecordIntake:
+        return RecordIntake(self.ctx)
+
+    @cached_property
+    def records_reader(self) -> RecordReader:
+        return RecordReader(self.ctx)
 
     @cached_property
     def runs(self) -> RunsService:
-        return RunsService(self.session, self.ctx, self.projects, self.builds, self.activity, self.devices, self.users)
+        return RunsService(
+            self.session,
+            self.ctx,
+            self.projects,
+            self.builds,
+            self.activity,
+            self.devices,
+            self.users,
+            self.records_intake,
+            self.records_reader,
+        )
 
     @cached_property
     def overview(self) -> OverviewService:

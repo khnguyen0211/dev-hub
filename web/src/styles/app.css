@@ -25,3 +25,13 @@
 /* Destructive confirm (delete project): filled with the fail colour */
 .btn.ink.danger-fill { background: var(--fail); border-color: var(--fail); color: #fff; }
 .btn.ink.danger-fill:hover { filter: brightness(1.08); background: var(--fail); }
+
+/* Plan 005, mockup 005 round 2: archive and binary panels, build/run groups in a tree, the project setting */
+.arch { max-width: 560px; margin: 48px auto; padding: 0 24px; display: flex; flex-direction: column; gap: 14px; }
+.arch-h { display: flex; gap: 14px; align-items: center; }
+.arch-h .big { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); }
+.arch-h .big .icon { width: 22px; height: 22px; color: var(--ink-2); }
+.grp.b { display: flex; align-items: center; gap: 6px; }
+.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.field .err { color: var(--fail); font-size: 12.5px; }
+.input.bad { border-color: var(--fail); outline: 1px solid var(--fail); }

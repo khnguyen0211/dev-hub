@@ -1,4 +1,4 @@
-**Status:** In progress — 2026-12-19 — approved by the owner ("good, giờ implementation e2e full plan này"); G1–G4 and T10 done and deployed, T9 next
+**Status:** In progress — 2026-12-19 — approved by the owner ("good, giờ implementation e2e full plan này"); G1–G4 and T10 done and deployed, G5 (T9) and G6 (T11–T12) done on develop, G7 next
 
 # Plan 005: Folders from a push, files of builds and runs, project-rooted trees, errors that say why and how — Requirements
 

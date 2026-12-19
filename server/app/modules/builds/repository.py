@@ -93,5 +93,11 @@ class BuildsRepository:
         return row
 
     @staticmethod
+    def set_measure(file: BuildFile, kind: str, line_count: int | None) -> None:
+        """The kind and line count measured from a file stored before plan 005 (the migration guessed its kind)."""
+        file.kind = kind
+        file.line_count = line_count
+
+    @staticmethod
     def set_pinned(build: Build, pinned: bool) -> None:
         build.pinned = pinned

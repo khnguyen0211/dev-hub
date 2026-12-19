@@ -1,4 +1,5 @@
-// Runs (mockup runs.html): filtered list | run with its lineage and log viewer | environment, files, pulls.
+// Runs (mockup 005 round 2 runs.html): runs grouped by build | the run's file (log lines, or the archive or binary
+// panel) with its lineage | details, environment, files and the agent call. The run and the file live in the URL.
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useBuilds, useRun, useRuns, type RunFilters } from "../../api/use-builds-runs";
@@ -10,8 +11,11 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { KeyValue } from "../../components/ui/KeyValue";
 import { LineageChip } from "../../components/ui/LineageChip";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { absoluteTime, formatSize, shortTime } from "../../lib/format";
+import { absoluteTime, countOf, formatSize, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { downloadUrl } from "../../lib/api";
+import { FileKindPanel } from "../../components/ui/FileKindPanel";
+import { kindLabel } from "../builds/build-detail";
 import { LogViewer } from "./log-viewer";
 import { RunsExplorer, type Show } from "./runs-explorer";
 
@@ -22,14 +26,14 @@ export function RunsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [show, setShow] = useState<Show>("all");
-  const [build, setBuild] = useState("");
-  const filters: RunFilters = { build: build || undefined, has_errors: show === "errors" || undefined, not_pulled: show === "not_pulled" || undefined };
+  const filters: RunFilters = { has_errors: show === "errors" || undefined, not_pulled: show === "not_pulled" || undefined };
   const runs = useRuns(project, filters);
   const builds = useBuilds(project).data ?? [];
   const number = params.get("run") ? Number(params.get("run")) : runs.data?.runs[0]?.number;
   const detail = useRun(project, number);
   const run = detail.data;
-  const [fileName, setFileName] = useState<string | undefined>();
+  const fileName = params.get("file") ?? undefined;
+  const open = (n: number, name?: string) => setParams(name ? { run: String(n), file: name } : { run: String(n) }, { replace: true });
   const file = run?.files.find((f) => f.name === fileName) ?? run?.files.find((f) => f.error_count > 0) ?? run?.files[0];
 
   return (
@@ -37,14 +41,14 @@ export function RunsPage() {
       <TopBar crumbs={[project, "Runs"]} />
       <div className="ide">
         <section className="explorer" aria-label="Runs">
-          <RunsExplorer runs={runs.data?.runs ?? []} builds={builds} show={show} onShow={setShow} build={build} onBuild={setBuild}
-            open={number} detail={run} file={file?.name}
-            onRun={(n) => { setFileName(undefined); setParams({ run: String(n) }, { replace: true }); }} onFile={setFileName}
+          <RunsExplorer project={project} runs={runs.data?.runs ?? []} builds={builds} show={show} onShow={setShow}
+            selected={number === undefined ? undefined : fileName && file ? `r:${number}/${file.name}` : `r:${number}`}
+            onSelect={open}
             placeholder={runs.isPending ? <Skeleton lines={6} />
               : runs.isError ? <ErrorState error={runs.error} onRetry={() => runs.refetch()} />
               : runs.data.runs.length === 0 ? (
                 <EmptyState icon="terminal" title={t("No runs", "Không có run")}>
-                  <code>devhub push-run &lt;name&gt; --build &lt;version&gt; logs/</code>
+                  <code>devhub push-run smoke --build 1.0.0 service.log env.json</code>
                 </EmptyState>
               ) : undefined} />
         </section>
@@ -67,12 +71,16 @@ export function RunsPage() {
                 <div className="ftabs" role="tablist" aria-label={t("Run files", "Tệp của run")}>
                   {run.files.map((f) => (
                     <button key={f.name} type="button" role="tab" aria-selected={f.name === file?.name}
-                      className={f.name === file?.name ? "on" : undefined} onClick={() => setFileName(f.name)}>
+                      className={f.name === file?.name ? "on" : undefined} onClick={() => open(run.number, f.name)}>
                       <i className="t" />{f.name}{f.error_count > 0 && <span style={{ color: "var(--fail)" }}> {f.error_count}</span>}
                     </button>
                   ))}
                 </div>
-                {file && <LogViewer key={`${run.number}/${file.name}`} project={project} run={run.number} file={file.name} isText={file.is_text} />}
+                {file && (file.kind === "text"
+                  ? <LogViewer key={`${run.number}/${file.name}`} project={project} run={run.number} file={file.name} />
+                  : <div className="scroll"><FileKindPanel name={file.name} kind={file.kind === "archive" ? "archive" : "binary"} size={file.size}
+                      sha256={file.sha256} pullCommand={`devhub pull-run ${run.number}`}
+                      href={downloadUrl(`/api/v1/projects/${encodeURIComponent(project)}/runs/${run.number}/files/${encodeURIComponent(file.name)}`)} /></div>)}
               </>
             )}
         </section>
@@ -84,7 +92,8 @@ export function RunsPage() {
                 <KeyValue tight items={[
                   [t("Pushed by", "Đẩy bởi"), <WhoTag who={run.pushed_by} />],
                   [t("At", "Lúc"), <time className="mono small" title={absoluteTime(run.created_at, lang)}>{shortTime(run.created_at, lang)}</time>],
-                  [t("Error lines", "Dòng lỗi"), <span className="mono">{run.error_count}</span>],
+                  [t("Error lines", "Dòng lỗi"), run.errors_counted ? <span className="mono">{run.error_count}</span>
+                    : <span className="small muted">{t("not counted (no text file)", "không đếm (không có file văn bản)")}</span>],
                   [t("Pulled by", "Kéo về bởi"), run.pulled_by.length ? <span className="row" style={{ gap: 4 }}>{run.pulled_by.map((m) => <span key={m} className="chip pass sq mono">{m}</span>)}</span>
                     : <span className="chip wait sq">{t("nobody yet", "chưa ai")}</span>],
                 ]} />
@@ -100,17 +109,23 @@ export function RunsPage() {
               </div>
               <div className="isec">
                 <div className="lbl">{t("For an agent", "Cho agent")}</div>
-                <pre className="code">{`read_run_log(project="${project}",
-  run=${run.number}, file="${file?.name ?? ""}",
+                {file?.kind === "text" ? <>
+                  <pre className="code">{`read_run_log(project="${project}",
+  run=${run.number}, file="${file.name}",
   grep="ERROR")`}</pre>
-                <p className="xs muted" style={{ marginTop: 6 }}>CLI: <code>devhub pull-run {run.number}</code></p>
+                  <p className="xs muted" style={{ marginTop: 6 }}>CLI: <code>devhub pull-run {run.number}</code></p>
+                </> : <>
+                  {/* read_run_log refuses archives and binaries (not_readable): only the download is offered */}
+                  <pre className="code">devhub pull-run {run.number}</pre>
+                  <p className="xs muted" style={{ marginTop: 6 }}>{t("Downloads the files and checks each SHA-256.", "Tải tệp về và kiểm tra từng SHA-256.")}</p>
+                </>}
               </div>
               <div className="isec">
                 <div className="lbl">{t("Files", "Tệp")}</div>
                 {run.files.map((f) => (
                   <div key={f.name} className="vrow" style={{ gridTemplateColumns: "1fr auto" }}>
                     <span className="mono small ellip">{f.name}</span>
-                    <span className="d">{formatSize(f.size)}{f.line_count !== null ? ` · ${f.line_count} ${t("lines", "dòng")}` : ""}</span>
+                    <span className="d">{formatSize(f.size)}{f.line_count !== null ? ` · ${countOf(f.line_count, t("line", "dòng"), t("lines", "dòng"))}` : ` · ${kindLabel(f.kind, t)}`}</span>
                   </div>
                 ))}
               </div>

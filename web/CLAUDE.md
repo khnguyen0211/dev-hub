@@ -11,7 +11,7 @@ Look and components: `docs/design-system.md`.
 | `src/main.tsx`, `src/app.tsx`, `src/routes.tsx` | Entry (self-hosted fonts, stored theme painted before the first render; defaults EN + system), providers, routes (`/login`, `/join/:token` and `/connect` (public), `/p/:project/*`, `/projects`, `/invitations`, `/devices`, `/roadmap`) |
 | `src/api/api-types.ts` | Generated from `contracts/openapi.json` (`npm run gen:api`); never edit by hand |
 | `src/api/use-*.ts`, `keys.ts`, `types.ts` | The only way to reach the server: one TanStack Query hook per call |
-| `src/lib/` | `api.ts` (client, CSRF, `ApiError` with cause, fix and problems, download URLs), `i18n.tsx` (EN/VI), `theme.tsx`, `format.ts`, `markdown.tsx` (safe renderer) |
+| `src/lib/` | `api.ts` (client, CSRF, `ApiError` with cause, fix and problems, download URLs), `i18n.tsx` (EN/VI), `theme.tsx`, `format.ts`, `markdown.tsx` (safe renderer), `tree-model.ts` (the trees of Files, Builds and Runs as `TreeNode`s that `components/ui/Tree.tsx` renders; the only `role="tree"` is in `Tree.tsx`) |
 | `src/styles/` | `tokens.css`, `base.css`, `components-*.css` (mockup, verbatim), `app.css` (app-only additions), `login.css` (sign-in, round 5), `main.css` |
 | `src/components/ui/` | Shared components, one story each (`*.stories.tsx`) |
 | `src/components/layout/` | `AppShell`, `Rail`, `TopBar`, `StatusBar`, `ProjectPicker`, `BrandMark`, `PreferenceControls` (theme + language, rail and sign-in) |

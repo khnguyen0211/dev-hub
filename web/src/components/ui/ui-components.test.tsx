@@ -3,35 +3,37 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CodeView } from "./CodeView";
 import { Seg } from "./Seg";
-import { buildTree, Tree } from "./Tree";
+import { treeFromPaths } from "../../lib/tree-model";
+import { Tree } from "./Tree";
 
 afterEach(cleanup);
 
-describe("buildTree", () => {
-  it("nests files under their folders, folders first, and keeps empty structure folders", () => {
-    const root = buildTree([{ path: "docs" }, { path: "empty", open: true }], [
-      { path: "readme.md" }, { path: "docs/b.md" }, { path: "docs/a.md" }, { path: "src/x/y.cs" }]);
-    expect(root.children.map((c) => c.name)).toEqual(["docs", "empty", "src", "readme.md"]);
-    expect(root.children[0]!.children.map((c) => c.name)).toEqual(["a.md", "b.md"]);
-    expect(root.children[2]!.children[0]!.path).toBe("src/x");
-  });
-});
-
 describe("Tree", () => {
-  const files = [{ path: "docs/a.md" }, { path: "logs/run.log" }];
+  const nodes = treeFromPaths([], [{ path: "docs/a.md", size: "1 KB" }, { path: "logs/run.log", size: "2 KB" }],
+    { locked: false, newText: (r) => `new · r${r}` });
   it("selects a file by click and by keyboard", () => {
     const onSelect = vi.fn();
-    render(<Tree label="Files" folders={[]} files={files} onSelect={onSelect} />);
+    render(<Tree label="Files" nodes={nodes} onSelect={onSelect} />);
     fireEvent.click(screen.getByText("a.md"));
     fireEvent.keyDown(screen.getByText("run.log").parentElement!, { key: "Enter" });
-    expect(onSelect.mock.calls).toEqual([["docs/a.md"], ["logs/run.log"]]);
+    expect(onSelect.mock.calls.map((c) => c[0])).toEqual(["docs/a.md", "logs/run.log"]);
   });
   it("filters by name and collapses a folder", () => {
-    const { rerender } = render(<Tree label="Files" folders={[]} files={files} onSelect={() => {}} filter="run" />);
+    const { rerender } = render(<Tree label="Files" nodes={nodes} onSelect={() => {}} filter="run" />);
     expect(screen.queryByText("a.md")).toBeNull();
-    rerender(<Tree label="Files" folders={[]} files={files} onSelect={() => {}} />);
+    rerender(<Tree label="Files" nodes={nodes} onSelect={() => {}} />);
     fireEvent.click(screen.getByText("docs/"));
     expect(screen.queryByText("a.md")).toBeNull();
+  });
+  it("selects a folder when asked to, and opens only the folder that holds the selection", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<Tree label="Builds" nodes={nodes} onSelect={onSelect} selectFolders startClosed />);
+    expect(screen.queryByText("a.md")).toBeNull();
+    fireEvent.click(screen.getByText("docs/"));
+    expect(onSelect.mock.calls[0]![0]).toBe("docs");
+    rerender(<Tree label="Builds" nodes={nodes} onSelect={onSelect} selectFolders startClosed selected="docs" />);
+    expect(screen.getByText("a.md")).toBeTruthy();
+    expect(screen.queryByText("run.log")).toBeNull();
   });
 });
 

@@ -4,6 +4,9 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.modules.records.schemas import LogLine
+from app.shared.content_kind import ContentKind
+
 
 class BuildMeta(BaseModel):
     version: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9._+-]*$", examples=["1.4.2-rc4"])
@@ -17,6 +20,7 @@ class BuildFileOut(BaseModel):
     name: str
     size: int
     sha256: str
+    kind: ContentKind = Field(description="text, archive or binary; only text files are readable on dev-hub")
 
 
 class BuildOut(BaseModel):
@@ -31,6 +35,18 @@ class BuildOut(BaseModel):
     run_count: int = 0
     error_count: int = 0
     failed_runs: int = 0
+
+
+class BuildFileLinesOut(BaseModel):
+    version: str
+    file: str
+    total_lines: int
+    from_line: int
+    grep: str | None
+    lines: list[LogLine]
+    next_from_line: int | None
+    published_by: str
+    published_at: datetime
 
 
 class PinIn(BaseModel):

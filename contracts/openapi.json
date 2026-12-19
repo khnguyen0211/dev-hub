@@ -98,8 +98,83 @@
         "title": "BuildDetail",
         "type": "object"
       },
+      "BuildFileLinesOut": {
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "from_line": {
+            "title": "From Line",
+            "type": "integer"
+          },
+          "grep": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grep"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LogLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "next_from_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next From Line"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "published_by": {
+            "title": "Published By",
+            "type": "string"
+          },
+          "total_lines": {
+            "title": "Total Lines",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "file",
+          "total_lines",
+          "from_line",
+          "grep",
+          "lines",
+          "next_from_line",
+          "published_by",
+          "published_at"
+        ],
+        "title": "BuildFileLinesOut",
+        "type": "object"
+      },
       "BuildFileOut": {
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ContentKind",
+            "description": "text, archive or binary; only text files are readable on dev-hub"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -116,7 +191,8 @@
         "required": [
           "name",
           "size",
-          "sha256"
+          "sha256",
+          "kind"
         ],
         "title": "BuildFileOut",
         "type": "object"
@@ -1151,6 +1227,7 @@
         "type": "object"
       },
       "LogLine": {
+        "description": "One numbered line of a stored text file (run logs, build files).",
         "properties": {
           "n": {
             "title": "N",
@@ -1896,6 +1973,10 @@
             "title": "Is Text",
             "type": "boolean"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ContentKind",
+            "description": "text, archive or binary; only text files are readable on dev-hub"
+          },
           "line_count": {
             "anyOf": [
               {
@@ -1926,7 +2007,8 @@
           "sha256",
           "is_text",
           "line_count",
-          "error_count"
+          "error_count",
+          "kind"
         ],
         "title": "RunFileOut",
         "type": "object"
@@ -1970,6 +2052,11 @@
           "error_count": {
             "title": "Error Count",
             "type": "integer"
+          },
+          "errors_counted": {
+            "description": "True when at least one file is text, so error_count means something; false: shown as –",
+            "title": "Errors Counted",
+            "type": "boolean"
           },
           "files": {
             "items": {
@@ -2020,6 +2107,7 @@
           "summary",
           "environment",
           "error_count",
+          "errors_counted",
           "files",
           "pushed_by",
           "pulled_by",
@@ -3407,6 +3495,106 @@
           }
         },
         "summary": "Build File",
+        "tags": [
+          "builds and runs"
+        ]
+      }
+    },
+    "/api/v1/projects/{project}/builds/{version}/files/{name}/lines": {
+      "get": {
+        "operationId": "build_file_lines_api_v1_projects__project__builds__version__files__name__lines_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "From",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 400,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grep",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grep"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildFileLinesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Build File Lines",
         "tags": [
           "builds and runs"
         ]

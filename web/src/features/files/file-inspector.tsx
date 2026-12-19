@@ -48,7 +48,6 @@ export function FileInspector({ project, file, folder, version, onVersion }: {
           <p className="small" style={{ color: "var(--ink-2)" }}>{folder.description || t("No description.", "Chưa có mô tả.")}</p>
           <p className="xs muted mono" style={{ marginTop: 6 }}>
             {folder.allowed_extensions.length ? folder.allowed_extensions.join(" · ") : t("any file type", "mọi loại tệp")}
-            {folder.is_open ? ` · ${t("open to members", "member được tạo thư mục con")}` : ""}
           </p>
         </div>
       )}

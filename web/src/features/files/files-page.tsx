@@ -2,18 +2,19 @@
 // The revision and the open file live in the URL (?revision=&path=), so links from Overview and Builds land here.
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { useFolders } from "../../api/use-projects";
+import { useFolders, useProject } from "../../api/use-projects";
 import { useRevisions, useSearch, useTree } from "../../api/use-files";
 import { TopBar } from "../../components/layout/TopBar";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { HelpPopover } from "../../components/ui/HelpPopover";
-import { Icon } from "../../components/ui/Icon";
 import { Input } from "../../components/ui/Input";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
 import { Tree } from "../../components/ui/Tree";
 import { formatSize } from "../../lib/format";
 import { useT } from "../../lib/i18n";
+import { treeFromPaths } from "../../lib/tree-model";
 import { FileInspector } from "./file-inspector";
 import { FileViewer } from "./file-viewer";
 
@@ -28,6 +29,7 @@ export function FilesPage() {
   const [query, setQuery] = useState("");
   const tree = useTree(project, revision);
   const folders = useFolders(project);
+  const settings = useProject(project);
   const revisions = useRevisions(project);
   const search = useSearch(project, query, revision);
   const update = (next: Record<string, string | undefined>) => {
@@ -44,8 +46,13 @@ export function FilesPage() {
   const file = files.find((f) => f.path === path);
   const folderOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf("/"), 0));
   const folder = file ? folders.data?.find((f) => f.path === folderOf(file.path)) : undefined;
-  const treeFiles = useMemo(() => files.map((f) => ({ path: f.path, size: formatSize(f.size) })), [files]);
-  const treeFolders = useMemo(() => (folders.data ?? []).map((f) => ({ path: f.path, open: f.is_open, title: f.description })), [folders.data]);
+  // A lock on every folder when pushes may not create folders; "new · rN" on folders the newest push created.
+  const locked = settings.data?.push_creates_folders === false;
+  const newest = revisions.data?.reduce((n, r) => Math.max(n, r.number), 0);
+  const nodes = useMemo(() => treeFromPaths(folders.data ?? [],
+    files.map((f) => ({ path: f.path, size: formatSize(f.size), kind: f.kind })),
+    { locked, newestRevision: newest, newText: (r) => t(`new · r${r}`, `mới · r${r}`) }), [folders.data, files, locked, newest, t]);
+  const folderCount = (folders.data ?? []).filter((f) => f.path).length;
 
   return (
     <>
@@ -71,8 +78,7 @@ export function FilesPage() {
           <div className="flt">
             <Input icon="filter" placeholder={t("Filter by name", "Lọc theo tên")} value={filter} onChange={(e) => setFilter(e.target.value)} />
           </div>
-          <div className="shelf-h build" style={{ cursor: "default" }}>
-            <Icon name="folder" small /><span className="lbl ellip">{project}/</span>
+          <ProjectTreeHeader project={project} side="dev">
             <select className="sel" aria-label={t("Revision", "Revision")} value={revision ?? ""}
               onChange={(e) => update({ revision: e.target.value || undefined, version: undefined })}>
               <option value="">{tree.data && !revision ? `r${tree.data.revision}` : t("newest", "mới nhất")}</option>
@@ -81,14 +87,14 @@ export function FilesPage() {
             <HelpPopover title={t("Revisions", "Revision")}>{t(
               "Every accepted push makes one revision. Pick an older one to see the files as they were then.",
               "Mỗi lần push được nhận tạo một revision. Chọn revision cũ để xem tệp như lúc đó.")}</HelpPopover>
-          </div>
+          </ProjectTreeHeader>
           <div className="scroll">
             {tree.isPending ? <Skeleton lines={8} />
               : tree.isError ? <ErrorState error={tree.error} onRetry={() => tree.refetch()} />
-              : files.length === 0 && treeFolders.length <= 1
+              : files.length === 0 && folderCount === 0
                 ? <EmptyState icon="files" title={t("No files yet", "Chưa có tệp")}><code>devhub push</code></EmptyState>
-                : <Tree label={t("Project files", "Tệp dự án")} folders={treeFolders} files={treeFiles} selected={path} filter={filter}
-                    onSelect={(p) => update({ path: p, version: undefined })} />}
+                : <Tree label={t("Project files", "Tệp dự án")} nodes={nodes} selected={path} filter={filter}
+                    onSelect={(p, node) => { if (node.kind === "file") update({ path: p, version: undefined }); }} />}
           </div>
         </section>
         <section className="viewer" aria-label={t("Viewer", "Xem tệp")}>

@@ -11,10 +11,10 @@ import { useT } from "../../lib/i18n";
 import { ErrorText } from "../../components/ui/ErrorText";
 
 export type FolderDraft = {
-  id?: string; path: string; description: string; types: string; open: boolean;
+  id?: string; path: string; description: string; types: string;
   subfolders: ScannedFolder[]; withSubfolders: boolean; truncated: boolean;
 };
-export const emptyDraft: FolderDraft = { path: "", description: "", types: "", open: false, subfolders: [], withSubfolders: true, truncated: false };
+export const emptyDraft: FolderDraft = { path: "", description: "", types: "", subfolders: [], withSubfolders: true, truncated: false };
 
 export function FolderDialog({ draft, setDraft, onSave, busy, error }: {
   draft: FolderDraft | null; setDraft: (d: FolderDraft | null) => void; onSave: () => void; busy: boolean; error: Error | null;
@@ -36,16 +36,17 @@ export function FolderDialog({ draft, setDraft, onSave, busy, error }: {
       footer={<><Button onClick={() => setDraft(null)}>{t("Cancel", "Huỷ")}</Button>
         <Button variant="ink" onClick={onSave} disabled={busy || !draft?.path.trim()}>{t("Save", "Lưu")}</Button></>}>
       {draft && <>
-        {error && <Note tone="fail"><ErrorText error={error} /></Note>}
         <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
           <div className="grow">
             <Input label={t("Path", "Đường dẫn")} value={draft.path} disabled={Boolean(draft.id)} placeholder="bench-notes"
+              className={error ? "bad" : undefined} aria-invalid={Boolean(error)}
               onChange={(e) => setDraft({ ...draft, path: e.target.value })} />
           </div>
           {!draft.id && <Button icon="folder" onClick={browse} disabled={scanning} style={{ height: 34 }}
             title={t("Pick a folder on this computer: its name, file types and sub-folders fill the form", "Chọn một thư mục trên máy: tên, loại tệp và thư mục con được điền sẵn")}>
             {scanning ? t("Reading…", "Đang đọc…") : t("Browse…", "Chọn…")}</Button>}
         </div>
+        {error && <div className="field"><span className="err" role="alert"><ErrorText error={error} /></span></div>}
         <div className="field">
           <label htmlFor="folder-desc">{t("Description (agents read it to choose where a file goes)", "Mô tả (agent đọc để chọn nơi đặt tệp)")}</label>
           <textarea id="folder-desc" className="input" rows={3} value={draft.description}
@@ -53,8 +54,6 @@ export function FolderDialog({ draft, setDraft, onSave, busy, error }: {
         </div>
         <Input label={t("Allowed types (empty = any)", "Loại tệp cho phép (trống = mọi loại)")} placeholder=".md .txt" value={draft.types}
           onChange={(e) => setDraft({ ...draft, types: e.target.value })} />
-        <label className="row small"><input type="checkbox" checked={draft.open} onChange={(e) => setDraft({ ...draft, open: e.target.checked })} />
-          {t("Open: members may create sub-folders inside", "Mở: member được tạo thư mục con bên trong")}</label>
         {subs.length > 0 && <div className="col" style={{ gap: 6 }}>
           <label className="row small"><input type="checkbox" checked={draft.withSubfolders}
             onChange={(e) => setDraft({ ...draft, withSubfolders: e.target.checked })} />
@@ -64,8 +63,8 @@ export function FolderDialog({ draft, setDraft, onSave, busy, error }: {
           </ul>}
         </div>}
         {draft.truncated && <Note tone="wait">{t("The folder is large: only its first 5,000 entries were read.", "Thư mục lớn: chỉ đọc 5.000 mục đầu tiên.")}</Note>}
-        {!draft.id && <p className="xs muted">{t("Only names are read; no file is uploaded. Push files later with devhub push or your agent.",
-          "Chỉ đọc tên; không tệp nào được tải lên. Đẩy tệp sau bằng devhub push hoặc agent.")}</p>}
+        {!draft.id && <p className="xs muted">{t("Only names are read; no file is uploaded. Push files later with devhub push or your agent. Missing parent folders are created too.",
+          "Chỉ đọc tên; không tệp nào được tải lên. Đẩy tệp sau bằng devhub push hoặc agent. Thư mục cha còn thiếu cũng được tạo.")}</p>}
       </>}
     </Dialog>
   );

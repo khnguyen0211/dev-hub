@@ -1,4 +1,5 @@
-// A run file as numbered lines, 400 per page, with a case-insensitive filter (server-side grep). Text only.
+// A run file as numbered lines, 400 per page, with a case-insensitive filter (server-side grep). Text files only:
+// the page shows archives and binaries with FileKindPanel.
 import { useState } from "react";
 import { useLogSlice } from "../../api/use-builds-runs";
 import { Button } from "../../components/ui/Button";
@@ -10,12 +11,12 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { downloadUrl } from "../../lib/api";
 import { useT } from "../../lib/i18n";
 
-export function LogViewer({ project, run, file, isText }: { project: string; run: number; file: string; isText: boolean }) {
+export function LogViewer({ project, run, file }: { project: string; run: number; file: string }) {
   const t = useT();
   const [grep, setGrep] = useState("");
   const [applied, setApplied] = useState("");
   const [from, setFrom] = useState(1);
-  const slice = useLogSlice(project, isText ? run : undefined, file, from, applied);
+  const slice = useLogSlice(project, run, file, from, applied);
   const href = downloadUrl(`/api/v1/projects/${encodeURIComponent(project)}/runs/${run}/files/${encodeURIComponent(file)}`);
   return (
     <>
@@ -33,8 +34,7 @@ export function LogViewer({ project, run, file, isText }: { project: string; run
         </a>
       </div>
       <div className="scroll">
-        {!isText ? <p className="small muted" style={{ padding: 14 }}>{t("Binary file: download it.", "Tệp nhị phân: hãy tải về.")}</p>
-          : slice.isPending ? <Skeleton lines={12} />
+        {slice.isPending ? <Skeleton lines={12} />
           : slice.isError ? <ErrorState error={slice.error} onRetry={() => slice.refetch()} />
           : (
             <>

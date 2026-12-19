@@ -30,6 +30,7 @@ export function ProjectsPage() {
   const [open, setOpen] = useState(params.get("new") === "1"); // the Invitations page links here
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [createsFolders, setCreatesFolders] = useState(true);
   const permissions = detail.data?.permissions ?? [];
 
   return (
@@ -84,12 +85,19 @@ export function ProjectsPage() {
       </div>
       <Dialog open={open} onOpenChange={setOpen} title={t("New project", "Dự án mới")}
         footer={<><Button onClick={() => setOpen(false)}>{t("Cancel", "Huỷ")}</Button>
-          <Button variant="ink" disabled={!name || create.isPending} onClick={() => create.mutate({ name, description }, {
-            onSuccess: (p) => { setOpen(false); setName(""); setDescription(""); setParams({ project: p.name }); } })}>{t("Create", "Tạo")}</Button></>}>
+          <Button variant="ink" disabled={!name || create.isPending} onClick={() => create.mutate({ name, description, push_creates_folders: createsFolders }, {
+            onSuccess: (p) => { setOpen(false); setName(""); setDescription(""); setCreatesFolders(true); setParams({ project: p.name }); } })}>{t("Create", "Tạo")}</Button></>}>
         {create.error && <Note tone="fail"><ErrorText error={create.error} /></Note>}
         <Input label={t("Name", "Tên")} placeholder="sample-project" value={name} onChange={(e) => setName(e.target.value)} autoFocus
           hint={t("2–63 lowercase letters, digits and dashes", "2–63 ký tự: chữ thường, số và dấu gạch")} />
         <Input label={t("Description", "Mô tả")} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <label className="opt small">
+          <input type="checkbox" checked={createsFolders} onChange={(e) => setCreatesFolders(e.target.checked)} />
+          <span><b>{t("Pushes create folders", "Push được tạo folder")}</b><br />
+            <span className="xs muted">{t("Agents and users (owners, members) create folders at any level when they push. Can be changed later in Structure.",
+              "Agent và người dùng (owner, member) tạo folder ở mọi cấp khi push. Đổi được sau trong Structure.")}</span></span>
+        </label>
+        <p className="xs muted">{t("A new project is an empty root folder.", "Project mới là folder gốc rỗng.")}</p>
       </Dialog>
     </>
   );

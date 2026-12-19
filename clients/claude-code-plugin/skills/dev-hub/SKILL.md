@@ -78,6 +78,6 @@ or ask the user, then retry once.
 | Start a project from a folder (you become its owner) | `devhub init <project> --from .` (plan only), then add `--yes` |
 | Publish a build | `devhub publish-build 1.4.2-rc4 out/Setup.msi --commit <sha> --notes "…"` (files only) |
 | Test machine gets the newest build | `devhub pull-build` (SHA-256 verified) |
-| Test machine reports a run | `devhub push-run <name> --build 1.4.2-rc4 --status fail --env device=W30 logs/bench.log logs/ui.log` (files only; zip a folder first: archives are stored, never opened) |
+| Test machine reports a run | `devhub push-run <name> --build 1.4.2-rc4 --status fail --env device=W30 logs/bench.log logs/ui.log` (files only, up to 100 per run, 20 per build; zip a folder first: archives are stored, never opened, so `read_run_log` refuses them and names the pull command) |
 | Explain a build's behaviour | `search`/`read_file` with `build: "1.4.2-rc4"` |
 | Find the cause of a failed run | `list_runs` with `has_errors: true`, then `read_run_log` with `grep: "ERROR"` |

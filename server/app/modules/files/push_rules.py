@@ -78,7 +78,9 @@ def expected_version(item: PushItem, ctx: PushContext) -> int | None:
 
 
 def listed_once(item: PushItem, _ctx: PushContext, state: PushState) -> Problem | None:
-    return FILES.problem("listed_twice", item.path, path=item.path) if item.path in state.seen else None
+    if item.path not in state.seen:
+        return None
+    return COMMON.problem("listed_twice", item.path, name=item.path, call="push", item="path")
 
 
 def valid_path(item: PushItem, _ctx: PushContext, _state: PushState) -> Problem | None:

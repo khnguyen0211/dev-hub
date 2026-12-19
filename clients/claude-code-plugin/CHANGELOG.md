@@ -2,6 +2,13 @@
 
 Every change users must receive bumps `version` in `.claude-plugin/plugin.json` and adds a line here.
 
+## 0.3.1 — unreleased
+
+Released with server 0.3.0 (plan 005 T18).
+
+- The `dev-hub` skill names the file limits (100 per run, 20 per build) and says that archives and binary files are
+  not readable on dev-hub: download them with the pull command the refusal names.
+
 ## 0.3.0 — 2026-12-19
 
 Works with server 0.2.0 and newer; the new answers below need server 0.3.0 (plan 005).

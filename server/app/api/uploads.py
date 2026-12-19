@@ -125,11 +125,10 @@ def as_streams(parts: dict[int, UploadFile]) -> dict[int, BinaryIO]:
 
 
 def named_streams(parts: dict[int, UploadFile]) -> list[tuple[str, BinaryIO]]:
-    """Build and run files in part order, named by their upload file name."""
-    return [
-        ((part.filename or f"file{index}").rsplit("/", 1)[-1].rsplit("\\", 1)[-1], part.file)
-        for index, part in sorted(parts.items())
-    ]
+    """Build and run files in part order, named by their upload file name: a name with a folder is refused by the
+    records rules (plan 005 FR-6), not cut down here. (python-multipart itself keeps only the last part of an absolute
+    Windows name such as `C:\\out\\Setup.exe`; the CLI and browsers send plain names.)"""
+    return [(part.filename or f"file{index}", part.file) for index, part in sorted(parts.items())]
 
 
 def multipart_openapi(field: str, description: str) -> dict[str, Any]:

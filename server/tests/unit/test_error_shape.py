@@ -6,7 +6,7 @@ from pydantic import BaseModel, ValidationError
 from app.mcp.errors import MAX_PROBLEM_LINES, format_tool_error, tool_error_text
 from app.modules.files.problems import FILES
 from app.shared.errors import Conflict, Forbidden, InvalidInput, PushRefused, retry_fix
-from app.shared.problems import Problem, validation_problems
+from app.shared.problems import COMMON, Problem, validation_problems
 
 
 def test_to_dict_has_cause_fix_and_legacy_message() -> None:
@@ -41,7 +41,10 @@ def test_fix_is_required() -> None:
 
 
 def test_tool_text_has_code_cause_fix_and_problem_lines() -> None:
-    problems = [FILES.problem("listed_twice", "a.md", path="a.md"), Problem("x_y", "", "Cause.", "Do it.")]
+    problems = [
+        COMMON.problem("listed_twice", "a.md", name="a.md", call="push", item="path"),
+        Problem("x_y", "", "Cause.", "Do it."),
+    ]
     text = format_tool_error(PushRefused("Refused.", fix="Fix each.", problems=problems))
     assert text.splitlines() == [
         "push_refused: Refused.",
