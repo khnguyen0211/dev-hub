@@ -27,7 +27,8 @@
   template. A test formats every entry and refuses duplicate codes.
 - **REST** (additive): `{"error": {code, message, cause, fix, details}}`; `details.problems[]` items are
   `{path, code, message, fix}` where `message` is the problem's cause. The top-level `message` stays, as cause
-  followed by fix, for clients older than 0.3.0. Top-level codes and HTTP statuses do not change.
+  followed by fix, for clients older than 0.3.0, and so does `where` in validation problems (same value as `path`).
+  Top-level codes and HTTP statuses do not change.
 - **MCP**: the error text is `code: cause`, then `Fix: fix`, then one line per problem
   `- path [code]: cause Fix: fix` (at most 20, then a count).
 - **CLI** prints `error:` cause and `fix:` fix, then the problems; the **web** shows the cause and "Fix:" (and a
