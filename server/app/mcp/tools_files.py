@@ -9,7 +9,7 @@ from app.mcp.presenters import SearchResult, search_result
 from app.mcp.server import ToolContext, current_user, tool_errors
 from app.modules.files.schemas import FileEntry, PushResult
 from app.modules.overview.schemas import ProjectSummary
-from app.modules.projects.schemas import FolderOut
+from app.modules.projects.schemas import PUSH_CREATES_FOLDERS, FolderOut
 from app.shared.content import Origin, wrap_content
 from app.shared.text import number_lines
 
@@ -30,6 +30,7 @@ class ProjectInfo(BaseModel):
     role: str
     revision: int
     permissions: list[str]
+    push_creates_folders: bool = Field(description=PUSH_CREATES_FOLDERS)
     newest_build: str | None
     folders: list[FolderOut]
 
@@ -71,7 +72,8 @@ def register(server: MCPServer[Any]) -> None:
     async def get_project(project: Project) -> ProjectInfo:
         """Show a project's folder structure with the owners' description and allowed file types of each folder,
         your role and permissions, the newest revision and build. Read it before push_files: a file goes into
-        the folder whose description fits it; ask the user when no folder fits (only an owner adds folders)."""
+        the folder whose description fits it; a push creates the folders a path needs when push_creates_folders is
+        true; otherwise put files in existing folders or ask a project owner."""
         actor = current_user()
         async with ToolContext.services() as services:
             info = await services.projects.get(actor, project)
@@ -81,8 +83,9 @@ def register(server: MCPServer[Any]) -> None:
                 role=info.role,
                 revision=summary.revision,
                 permissions=info.permissions,
+                push_creates_folders=info.push_creates_folders,
                 newest_build=summary.newest_build,
-                folders=await services.projects.folders(actor, project),
+                folders=await services.folders.folders(actor, project),
             )
 
     @server.tool()
@@ -181,9 +184,12 @@ def register(server: MCPServer[Any]) -> None:
         dry_run: Annotated[bool, Field(description="true: only show the plan, store nothing")] = True,
     ) -> PushResult:
         """Add or update small text files (notes, findings) in a project; at most 20 files, 1 MB each.
-        Defaults to a dry run: show the user the plan (add, update, unchanged), then call again with dry_run false.
-        Paths must be in an existing folder that takes the file type (get_project); the push is refused as a
-        whole otherwise, listing every bad path. To change a file, pass the version you read as base_version.
+        Defaults to a dry run: show the user the plan (add, update, unchanged, and created_folders: the folders
+        the push would create), then call again with dry_run false.
+        Paths may name folders that do not exist yet: the push creates them when the project's
+        push_creates_folders is true (a new folder takes the file types of its parent). Names ignore letter case:
+        use the existing spelling of a folder. A folder must take the file type (get_project); the push is refused
+        as a whole otherwise, listing every bad path. To change a file, pass the version you read as base_version.
         Never send secrets. Files on disk, binaries and large files: use `devhub push`."""
         async with ToolContext.services() as services:
             return await services.files.push_text(

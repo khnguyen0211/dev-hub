@@ -12,6 +12,7 @@ from devhub_cli import commands_files as cf
 from devhub_cli.config import CliError
 from devhub_cli.http import ApiError, Client
 from devhub_cli.output import Out
+from devhub_cli.record_files import RecordFilesRefused
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -56,11 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("path")
     p.add_argument("--description", default="")
     p.add_argument("--types", default="", help="allowed extensions, comma separated, e.g. .md,.txt")
-    p.add_argument("--open", action="store_true", help="members may create sub-folders inside it")
 
     p = sub.add_parser("publish-build", help="upload a build (installer, binaries) linked to the newest revision")
     p.add_argument("version")
-    p.add_argument("files", nargs="+")
+    p.add_argument("files", nargs="+", help="files of the build (zip a folder first)")
     p.add_argument("--commit", help="git commit the build was made from")
     p.add_argument("--notes", default="")
     p.add_argument("--revision", type=int, help="project revision (default: newest)")
@@ -73,7 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("push-run", help="upload a test run's logs, linked to a build")
     p.add_argument("name")
-    p.add_argument("files", nargs="+", help="log files or folders")
+    p.add_argument("files", nargs="+", help="log files (zip a folder first)")
     p.add_argument("--build")
     p.add_argument("--status", choices=["pass", "fail", "unknown"], default="unknown")
     p.add_argument("--summary", default="")
@@ -107,7 +107,7 @@ def dispatch(args: argparse.Namespace, out: Out, cwd: Path) -> int:
         case "pull":
             return cf.cmd_pull(client, out, cwd, args.folder, args.revision, args.build, args.force)
         case "mkdir":
-            return cf.cmd_mkdir(client, out, cwd, args.path, args.description, args.types, args.open)
+            return cf.cmd_mkdir(client, out, cwd, args.path, args.description, args.types)
         case "publish-build":
             return br.cmd_publish_build(client, out, cwd, args.project, args.version, args.files, args.commit,
                                         args.notes, args.revision)
@@ -126,8 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     out = Out(args.json)
     try:
         return dispatch(args, out, Path.cwd())
-    except ApiError as exc:
-        out.error(str(exc), {"code": exc.error_code, "details": exc.details})
+    except (ApiError, RecordFilesRefused) as exc:
+        out.error("\n".join(exc.lines()), exc.data())
         return exc.code
     except CliError as exc:
         out.error(str(exc))

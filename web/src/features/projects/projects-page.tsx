@@ -17,6 +17,7 @@ import { DeleteProjectPanel } from "./delete-project-panel";
 import { PendingInvitations } from "./pending-invitations";
 import { ProjectUsersPanel } from "./project-users-panel";
 import { StructurePanel } from "./structure-panel";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 export function ProjectsPage() {
   const t = useT();
@@ -85,7 +86,7 @@ export function ProjectsPage() {
         footer={<><Button onClick={() => setOpen(false)}>{t("Cancel", "Huỷ")}</Button>
           <Button variant="ink" disabled={!name || create.isPending} onClick={() => create.mutate({ name, description }, {
             onSuccess: (p) => { setOpen(false); setName(""); setDescription(""); setParams({ project: p.name }); } })}>{t("Create", "Tạo")}</Button></>}>
-        {create.error && <Note tone="fail">{create.error.message}</Note>}
+        {create.error && <Note tone="fail"><ErrorText error={create.error} /></Note>}
         <Input label={t("Name", "Tên")} placeholder="sample-project" value={name} onChange={(e) => setName(e.target.value)} autoFocus
           hint={t("2–63 lowercase letters, digits and dashes", "2–63 ký tự: chữ thường, số và dấu gạch")} />
         <Input label={t("Description", "Mô tả")} value={description} onChange={(e) => setDescription(e.target.value)} />

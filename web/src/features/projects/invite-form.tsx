@@ -8,6 +8,7 @@ import { Icon } from "../../components/ui/Icon";
 import { Input } from "../../components/ui/Input";
 import { Note } from "../../components/ui/Note";
 import { useT } from "../../lib/i18n";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 export function InvitationLink({ link, email }: { link: string; email: string }) {
   const t = useT();
@@ -38,7 +39,7 @@ export function InviteForm({ project }: { project: string }) {
           <option value="member">member</option><option value="owner">owner</option></select>
         <Button type="submit" variant="ink" disabled={!email || invite.isPending}>{t("Invite", "Mời")}</Button>
       </form>
-      {invite.error && <div style={{ padding: "0 14px 12px", background: "var(--sunken)" }}><Note tone="fail">{invite.error.message}</Note></div>}
+      {invite.error && <div style={{ padding: "0 14px 12px", background: "var(--sunken)" }}><Note tone="fail"><ErrorText error={invite.error} /></Note></div>}
       {made && (
         <div className="panel-b col" style={{ gap: 8, borderTop: "1px solid var(--line)" }} role="status">
           <div className="row" style={{ gap: 8 }}><span style={{ color: "var(--pass)" }}><Icon name="check" small /></span>

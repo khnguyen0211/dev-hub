@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.files.models import FileVersion, Revision
+from app.shared.names import name_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +20,7 @@ class StoredContent:
     content_type: str
     text_content: str | None = None
     line_count: int | None = None
+    kind: str = "binary"  # ContentKind of shared/content_kind.py; a deletion keeps the default
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +40,9 @@ class NewRevision:
     user_id: UUID
     device_id: UUID | None
     client_key: str | None
+
+
+KEY_CHUNK = 10_000  # bound parameters per statement, well below the 32767 asyncpg accepts
 
 
 class FilesRepository:
@@ -62,6 +67,7 @@ class FilesRepository:
             FileVersion(
                 project_id=revision.project_id,
                 path=v.path,
+                path_key=name_key(v.path),
                 folder_id=v.folder_id,
                 version=v.version,
                 revision_id=row.id,
@@ -69,6 +75,7 @@ class FilesRepository:
                 sha256=v.content.sha256,
                 size=v.content.size,
                 content_type=v.content.content_type,
+                kind=v.content.kind,
                 text_content=v.content.text_content,
                 line_count=v.content.line_count,
             )
@@ -89,7 +96,9 @@ class FilesRepository:
         return list(
             (
                 await self.session.scalars(
-                    select(FileVersion).where(FileVersion.revision_id == revision_id).order_by(FileVersion.path)
+                    select(FileVersion)
+                    .where(FileVersion.revision_id == revision_id)
+                    .order_by(FileVersion.path.collate("C"))  # the order of the first answer (code points)
                 )
             ).all()
         )
@@ -105,6 +114,22 @@ class FilesRepository:
             .ext(distinct_on(FileVersion.path))
         )
         return {v.path: v for v in await self.session.scalars(query)}
+
+    async def live_paths_by_key(self, project_id: UUID, keys: list[str]) -> dict[str, str]:
+        """key → path of the newest version of each path whose name key is in `keys`, when it is not a deletion.
+
+        In chunks: a push of 2000 deep paths can name more keys than one statement may bind (asyncpg: 32767)."""
+        found: dict[str, str] = {}
+        for start in range(0, len(keys), KEY_CHUNK):
+            query = (
+                select(FileVersion.path, FileVersion.path_key, FileVersion.sha256)
+                .where(FileVersion.project_id == project_id, FileVersion.path_key.in_(keys[start : start + KEY_CHUNK]))
+                .order_by(FileVersion.path, FileVersion.version.desc())
+                .ext(distinct_on(FileVersion.path))
+            )
+            rows = (await self.session.execute(query)).all()
+            found.update({key: path for path, key, sha256 in rows if sha256 is not None})
+        return found
 
     def _as_of(self, project_id: UUID, revision: int):  # type: ignore[no-untyped-def]
         """Subquery: the newest version of every path at `revision` (deletions included)."""

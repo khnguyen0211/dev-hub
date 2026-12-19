@@ -20,6 +20,7 @@ from app.modules.files.service import FilesService
 from app.modules.projects.schemas import ProjectRef
 from app.modules.projects.service import ProjectsService
 from app.shared.actor import Actor
+from app.shared.content_kind import ContentKind
 from app.shared.errors import InvalidInput, NotFound
 from app.shared.paging import clamp_limit, decode_cursor, encode_cursor
 from app.shared.ports import RawFile
@@ -63,7 +64,7 @@ class FileReadsService:
         ref = await self.projects.require(actor, project)
         history = await self.repo.history(ref.id, path)
         if not history:
-            raise NotFound(f"{path} has never existed in {project}.")
+            raise NotFound(f"{path} has never existed in {project}.", fix="Use a path that list_files shows.")
         return [
             FileVersionOut(
                 version=v.version,
@@ -71,6 +72,7 @@ class FileReadsService:
                 deleted=v.sha256 is None,
                 sha256=v.sha256,
                 size=v.size,
+                kind=ContentKind(v.kind),
                 pushed_by=author,
                 pushed_at=v.created_at,
             )
@@ -92,8 +94,9 @@ class FileReadsService:
         found = await self._find(ref, path, revision, build, version)
         if found.text_content is None:
             raise InvalidInput(
-                f"{path} is not a text file (or is over {self.ctx.settings.text_max_bytes} bytes); "
-                "download it with `devhub pull` instead."
+                f"{path} is not a text file, or is over {self.ctx.settings.text_max_bytes} bytes; dev-hub reads only "
+                "such text.",
+                fix="Download it with `devhub pull` and open it on your computer.",
             )
         size = max(1, min(limit, MAX_SLICE))
         picked = slice_lines(found.text_content, from_line, size)
@@ -127,7 +130,10 @@ class FileReadsService:
     ) -> SearchOut:
         ref = await self.projects.require(actor, project)
         if not query.strip() or len(query) > 200:
-            raise InvalidInput("Give a search query of 1 to 200 characters, for example: ClearDisplay ack.")
+            raise InvalidInput(
+                "The search query is empty or longer than 200 characters.",
+                fix="Give a query of 1 to 200 characters, for example: ClearDisplay ack.",
+            )
         at = await self.files.resolve_revision(ref, revision, build)
         size = clamp_limit(limit, default=20, maximum=50)
         words = [w.strip('"').lower() for w in query.split() if not w.startswith("-") and w.strip('"')]
@@ -160,7 +166,9 @@ class FileReadsService:
             at = await self.files.resolve_revision(ref, revision, build)
             found = await self.repo.file_at(ref.id, path, at)
         if found is None or found.sha256 is None:
-            raise NotFound(f"{path} is not in {ref.name} at that point; list_files shows what exists.")
+            raise NotFound(
+                f"{path} is not in {ref.name} at that revision.", fix="Use a path that list_files shows for it."
+            )
         return found
 
     async def _author(self, version: FileVersion) -> str:
@@ -176,6 +184,7 @@ def _entry(version: FileVersion, author: str) -> FileEntry:
         size=version.size,
         sha256=version.sha256 or "",
         is_text=version.text_content is not None,
+        kind=ContentKind(version.kind),
         content_type=version.content_type,
         pushed_by=author,
         pushed_at=version.created_at,

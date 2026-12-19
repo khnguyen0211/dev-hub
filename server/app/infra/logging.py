@@ -68,6 +68,8 @@ class RequestLogMiddleware:
         incoming = headers.get(b"x-request-id", b"").decode("latin-1")
         rid = incoming if re.fullmatch(r"[A-Za-z0-9-]{8,64}", incoming) else uuid.uuid4().hex[:16]
         token = request_id_var.set(rid)
+        # Also in the scope: the last-resort error handler runs outside this middleware, after the variable is reset.
+        scope.setdefault("state", {})["request_id"] = rid
         started, status = time.perf_counter(), 500
 
         async def send_with_id(message: Message) -> None:

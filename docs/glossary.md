@@ -12,7 +12,7 @@ until then the code still has machines (ADR 0006).
 | **user** | A person with an e-mail, a display name and a password. Signs in on the web. The only subject of roles and tokens. Stored in `users` | "account", "people", "person": not used |
 | **role** | What a user may do in one project: `owner` or `member`. One role per user per project (`project_members`) | a workspace-wide role (none exists after plan 003) |
 | **owner** (role) | A user who may change the project's structure, delete files, pin builds, invite users, change roles, remove users, delete the project. Whoever creates a project is its owner. A project always has at least one owner | the server admin |
-| **member** (role) | A user who may read, search, pull, add and update files, publish builds, push runs, and create sub-folders in open folders | the list of a project's users (that list is "users of the project") |
+| **member** (role) | A user who may read, search, pull, add and update files, publish builds, push runs, and create folders when the project's **pushes create folders** setting is on | the list of a project's users (that list is "users of the project") |
 | **users of a project** | Every user with a role in the project, owners included. UI panel "Users", API `/projects/{project}/users` (plan 003) | — |
 | **admin** | The user created by the server command `create-owner` (`users.is_admin`, plan 003). Sees server-wide things such as storage status. Not a project role | owner (role) |
 | **invitation** | An offer to one e-mail to join one project with one role. Pending until accepted, declined, withdrawn, or expired (7 days). The only way a new user is created besides `create-owner` (plan 003) | — |
@@ -35,7 +35,9 @@ until then the code still has machines (ADR 0006).
 | Term | Meaning |
 |---|---|
 | **project** | A folder of shared files, with builds and runs, whose structure its owners set (ADR 0005) |
-| **folder**, **structure** | The project's folder tree with a description and allowed file types per folder. An **open folder** lets members create sub-folders |
+| **folder**, **structure** | The project's folder tree with a description and allowed file types per folder. A new folder takes the file types of its parent |
+| **pushes create folders** (`push_creates_folders`) | The project setting (on by default) that lets a push create the folders its paths need and members create folders; off: only owners add folders. Replaces "open folder" (`is_open`, deprecated since 0.3.0) |
+| **name key** (`path_key`) | A name with letter case ignored (NFC + casefold): two names with one key clash, and a folder and a file never share one |
 | **file**, **version**, **revision** | A file has versions; each push makes one **revision** of the project (`r14`). No push deletes a file |
 | **build** | An installer or package (`.msi`, `.exe`) with SHA-256, published from a revision; may be **pinned** to keep it |
 | **run** | One test of a build: environment, status and **run logs**; pulled by other users' devices |

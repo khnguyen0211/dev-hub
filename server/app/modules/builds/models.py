@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infra.db import Base, created_at_column, uuid_pk
@@ -28,10 +28,15 @@ class Build(Base):
 
 class BuildFile(Base):
     __tablename__ = "build_files"
-    __table_args__ = (UniqueConstraint("build_id", "name"),)
+    __table_args__ = (
+        UniqueConstraint("build_id", "name"),
+        CheckConstraint("kind in ('text', 'archive', 'binary')", name="kind"),
+    )
     id: Mapped[UUID] = uuid_pk()
     build_id: Mapped[UUID] = mapped_column(ForeignKey("builds.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(Text)
     sha256: Mapped[str] = mapped_column(String(64))
     size: Mapped[int] = mapped_column(BigInteger)
     content_type: Mapped[str] = mapped_column(Text, default="application/octet-stream")
+    kind: Mapped[str] = mapped_column(Text, default="binary", server_default="binary")  # shared/content_kind.py
+    line_count: Mapped[int | None] = mapped_column(Integer)  # text files only

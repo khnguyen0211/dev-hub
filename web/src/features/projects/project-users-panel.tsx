@@ -16,6 +16,7 @@ import { absoluteTime, relativeTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { InviteForm } from "./invite-form";
 import { RolesHelp } from "./roles-help";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 type Pending = { kind: "leave" | "remove"; user: ProjectUser };
 
@@ -36,7 +37,7 @@ export function ProjectUsersPanel({ project, canManage, onLeft }: { project: str
   return (
     <Panel flush title={t("Users", "Người dùng")} help={<RolesHelp />}
       actions={!canManage && <span className="xs muted">{t("Only owners invite or change roles.", "Chỉ owner mời hoặc đổi vai trò.")}</span>}>
-      {error && <div style={{ padding: "12px 14px 0" }}><Note tone="fail">{error.message}</Note></div>}
+      {error && <div style={{ padding: "12px 14px 0" }}><Note tone="fail"><ErrorText error={error} /></Note></div>}
       {users.isPending ? <Skeleton lines={3} /> : users.isError ? <ErrorState error={users.error} onRetry={() => users.refetch()} /> : (
         <table className="tbl" aria-label={t("Users", "Người dùng")}>
           <thead><tr><th>{t("User", "Người dùng")}</th><th>{t("Role here", "Vai trò ở đây")}</th><th>{t("Devices used here", "Thiết bị dùng ở đây")}</th>

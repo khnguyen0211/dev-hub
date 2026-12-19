@@ -30,4 +30,5 @@ def test_web_session_passes_and_device_is_refused() -> None:
     with pytest.raises(Forbidden) as refused:
         require_web_session(_actor("dev-pc"), "Inviting a user")
     assert refused.value.details == {"reason": "web_session_required"}
-    assert "Inviting a user needs the web" in refused.value.message
+    assert refused.value.cause.startswith("Inviting a user is done only in a web session")
+    assert "sign in to dev-hub in a browser" in refused.value.fix

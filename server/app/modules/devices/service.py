@@ -45,7 +45,9 @@ class DevicesService:
         require_web_session(actor, "Revoking a device")
         device = await self.repo.lock_live_device(actor.user_id, device_id)
         if device is None:
-            raise NotFound("You have no connected device with this id.")
+            raise NotFound(
+                "You have no connected device with this id.", fix="List your devices (My devices) and use one of them."
+            )
         (out,) = await self._out(actor, [device])
         await self.repo.revoke_device(device, self.ctx.clock.now())
         self.activity.record(actor, None, "revoke_device", "device", f"revoked {device.name}")
@@ -67,7 +69,7 @@ class DevicesService:
             or await self.repo.live_device(user_id, name)
         )
         if device is None:  # the winner was revoked in between
-            raise Conflict(f"Device {name} changed meanwhile; try again.")
+            raise Conflict(f"Device {name} was revoked while it was being connected.", fix="Connect the device again.")
         return _ref(device)
 
     async def devices_by_ids(self, ids: list[UUID]) -> dict[UUID, DeviceRef]:

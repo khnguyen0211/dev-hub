@@ -1,31 +1,27 @@
-"""Push planning without I/O: decides for each file add, update or unchanged, or lists every problem.
+"""Push planning without I/O: runs the push rules, then decides for each file add, update or unchanged and which
+folders the push creates, or lists every problem (plan 005 D5.1).
 
 A push is accepted as a whole or refused as a whole (ADR 0005); this function is that rule.
 """
 
 from dataclasses import dataclass, field
+from uuid import UUID
 
-from app.modules.projects.domain import extension_allowed, parent_of, path_problem
+from app.modules.files.push_rules import (
+    PUSH_BATCH_RULES,
+    PUSH_RULES,
+    CurrentFile,
+    PushContext,
+    PushItem,
+    PushState,
+    expected_version,
+    stale_problem,
+)
+from app.modules.projects.domain import parent_of, path_problem
+from app.modules.projects.structure import FolderRule, planned
+from app.shared.problems import Problem
 
-
-@dataclass(frozen=True, slots=True)
-class FolderRule:
-    path: str
-    allowed_extensions: list[str]
-
-
-@dataclass(frozen=True, slots=True)
-class CurrentFile:
-    version: int
-    sha256: str | None  # None: the newest version is a deletion
-
-
-@dataclass(frozen=True, slots=True)
-class PushItem:
-    path: str
-    sha256: str
-    size: int
-    base_version: int | None
+__all__ = ["CurrentFile", "PlannedFile", "PushContext", "PushItem", "PushPlan", "plan_push", "stale_problem"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,17 +32,13 @@ class PlannedFile:
     folder_path: str
 
 
-@dataclass(frozen=True, slots=True)
-class Problem:
-    path: str
-    code: str
-    message: str
-
-
 @dataclass
 class PushPlan:
     files: list[PlannedFile] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
+    new_folders: list[FolderRule] = field(default_factory=list)  # parents first, with the types they inherit
+    total: int = 0  # the number of paths the push lists
+    folder_ids: dict[str, UUID] = field(default_factory=dict)  # path → id of the folders that exist
 
     @property
     def only_stale(self) -> bool:
@@ -56,60 +48,46 @@ class PushPlan:
     def changed(self) -> list[PlannedFile]:
         return [f for f in self.files if f.action != "unchanged"]
 
+    @property
+    def new_folder_paths(self) -> list[str]:
+        return [f.path for f in self.new_folders]
 
-def plan_push(
-    items: list[PushItem], folders: dict[str, FolderRule], current: dict[str, CurrentFile], max_bytes: int
-) -> PushPlan:
-    plan = PushPlan()
-    seen: set[str] = set()
+    def refusal_cause(self) -> str:
+        """D4.3: "1 of 2 paths has a problem; nothing was stored." (a problem of the whole push has no path)."""
+        paths = len({p.subject for p in self.problems if p.subject})
+        if paths == 0:
+            return "The push as a whole has a problem; nothing was stored."
+        verb = "has" if paths == 1 else "have"
+        return f"{paths} of {self.total} path{'s' if self.total != 1 else ''} {verb} a problem; nothing was stored."
+
+
+def plan_push(items: list[PushItem], ctx: PushContext) -> PushPlan:
+    plan = PushPlan(total=len(items))
+    state = PushState(index=ctx.folders.copy())
     for item in items:
-        problem = _item_problem(item, folders, max_bytes, seen)
-        seen.add(item.path)
-        if problem:
+        problem = next((p for rule in PUSH_RULES if (p := rule(item, ctx, state)) is not None), None)
+        state.seen.add(item.path)
+        if not path_problem(item.path) and item.path:
+            state.remember(item.path)
+        if problem is not None:
             plan.problems.append(problem)
             continue
-        folder = folders[parent_of(item.path)]
-        existing = current.get(item.path)
-        live = existing is not None and existing.sha256 is not None
-        expected = existing.version if (existing and live) else None
-        if item.base_version != expected:
-            plan.problems.append(Problem(item.path, "stale_base", _stale_message(item.base_version, expected)))
-            continue
-        if existing and live and existing.sha256 == item.sha256:
-            plan.files.append(PlannedFile(item.path, "unchanged", existing.version, folder.path))
-            continue
-        next_version = (existing.version + 1) if existing else 1
-        plan.files.append(PlannedFile(item.path, "update" if live else "add", next_version, folder.path))
+        parent = parent_of(item.path)
+        # A folder planned for an earlier item exists for the later ones: two files of one new folder create it once.
+        state.new_folders += planned(state.index, state.index.missing(parent))
+        plan.files.append(_planned_file(item, ctx, parent))
+    plan.problems += [p for rule in PUSH_BATCH_RULES if (p := rule(ctx, state)) is not None]
+    # Code-point order by path: parents first (a prefix sorts before its extensions), and the order a retry reads
+    # back from created_revision (D10.17), whatever the order of the items.
+    plan.new_folders = sorted(state.new_folders, key=lambda f: f.path)
+    plan.folder_ids = {r.path: r.id for r in ctx.folders.rules.values() if r.id is not None}
     return plan
 
 
-def _item_problem(item: PushItem, folders: dict[str, FolderRule], max_bytes: int, seen: set[str]) -> Problem | None:
-    if item.path in seen:
-        return Problem(item.path, "invalid_path", "listed twice in the same push")
-    reason = path_problem(item.path)
-    if reason or item.path == "":
-        return Problem(item.path, "invalid_path", f"path {reason or 'is empty'}")
-    if len(item.sha256) != 64 or any(c not in "0123456789abcdef" for c in item.sha256):
-        return Problem(item.path, "invalid_path", "sha256 must be 64 lowercase hex characters")
-    folder = folders.get(parent_of(item.path))
-    if folder is None:
-        target = parent_of(item.path) or "(root)"
-        return Problem(
-            item.path,
-            "outside_structure",
-            f"folder {target}/ is not in the project structure; only an owner adds folders",
-        )
-    if not extension_allowed(item.path, folder.allowed_extensions):
-        allowed = " ".join(folder.allowed_extensions)
-        return Problem(item.path, "type_not_allowed", f"folder {folder.path or '(root)'}/ takes only {allowed}")
-    if item.size > max_bytes:
-        return Problem(item.path, "too_large", f"{item.size} bytes is over the limit of {max_bytes}")
-    return None
-
-
-def _stale_message(base: int | None, expected: int | None) -> str:
-    if expected is None:
-        return f"based on version {base}, but the file no longer exists; pull, then push it as a new file"
-    if base is None:
-        return f"the file already exists at version {expected}; pull it, merge, and push with base_version {expected}"
-    return f"based on version {base}, but version {expected} is newer; pull it, merge, and push again"
+def _planned_file(item: PushItem, ctx: PushContext, folder: str) -> PlannedFile:
+    existing = ctx.current.get(item.path)
+    live = expected_version(item, ctx) is not None
+    if existing is not None and live and existing.sha256 == item.sha256:
+        return PlannedFile(item.path, "unchanged", existing.version, folder)
+    next_version = existing.version + 1 if existing is not None else 1  # a deleted file continues its versions
+    return PlannedFile(item.path, "update" if live else "add", next_version, folder)

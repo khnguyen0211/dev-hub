@@ -54,10 +54,13 @@ class RunsService:
         if done := await self._by_key(ref.id, meta.client_key):
             return await self._out(done)
         if len(uploads) > MAX_FILES:
-            raise InvalidInput(f"A run has at most {MAX_FILES} files; zip the rest.")
+            raise InvalidInput(
+                f"A run has at most {MAX_FILES} files; {len(uploads)} were given.",
+                fix=f"Pass at most {MAX_FILES} files; zip the rest.",
+            )
         names = [validate_file_name(n) for n, _ in uploads]
         if len(set(names)) != len(names):
-            raise InvalidInput("Two run files have the same name.")
+            raise InvalidInput("Two run files have the same name.", fix="Rename one of them, or pass only one.")
         build_id = await self.builds.build_id(ref, meta.build) if meta.build else None
         # Store and scan the files before taking the project lock, so a 500 MB log does not block other writes
         # (tech design D5.3); an orphan blob from a failed insert is harmless (content-addressed).
@@ -76,6 +79,7 @@ class RunsService:
                     is_text=scan.is_text,
                     line_count=scan.line_count,
                     error_count=scan.error_count,
+                    kind=scan.kind,
                 )
             )
         await self.projects.lock(ref.id)  # gap-free run numbers
@@ -109,7 +113,8 @@ class RunsService:
             if done := await self._by_key(ref.id, meta.client_key):
                 return await self._out(done)
             raise Conflict(
-                f"Run {meta.name}: another push with the same client_key was stored meanwhile; nothing was taken."
+                f"Run {meta.name}: another push with the same client_key was stored meanwhile; nothing was taken.",
+                fix="List the runs: the stored one is there; push again only with a new client_key.",
             )
         return await self._out(run)
 
@@ -120,7 +125,10 @@ class RunsService:
         for name, content in logs:
             data = content.encode("utf-8")
             if len(data) > limit:
-                raise TooLarge(f"{name}: inline logs are limited to {limit} bytes; use `devhub push-run` for files.")
+                raise TooLarge(
+                    f"{name} is larger than the {limit} bytes an inline log may have.",
+                    fix="Push it as a file with `devhub push-run`.",
+                )
             uploads.append((name, io.BytesIO(data)))
         return await self.push(actor, project, meta, uploads)
 
@@ -158,7 +166,10 @@ class RunsService:
         run = await self._by_number(ref.id, number)
         found = await self._file(run, file)
         if not found.is_text:
-            raise InvalidInput(f"{file} is not a text file; download it with `devhub pull-run {number}`.")
+            raise InvalidInput(
+                f"{file} is not a text file; dev-hub reads text files only.",
+                fix=f"Download it with `devhub pull-run {number}` and open it on your computer.",
+            )
         picked = await read_line_slice(
             await self.ctx.storage.local_path(ref.workspace_id, found.sha256),
             from_line,
@@ -210,14 +221,17 @@ class RunsService:
     async def _by_number(self, project_id: UUID, number: int) -> Run:
         run = await self.repo.by_number(project_id, number)
         if run is None:
-            raise NotFound(f"No run #{number}; list_runs shows the runs of this project.")
+            raise NotFound(f"There is no run #{number} in this project.", fix="Use a run number that list_runs shows.")
         return run
 
     async def _file(self, run: Run, name: str) -> RunFile:
         found = await self.repo.file(run.id, name)
         if found is None:
             names = [f.name for f in await self.repo.files_of(run.id)]
-            raise NotFound(f"Run #{run.number} has no file {name!r}; it has: {', '.join(names) or 'no files'}.")
+            raise NotFound(
+                f"Run #{run.number} has no file {name!r}.",
+                fix=f"Use one of its files: {', '.join(names) or 'it has none'}.",
+            )
         return found
 
     async def _out(self, run: Run) -> RunOut:

@@ -28,7 +28,8 @@ STORED_METADATA = {
     "scope",
     "application_type",
 }
-CODE_REFUSED = "The authorization code is unknown, expired or used; connect again."
+CODE_REFUSED = "The authorization code is unknown, expired or used."
+CODE_REFUSED_FIX = "Start the sign-in again from the program."
 
 
 class OAuthService:
@@ -41,7 +42,7 @@ class OAuthService:
     async def register_client(self, data: ClientRegistrationIn, address: str) -> dict[str, Any]:
         """Stores the client and returns the metadata the server changed: every client is public (D10.13)."""
         if not self.ctx.rate_limits.register.hit(address):
-            raise RateLimited("Too many client registrations from this address; try again in an hour.")
+            raise RateLimited("Too many client registrations from this address.", fix="Try again in an hour.")
         registration = domain.validate_registration(data.redirect_uris, data.grant_types, data.client_name)
         changed: dict[str, Any] = {
             "client_name": registration.client_name,
@@ -65,10 +66,14 @@ class OAuthService:
     async def start_authorization(self, data: AuthorizationIn, address: str) -> str:
         """Keeps the request for the user's decision; returns the connect page's URL."""
         if not self.ctx.rate_limits.authorize.hit(address):
-            raise RateLimited("Too many sign-ins started from this address; wait ten minutes.")
+            raise RateLimited("Too many sign-ins started from this address.", fix="Wait ten minutes, then try again.")
         resource = self.ctx.settings.mcp_resource
         if data.resource is not None and data.resource.rstrip("/") != resource:
-            raise InvalidInput(f"This server issues tokens for {resource} only.", {"reason": "invalid_target"})
+            raise InvalidInput(
+                f"This server issues tokens for {resource} only.",
+                fix=f"Ask for the resource {resource}.",
+                details={"reason": "invalid_target"},
+            )
         domain.validate_authorization(data.code_challenge, data.state)
         now, request_id = self.ctx.clock.now(), domain.new_request_id()
         self.repo.add_request(
@@ -110,11 +115,11 @@ class OAuthService:
         code_hash, now = domain.code_hash(plain), self.ctx.clock.now()
         code = await self.repo.code(code_hash, now, lock=True) if code_hash else None
         if code is None or await self.tokens.client_of_grant(code.grant_id) is None:
-            raise Unauthenticated(CODE_REFUSED)
+            raise Unauthenticated(CODE_REFUSED, fix=CODE_REFUSED_FIX)
         if code.used_at is not None:
             await self.tokens.revoke_grant(code.grant_id)
             await self.session.commit()  # the revocation must outlive the refusal
-            raise Unauthenticated(CODE_REFUSED)
+            raise Unauthenticated(CODE_REFUSED, fix=CODE_REFUSED_FIX)
         self.repo.mark_code_used(code, now)
         pair = await self.tokens.issue(code.grant_id, list(code.scopes), code.resource)
         await self.session.commit()

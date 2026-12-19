@@ -1,9 +1,16 @@
 """File input and output models, shared by REST routes and MCP tools (tech design D4.1, D4.2)."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+
+from app.shared.content_kind import ContentKind
+
+Kind = Annotated[
+    ContentKind,
+    Field(description="What the bytes are: text (read and searched here), archive or binary (downloaded only)"),
+]
 
 
 class PushFileIn(BaseModel):
@@ -32,6 +39,10 @@ class PushResult(BaseModel):
     )
     dry_run: bool
     files: list[PushFileResult]
+    created_folders: list[str] = Field(
+        default_factory=list,
+        description="Folders this push created (on a dry run: would create), parents first; empty when none",
+    )
 
 
 class DeleteIn(BaseModel):
@@ -47,6 +58,7 @@ class FileEntry(BaseModel):
     size: int
     sha256: str
     is_text: bool
+    kind: Kind
     content_type: str
     pushed_by: str
     pushed_at: datetime
@@ -64,6 +76,7 @@ class FileVersionOut(BaseModel):
     deleted: bool
     sha256: str | None
     size: int
+    kind: Kind
     pushed_by: str
     pushed_at: datetime
 

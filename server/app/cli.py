@@ -8,17 +8,23 @@ python -m app.cli storage check
 python -m app.cli storage verify [--deep]
     every file recorded as remote is in the configured bucket, size and sha256 equal (--deep: downloaded and
     hashed); read only; exit 1 on any problem. Run it with the new bucket's keys before switching provider.
+python -m app.cli names check [--project NAME]
+    names that differ only in letter case, or a folder and a file with one name, in one project (plan 005 D5.5);
+    read only, never migrates; exit 1 when any. scripts/prod/update.sh runs it before starting a new version.
 """
 
 import argparse
 import asyncio
 import getpass
+import io
 import os
 import sys
 
 from app.config import get_settings
+from app.infra.names_report import read_entries
 from app.main import build_context
 from app.services import open_services
+from app.shared.names import find_name_clashes
 
 
 async def _create_owner(email: str, name: str, password: str) -> None:
@@ -57,6 +63,23 @@ async def _storage_verify(deep: bool) -> int:
     return 0 if not problems else 1
 
 
+async def _names_check(project: str | None) -> int:
+    if isinstance(sys.stdout, io.TextIOWrapper):  # a path may hold any character; a console must not stop the check
+        sys.stdout.reconfigure(errors="backslashreplace")
+    ctx = build_context(get_settings())
+    try:
+        clashes = find_name_clashes(await read_entries(ctx.db.engine, project))
+    finally:
+        await ctx.db.dispose()
+    for first, other in clashes:
+        print(f"{first.project}: {first.label()} vs {other.label()}")
+    if clashes:
+        print(f"{len(clashes)} name(s) clash. Rename one of each pair (web, or devhub push and delete), then rerun.")
+        return 1
+    print("no names clash (letter case, folder and file)")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="python -m app.cli", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -68,7 +91,12 @@ def main() -> int:
     storage = sub.add_parser("storage")
     storage.add_argument("action", choices=["check", "verify"])
     storage.add_argument("--deep", action="store_true", help="verify: download and hash every file")
+    names = sub.add_parser("names")
+    names.add_argument("action", choices=["check"])
+    names.add_argument("--project", help="only this project (by name)")
     args = parser.parse_args()
+    if args.command == "names":
+        return asyncio.run(_names_check(args.project))
     if args.command == "storage":
         return asyncio.run(_storage_check() if args.action == "check" else _storage_verify(args.deep))
     password = os.environ.get("DEVHUB_OWNER_PASSWORD") or getpass.getpass("Password (12+ characters): ")

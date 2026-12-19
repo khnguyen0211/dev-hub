@@ -41,7 +41,11 @@ class UsersService:
         hashed = await asyncio.to_thread(domain.hash_password, password)
         user = await self.repo.insert_user(workspace.id, email, name, hashed, is_admin=True)
         if user is None:
-            raise Conflict(f"A user with the e-mail {email} exists already.", {"reason": "has_account"})
+            raise Conflict(
+                f"A user with the e-mail {email} exists already.",
+                fix="Sign in as that user, or use another e-mail.",
+                details={"reason": "has_account"},
+            )
         await self.session.commit()
         return _ref(user).acting()
 
@@ -49,7 +53,7 @@ class UsersService:
     async def login(self, email: str, password: str, address: str) -> tuple[str, UserActor]:
         limiter = self.ctx.rate_limits.login
         if limiter.blocked(address):
-            raise RateLimited("Too many failed sign-ins; wait five minutes and try again.")
+            raise RateLimited("Too many failed sign-ins from this address.", fix="Wait five minutes and try again.")
         user = await self.repo.user_by_email(email.strip().lower())
         # scrypt takes ~32 MB and tens of ms: run it off the event loop, and also for an unknown email (against a
         # dummy hash) so the answer time does not reveal whether the email exists.
@@ -57,7 +61,9 @@ class UsersService:
         valid = await asyncio.to_thread(domain.verify_password, password, stored)
         if user is None or not valid:
             limiter.failed(address)
-            raise Unauthenticated("The email or the password is wrong.")
+            raise Unauthenticated(
+                "The e-mail or the password is wrong.", fix="Check both and sign in again (letter case matters)."
+            )
         limiter.succeeded(address)
         plain = await self.start_session(user.id)
         await self.session.commit()
@@ -93,7 +99,9 @@ class UsersService:
         user = await self.repo.insert_user(workspace_id, domain.normalize_email(email), name, hashed)
         if user is None:
             raise Conflict(
-                "A user with this e-mail exists already: sign in to accept the invitation.", {"reason": "has_account"}
+                "A user with this e-mail exists already.",
+                fix="Sign in as that user to accept the invitation.",
+                details={"reason": "has_account"},
             )
         return _ref(user)
 

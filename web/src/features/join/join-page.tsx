@@ -18,6 +18,7 @@ import { relativeTime, shortDate } from "../../lib/format";
 import { useI18n, useT } from "../../lib/i18n";
 import { PasswordField } from "../auth/password-field";
 import { SignInCard, SignInFrame } from "../auth/sign-in-frame";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 function InvitationStage({ invitation }: { invitation: JoinPreview }) {
   const { t, lang } = useI18n();
@@ -69,7 +70,7 @@ function CreateAccount({ token, invitation, onDeclined }: { token: string; invit
       lead={t("One step: create the account and accept the invitation.", "Một bước: tạo tài khoản và chấp nhận lời mời.")}
       foot={<><Icon name="bot" small /><span>{t("Then connect Claude Code with this account from My devices.", "Sau đó, kết nối Claude Code bằng tài khoản này từ trang Thiết bị của tôi.")}</span></>}>
       <form className="col" style={{ gap: 16 }} onSubmit={submit}>
-        {error && <Note tone="fail">{error.message}</Note>}
+        {error && <Note tone="fail"><ErrorText error={error} /></Note>}
         <Input label="E-mail" icon="lock" value={invitation.email} readOnly autoComplete="username"
           hint={t("Fixed by the invitation.", "Cố định theo lời mời.")} />
         <Input label={t("Display name", "Tên hiển thị")} value={name} maxLength={80} required autoFocus autoComplete="name"

@@ -1,19 +1,10 @@
-"""Text helpers shared by files and runs: decoding, numbered slices and error-line detection."""
+"""Text helpers shared by files and runs: numbered slices and error-line detection. Whether bytes are text, and in
+which encoding, is decided by `shared/content_kind.py`."""
 
 import re
 from collections.abc import Iterable
 
 ERROR_LINE = re.compile(r"\b(ERROR|FATAL|Exception|Traceback)\b")
-
-
-def decode_text(data: bytes) -> str | None:
-    """UTF-8 text, or None for binary content (NUL byte or invalid UTF-8)."""
-    if b"\x00" in data[:8192]:
-        return None
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
 
 
 def is_error_line(line: str) -> bool:

@@ -99,7 +99,11 @@ class LocalBlobStorage:
                 while chunk := source.read(CHUNK):
                     size += len(chunk)
                     if size > max_bytes:
-                        raise TooLarge(f"The file is larger than the limit of {max_bytes} bytes.", {"limit": max_bytes})
+                        raise TooLarge(
+                            f"The file is larger than the limit of {max_bytes} bytes.",
+                            fix="Send a smaller file, or split or zip it below the limit.",
+                            details={"limit": max_bytes},
+                        )
                     digest.update(chunk)
                     out.write(chunk)
             sha = digest.hexdigest()
@@ -115,7 +119,10 @@ class LocalBlobStorage:
             raise
         except OSError as exc:
             _remove_quietly(temp_name)
-            raise StorageFailed("The server could not store the file; try again later.") from exc
+            raise StorageFailed(
+                "The server could not write the file to its disk; nothing was stored.",
+                fix="Retry later; if it fails again, tell the admin (the server disk may be full).",
+            ) from exc
 
 
 def _move_into_place(temp_name: str, target: Path) -> None:

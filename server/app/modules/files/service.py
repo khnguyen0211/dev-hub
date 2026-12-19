@@ -2,7 +2,6 @@
 
 import hashlib
 import io
-import mimetypes
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, BinaryIO
 from uuid import UUID
@@ -11,17 +10,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.db import write_or_conflict
 from app.modules.activity.service import ActivityService
-from app.modules.files.domain import CurrentFile, FolderRule, PushItem, PushPlan, plan_push
+from app.modules.files.domain import CurrentFile, PushContext, PushItem, PushPlan, plan_push
 from app.modules.files.models import Revision
+from app.modules.files.problems import FILES
+from app.modules.files.push_content import stored_contents
 from app.modules.files.repository import FilesRepository, NewRevision, NewVersion, StoredContent
 from app.modules.files.schemas import DeleteIn, PushFileIn, PushFileResult, PushManifest, PushResult
-from app.modules.projects.domain import Permission
+from app.modules.projects.domain import Permission, ancestors
+from app.modules.projects.folders_service import FoldersService
 from app.modules.projects.schemas import ProjectRef
 from app.modules.projects.service import ProjectsService
 from app.shared.actor import Actor
 from app.shared.errors import Conflict, InvalidInput, NotFound, PushRefused, TooLarge
-from app.shared.ports import StoredBlob
-from app.shared.text import count_lines, decode_text
+from app.shared.names import name_key
 
 if TYPE_CHECKING:
     from app.services import AppContext
@@ -35,15 +36,21 @@ class FilesService:
         session: AsyncSession,
         ctx: "AppContext",
         projects: ProjectsService,
+        folders: FoldersService,
         activity: ActivityService,
         build_revision: BuildRevisionLookup,
     ) -> None:
         self.session = session
         self.ctx = ctx
         self.projects = projects
+        self.folders = folders
         self.activity = activity
         self.repo = FilesRepository(session)
         self.build_revision = build_revision
+
+    async def live_paths_by_key(self, project_id: UUID, keys: list[str]) -> dict[str, str]:
+        """For the folders (injected by services.py): key → path of each live file whose name key is in `keys`."""
+        return await self.repo.live_paths_by_key(project_id, keys) if keys else {}
 
     async def newest_revision(self, project_id: UUID) -> int:
         return await self.repo.newest_revision(project_id)
@@ -57,13 +64,19 @@ class FilesService:
     async def resolve_revision(self, ref: ProjectRef, revision: int | None, build: str | None) -> int:
         """The revision to read: a build's revision, an explicit one, or the newest."""
         if revision is not None and build is not None:
-            raise InvalidInput("Give either revision or build, not both.")
+            raise InvalidInput(
+                "Both revision and build were given; they name a point in two ways.",
+                fix="Give either revision or build, not both.",
+            )
         newest = await self.repo.newest_revision(ref.id)
         if build is not None:
             return await self.build_revision(ref.id, build)
         if revision is not None:
             if revision < 1 or revision > newest:
-                raise NotFound(f"Revision {revision} does not exist; the newest is r{newest}.")
+                raise NotFound(
+                    f"Revision {revision} does not exist; the newest is r{newest}.",
+                    fix=f"Give a revision from 1 to {newest}, or leave it out to read the newest.",
+                )
             return revision
         return newest
 
@@ -80,7 +93,8 @@ class FilesService:
             i: await self.ctx.storage.store(ref.workspace_id, source, self.ctx.settings.max_file_bytes)
             for i, source in parts.items()
         }
-        await self.projects.lock(ref.id)  # gap-free revision numbers under concurrent pushes
+        # Gap-free revision numbers under concurrent pushes; the setting is read again under the lock.
+        ref = await self.projects.lock_current(ref)
         # A retry that waited on the lock behind its own first attempt must get that result, not a stale refusal.
         if not manifest.dry_run and (done := await self.repo.revision_by_key(ref.id, manifest.client_key)):
             return await self._stored_result(done)
@@ -88,22 +102,26 @@ class FilesService:
         if plan.problems:
             await self._refuse(actor, ref, plan)
         if manifest.dry_run:
-            return PushResult(revision=None, dry_run=True, files=_results(plan))
+            return PushResult(revision=None, dry_run=True, files=_results(plan), created_folders=plan.new_folder_paths)
         if not plan.changed:
             return PushResult(revision=await self.repo.newest_revision(ref.id), dry_run=False, files=_results(plan))
-        stored = await self._stored_parts(ref, manifest, plan, staged)
+        stored = await stored_contents(self.ctx, ref.workspace_id, manifest, plan, staged)
         number = await self.repo.newest_revision(ref.id) + 1
-        folders = {f.path: f.id for f in await self.projects.folder_rows(ref.id)}
+        folder_ids = dict(plan.folder_ids)
         revision = _new_revision(ref, number, manifest.message, actor, manifest.client_key)
-        versions = [
-            NewVersion(planned.path, folders[planned.folder_path], planned.version, stored[planned.path])
-            for planned in plan.changed
-        ]
         changed = len(plan.changed)
 
         async def write() -> Revision:
+            # One transaction: the new folders and the revision are stored together or not at all (D5.1 step 7).
+            folder_ids.update(await self.folders.add_folders(ref, actor, plan.new_folders, revision=number))
+            versions = [
+                NewVersion(planned.path, folder_ids[planned.folder_path], planned.version, stored[planned.path])
+                for planned in plan.changed
+            ]
             row = await self.repo.add_revision(revision, versions)
             summary = f"r{number} · {changed} file{'s' if changed != 1 else ''} · {_folders_label(plan)}"
+            if made := len(plan.new_folders):
+                summary += f" · created {made} folder{'s' if made != 1 else ''}"
             self.activity.record(actor, ref.id, "push_files", "files", summary)
             return row
 
@@ -111,9 +129,10 @@ class FilesService:
             if done := await self.repo.revision_by_key(ref.id, manifest.client_key):
                 return await self._stored_result(done)
             raise Conflict(
-                "Another push with the same client_key was stored meanwhile; nothing was taken. Pull, then push."
+                "Another push with the same client_key was stored meanwhile; nothing was taken.",
+                fix="Pull, then push again with a new client_key.",
             )
-        return PushResult(revision=number, dry_run=False, files=_results(plan))
+        return PushResult(revision=number, dry_run=False, files=_results(plan), created_folders=plan.new_folder_paths)
 
     async def push_text(
         self,
@@ -134,7 +153,8 @@ class FilesService:
             if len(data) > limit or total > self.ctx.settings.mcp_call_max_bytes:
                 raise TooLarge(
                     f"{path}: inline content is limited to {limit} bytes per file and "
-                    f"{self.ctx.settings.mcp_call_max_bytes} per call; use `devhub push` for larger files."
+                    f"{self.ctx.settings.mcp_call_max_bytes} per call.",
+                    fix="Push larger files with `devhub push`, or send fewer files per call.",
                 )
             items.append(
                 PushFileIn(path=path, sha256=hashlib.sha256(data).hexdigest(), size=len(data), base_version=base)
@@ -153,7 +173,14 @@ class FilesService:
         current = await self.repo.newest_versions(ref.id, data.paths)
         missing = [p for p in data.paths if p not in current or current[p].sha256 is None]
         if missing:
-            raise NotFound(f"Not in the newest revision: {', '.join(missing[:10])}.")
+            raise NotFound.of(
+                FILES.problem(
+                    "not_in_newest",
+                    missing[0],
+                    paths=", ".join(missing[:10]),
+                    verb="is" if len(missing) == 1 else "are",
+                )
+            )
         number = await self.repo.newest_revision(ref.id) + 1
         await self.repo.add_revision(
             _new_revision(ref, number, data.message or "delete", actor, data.client_key),
@@ -178,70 +205,38 @@ class FilesService:
 
     # ---- helpers --------------------------------------------------------------------------------
     async def _plan(self, ref: ProjectRef, manifest: PushManifest) -> PushPlan:
-        folders = {
-            f.path: FolderRule(f.path, list(f.allowed_extensions or []))
-            for f in await self.projects.folder_rows(ref.id)
-        }
-        newest = await self.repo.newest_versions(ref.id, [f.path for f in manifest.files])
-        current = {p: CurrentFile(v.version, v.sha256) for p, v in newest.items()}
+        paths = [f.path for f in manifest.files]
+        # Every name a pushed path or one of its folders has: the live files that hold one of them (D5.1 step 3).
+        keys = {name_key(p) for path in paths for p in [path, *ancestors(path)] if p}
+        newest = await self.repo.newest_versions(ref.id, paths)
+        ctx = PushContext(
+            folders=await self.folders.index(ref.id),
+            live=await self.live_paths_by_key(ref.id, sorted(keys)),
+            current={p: CurrentFile(v.version, v.sha256) for p, v in newest.items()},
+            creates_folders=ref.push_creates_folders,
+            role=ref.role,
+            max_bytes=self.ctx.settings.max_file_bytes,
+            project=ref.name,
+        )
         items = [PushItem(f.path, f.sha256.lower(), f.size, f.base_version) for f in manifest.files]
-        return plan_push(items, folders, current, self.ctx.settings.max_file_bytes)
+        return plan_push(items, ctx)
 
     async def _refuse(self, actor: Actor, ref: ProjectRef, plan: PushPlan) -> None:
-        problems = [{"path": p.path, "code": p.code, "message": p.message} for p in plan.problems]
-        summary = "refused: " + "; ".join(f"{p.path} ({p.code})" for p in plan.problems[:5])
+        summary = "refused: " + "; ".join(f"{p.subject} ({p.code})" for p in plan.problems[:5])
         await self.activity.record_refusal(actor, ref.id, "push_files", "files", summary)
-        count = len(problems)
+        count = len(plan.problems)
         if plan.only_stale:
             raise Conflict(
-                f"{count} file(s) changed on the server since you read them; nothing was taken. "
-                "Pull, merge, and push again.",
-                {"problems": problems},
+                f"{count} file(s) changed on the server since you read them; nothing was taken.",
+                fix="Pull, merge, and push again with the versions you pulled as base_version.",
+                problems=plan.problems,
             )
         raise PushRefused(
-            f"The push was refused as a whole; nothing was taken. {count} problem(s): see details. "
-            "get_project shows the folders and the file types each takes.",
-            {"problems": problems},
+            plan.refusal_cause(),
+            fix="Fix each path as its own fix says, then push again with the same arguments "
+            "(the same client_key is fine: nothing was stored).",
+            problems=plan.problems,
         )
-
-    async def _stored_parts(
-        self, ref: ProjectRef, manifest: PushManifest, plan: PushPlan, staged: dict[int, StoredBlob]
-    ) -> dict[str, StoredContent]:
-        index_of = {f.path: i for i, f in enumerate(manifest.files)}
-        wanted = {f.path: f for f in manifest.files}
-        stored: dict[str, StoredContent] = {}
-        for planned in plan.changed:
-            blob = staged.get(index_of[planned.path])
-            if blob is None:
-                raise PushRefused(
-                    f"No content was sent for {planned.path} (part file{index_of[planned.path]}).",
-                    {"problems": [{"path": planned.path, "code": "missing_part", "message": "content part missing"}]},
-                )
-            if blob.sha256 != wanted[planned.path].sha256.lower():
-                raise PushRefused(
-                    f"The content of {planned.path} does not match its sha256; nothing was taken.",
-                    {
-                        "problems": [
-                            {
-                                "path": planned.path,
-                                "code": "sha_mismatch",
-                                "message": "content differs from the manifest",
-                            }
-                        ]
-                    },
-                )
-            text = None
-            if blob.size <= self.ctx.settings.text_max_bytes:
-                text = decode_text(await self.ctx.storage.read_head(ref.workspace_id, blob.sha256, blob.size))
-            stored[planned.path] = StoredContent(
-                sha256=blob.sha256,
-                size=blob.size,
-                content_type=mimetypes.guess_type(planned.path)[0]
-                or ("text/plain" if text is not None else "application/octet-stream"),
-                text_content=text.replace("\x00", "") if text is not None else None,
-                line_count=count_lines(text) if text is not None else None,
-            )
-        return stored
 
     async def _stored_result(self, revision: Revision) -> PushResult:
         versions = await self.repo.versions_of_revision(revision.id)
@@ -252,6 +247,7 @@ class FilesService:
                 PushFileResult(path=v.path, action="add" if v.version == 1 else "update", version=v.version)
                 for v in versions
             ],
+            created_folders=await self.folders.created_in_revision(revision.project_id, revision.number),
         )
 
 
@@ -260,7 +256,9 @@ def _new_revision(ref: ProjectRef, number: int, message: str, actor: Actor, clie
 
 
 def _results(plan: PushPlan) -> list[PushFileResult]:
-    return [PushFileResult(path=f.path, action=f.action, version=f.version) for f in plan.files]
+    """In path order (code points), the order a retry reads back (D10.17), whatever the order of the manifest."""
+    ordered = sorted(plan.files, key=lambda f: f.path)
+    return [PushFileResult(path=f.path, action=f.action, version=f.version) for f in ordered]
 
 
 def _folders_label(plan: PushPlan) -> str:

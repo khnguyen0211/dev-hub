@@ -3,7 +3,7 @@
 import asyncio
 
 from tests.integration.conftest import Hub
-from tests.integration.helpers import P, add_user, push_run, standard_project
+from tests.integration.helpers import P, add_user, push_run, set_creates_folders, standard_project
 
 
 async def _ids(client) -> dict[str, str]:  # type: ignore[no-untyped-def]
@@ -25,7 +25,8 @@ async def test_list_shows_roles_devices_and_last_active(hub: Hub) -> None:
 
 
 async def test_role_change_gives_and_takes_rights_at_once(hub: Hub) -> None:
-    an, _, test, _, _ = await standard_project(hub)
+    an, dev, test, _, _ = await standard_project(hub)
+    await set_creates_folders(dev, False)  # then only owners create folders explicitly
     binh = (await _ids(an))["Binh Le"]
     assert (await test.post(f"{P}/folders", json={"path": "tmp"})).status_code == 403
     changed = await an.put(f"{P}/users/{binh}", json={"role": "owner"})

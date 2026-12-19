@@ -25,6 +25,17 @@ class ModuleEdgesTest(unittest.TestCase):
         root = _tree({"server/app/modules/activity/service.py": "from app.modules.runs.service import RunsService\n"})
         self.assertIn("edge activity → runs", " ".join(dc.check_dependencies(root)))
 
+    def test_records_has_no_edges_and_builds_runs_may_use_it(self) -> None:
+        root = _tree({"server/app/modules/runs/service.py": "from app.modules.records.intake import RecordIntake\n",
+                      "server/app/modules/builds/service.py": "from app.modules.records.domain import RECORD_RULES\n"})
+        self.assertEqual(dc.check_dependencies(root), [])
+        root = _tree({"server/app/modules/records/intake.py": "from app.modules.runs.service import RunsService\n"})
+        self.assertIn("edge records → runs", " ".join(dc.check_dependencies(root)))
+
+    def test_projects_never_imports_files(self) -> None:
+        root = _tree({"server/app/modules/projects/folders_service.py": "from app.modules.files.service import X\n"})
+        self.assertIn("edge projects → files", " ".join(dc.check_dependencies(root)))
+
     def test_cycle_is_found(self) -> None:
         # The tree before plan 003 T2: users (then `identity`) imported projects' domain while projects imported users.
         self.assertEqual(dc.find_cycles({"users": {"projects"}, "projects": {"users"}}),
