@@ -1,9 +1,9 @@
 # 0014. Every error states its cause and its fix
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-19
 - Decided by: owner (the principle, 2026-12-19, quoted below); agent (the shape: fields, catalogs, MCP text),
-  waiting for the owner's approval with plan 005
+  approved by the owner with plan 005 on 2026-12-19 (requirements §9.1)
 
 ## Context
 

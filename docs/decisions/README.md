@@ -46,5 +46,5 @@ Each with the reason it lost.
 | 0011 | [Users hold roles in projects; devices sign in through the browser](0011-users-hold-roles-devices-sign-in-through-the-browser.md) | Accepted |
 | 0012 | [Run production on one VPS, deployed by hand; CI only checks](0012-one-vps-manual-deploy-ci-checks.md) | Accepted |
 | 0013 | [Let a push create the folders it needs when the project allows it; compare names without letter case](0013-a-push-creates-folders-when-the-project-allows-it.md) | Accepted |
-| 0014 | [Every error states its cause and its fix](0014-every-error-states-its-cause-and-its-fix.md) | Proposed |
+| 0014 | [Every error states its cause and its fix](0014-every-error-states-its-cause-and-its-fix.md) | Accepted |
 | 0015 | [Builds and runs hold the files of one call, never folders; dev-hub never opens an archive](0015-builds-and-runs-hold-files-dev-hub-never-opens-archives.md) | Accepted |

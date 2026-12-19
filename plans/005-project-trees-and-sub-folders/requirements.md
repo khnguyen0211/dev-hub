@@ -1,4 +1,4 @@
-**Status:** Waiting for approval — 2026-12-19 — pushes create folders, builds and runs hold files, project-rooted trees, errors with cause and fix
+**Status:** In progress — 2026-12-19 — approved by the owner ("good, giờ implementation e2e full plan này"); T1 done
 
 # Plan 005: Folders from a push, files of builds and runs, project-rooted trees, errors that say why and how — Requirements
 

@@ -19,7 +19,7 @@ import ast
 import re
 from pathlib import Path
 
-# A3: the module edges of plan 003, tech design D2.1. A new edge is a design change: an ADR or a plan names it first.
+# A3: the module edges of plan 003, tech design D2.1, and plan 005 D2.3 R6. A new edge is a design change: an ADR or a plan names it first.
 ALLOWED_EDGES: dict[str, set[str]] = {
     "activity": set(),
     "users": {"activity"},
@@ -28,13 +28,15 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     "projects": {"users", "devices", "activity"},
     "invitations": {"projects", "users", "activity"},
     "files": {"projects", "activity"},
-    "builds": {"projects", "files", "activity"},
-    "runs": {"projects", "builds", "activity", "devices", "users"},
+    "builds": {"projects", "files", "activity", "records"},
+    "runs": {"projects", "builds", "activity", "devices", "users", "records"},
+    "records": set(),  # plan 005 D10.3: the files of builds and runs, no tables
     "overview": {"projects", "files", "builds", "runs", "activity"},
     "storage": set(),
 }
 # Attribute names under which services are held (`Services` properties and constructor fields).
-SERVICE_ATTRIBUTES = set(ALLOWED_EDGES) | {"tokens", "connect", "project_users"}
+SERVICE_ATTRIBUTES = set(ALLOWED_EDGES) | {"tokens", "connect", "project_users", "folders", "records_intake",
+                                           "records_reader"}
 CALLER_TX = "In the caller's transaction"
 COMMITTING_CALLS = {"commit", "write_or_conflict", "commit_or_conflict"}
 TASK_OWNER = "server/app/infra/jobs.py"
