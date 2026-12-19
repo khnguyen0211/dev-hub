@@ -127,8 +127,15 @@ shows `last_error = "config: <setting>"`.
 ## Update (owner, on the VPS)
 
 `cd ~/dev-hub && sh scripts/prod/update.sh`. It refuses on a changed working tree, a branch other than `main` or less
-than 15 GB free; then backs up (`backup.sh`), pulls `main` fast-forward only, rebuilds and starts (`start.sh`) and
-waits for `/api/ready`. It stops at the first failure and prints the log command. Migrations run at server start.
+than 15 GB free; then backs up (`backup.sh`), pulls `main` fast-forward only, builds the new server image and runs
+`python -m app.cli names check` in it against the running database (read only, never migrates), then rebuilds and
+starts (`start.sh`) and waits for `/api/ready`. It stops at the first failure and prints the log command. Migrations
+run at server start.
+
+| `update.sh` stops with | Then |
+|---|---|
+| "names clash in the data (listed above)" | The old containers keep running on the old image and schema; the clone is at the new commit. Rename one of each listed pair (web, or `devhub` push and delete), then run `update.sh` again ("No new commit on main; rebuilding anyway" is expected) |
+| "the new server image did not build" | Nothing changed; read the build output, fix on `develop`, deploy again |
 Going back to an older commit is a restore (below), never an older commit on the newer database. Then run the smoke
 test from the PC.
 

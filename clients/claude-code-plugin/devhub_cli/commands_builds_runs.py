@@ -1,4 +1,5 @@
-"""Build and run commands: publish-build, pull-build, push-run, pull-run (FR-14, tech design D5.3)."""
+"""Build and run commands: publish-build, pull-build, push-run, pull-run (FR-14, tech design D5.3). The files of a
+build or run are checked by `record_files.py` before any request (plan 005 D4.4)."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from typing import Any
 from devhub_cli.config import CliError, require_binding
 from devhub_cli.http import Client, Upload, segment
 from devhub_cli.output import Out
+from devhub_cli.record_files import record_files
 from devhub_cli.safe_paths import safe_target
 
 
@@ -16,30 +18,10 @@ def _project(cwd: Path, project: str | None) -> str:
     return project or require_binding(cwd).project
 
 
-def _collect(paths: list[str]) -> list[Path]:
-    """Files given directly, plus every file inside given folders (sorted, links skipped)."""
-    found: list[Path] = []
-    for given in paths:
-        path = Path(given)
-        if path.is_file():
-            found.append(path)
-        elif path.is_dir():
-            found += sorted(p for p in path.rglob("*") if p.is_file() and not p.is_symlink())
-        else:
-            raise CliError(f"{given} does not exist.", 2)
-    if not found:
-        raise CliError("No files given.", 2)
-    names = [p.name for p in found]
-    duplicates = sorted({n for n in names if names.count(n) > 1})
-    if duplicates:
-        raise CliError("File names must be unique within one upload; duplicates: " + ", ".join(duplicates), 2)
-    return found
-
-
 def cmd_publish_build(client: Client, out: Out, cwd: Path, project: str | None, version: str, files: list[str],
                       commit: str | None, notes: str, revision: int | None) -> int:
     name = _project(cwd, project)
-    paths = _collect(files)
+    paths = record_files(files, "build", cwd)
     meta: dict[str, Any] = {"version": version, "client_key": "cli-" + uuid.uuid4().hex, "git_commit": commit,
                             "notes": notes, "revision": revision}
     out.note(f"Uploading {len(paths)} file(s), {sum(p.stat().st_size for p in paths)} bytes…")
@@ -84,7 +66,7 @@ def parse_env(pairs: list[str]) -> dict[str, str]:
 def cmd_push_run(client: Client, out: Out, cwd: Path, project: str | None, name: str, build: str | None,
                  status: str, summary: str, env: list[str], files: list[str]) -> int:
     project_name = _project(cwd, project)
-    paths = _collect(files)
+    paths = record_files(files, "run", cwd)
     meta = {"name": name, "client_key": "cli-" + uuid.uuid4().hex, "build": build, "status": status,
             "summary": summary, "environment": parse_env(env)}
     run = client.multipart(f"/api/v1/projects/{segment(project_name)}/runs", "meta", meta,

@@ -26,4 +26,7 @@ def decode_cursor(cursor: str | None) -> Any:
         padded = cursor + "=" * (-len(cursor) % 4)
         return json.loads(base64.urlsafe_b64decode(padded.encode()))
     except (ValueError, json.JSONDecodeError) as exc:
-        raise InvalidInput("The cursor is not valid; start again without a cursor.") from exc
+        raise InvalidInput(
+            "The cursor is not valid (it was changed or comes from another list).",
+            fix="Ask for the first page again, without a cursor.",
+        ) from exc

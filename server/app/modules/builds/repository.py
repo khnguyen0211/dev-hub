@@ -15,6 +15,8 @@ class NewBuildFile:
     sha256: str
     size: int
     content_type: str
+    kind: str = "binary"  # ContentKind of shared/content_kind.py
+    line_count: int | None = None  # text files only
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +79,15 @@ class BuildsRepository:
         self.session.add(row)
         await self.session.flush()
         self.session.add_all(
-            BuildFile(build_id=row.id, name=f.name, sha256=f.sha256, size=f.size, content_type=f.content_type)
+            BuildFile(
+                build_id=row.id,
+                name=f.name,
+                sha256=f.sha256,
+                size=f.size,
+                content_type=f.content_type,
+                kind=f.kind,
+                line_count=f.line_count,
+            )
             for f in files
         )
         return row

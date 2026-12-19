@@ -2,6 +2,21 @@
 
 Every change users must receive bumps `version` in `.claude-plugin/plugin.json` and adds a line here.
 
+## 0.3.0 — 2026-12-19
+
+Works with server 0.2.0 and newer; the new answers below need server 0.3.0 (plan 005).
+
+- `devhub publish-build` and `devhub push-run` take files only and check every argument before any request: a
+  folder (with the zip command of this system), a missing path and two names that differ only in letter case are
+  all listed at once; nothing is uploaded and the exit code is 2. A folder is no longer expanded into its files.
+- `devhub push` prints `created folders: …` (dry run: `folders to create: …`) when the server lists any.
+- `devhub mkdir <path>` creates missing parent folders on a 0.3.0 server; `--open` is removed (open folders no
+  longer exist: the project setting "Pushes create folders" decides).
+- Errors print `error: <cause>`, `fix: <fix>` and one line per problem; `--json` carries `cause`, `fix` and
+  `problems`.
+- The `dev-hub` skill says that a push may create folders, that names ignore letter case, and to follow each
+  error's fix.
+
 ## 0.2.0 — 2026-12-17
 
 Breaking (ADR 0011): users hold the roles, a device is a label on a user's sign-in. Needs server 0.2.0 or newer.

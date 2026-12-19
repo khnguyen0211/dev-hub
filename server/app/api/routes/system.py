@@ -25,7 +25,7 @@ api_fallback = APIRouter(include_in_schema=False)
 
 @api_fallback.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def unknown_api_path(rest: str) -> None:
-    raise NotFound(f"There is no API endpoint /api/{rest}; see /api/docs.")
+    raise NotFound(f"There is no API endpoint /api/{rest}.", fix="Check the path against /api/docs.")
 
 
 @public.get("/api/health")
@@ -38,7 +38,9 @@ async def ready(services: ServicesDep) -> dict[str, str]:
     try:
         await services.ping()
     except Exception as exc:
-        raise Unavailable("The database is not reachable.") from exc
+        raise Unavailable(
+            "The database is not reachable.", fix="Retry in a few seconds; the server is not ready yet."
+        ) from exc
     return {"status": "ready"}
 
 

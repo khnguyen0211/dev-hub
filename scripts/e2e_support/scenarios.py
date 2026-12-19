@@ -130,7 +130,7 @@ def s6_pull_build(w: World) -> None:
 
 def s7_push_run(w: World) -> None:
     w.write("logs/bench.log", BENCH_LOG, w.test.folder)
-    _, run, _ = w.test.run("push-run", "rc4-bench-run", "logs", "--project", "sample-project", "--build",
+    _, run, _ = w.test.run("push-run", "rc4-bench-run", "logs/bench.log", "--project", "sample-project", "--build",
                            "1.4.2-rc4", "--status", "fail", "--env", "device=W30")
     expect(run["number"] == 1 and run["error_count"] == 2 and run["build"] == "1.4.2-rc4", f"run {run}")
 
@@ -159,6 +159,9 @@ def s9_find_the_cause(w: World) -> None:
 
 def s10_refusals(w: World) -> None:
     w.test.run("bind", "sample-project")
+    # With "Pushes create folders" off, a new folder is refused for a push and for a member's mkdir (plan 005 D5.1).
+    off = w.an.ok("PATCH", P, {"push_creates_folders": False})
+    expect(off["push_creates_folders"] is False, f"setting off: {off}")
     w.write("results/bench.xlsx", "x", w.test.folder)
     w.write("knowledge/run.log", "x", w.test.folder)
     code, _, err = w.test.run("push", "results", "knowledge", ok=False)
@@ -170,7 +173,8 @@ def s10_refusals(w: World) -> None:
     code, _, err = w.test.run("push", "knowledge", ok=False)
     expect(code == 1 and "stale" in err.lower(), f"stale refused: {err}")
     code, _, err = w.test.run("mkdir", "tmp", ok=False)
-    expect(code == 1 and "forbidden" in err, f"member cannot add top folder: {err}")
+    expect(code == 1 and "folder_creation_not_allowed" in err, f"member cannot add a folder: {err}")
+    w.an.ok("PATCH", P, {"push_creates_folders": True})  # back on: members create folders again
     w.test.run("mkdir", "bench-notes/wheel-w30", "--description", "W30 wheel")
     refused = w.an.ok("GET", f"{P}/activity?refused=true")
     expect(len(refused["entries"]) >= 3, f"refusals in activity: {refused}")

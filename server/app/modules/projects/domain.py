@@ -58,7 +58,10 @@ def leaves_no_owner(roles: dict[UUID, str], user_id: UUID, new_role: str | None)
 
 def validate_project_name(name: str) -> str:
     if not PROJECT_NAME.match(name):
-        raise InvalidInput("A project name uses 2–63 lowercase letters, digits and dashes, e.g. sample-project.")
+        raise InvalidInput(
+            f"{name!r} is not a project name: it uses 2–63 lowercase letters, digits and dashes.",
+            fix="Use a name such as sample-project.",
+        )
     return name
 
 
@@ -82,7 +85,10 @@ def normalize_folder_path(path: str) -> str:
     cleaned = path.strip().strip("/")
     problem = path_problem(cleaned)
     if problem:
-        raise InvalidInput(f"Folder path {path!r} {problem}.")
+        raise InvalidInput(
+            f"Folder path {path!r} {problem}.",
+            fix="Use a relative path with '/' between folders, such as Logs/FITS-782.",
+        )
     return cleaned
 
 
@@ -110,7 +116,7 @@ def normalize_extensions(values: list[str]) -> list[str]:
         ext = value.strip().lower()
         ext = ext if ext.startswith(".") else "." + ext
         if not EXTENSION.match(ext):
-            raise InvalidInput(f"File type {value!r} is not an extension such as .md or .log.")
+            raise InvalidInput(f"File type {value!r} is not an extension.", fix="Give extensions such as .md or .log.")
         if ext not in result:
             result.append(ext)
     return result
@@ -118,8 +124,3 @@ def normalize_extensions(values: list[str]) -> list[str]:
 
 def extension_allowed(path: str, allowed: list[str]) -> bool:
     return not allowed or extension_of(path) in allowed
-
-
-def member_may_create_folder(path: str, open_folders: set[str]) -> bool:
-    """A member creates a folder only below an open folder (ADR 0005)."""
-    return any(ancestor in open_folders for ancestor in ancestors(path))

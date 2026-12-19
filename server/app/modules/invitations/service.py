@@ -34,7 +34,8 @@ if TYPE_CHECKING:
     from app.services import AppContext
 
 CLOSED = {"reason": "invitation_closed"}
-NO_LONGER_VALID = "This invitation is no longer valid; ask the project owner for a new link."
+NO_LONGER_VALID = "This invitation is no longer valid (accepted, declined, withdrawn, replaced or expired)."
+NEW_LINK = "Ask a project owner for a new invitation link."
 
 
 class InvitationsService:
@@ -62,7 +63,11 @@ class InvitationsService:
         email = normalize_email(data.email)
         user = await self.users.user_by_email(email)
         if user is not None and await self.project_users.has_role(ref.id, user.id):
-            raise Conflict(f"{email} already has a role in {ref.name}.", {"reason": "already_in_project"})
+            raise Conflict(
+                f"{email} already has a role in {ref.name}.",
+                fix="Change that user's role in the Users panel instead of inviting again.",
+                details={"reason": "already_in_project"},
+            )
         now, link = self.ctx.clock.now(), domain.new_link_token()
         row = await self.repo.insert(
             NewInvitation(
@@ -78,8 +83,9 @@ class InvitationsService:
         )
         if row is None:
             raise Conflict(
-                f"{email} has a pending invitation to {ref.name}; take a new link for it instead.",
-                {"reason": "invitation_pending"},
+                f"{email} has a pending invitation to {ref.name}.",
+                fix="Take a new link for that invitation in the pending list, or withdraw it first.",
+                details={"reason": "invitation_pending"},
             )
         self.activity.record(actor, ref.id, "invite", "users", f"invited {email} as {data.role}")
         await self.session.commit()
@@ -140,7 +146,7 @@ class InvitationsService:
         token_hash = domain.link_token_hash(token)
         row = await self.repo.by_token(token_hash) if token_hash else None
         if row is None:
-            raise NotFound(NO_LONGER_VALID, CLOSED)
+            raise NotFound(NO_LONGER_VALID, fix=NEW_LINK, details=CLOSED)
         return JoinPreviewOut(
             project=(await self._project(row)).name,
             invited_by=row.invited_by_name,
@@ -154,13 +160,15 @@ class InvitationsService:
     async def join(self, token: str, data: JoinIn, address: str) -> tuple[str, UserActor]:
         """Creates the user of the invitation's e-mail, gives the role and starts a web session, in one commit."""
         if not self.ctx.rate_limits.join.hit(address):
-            raise RateLimited("Too many attempts to join; wait ten minutes and try again.")
+            raise RateLimited("Too many attempts to join from this address.", fix="Wait ten minutes and try again.")
         row = await self._by_link(token)
         if not self._is_open(row):
-            raise Conflict(NO_LONGER_VALID, CLOSED)
+            raise Conflict(NO_LONGER_VALID, fix=NEW_LINK, details=CLOSED)
         if await self.users.user_by_email(row.email) is not None:
             raise Conflict(
-                "A user with this e-mail exists: sign in to accept the invitation.", {"reason": "has_account"}
+                "A user with this e-mail exists already.",
+                fix="Sign in as that user to accept the invitation.",
+                details={"reason": "has_account"},
             )
         project = await self._project(row)
         user = await self.users.create_user(project.workspace_id, row.email, data.display_name, data.password)
@@ -173,7 +181,7 @@ class InvitationsService:
     async def decline_by_link(self, token: str) -> None:
         row = await self._by_link(token)
         if not self._is_open(row):
-            raise NotFound(NO_LONGER_VALID, CLOSED)
+            raise NotFound(NO_LONGER_VALID, fix=NEW_LINK, details=CLOSED)
         self.repo.decide(row, "declined", self.ctx.clock.now())
         project = await self._project(row)
         self.activity.record_visitor(
@@ -190,7 +198,11 @@ class InvitationsService:
         ref = await self.projects.require(actor, project, Permission.MANAGE_USERS)
         row = await self.repo.lock(invitation_id)
         if row is None or row.project_id != ref.id or row.state != PENDING:
-            raise NotFound("This invitation is not pending any more.", CLOSED)
+            raise NotFound(
+                "This invitation is not pending any more.",
+                fix="Reload the pending invitations; invite the e-mail again if needed.",
+                details=CLOSED,
+            )
         return ref, row
 
     async def _for_me(self, actor: UserActor, invitation_id: UUID, action: str) -> Invitation:
@@ -198,14 +210,14 @@ class InvitationsService:
         require_web_session(actor, action)
         row = await self.repo.lock(invitation_id)
         if row is None or row.email != actor.email or not self._is_open(row):
-            raise NotFound(NO_LONGER_VALID, CLOSED)
+            raise NotFound(NO_LONGER_VALID, fix=NEW_LINK, details=CLOSED)
         return row
 
     async def _by_link(self, token: str) -> Invitation:
         token_hash = domain.link_token_hash(token)
         row = await self.repo.lock_by_token(token_hash) if token_hash else None
         if row is None:
-            raise NotFound(NO_LONGER_VALID, CLOSED)
+            raise NotFound(NO_LONGER_VALID, fix=NEW_LINK, details=CLOSED)
         return row
 
     async def _project(self, row: Invitation) -> ProjectInfo:

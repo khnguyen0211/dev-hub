@@ -17,6 +17,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { WhoTag } from "../../components/ui/WhoTag";
 import { absoluteTime, countOf, initials, relativeTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 type Answered = { invitation: MyInvitation; accepted: boolean };
 
@@ -72,7 +73,7 @@ export function InvitationsPage() {
           <p className="sub">{t(`Sent to ${me?.email}. Accept one to see the project and work on it from your devices.`, `Gửi tới ${me?.email}. Chấp nhận để thấy project và làm việc với nó từ các thiết bị của bạn.`)}</p></div>
           <Button onClick={() => navigate("/projects")}>{t("Go to your projects", "Tới project của bạn")}</Button></div>
 
-        {answer.error && <Note tone="fail">{answer.error.message}</Note>}
+        {answer.error && <Note tone="fail"><ErrorText error={answer.error} /></Note>}
         {waiting.isPending ? <Skeleton lines={3} /> : waiting.isError ? <ErrorState error={waiting.error} onRetry={() => waiting.refetch()} />
           : open.length + answered.length === 0 ? (
             <Panel><EmptyState icon="users" title={t("No invitations", "Không có lời mời nào")}>

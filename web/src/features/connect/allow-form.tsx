@@ -10,6 +10,7 @@ import { WhoTag } from "../../components/ui/WhoTag";
 import { countOf } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { SignInCard } from "../auth/sign-in-frame";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 const SHOWN = 4;
 
@@ -30,7 +31,7 @@ export function AllowForm({ view, me, device, onDevice, error, busy, onAnswer }:
         <button type="button" className="linklike" disabled={logout.isPending} onClick={() => logout.mutate()}>{t("Not you?", "Không phải bạn?")}</button></>}
       foot={<><Icon name="info" small /><span>{t("Revoke any time in My devices. Unused for 30 days, it expires by itself.", "Thu hồi bất cứ lúc nào trong Thiết bị của tôi. Không dùng 30 ngày thì tự hết hạn.")}</span></>}>
       <form className="col" style={{ gap: 16 }} onSubmit={submit}>
-        {error && <Note tone="fail">{error.message}</Note>}
+        {error && <Note tone="fail"><ErrorText error={error} /></Note>}
         <div>
           <Input label={t("Device name", "Tên thiết bị")} icon="laptop" className="mono" value={device} required maxLength={63} autoFocus
             list="my-devices" autoComplete="off" spellCheck={false} placeholder="dev-pc" onChange={(e) => onDevice(e.target.value)}

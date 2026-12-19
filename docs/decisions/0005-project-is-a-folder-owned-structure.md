@@ -1,6 +1,7 @@
 # 0005. A project is a folder whose structure only its owner changes
 
-- Status: Accepted, partly superseded by 0011 (members are users, not machines)
+- Status: Accepted, partly superseded by 0011 (members are users, not machines) and 0013 (pushes create folders
+  when the project allows it; no open folders)
 - Date: 2026-12-17
 - Decided by: owner (with the agent's suggestions, accepted: "đồng ý với các suggestion của bạn")
 - Supersedes: 0004 in part (the "context snapshot" kind with fixed knowledge and harness). Builds, runs,

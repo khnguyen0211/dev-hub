@@ -95,11 +95,9 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
     try:
         result = client.multipart(f"/api/v1/projects/{segment(binding.project)}/pushes", "manifest", manifest, uploads)
     except ApiError as exc:
-        problems = exc.details.get("problems") or []
-        lines = [str(exc)] + [f"  {p.get('path')}: {p.get('code')} – {p.get('message')}" for p in problems[:50]]
-        if any(p.get("code") == "stale_base" for p in problems):
-            lines.append("Run `devhub pull` to get the newest versions, merge your change, then push again.")
-        raise CliError("\n".join(lines)) from exc
+        if any(p.get("code") == "stale_base" for p in exc.problems):
+            exc.hints.append("Run `devhub pull` to get the newest versions, merge your change, then push again.")
+        raise
     if not dry_run:
         by_path = {i["path"]: i["file"] for i in plan["items"]}
         for entry in result["files"]:
@@ -112,6 +110,9 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
     head = "Dry run, nothing stored:" if dry_run else f"Pushed revision r{result['revision']}:"
     lines = [head] + [f"  {f['action']:<9} {f['path']}" + (f" (v{f['version']})" if f["version"] else "")
                       for f in result["files"]]
+    created = result.get("created_folders") or []  # a server older than 0.3.0 sends none
+    if created:
+        lines.append(f"{'folders to create' if dry_run else 'created folders'}: {', '.join(created)}")
     out.done("\n".join(lines), result)
     return result
 
@@ -198,12 +199,12 @@ def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: 
     return 0
 
 
-def cmd_mkdir(client: Client, out: Out, cwd: Path, path: str, description: str, types: str, is_open: bool) -> int:
+def cmd_mkdir(client: Client, out: Out, cwd: Path, path: str, description: str, types: str) -> int:
+    """A nested path creates its missing parents on a 0.3.0 server (FR-4); an older one asks for the parent first."""
     binding = require_binding(cwd)
     extensions = [t.strip() for t in types.split(",") if t.strip()]
     folder = client.post(f"/api/v1/projects/{segment(binding.project)}/folders",
-                         {"path": path, "description": description, "allowed_extensions": extensions,
-                          "is_open": is_open})
+                         {"path": path, "description": description, "allowed_extensions": extensions})
     out.done(f"Created folder {folder['path']}/ in {binding.project}.", folder)
     return 0
 

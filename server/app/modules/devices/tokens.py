@@ -21,7 +21,8 @@ from app.shared.errors import Conflict, Unauthenticated
 if TYPE_CHECKING:
     from app.services import AppContext
 
-REFUSED = "This sign-in has ended; connect the device again."
+REFUSED = "This sign-in has ended (expired, revoked or replaced)."
+REFUSED_FIX = "Connect the device again: `devhub login <address>` or `claude mcp login dev-hub`."
 
 
 class TokensService:
@@ -40,7 +41,7 @@ class TokensService:
             or await self.repo.live_grant(device_id, client_id)
         )
         if grant is None:  # the winner of the race was revoked in between
-            raise Conflict("The device changed meanwhile; try again.")
+            raise Conflict("The device was revoked while it was being connected.", fix="Connect the device again.")
         return grant.id
 
     async def client_of_grant(self, grant_id: UUID) -> str | None:
@@ -95,14 +96,14 @@ class TokensService:
         token = await self.repo.lock_token(token_hash) if token_hash else None
         now = self.ctx.clock.now()
         if token is None or token.kind != REFRESH or token.revoked_at is not None or token.expires_at <= now:
-            raise Unauthenticated(REFUSED)
+            raise Unauthenticated(REFUSED, fix=REFUSED_FIX)
         if await self.repo.client_of_live_grant(token.grant_id) is None:
-            raise Unauthenticated(REFUSED)
+            raise Unauthenticated(REFUSED, fix=REFUSED_FIX)
         use = domain.refresh_use(token.used_at, token.grace_used_at, now)
         if use == "reused":
             await self.repo.revoke_grant(token.grant_id, now)
             await self.session.commit()  # the revocation must outlive the refusal
-            raise Unauthenticated(REFUSED)
+            raise Unauthenticated(REFUSED, fix=REFUSED_FIX)
         if use == "first":
             self.repo.mark_used(token, now)
         else:

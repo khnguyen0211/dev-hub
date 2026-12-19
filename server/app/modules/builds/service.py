@@ -29,7 +29,10 @@ MAX_FILES = 20
 
 def validate_file_name(name: str) -> str:
     if not FILE_NAME.match(name) or name in (".", "..") or name != name.strip():
-        raise InvalidInput(f"File name {name!r} must be a plain name without folders or special characters.")
+        raise InvalidInput(
+            f"File name {name!r} is not a plain name: it has a folder separator or a special character.",
+            fix="Pass files by plain names; zip a folder and pass the .zip.",
+        )
     return name
 
 
@@ -60,10 +63,13 @@ class BuildsService:
         if done := await self.repo.by_key(ref.id, meta.client_key):
             return await self._out(done)
         if not 1 <= len(uploads) <= MAX_FILES:
-            raise InvalidInput(f"A build has 1 to {MAX_FILES} files.")
+            raise InvalidInput(
+                f"A build has 1 to {MAX_FILES} files; {len(uploads)} were given.",
+                fix=f"Pass 1 to {MAX_FILES} files; zip some of them if there are more.",
+            )
         names = [validate_file_name(n) for n, _ in uploads]
         if len(set(names)) != len(names):
-            raise InvalidInput("Two build files have the same name.")
+            raise InvalidInput("Two build files have the same name.", fix="Rename one of them, or pass only one.")
         same_version = await self.repo.by_version(ref.id, meta.version)
         if same_version is not None and same_version.client_key == meta.client_key:
             return await self._out(same_version)  # a retry whose first attempt committed meanwhile
@@ -71,10 +77,16 @@ class BuildsService:
             await self.activity.record_refusal(
                 actor, ref.id, "publish_build", "builds", f"refused: build {meta.version} exists already"
             )
-            raise Conflict(f"Build {meta.version} exists already; builds are never replaced. Use a new version.")
+            raise Conflict(
+                f"Build {meta.version} exists already; builds are never replaced.",
+                fix=f"Publish with a new version, such as {meta.version}-2.",
+            )
         newest = await self.files.newest_revision(ref.id)
         if meta.revision is not None and meta.revision > newest:
-            raise InvalidInput(f"Revision {meta.revision} does not exist; the newest is r{newest}.")
+            raise InvalidInput(
+                f"Revision {meta.revision} does not exist; the newest is r{newest}.",
+                fix=f"Give a revision from 1 to {newest}, or leave it out to use r{newest}.",
+            )
         # Blobs first (content-addressed; an orphan from a failed insert is harmless), then one insert block.
         # No transaction stays open while files go to the remote store (plan 002): it can take minutes.
         await self.session.rollback()
@@ -110,7 +122,10 @@ class BuildsService:
             # The same client_key raced in from a retry: answer with the build the first call stored.
             if done := await self.repo.by_key(ref.id, meta.client_key):
                 return await self._out(done)
-            raise Conflict(f"Build {meta.version} was published at the same time by another call.")
+            raise Conflict(
+                f"Build {meta.version} was published at the same time by another call.",
+                fix="List the builds: if it is yours, it is there; otherwise publish with a new version.",
+            )
         return await self._out(build)
 
     async def list_rows(self, ref: ProjectRef, limit: int) -> list[BuildOut]:
@@ -131,7 +146,9 @@ class BuildsService:
         build = await self._by_version(ref.id, version)
         found = await self.repo.file(build.id, name)
         if found is None:
-            raise NotFound(f"Build {version} has no file {name}.")
+            raise NotFound(
+                f"Build {version} has no file {name}.", fix="List the build's files (list_builds) and use one."
+            )
         self.activity.record(actor, ref.id, "pull_build", "builds", f"{version} · {name}")
         await self.session.commit()
         return RawFile(await self.ctx.storage.local_path(ref.workspace_id, found.sha256), name, found.content_type)
@@ -147,7 +164,10 @@ class BuildsService:
     async def _by_version(self, project_id: UUID, version: str) -> Build:
         build = await self.repo.by_version(project_id, version)
         if build is None:
-            raise NotFound(f"No build {version!r}; list_builds shows the published versions.")
+            raise NotFound(
+                f"There is no build {version!r} in this project.",
+                fix="Use a version that list_builds shows.",
+            )
         return build
 
     async def _out(self, build: Build) -> BuildOut:

@@ -1,20 +1,17 @@
-"""Pure rules: paths, policy, push planning, tokens and passwords, text helpers, the content wrapper."""
+"""Pure rules: paths, policy, tokens and passwords, text helpers, the content wrapper. Push planning:
+`test_push_rules.py`."""
 
 from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
 
-from app.modules.files.domain import CurrentFile, FolderRule, PushItem, plan_push
 from app.modules.projects import domain as projects
 from app.modules.projects.domain import Permission, Role
 from app.modules.users import domain as users
 from app.shared.content import Origin, wrap_content
 from app.shared.errors import InvalidInput
-from app.shared.text import count_lines, decode_text, grep_lines, is_error_line, slice_lines
-
-SHA = "a" * 64
-FOLDERS = {"": FolderRule("", []), "knowledge": FolderRule("knowledge", [".md"]), "logs": FolderRule("logs", [])}
+from app.shared.text import count_lines, grep_lines, is_error_line, slice_lines
 
 
 @pytest.mark.parametrize("path", ["../x", "/abs", "a//b", "a\\b", "a/", "a/./b", "x\x01y"])
@@ -29,59 +26,11 @@ def test_policy_member_cannot_manage() -> None:
         assert projects.allows(Role.OWNER, permission)
 
 
-def test_member_folder_only_below_open_folder() -> None:
-    assert projects.member_may_create_folder("bench-notes/w30", {"bench-notes"})
-    assert projects.member_may_create_folder("bench-notes/w30/a", {"bench-notes"})
-    assert not projects.member_may_create_folder("tmp", {"bench-notes"})
-
-
 def test_extensions_normalized_and_checked() -> None:
     assert projects.normalize_extensions(["MD", ".txt", "md"]) == [".md", ".txt"]
     assert projects.extension_allowed("a/b.MD", [".md"]) and not projects.extension_allowed("a/b.log", [".md"])
     with pytest.raises(InvalidInput):
         projects.normalize_extensions(["not an ext"])
-
-
-def test_plan_add_update_unchanged() -> None:
-    current = {"knowledge/a.md": CurrentFile(2, SHA), "knowledge/b.md": CurrentFile(1, "b" * 64)}
-    plan = plan_push(
-        [
-            PushItem("knowledge/a.md", SHA, 3, 2),
-            PushItem("knowledge/b.md", "c" * 64, 3, 1),
-            PushItem("knowledge/c.md", "d" * 64, 3, None),
-        ],
-        FOLDERS,
-        current,
-        100,
-    )
-    assert [(f.action, f.version) for f in plan.files] == [("unchanged", 2), ("update", 2), ("add", 1)]
-    assert not plan.problems
-
-
-def test_plan_lists_every_problem() -> None:
-    plan = plan_push(
-        [
-            PushItem("results/x.xlsx", SHA, 1, None),
-            PushItem("knowledge/r.log", SHA, 1, None),
-            PushItem("logs/big.bin", SHA, 1000, None),
-            PushItem("logs/a.txt", SHA, 1, None),
-            PushItem("logs/a.txt", SHA, 1, None),
-        ],
-        FOLDERS,
-        {},
-        100,
-    )
-    assert [p.code for p in plan.problems] == ["outside_structure", "type_not_allowed", "too_large", "invalid_path"]
-    assert not plan.only_stale
-
-
-def test_plan_stale_and_deleted() -> None:
-    current = {"logs/a.txt": CurrentFile(3, SHA), "logs/gone.txt": CurrentFile(2, None)}
-    plan = plan_push(
-        [PushItem("logs/a.txt", "b" * 64, 1, 2), PushItem("logs/gone.txt", "b" * 64, 1, None)], FOLDERS, current, 100
-    )
-    assert [p.code for p in plan.problems] == ["stale_base"]
-    assert plan.files[0].action == "add" and plan.files[0].version == 3  # re-adding a deleted file continues versions
 
 
 def test_passwords() -> None:
@@ -93,7 +42,6 @@ def test_passwords() -> None:
 
 
 def test_text_helpers() -> None:
-    assert decode_text(b"\x00\x01") is None and decode_text("ă".encode()) == "ă"
     assert count_lines("a\nb\n") == 2 and count_lines("a\nb") == 2 and count_lines("") == 0
     assert slice_lines("a\nb\nc", 2, 5) == [(2, "b"), (3, "c")]
     assert grep_lines([(1, "INFO"), (2, "ERROR x")], "error", 5) == [(2, "ERROR x")]

@@ -28,10 +28,12 @@ from app.shared.errors import Forbidden, StorageFailed, StorageUnavailable
 from app.shared.ports import Clock, StoredBlob
 
 log = logging.getLogger("devhub.storage")
-UNAVAILABLE = (
-    "This file is kept in remote storage, which cannot be reached now; nothing is lost. Try again in a few minutes."
-)
-MISSING = "The stored file is missing on the server; tell the admin (storage)."
+UNAVAILABLE = "This file is kept in remote storage, which cannot be reached now; nothing is lost."
+UNAVAILABLE_FIX = "Try again in a few minutes."
+MISSING = "The stored file is missing on the server."
+MISSING_FIX = "Tell the admin of this dev-hub (storage); the file has to be pushed again."
+DISK_FULL = "The server's disk cannot take the file now."
+DISK_FIX = "Retry later; if it fails again, tell the admin (storage)."
 
 
 class StorageService:
@@ -104,7 +106,9 @@ class StorageService:
     async def status(self, actor: Actor) -> StorageStatusOut:
         """Admin only (FR-13). Counts of the admin's workspace."""
         if not actor.is_admin:
-            raise Forbidden("Only the admin sees the storage status.")
+            raise Forbidden(
+                "Only the admin of this server sees the storage status.", fix="Ask the admin to look at it."
+            )
         async with self.sessions() as session:
             counts = await StorageRepository(session).counts(actor.workspace_id)
         free = await asyncio.to_thread(_free_bytes, self.local.root)
@@ -199,27 +203,27 @@ class StorageService:
             row = await StorageRepository(session).get(workspace_id, sha256)
         if row is None or row.store != REMOTE:
             log.error("a stored file is missing from the disk", extra={"fields": {"sha256": sha256}})
-            raise StorageFailed(MISSING)
+            raise StorageFailed(MISSING, fix=MISSING_FIX)
         if not self.guard.usable:
-            raise StorageUnavailable(UNAVAILABLE)
+            raise StorageUnavailable(UNAVAILABLE, fix=UNAVAILABLE_FIX)
         try:
             temp = self.local.temp_path(workspace_id)
         except OSError as exc:
-            raise StorageFailed("The server's disk cannot take the file now; tell the admin (storage).") from exc
+            raise StorageFailed(DISK_FULL, fix=DISK_FIX) from exc
         outcome = await self.guard.fetch(self.key(workspace_id, sha256), temp, row.size)
         if not outcome.ok:
             temp.unlink(missing_ok=True)
             if outcome.code == "local_io":
-                raise StorageFailed("The server's disk cannot take the file now; tell the admin (storage).")
-            raise StorageUnavailable(UNAVAILABLE)
+                raise StorageFailed(DISK_FULL, fix=DISK_FIX)
+            raise StorageUnavailable(UNAVAILABLE, fix=UNAVAILABLE_FIX)
         try:
             matches = await self.local.put_from_file(workspace_id, sha256, temp)
         except OSError as exc:
             temp.unlink(missing_ok=True)
-            raise StorageFailed("The server's disk cannot take the file now; tell the admin (storage).") from exc
+            raise StorageFailed(DISK_FULL, fix=DISK_FIX) from exc
         if not matches:
             log.error("remote object does not match its sha256; not served", extra={"fields": {"sha256": sha256}})
-            raise StorageUnavailable(UNAVAILABLE)
+            raise StorageUnavailable(UNAVAILABLE, fix=UNAVAILABLE_FIX)
         async with self.sessions() as session:
             await StorageRepository(session).set_cached(workspace_id, sha256, True)
             await session.commit()

@@ -12,6 +12,7 @@ from app.modules.projects.schemas import (
     FolderPatch,
     ProjectIn,
     ProjectOut,
+    ProjectSettingsIn,
     StructureIn,
 )
 
@@ -25,12 +26,18 @@ async def list_projects(actor: ActorDep, services: ServicesDep) -> list[ProjectS
 
 @router.post("", response_model=ProjectOut, status_code=201)
 async def create_project(data: ProjectIn, actor: ActorDep, services: ServicesDep) -> ProjectOut:
-    return await services.projects.create(actor, data.name, data.description)
+    return await services.projects.create(actor, data.name, data.description, data.push_creates_folders)
 
 
 @router.get("/{project}", response_model=ProjectOut)
 async def get_project(project: str, actor: ActorDep, services: ServicesDep) -> ProjectOut:
     return await services.projects.get(actor, project)
+
+
+@router.patch("/{project}", response_model=ProjectOut)
+async def update_project(project: str, data: ProjectSettingsIn, actor: ActorDep, services: ServicesDep) -> ProjectOut:
+    """Changes a project's settings (project owners): push_creates_folders."""
+    return await services.projects.update_settings(actor, project, data)
 
 
 @router.get("/{project}/overview", response_model=OverviewOut)
@@ -65,26 +72,26 @@ async def delete_project(
 
 @router.get("/{project}/folders", response_model=list[FolderOut])
 async def folders(project: str, actor: ActorDep, services: ServicesDep) -> list[FolderOut]:
-    return await services.projects.folders(actor, project)
+    return await services.folders.folders(actor, project)
 
 
 @router.post("/{project}/folders", response_model=FolderOut, status_code=201)
 async def create_folder(project: str, data: FolderIn, actor: ActorDep, services: ServicesDep) -> FolderOut:
-    return await services.projects.create_folder(actor, project, data)
+    return await services.folders.create_folder(actor, project, data)
 
 
 @router.post("/{project}/folders:init", response_model=list[FolderOut], status_code=201)
 async def init_structure(project: str, data: StructureIn, actor: ActorDep, services: ServicesDep) -> list[FolderOut]:
-    return await services.projects.init_structure(actor, project, data)
+    return await services.folders.init_structure(actor, project, data)
 
 
 @router.patch("/{project}/folders/{folder_id}", response_model=FolderOut)
 async def update_folder(
     project: str, folder_id: UUID, data: FolderPatch, actor: ActorDep, services: ServicesDep
 ) -> FolderOut:
-    return await services.projects.update_folder(actor, project, folder_id, data)
+    return await services.folders.update_folder(actor, project, folder_id, data)
 
 
 @router.delete("/{project}/folders/{folder_id}", status_code=204)
 async def delete_folder(project: str, folder_id: UUID, actor: ActorDep, services: ServicesDep) -> None:
-    await services.projects.delete_folder(actor, project, folder_id)
+    await services.folders.delete_folder(actor, project, folder_id)

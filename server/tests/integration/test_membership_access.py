@@ -23,6 +23,7 @@ BODIES: dict[tuple[str, str], object] = {
     ("PATCH", "/folders/{folder_id}"): {"description": "x"},
     ("POST", "/files:delete"): {"paths": ["knowledge/a.md"], "client_key": "k" * 10},
     ("PUT", "/users/{user_id}"): {"role": "owner"},
+    ("PATCH", ""): {"push_creates_folders": False},
     ("POST", "/invitations"): {"email": "x@example.com", "role": "member"},
     ("POST", "/builds/{version}/pin"): {"pinned": True},
 }

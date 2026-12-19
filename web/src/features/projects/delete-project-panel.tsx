@@ -8,6 +8,7 @@ import { Input } from "../../components/ui/Input";
 import { Note } from "../../components/ui/Note";
 import { Panel } from "../../components/ui/Panel";
 import { useT } from "../../lib/i18n";
+import { ErrorText } from "../../components/ui/ErrorText";
 
 export function DeleteProjectPanel({ project, onDeleted }: { project: string; onDeleted: () => void }) {
   const t = useT();
@@ -29,7 +30,7 @@ export function DeleteProjectPanel({ project, onDeleted }: { project: string; on
           <Button variant="ink" className="danger-fill" disabled={!matches || remove.isPending}
             onClick={() => remove.mutate({ project, confirm: typed }, { onSuccess: () => { close(false); onDeleted(); } })}>
             {t("Delete forever", "Xoá vĩnh viễn")}</Button></>}>
-        {remove.error && <Note tone="fail">{remove.error.message}</Note>}
+        {remove.error && <Note tone="fail"><ErrorText error={remove.error} /></Note>}
         <Note tone="wait">{t(`${project} and everything in it will be deleted: folders, every file version, builds, runs and their logs. Devices keep their own copies.`,
           `${project} và mọi thứ bên trong sẽ bị xoá: thư mục, mọi phiên bản tệp, build, run và log. Các thiết bị vẫn giữ bản sao riêng của chúng.`)}</Note>
         <Input label={t(`Type ${project} to confirm`, `Gõ ${project} để xác nhận`)} value={typed} autoFocus

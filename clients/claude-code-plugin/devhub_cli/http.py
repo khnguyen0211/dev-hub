@@ -2,7 +2,7 @@
 
 Uploads are streamed multipart bodies with a precomputed Content-Length, so a 2 GB build is never held in
 memory. Downloads are streamed to a temporary file, hashed while written and moved into place only when the
-SHA-256 matches. Errors from the server (`{"error": {code, message, details}}`) become `ApiError`.
+SHA-256 matches. Errors from the server (`{"error": {code, message, cause, fix, details}}`) become `ApiError`.
 """
 
 from __future__ import annotations
@@ -26,12 +26,49 @@ CHUNK = 1024 * 1024
 TIMEOUT_SECONDS = 600
 
 
+MAX_PROBLEM_LINES = 20
+
+
 class ApiError(CliError):
-    def __init__(self, status: int, code: str, message: str, details: dict[str, Any] | None = None) -> None:
-        super().__init__(f"{message} ({code}, HTTP {status})")
+    """A refusal from the server: its cause, its fix and its problems (ADR 0014). A server older than 0.3.0 sends only
+    `message`, which then stands as the cause and carries its own advice."""
+
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        details: dict[str, Any] | None = None,
+        cause: str | None = None,
+        fix: str | None = None,
+    ) -> None:
         self.status = status
         self.error_code = code
         self.details = details or {}
+        self.cause = cause or message
+        self.fix = fix
+        listed = self.details.get("problems")
+        self.problems: list[dict[str, Any]] = [p for p in listed if isinstance(p, dict)] if isinstance(listed, list) else []
+        self.hints: list[str] = []  # advice the CLI adds for its own commands (e.g. `devhub pull`)
+        super().__init__(f"{self.cause} ({code}, HTTP {status})")
+
+    def lines(self) -> list[str]:
+        """The cause with code and status, `fix:`, one line per problem (at most 20), then the CLI's hints."""
+        lines = [str(self)]
+        if self.fix:
+            lines.append(f"fix:   {self.fix}")
+        for problem in self.problems[:MAX_PROBLEM_LINES]:
+            where = f"{problem.get('path')} " if problem.get("path") else ""
+            fix = f" → {problem['fix']}" if problem.get("fix") else ""
+            lines.append(f"  - {where}[{problem.get('code')}]: {problem.get('message')}{fix}")
+        if len(self.problems) > MAX_PROBLEM_LINES:
+            lines.append(f"  … and {len(self.problems) - MAX_PROBLEM_LINES} more")
+        return lines + self.hints
+
+    def data(self) -> dict[str, Any]:
+        """What `--json` carries next to the error text."""
+        return {"code": self.error_code, "status": self.status, "cause": self.cause, "fix": self.fix,
+                "problems": self.problems, "details": self.details}
 
 
 @dataclass(frozen=True)
@@ -157,7 +194,14 @@ def _query_value(value: Any) -> str:
 def _api_error(status: int, raw: bytes) -> ApiError:
     try:
         error = json.loads(raw)["error"]
-        return ApiError(status, str(error.get("code")), str(error.get("message")), error.get("details") or {})
+        return ApiError(
+            status,
+            str(error.get("code")),
+            str(error.get("message")),
+            error.get("details") or {},
+            error.get("cause") or None,
+            error.get("fix") or None,
+        )
     except (ValueError, KeyError, TypeError):
         text = raw.decode("utf-8", "replace").strip()[:300]
         return ApiError(status, "http_error", text or "The server answered with an error")

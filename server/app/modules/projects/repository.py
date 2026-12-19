@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.db import insert_or_conflict
 from app.modules.projects.models import Folder, Project, ProjectMember
+from app.shared.names import name_key
 
 
 class ProjectsRepository:
@@ -40,18 +41,35 @@ class ProjectsRepository:
         )
         return [(p, r) for p, r in (await self.session.execute(query)).all()]
 
-    async def add(self, workspace_id: UUID, name: str, description: str, created_by: str) -> Project:
+    async def add(
+        self, workspace_id: UUID, name: str, description: str, created_by: str, push_creates_folders: bool = True
+    ) -> Project:
         """A new project, then its root folder (flushed in between: no relationship orders the inserts)."""
-        project = Project(workspace_id=workspace_id, name=name, description=description, created_by=created_by)
+        project = Project(
+            workspace_id=workspace_id,
+            name=name,
+            description=description,
+            created_by=created_by,
+            push_creates_folders=push_creates_folders,
+        )
         self.session.add(project)
         await self.session.flush()
-        self.session.add(Folder(project_id=project.id, path="", description="Project root", created_by=created_by))
+        self.session.add(
+            Folder(project_id=project.id, path="", path_key="", description="Project root", created_by=created_by)
+        )
         return project
 
-    async def lock(self, project_id: UUID) -> None:
+    async def lock(self, project_id: UUID) -> Project | None:
         """FOR NO KEY UPDATE on the project row until the transaction ends: inserts that reference the project
-        (foreign-key checks take KEY SHARE) are not blocked."""
-        await self.session.execute(select(Project.id).where(Project.id == project_id).with_for_update(key_share=True))
+        (foreign-key checks take KEY SHARE) are not blocked. Answers the row as it is under the lock
+        (`populate_existing`: an object loaded earlier in the session is refreshed, never served from the cache)."""
+        query = (
+            select(Project)
+            .where(Project.id == project_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        return await self.session.scalar(query)
 
     # ---- users of a project ---------------------------------------------------------------------
     async def role_of(self, project_id: UUID, user_id: UUID) -> str | None:
@@ -105,6 +123,15 @@ class ProjectsRepository:
     async def folder(self, folder_id: UUID) -> Folder | None:
         return await self.session.get(Folder, folder_id)
 
+    async def folders_created_in(self, project_id: UUID, revision: int) -> list[str]:
+        # Code-point order (COLLATE "C"), the order plan_push answers: parents first, the same on every server locale.
+        query = (
+            select(Folder.path)
+            .where(Folder.project_id == project_id, Folder.created_revision == revision)
+            .order_by(Folder.path.collate("C"))
+        )
+        return list((await self.session.scalars(query)).all())
+
     def add_folder(
         self,
         project_id: UUID,
@@ -113,16 +140,27 @@ class ProjectsRepository:
         allowed_extensions: list[str],
         is_open: bool,
         created_by: str,
+        created_revision: int | None = None,
     ) -> Folder:
         folder = Folder(
             project_id=project_id,
             path=path,
+            path_key=name_key(path),
             description=description,
             allowed_extensions=allowed_extensions,
             is_open=is_open,
+            created_revision=created_revision,
             created_by=created_by,
         )
         self.session.add(folder)
+        return folder
+
+    async def insert_folder(
+        self, project_id: UUID, path: str, allowed_extensions: list[str], created_by: str, created_revision: int
+    ) -> Folder:
+        """A folder a push creates, flushed so its id is known for the push's file versions."""
+        folder = self.add_folder(project_id, path, "", allowed_extensions, False, created_by, created_revision)
+        await self.session.flush()
         return folder
 
     @staticmethod

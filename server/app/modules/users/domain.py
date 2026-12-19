@@ -67,7 +67,11 @@ def verify_password(password: str, stored: str) -> bool:
 
 def validate_password(password: str) -> None:
     if len(password) < MIN_PASSWORD:
-        raise InvalidInput(f"The password needs at least {MIN_PASSWORD} characters.", {"reason": "password"})
+        raise InvalidInput(
+            f"The password has fewer than {MIN_PASSWORD} characters.",
+            fix=f"Choose a password of at least {MIN_PASSWORD} characters.",
+            details={"reason": "password"},
+        )
 
 
 def validate_display_name(name: str) -> str:
@@ -75,7 +79,9 @@ def validate_display_name(name: str) -> str:
     value = name.strip()
     if not value or len(value) > MAX_DISPLAY_NAME or not value.isprintable():
         raise InvalidInput(
-            f"A display name has 1 to {MAX_DISPLAY_NAME} characters, e.g. Binh Le.", {"reason": "display_name"}
+            f"A display name has 1 to {MAX_DISPLAY_NAME} printable characters.",
+            fix="Type a name such as Binh Le.",
+            details={"reason": "display_name"},
         )
     return value
 
@@ -83,7 +89,11 @@ def validate_display_name(name: str) -> str:
 def normalize_email(email: str) -> str:
     value = email.strip().lower()
     if len(value) > MAX_EMAIL or not EMAIL.match(value):
-        raise InvalidInput("Type an e-mail address such as an@example.com.", {"reason": "email"})
+        raise InvalidInput(
+            f"{value!r} is not an e-mail address.",
+            fix="Type an e-mail address such as an@example.com.",
+            details={"reason": "email"},
+        )
     return value
 
 
