@@ -121,7 +121,18 @@ def dispatch(args: argparse.Namespace, out: Out, cwd: Path) -> int:
     raise CliError(f"unknown command {args.command}", 2)
 
 
+def _utf8_streams() -> None:
+    """Print UTF-8 whatever the code page: on Windows a pipe (how an agent reads `--json`) defaults to the ANSI code
+    page, which cannot hold `→` or most non-Latin text, and the print raised instead of showing the refusal.
+    stderr never raises on a character it cannot write."""
+    for stream, errors in ((sys.stdout, "strict"), (sys.stderr, "backslashreplace")):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors=errors)
+
+
 def main(argv: list[str] | None = None) -> int:
+    _utf8_streams()
     args = build_parser().parse_args(argv)
     out = Out(args.json)
     try:

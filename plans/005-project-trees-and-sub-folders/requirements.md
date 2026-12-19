@@ -1,4 +1,4 @@
-**Status:** In progress — 2026-12-19 — approved by the owner ("good, giờ implementation e2e full plan này"); G1–G4 and T10 done and deployed, G5–G7 done on develop (T9–T16, T18), T17 (owner: release and production) next
+**Status:** In progress — 2026-12-19 — approved by the owner ("good, giờ implementation e2e full plan này"); G1–G7 done, deployed `1c7dba6` (T17 steps 1–5), plugin 0.3.2 (I33); left for the owner: plugin 0.3.2 on both devices and a push into a new ticket folder from Claude Code (AC-10)
 
 # Plan 005: Folders from a push, files of builds and runs, project-rooted trees, errors that say why and how — Requirements
 

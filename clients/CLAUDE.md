@@ -27,8 +27,10 @@ marketplace file is `.claude-plugin/marketplace.json` at the repository root.
 - The CLI talks to the REST API only; agents use MCP for reading and the CLI for bulk file transfer.
 - The server announces `min_plugin_version` (0.2.0) and, from 0.3.0, the `commit` it runs in `/api/v1/meta`;
   `devhub status` prints both, the CLI does not check the minimum yet. The plugin keeps its own version
-  (`plugin.json`, `devhub_cli/__init__.py`, 0.3.1 with server 0.3.0): every change users must receive bumps it and
+  (`plugin.json`, `devhub_cli/__init__.py`, 0.3.2 with server 0.3.0): every change users must receive bumps it and
   adds a `CHANGELOG.md` line.
 - `publish-build` and `push-run` check every argument before any request (`record_files.py`: a folder, a missing
   path, a case clash): exit 2, nothing uploaded, `--json` carries `cause`, `fix` and `problems`.
+- The CLI prints UTF-8 on stdout and stderr whatever the code page (`main._utf8_streams`, plugin 0.3.2): an agent on
+  Windows reads it through a pipe, whose default is the ANSI code page. e2e never sets `PYTHONIOENCODING`.
 - `claude plugin validate clients/claude-code-plugin` passes before a commit that changes the plugin.

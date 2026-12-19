@@ -2,7 +2,15 @@
 
 Every change users must receive bumps `version` in `.claude-plugin/plugin.json` and adds a line here.
 
-## 0.3.1 — unreleased
+## 0.3.2 — 2026-12-19
+
+Works with server 0.2.0 and newer.
+
+- The CLI prints UTF-8 on stdout and stderr whatever the console's code page. On Windows a pipe (how an agent reads
+  `devhub --json`) used the ANSI code page, and a refusal holding `→` or a non-Latin file name crashed with
+  `UnicodeEncodeError` instead of printing its cause and fix (found on production after the plan 005 deploy).
+
+## 0.3.1 — 2026-12-19
 
 Released with server 0.3.0 (plan 005 T18). Works with server 0.2.0 and newer.
 

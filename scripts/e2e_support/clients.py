@@ -21,6 +21,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "clients" / "claude-code-plugin"
 DROPPED_ENV = ("DEVHUB_URL", "DEVHUB_TOKEN")  # plan 001's way to sign in: must not be needed, so never passed
+# The CLI must print UTF-8 by itself, as an agent on Windows reads it through a pipe (plugin 0.3.2): never forced here.
+IO_ENV = ("PYTHONIOENCODING", "PYTHONUTF8")
 
 
 class StepFailed(AssertionError):
@@ -134,9 +136,8 @@ class Cli:
     def __init__(self, base: str, folder: Path, config: Path) -> None:
         self.base = base
         self.folder, self.config = folder, config
-        env = {k: v for k, v in os.environ.items() if k not in DROPPED_ENV}
-        self.env = {**env, "APPDATA": str(config), "XDG_CONFIG_HOME": str(config), "PYTHONPATH": str(PLUGIN),
-                    "PYTHONIOENCODING": "utf-8"}
+        env = {k: v for k, v in os.environ.items() if k not in DROPPED_ENV + IO_ENV}
+        self.env = {**env, "APPDATA": str(config), "XDG_CONFIG_HOME": str(config), "PYTHONPATH": str(PLUGIN)}
         leaked = [k for k, v in self.env.items() if re.search(r"\bdh[akr]_", v)]
         expect(not leaked, f"a token is in the environment of the CLI: {leaked}")  # AC-5: the sign-in is the only way
         folder.mkdir(parents=True, exist_ok=True)
