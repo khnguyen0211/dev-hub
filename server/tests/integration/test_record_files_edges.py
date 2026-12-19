@@ -43,22 +43,51 @@ async def _as_before_plan_005(name: str, kind: str) -> None:
     await engine.dispose()
 
 
-async def test_a_text_file_recorded_before_plan_005_is_measured_once(hub: Hub) -> None:
+async def test_a_build_file_recorded_before_plan_005_is_measured_once(hub: Hub) -> None:
+    """Rows as migration 0005 left them (kind from the name, no line count): a `.md` is measured once and read; a
+    `.log` whose bytes are binary is refused and kept as binary; `README` (no known extension) was set to binary by the
+    migration and stays refused: re-publish it (tech design "Old rows with a guessed kind", tasks I27)."""
     _, dev, test, _, _ = await standard_project(hub)
-    assert (await publish(dev, "2.0", {"README": NOTES, "Setup.exe": b"MZ\x90\x00" + bytes(300)})).status_code == 201
-    await _as_before_plan_005("README", "text")  # a name without an extension: measured as text
-    await _as_before_plan_005("Setup.exe", "text")  # a wrong guess: its content is binary
+    files = {"notes.md": NOTES, "trace.log": b"MZ\x90\x00" + bytes(300), "README": NOTES}
+    assert (await publish(dev, "2.0", files)).status_code == 201
+    await _as_before_plan_005("notes.md", "text")
+    await _as_before_plan_005("trace.log", "text")
+    await _as_before_plan_005("README", "binary")
 
-    lines = await test.get(f"{P}/builds/2.0/files/README/lines")
+    lines = await test.get(f"{P}/builds/2.0/files/notes.md/lines")
     assert lines.status_code == 200, lines.text
     assert (lines.json()["total_lines"], lines.json()["lines"][1]["text"]) == (3, "- one")
-    refused = await test.get(f"{P}/builds/2.0/files/Setup.exe/lines")
-    assert refused.status_code == 422 and refused.json()["error"]["cause"].startswith("Setup.exe is a binary file")
+    for name in ("trace.log", "README"):
+        refused = await test.get(f"{P}/builds/2.0/files/{name}/lines")
+        assert refused.status_code == 422 and refused.json()["error"]["cause"].startswith(f"{name} is a binary file")
 
-    files = {f["name"]: f["kind"] for f in (await test.get(f"{P}/builds")).json()[0]["files"]}
-    assert files == {"README": "text", "Setup.exe": "binary"}  # the measure was kept: no second scan
+    kinds = {f["name"]: f["kind"] for f in (await test.get(f"{P}/builds")).json()[0]["files"]}
+    assert kinds == {"notes.md": "text", "trace.log": "binary", "README": "binary"}  # the measure was kept
     engine = create_async_engine(TEST_DB)
     async with engine.connect() as conn:
         counts = dict((await conn.execute(text("SELECT name, line_count FROM build_files"))).all())
     await engine.dispose()
-    assert counts == {"README": 3, "Setup.exe": None}
+    assert counts == {"notes.md": 3, "trace.log": None, "README": None}
+
+
+async def test_list_files_takes_a_folder_in_any_letter_case(hub: Hub) -> None:
+    """Names ignore letter case everywhere (D10.4): an agent told "the logs folder" finds `Logs/` (eval
+    findings-in-a-new-ticket-folder, plan 005 T14: a lower-case folder answered no file and no hint)."""
+    _, dev, _, dev_token, _ = await standard_project(hub)
+    note = {"path": "knowledge/Flow.md", "content": "# Flow\n"}
+    async with mcp_client(hub, dev_token) as client:
+        await client.call_tool(
+            "push_files",
+            {
+                "project": "sample-project",
+                "files": [note],
+                "message": "m",
+                "client_key": "flow-00001",
+                "dry_run": False,
+            },
+        )
+        listed = await client.call_tool("list_files", {"project": "sample-project", "folder": "KNOWLEDGE"})
+    paths = [f["path"] for f in listed.structured_content["files"]]  # type: ignore[index]
+    assert paths == ["knowledge/Flow.md"]
+    rest = (await dev.get(f"{P}/tree", params={"folder": "Knowledge/"})).json()
+    assert [f["path"] for f in rest["files"]] == ["knowledge/Flow.md"]

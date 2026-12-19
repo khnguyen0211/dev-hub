@@ -9,6 +9,7 @@ import { Icon } from "../../components/ui/Icon";
 import { absoluteTime, countOf, formatSize, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { buildFileUrl } from "./build-file-view";
+import { kindLabel } from "../../components/ui/FileKindPanel";
 
 export function BuildDetail({ project, build, runs, canPin, onFile }: {
   project: string; build: Build; runs: Run[]; canPin: boolean; onFile: (name: string) => void;
@@ -94,6 +95,3 @@ export function BuildDetail({ project, build, runs, canPin, onFile }: {
 }
 
 /** "text", "archive", "binary" in the reader's language. */
-export function kindLabel(kind: string, t: (en: string, vi: string) => string): string {
-  return kind === "text" ? t("text", "văn bản") : kind === "archive" ? t("archive", "file nén") : t("binary", "nhị phân");
-}

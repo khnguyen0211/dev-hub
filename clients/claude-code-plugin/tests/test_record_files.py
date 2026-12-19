@@ -92,6 +92,7 @@ class CollectTest(unittest.TestCase):
             if as_json:
                 document = json.loads(stdout.getvalue())
                 self.assertEqual([p["code"] for p in document["problems"]], ["folder_given", "path_not_found"])
+                self.assertEqual(document["fix"], "Fix each path as its line says, then run the command again.")
 
 
 if __name__ == "__main__":

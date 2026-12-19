@@ -18,7 +18,8 @@ import { Tree } from "../../components/ui/Tree";
 import { absoluteTime, countOf, formatSize, shortDate, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { treeFromBuilds } from "../../lib/tree-model";
-import { BuildDetail, kindLabel } from "./build-detail";
+import { BuildDetail } from "./build-detail";
+import { kindLabel } from "../../components/ui/FileKindPanel";
 import { BuildFileView } from "./build-file-view";
 
 const sizeOf = (b: Build) => b.files.reduce((n, f) => n + f.size, 0);

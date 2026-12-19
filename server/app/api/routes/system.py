@@ -1,6 +1,7 @@
 """Public and user routes: health, readiness, meta, login, logout, session, me, storage status."""
 
 from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, Field
 
 from app.api.deps import (
     PUBLIC_CHANGE,
@@ -8,6 +9,7 @@ from app.api.deps import (
     ActorDep,
     ServicesDep,
     WebSessionDep,
+    get_ctx,
     set_session_cookie,
     web_session_of,
 )
@@ -44,9 +46,25 @@ async def ready(services: ServicesDep) -> dict[str, str]:
     return {"status": "ready"}
 
 
-@public.get("/api/v1/meta")
-async def meta() -> dict[str, str]:
-    return {"server_version": SERVER_VERSION, "min_plugin_version": MIN_PLUGIN_VERSION, "mcp_path": "/mcp"}
+class MetaOut(BaseModel):
+    """What a client needs before it signs in: versions, the MCP path and which code runs (plan 005 FR-16)."""
+
+    server_version: str = Field(examples=["0.3.0"])
+    min_plugin_version: str = Field(examples=["0.2.0"])
+    mcp_path: str = Field(examples=["/mcp"])
+    commit: str | None = Field(
+        default=None, examples=["c650089"], description="The git commit this server was built from; null when unknown."
+    )
+
+
+@public.get("/api/v1/meta", response_model=MetaOut)
+async def meta(request: Request) -> MetaOut:
+    return MetaOut(
+        server_version=SERVER_VERSION,
+        min_plugin_version=MIN_PLUGIN_VERSION,
+        mcp_path="/mcp",
+        commit=get_ctx(request).settings.commit,
+    )
 
 
 @public.post("/api/v1/auth/login", response_model=MeOut, dependencies=PUBLIC_CHANGE)

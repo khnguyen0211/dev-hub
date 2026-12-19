@@ -34,6 +34,9 @@ class CliProblem:
         return {"path": self.path, "code": self.code, "message": self.cause, "fix": self.fix}
 
 
+FIX = "Fix each path as its line says, then run the command again."
+
+
 class RecordFilesRefused(CliError):
     """The files given to publish-build or push-run have problems; exit 2, nothing sent."""
 
@@ -44,14 +47,14 @@ class RecordFilesRefused(CliError):
         self.problems = problems
 
     def lines(self) -> list[str]:
-        lines = [str(self), "fix:   Fix each path as its line says, then run the command again."]
+        lines = [str(self), f"fix:   {FIX}"]
         lines += [f"  - {p.path} [{p.code}]: {p.cause} → {p.fix}" for p in self.problems[:MAX_PROBLEM_LINES]]
         if len(self.problems) > MAX_PROBLEM_LINES:
             lines.append(f"  … and {len(self.problems) - MAX_PROBLEM_LINES} more")
         return lines
 
     def data(self) -> dict[str, Any]:
-        return {"code": "invalid_input", "cause": str(self), "problems": [p.data() for p in self.problems]}
+        return {"code": "invalid_input", "cause": str(self), "fix": FIX, "problems": [p.data() for p in self.problems]}
 
 
 def zip_command(folder: str, os_name: str) -> str:

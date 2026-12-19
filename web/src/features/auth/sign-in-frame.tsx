@@ -5,15 +5,16 @@ import { useMeta } from "../../api/use-session";
 import { BrandMark } from "../../components/layout/BrandMark";
 import { PreferenceControls } from "../../components/layout/PreferenceControls";
 import { Icon, type IconName } from "../../components/ui/Icon";
+import { formatServerVersion } from "../../lib/server-version";
 
 export function SignInFrame({ label, stage, stageFoot, note, children }: {
   label: string; stage: ReactNode; stageFoot: string[]; note: string; children: ReactNode;
 }) {
-  const version = useMeta().data?.server_version;
+  const version = formatServerVersion(useMeta().data);
   return (
     <div className="login-page">
       <section className="login-stage dotgrid" aria-label={label}>
-        <div className="login-brand"><BrandMark size={22} /><b>dev-hub</b>{version && <span className="ver">{version}</span>}</div>
+        <div className="login-brand"><BrandMark size={22} /><b>dev-hub</b>{version && <span className="ver" title={version.title}>{version.text}</span>}</div>
         {stage}
         <div className="login-stage-foot">
           {stageFoot.map((item, index) => <span key={item}>{index > 0 && "·  "}{item}</span>)}
@@ -22,7 +23,7 @@ export function SignInFrame({ label, stage, stageFoot, note, children }: {
       <main className="login-side">
         <div className="login-side-top"><PreferenceControls /></div>
         <div className="login-side-body">{children}</div>
-        <div className="login-side-foot"><span>dev-hub {version ?? ""}</span><span>{note}</span></div>
+        <div className="login-side-foot"><span title={version?.title}>dev-hub {version?.text ?? ""}</span><span>{note}</span></div>
       </main>
     </div>
   );

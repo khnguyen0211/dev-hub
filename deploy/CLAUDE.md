@@ -130,12 +130,15 @@ shows `last_error = "config: <setting>"`.
 than 15 GB free; then backs up (`backup.sh`), pulls `main` fast-forward only, builds the new server image and runs
 `python -m app.cli names check` in it against the running database (read only, never migrates), then rebuilds and
 starts (`start.sh`) and waits for `/api/ready`. It stops at the first failure and prints the log command. Migrations
-run at server start.
+run at server start. The image carries the commit it was built from (`DEVHUB_COMMIT`, plan 005 FR-16): `start.sh`
+stops unless `/api/v1/meta` answers the commit just pulled, and the web rail shows `0.3.0 · <commit>`. After the
+update, from the PC: `python scripts/smoke_prod.py https://dev-hub.cloud --commit <commit>`.
 
 | `update.sh` stops with | Then |
 |---|---|
 | "names clash in the data (listed above)" | The old containers keep running on the old image and schema; the clone is at the new commit. Rename one of each listed pair (web, or `devhub` push and delete), then run `update.sh` again ("No new commit on main; rebuilding anyway" is expected) |
 | "the new server image did not build" | Nothing changed; read the build output, fix on `develop`, deploy again |
+| "the server answers commit <x>, expected <y>" | The new container did not replace the old one: `docker compose -f compose.yaml -f deploy/compose.prod.yaml ps`, then the server's logs |
 Going back to an older commit is a restore (below), never an older commit on the newer database. Then run the smoke
 test from the PC.
 

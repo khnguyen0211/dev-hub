@@ -1376,6 +1376,54 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MetaOut": {
+        "description": "What a client needs before it signs in: versions, the MCP path and which code runs (plan 005 FR-16).",
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The git commit this server was built from; null when unknown.",
+            "examples": [
+              "c650089"
+            ],
+            "title": "Commit"
+          },
+          "mcp_path": {
+            "examples": [
+              "/mcp"
+            ],
+            "title": "Mcp Path",
+            "type": "string"
+          },
+          "min_plugin_version": {
+            "examples": [
+              "0.2.0"
+            ],
+            "title": "Min Plugin Version",
+            "type": "string"
+          },
+          "server_version": {
+            "examples": [
+              "0.3.0"
+            ],
+            "title": "Server Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server_version",
+          "min_plugin_version",
+          "mcp_path"
+        ],
+        "title": "MetaOut",
+        "type": "object"
+      },
       "MyInvitationOut": {
         "properties": {
           "expires_at": {
@@ -2331,7 +2379,7 @@
   "info": {
     "description": "Shared project files, builds and runs for developers and their agents.",
     "title": "dev-hub",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2928,11 +2976,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Meta Api V1 Meta Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/MetaOut"
                 }
               }
             },

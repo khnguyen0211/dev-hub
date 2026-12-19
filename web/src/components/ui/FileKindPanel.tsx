@@ -47,3 +47,8 @@ export function FileKindPanel({ name, kind, size, sha256, href, pullCommand }: {
     </div>
   );
 }
+
+/** The word for a file's kind (text, archive, binary), shown in Builds and Runs. */
+export function kindLabel(kind: string, t: (en: string, vi: string) => string): string {
+  return kind === "text" ? t("text", "văn bản") : kind === "archive" ? t("archive", "file nén") : t("binary", "nhị phân");
+}

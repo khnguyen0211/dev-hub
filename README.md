@@ -15,7 +15,7 @@ the knowledge of every project harness. Terms: `docs/glossary.md`.
 | Plugin | Claude Code plugin each user installs: the `dev-hub` skill and the `devhub` CLI |
 | Deploy | Docker Compose on a VPS behind TLS |
 
-Status: MVP built, before the first deploy. See `docs/STATE.md`.
+Status: MVP running in production at https://dev-hub.cloud (one Akamai VPS, ADR 0012). Where work stands: `docs/STATE.md`.
 
 ## Connect a computer
 

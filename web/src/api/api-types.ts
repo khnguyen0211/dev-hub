@@ -1465,6 +1465,33 @@ export interface components {
              */
             user_id: string;
         };
+        /**
+         * MetaOut
+         * @description What a client needs before it signs in: versions, the MCP path and which code runs (plan 005 FR-16).
+         */
+        MetaOut: {
+            /**
+             * Commit
+             * @description The git commit this server was built from; null when unknown.
+             * @example c650089
+             */
+            commit?: string | null;
+            /**
+             * Mcp Path
+             * @example /mcp
+             */
+            mcp_path: string;
+            /**
+             * Min Plugin Version
+             * @example 0.2.0
+             */
+            min_plugin_version: string;
+            /**
+             * Server Version
+             * @example 0.3.0
+             */
+            server_version: string;
+        };
         /** MyInvitationOut */
         MyInvitationOut: {
             /**
@@ -2332,9 +2359,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["MetaOut"];
                 };
             };
         };

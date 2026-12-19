@@ -55,7 +55,8 @@ class FakeHub(http.server.BaseHTTPRequestHandler):
         elif self.path in ("/api/health", "/api/ready"):
             self._answer(503 if "ready" in self.breaks else 200, b'{"status":"ok"}', "application/json")
         elif self.path == "/api/v1/meta":
-            self._answer(200, b"[]" if "meta" in self.breaks else b'{"mcp_path":"/mcp"}', "application/json")
+            meta = b'{"server_version":"0.3.0","mcp_path":"/mcp","commit":"c650089"}'
+            self._answer(200, b"[]" if "meta" in self.breaks else meta, "application/json")
         elif self.path == "/.well-known/oauth-authorization-server":
             issuer = "https://other.example.com/" if "issuer" in self.breaks else self.base + "/"
             self._answer(200, json.dumps({"issuer": issuer}).encode(), "application/json")
@@ -107,6 +108,17 @@ class FakeHubTest(unittest.TestCase):
                 self.assertGreaterEqual(failures, 1)
                 self.assertTrue(any(line.startswith(f"FAIL  {check}") for line in lines), lines)
                 self.assertTrue(lines[-1].startswith("RED"))
+
+    def test_meta_shows_version_and_commit_and_checks_the_deployed_commit(self) -> None:
+        failures, lines = self.run_smoke()
+        self.assertIn("PASS  4 /api/v1/meta (0.3.0 · c650089)", lines)
+        lines = []
+        failures = sp.run(sp.parse_target(FakeHub.base), out=lines.append, commit="b0d5ad3")
+        self.assertEqual(failures, 1)
+        self.assertIn("FAIL  4 /api/v1/meta (0.3.0 · c650089): the server answers commit c650089, expected b0d5ad3", lines)
+        for longer in ("c650089ab12", "c650089"):  # a longer --short of another clone, or the same
+            lines = []
+            self.assertEqual(sp.run(sp.parse_target(FakeHub.base), out=lines.append, commit=longer), 0, lines)
 
     def test_no_answer_is_a_failure(self) -> None:
         # A network error on every request (refused, timed out); simulated, since a refused connect on Windows

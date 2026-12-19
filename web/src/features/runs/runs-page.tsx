@@ -14,8 +14,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { absoluteTime, countOf, formatSize, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { downloadUrl } from "../../lib/api";
-import { FileKindPanel } from "../../components/ui/FileKindPanel";
-import { kindLabel } from "../builds/build-detail";
+import { FileKindPanel, kindLabel } from "../../components/ui/FileKindPanel";
 import { LogViewer } from "./log-viewer";
 import { RunsExplorer, type Show } from "./runs-explorer";
 

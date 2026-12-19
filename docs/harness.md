@@ -70,3 +70,4 @@ When a design states a structural rule, ask at once how a machine will notice wh
 |---|---|
 | Trim `~/.claude/CLAUDE.md` to personal preferences only (language, tone, report style) | Claude Code concatenates user and project instructions without precedence; the global ticket workflow, 200-line split, `./docs` layout and "delegate everything" role contradict this repository and others |
 | Review user-level skills that are not used here | Every skill description costs context in every session |
+| Delete the folder that sits next to `dev-hub/` under the repository's old name (left by the rename; it holds only `deploy/Caddyfile/`, an empty folder from a bind mount) and the Claude Code project folder of that old name under `~/.claude/projects/`, once nothing is wanted from its transcripts | The repository was renamed to `dev-hub/` (plan 005 FR-15); the old folders are not read any more |

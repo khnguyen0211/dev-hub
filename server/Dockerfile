@@ -17,6 +17,10 @@ RUN useradd --system --uid 10001 --no-create-home devhub && mkdir /data && chown
 WORKDIR /app
 COPY --from=build /app /app
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 DEVHUB_DATA_DIR=/data
+# Which code runs (plan 005 FR-16): metadata layers after every COPY, so a new commit rebuilds no content layer.
+ARG DEVHUB_COMMIT=
+ENV DEVHUB_COMMIT=$DEVHUB_COMMIT
+LABEL org.opencontainers.image.revision=$DEVHUB_COMMIT
 USER devhub
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \

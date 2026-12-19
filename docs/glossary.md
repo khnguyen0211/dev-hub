@@ -39,8 +39,10 @@ until then the code still has machines (ADR 0006).
 | **pushes create folders** (`push_creates_folders`) | The project setting (on by default) that lets a push create the folders its paths need and members create folders; off: only owners add folders. Replaces "open folder" (`is_open`, deprecated since 0.3.0) |
 | **name key** (`path_key`) | A name with letter case ignored (NFC + casefold): two names with one key clash, and a folder and a file never share one |
 | **file**, **version**, **revision** | A file has versions; each push makes one **revision** of the project (`r14`). No push deletes a file |
-| **build** | An installer or package (`.msi`, `.exe`) with SHA-256, published from a revision; may be **pinned** to keep it |
-| **run** | One test of a build: environment, status and **run logs**; pulled by other users' devices |
+| **build** | The files of one publish (1 to 20, any type, plain names, never a folder: zip it first), each with its SHA-256, published from a revision; may be **pinned** to keep it. Shown as a folder `1.4.3-rc1/` under the project (plan 005, ADR 0015) |
+| **run** | One test of a build: environment, status and its files (up to 100, plain names), the **run logs** among them; pulled by other users' devices. Error lines are counted in text files only (`errors_counted`) |
+| **kind** (of a file) | `text`, `archive` or `binary`, decided from the first bytes of the content, not the name (`shared/content_kind.py`). Text is read, searched and counted; the others are downloaded |
+| **archive** | A `.zip`, `.7z`, `.rar` or gzip file. Stored as pushed and **never opened**: dev-hub does not list, read or count what is inside; the refusal `not_readable` names the pull command |
 | **lineage** | The chain revision → build → run |
 | **activity** | What users and their agents did and what was refused, with who and from which device |
 | **bind** | Tie a local folder to a project (`.dev-hub.json`); an agent works on the project its folder is bound to |

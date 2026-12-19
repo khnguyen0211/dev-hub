@@ -14,7 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from e2e_support.clients import Cli, McpClient, WebSession, expect
+from e2e_support.clients import Cli, McpClient, WebSession, cli_has_fix, expect
 from e2e_support.oauth_client import cli_login, connect_mcp
 
 P = "/api/v1/projects/sample-project"
@@ -37,6 +37,7 @@ class World:
         self.dev = Cli(base, work / DEV, work / "config" / DEV)
         self.test = Cli(base, work / TEST, work / "config" / TEST)
         self.mcp_tokens: dict[str, str] = {}
+        self.commit: str | None = None  # the commit e2e.py built the image from, when it built it
 
     def mcp(self, device: str) -> McpClient:
         return McpClient(self.base, self.mcp_tokens[device])
@@ -54,6 +55,10 @@ def join_token(link: str, base: str) -> str:
 
 
 def s1_set_up(w: World) -> None:
+    meta = w.an.ok("GET", "/api/v1/meta")
+    expect(bool(meta["server_version"]) and meta["mcp_path"] == "/mcp", f"meta {meta}")
+    if w.commit:
+        expect(meta.get("commit") == w.commit, f"the server answers commit {meta.get('commit')}, built from {w.commit}")
     me = w.an.sign_in(w.admin_email, w.admin_password)
     expect(me["is_admin"] and me["device"] is None, f"admin web session {me}")
     created = w.an.ok("POST", "/api/v1/projects", {"name": "sample-project", "description": "Sample product"})
@@ -164,16 +169,20 @@ def s10_refusals(w: World) -> None:
     expect(off["push_creates_folders"] is False, f"setting off: {off}")
     w.write("results/bench.xlsx", "x", w.test.folder)
     w.write("knowledge/run.log", "x", w.test.folder)
-    code, _, err = w.test.run("push", "results", "knowledge", ok=False)
+    code, data, err = w.test.run("push", "results", "knowledge", ok=False)
     expect(code == 1 and "results/bench.xlsx" in err and "knowledge/run.log" in err, f"refused whole: {err}")
+    cli_has_fix(data, "push outside the structure")
+    expect(all(p.get("fix") for p in data["problems"]), f"every problem has its fix: {data['problems']}")
     (w.test.folder / "results/bench.xlsx").unlink()
     (w.test.folder / "knowledge/run.log").unlink()
     w.test.run("pull", "knowledge", "--revision", "1")  # version 1 of the flow
     w.write("knowledge/firmware-update-flow.md", FLOW_V1 + "test-rig-1 edit\n", w.test.folder)
-    code, _, err = w.test.run("push", "knowledge", ok=False)
+    code, data, err = w.test.run("push", "knowledge", ok=False)
     expect(code == 1 and "stale" in err.lower(), f"stale refused: {err}")
-    code, _, err = w.test.run("mkdir", "tmp", ok=False)
+    cli_has_fix(data, "stale push")
+    code, data, err = w.test.run("mkdir", "tmp", ok=False)
     expect(code == 1 and "folder_creation_not_allowed" in err, f"member cannot add a folder: {err}")
+    cli_has_fix(data, "a member's mkdir with the setting off")
     w.an.ok("PATCH", P, {"push_creates_folders": True})  # back on: members create folders again
     w.test.run("mkdir", "bench-notes/wheel-w30", "--description", "W30 wheel")
     refused = w.an.ok("GET", f"{P}/activity?refused=true")

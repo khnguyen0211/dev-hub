@@ -177,7 +177,8 @@ def register(server: MCPServer[Any]) -> None:
                 min_length=8,
                 max_length=100,
                 description=(
-                    "A unique key for this push, e.g. a UUID; a retry with the same key returns the first result"
+                    "A unique key for this push, e.g. a UUID; a retry with the same key returns the first result. "
+                    "A dry run does not use it up: pass the same key to the real push"
                 ),
             ),
         ],
@@ -187,10 +188,12 @@ def register(server: MCPServer[Any]) -> None:
         Defaults to a dry run: show the user the plan (add, update, unchanged, and created_folders: the folders
         the push would create), then call again with dry_run false.
         Paths may name folders that do not exist yet: the push creates them when the project's
-        push_creates_folders is true (a new folder takes the file types of its parent). Names ignore letter case:
-        use the existing spelling of a folder. A folder must take the file type (get_project); the push is refused
-        as a whole otherwise, listing every bad path. To change a file, pass the version you read as base_version.
-        Never send secrets. Files on disk, binaries and large files: use `devhub push`."""
+        push_creates_folders is true (a new folder takes the file types of its parent). Names ignore letter case: a
+        path that differs only in letter case from an existing folder or file is refused (name_case_clash, its fix
+        names the existing spelling), so use the spelling get_project shows. A folder must take the file type
+        (get_project); the push is refused as a whole otherwise, listing every bad path. To change a file, pass
+        the version you read as base_version. Never send secrets. Files on disk, binaries and large files: use
+        `devhub push`."""
         async with ToolContext.services() as services:
             return await services.files.push_text(
                 current_user(),

@@ -12,6 +12,7 @@ import { IconButton } from "../ui/IconButton";
 import { BrandMark } from "./BrandMark";
 import { PreferenceControls } from "./PreferenceControls";
 import { ProjectPicker } from "./ProjectPicker";
+import { formatServerVersion } from "../../lib/server-version";
 
 function RailItem({ item }: { item: Item }) {
   const { t } = useI18n();
@@ -28,7 +29,7 @@ type Item = { to: string; icon: IconName; en: string; vi: string; count?: string
 export function Rail({ projects, current }: { projects: ProjectSummary[]; current?: string }) {
   const { t } = useI18n();
   const me = useMe().data;
-  const meta = useMeta().data;
+  const version = formatServerVersion(useMeta().data);
   const logout = useLogout();
   const navigate = useNavigate();
   const active = projects.find((p) => p.name === current);
@@ -52,7 +53,7 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
     <aside className="rail" aria-label={t("Main navigation", "Điều hướng chính")}>
       <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigate("/"); }}>
         <BrandMark />
-        <b>dev-hub</b><span className="ver">{meta?.server_version ?? ""}</span>
+        <b>dev-hub</b><span className="ver" title={version?.title}>{version?.text ?? ""}</span>
       </a>
       <ProjectPicker projects={projects} current={current} />
       <nav className="nav nav-group" aria-label={t("Pages", "Trang")}>

@@ -1,5 +1,5 @@
 """End-to-end run: plan 001 S1–S10 and S12 as two users with one device each (devhub CLI and MCP, both signed in
-through the browser flow, plan 003 AC-5), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
+through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
 and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), then the browser walks
 (Playwright: S11 review and S13 users, light and dark; `--no-browser` skips them).
 
@@ -38,6 +38,7 @@ from e2e_support.clients import ROOT, StepFailed  # noqa: E402
 from checks.console import use_utf8_console  # noqa: E402
 from e2e_support.scenarios import SCENARIOS, World  # noqa: E402
 from e2e_support.scenarios_outage import s16_database_down  # noqa: E402
+from e2e_support.scenarios_records import SCENARIOS as RECORD_SCENARIOS  # noqa: E402
 from e2e_support.scenarios_users import SCENARIOS as USER_SCENARIOS  # noqa: E402
 
 ADMIN_EMAIL = "an@example.com"  # the same as scripts/shared/review-common.ps1
@@ -107,8 +108,10 @@ def main() -> int:
         subprocess.run(shlex.split(args.owner_command), check=True, env=env)
     else:
         base = f"http://localhost:{os.environ.get('DEVHUB_HTTP_PORT', '8080')}"  # compose.yaml publishes this port
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, check=True, capture_output=True,
+                                text=True).stdout.strip()  # baked into the image; S1 asserts it (plan 005 FR-16)
         stack_env = {**env, "POSTGRES_PASSWORD": env.get("POSTGRES_PASSWORD", "e2e-" + secrets.token_hex(12)),
-                     **storage_env(args.unreachable_remote)}
+                     "DEVHUB_COMMIT": commit, **storage_env(args.unreachable_remote)}
         compose("down", "-v", env=stack_env)
         compose("up", "-d", "--build", "--wait", env=stack_env)
         wait_ready(base)
@@ -117,7 +120,8 @@ def main() -> int:
     failed = 0
     with tempfile.TemporaryDirectory(prefix="devhub-e2e-") as work:
         world = World(base, Path(work), ADMIN_EMAIL, password)
-        steps = list(SCENARIOS + USER_SCENARIOS)
+        world.commit = None if args.url else commit  # a server started elsewhere answers its own commit
+        steps = list(SCENARIOS + RECORD_SCENARIOS + USER_SCENARIOS)
         if args.url:
             print("SKIP  S16 database down (needs the stack this script starts)")
         else:  # stop and start the e2e stack's own database container

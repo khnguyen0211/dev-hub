@@ -125,14 +125,34 @@ def check_status(answer: Answer, expected: int = 200) -> str | None:
     return None if answer.status == expected else f"status {answer.status}, expected {expected}"
 
 
-def check_meta(answer: Answer) -> str | None:
+def check_meta(answer: Answer, commit: str | None = None) -> str | None:
+    """The versions and the MCP path; with `commit`, the server must answer that commit (plan 005 FR-16)."""
     if answer.status != 200:
         return f"status {answer.status}, expected 200"
     try:
         value = json.loads(answer.body)
     except ValueError:
         return "the answer is not JSON"
-    return None if isinstance(value, dict) else "the answer is not a JSON object"
+    if not isinstance(value, dict):
+        return "the answer is not a JSON object"
+    missing = [key for key in ("server_version", "mcp_path") if not value.get(key)]
+    if missing:
+        return f"no {' and no '.join(missing)} in the answer"
+    answered = value.get("commit") or ""
+    # `git rev-parse --short` may give another length on another clone: one must start the other (7 characters min).
+    if commit is not None and not (min(len(answered), len(commit)) >= 7 and
+                                   (answered.startswith(commit) or commit.startswith(answered))):
+        return f"the server answers commit {answered or 'none'}, expected {commit}"
+    return None
+
+
+def meta_label(answer: Answer) -> str:
+    """`0.3.0 · c650089` (the version alone when the server answers no commit), for the PASS line."""
+    try:
+        value = json.loads(answer.body)
+        return " · ".join(str(v) for v in (value.get("server_version"), value.get("commit")) if v)
+    except (ValueError, AttributeError):
+        return ""
 
 
 def check_issuer(answer: Answer, base: str) -> str | None:
@@ -175,7 +195,7 @@ def check_closed_ports(host: str, ports: tuple[int, ...] = CLOSED_PORTS) -> str 
     return f"open from outside: {', '.join(map(str, open_ports))}" if open_ports else None
 
 
-def run(target: Target, out=print) -> int:  # type: ignore[no-untyped-def]
+def run(target: Target, out=print, commit: str | None = None) -> int:  # type: ignore[no-untyped-def]
     """Runs every check against the target, prints one line each, returns the number of failures."""
     failures = 0
 
@@ -206,7 +226,8 @@ def run(target: Target, out=print) -> int:  # type: ignore[no-untyped-def]
             report(f"3 {path}", check_status(answer))
     meta = get("4 /api/v1/meta", "/api/v1/meta")
     if meta:
-        report("4 /api/v1/meta", check_meta(meta))
+        label = meta_label(meta)
+        report(f"4 /api/v1/meta{f' ({label})' if label else ''}", check_meta(meta, commit))
     oauth = get("5 OAuth issuer", "/.well-known/oauth-authorization-server")
     if oauth:
         report("5 OAuth issuer", check_issuer(oauth, target.base))
@@ -234,6 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Smoke test of a running dev-hub from outside.")
     parser.add_argument("url", help="base URL, e.g. https://dev-hub.cloud or http://localhost:8090")
     parser.add_argument("--insecure", action="store_true", help="skip TLS verification (https://localhost only)")
+    parser.add_argument("--commit", help="fail unless the server answers this git commit (the one just deployed)")
     args = parser.parse_args(argv)
     try:
         target = parse_target(args.url, args.insecure)
@@ -241,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Refused: {error}", file=sys.stderr)
         return 2
     print(f"dev-hub smoke test: {target.base}")
-    return 0 if run(target) == 0 else 1
+    return 0 if run(target, commit=args.commit) == 0 else 1
 
 
 if __name__ == "__main__":

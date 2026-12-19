@@ -4,8 +4,12 @@ Every change users must receive bumps `version` in `.claude-plugin/plugin.json` 
 
 ## 0.3.1 — unreleased
 
-Released with server 0.3.0 (plan 005 T18).
+Released with server 0.3.0 (plan 005 T18). Works with server 0.2.0 and newer.
 
+- `devhub status` prints the commit the server runs (`Server … (version 0.3.0, commit c650089) as …`) when the
+  server says it; `--json` gains `server_commit` (`null` when unknown).
+- `--json` of a refused `publish-build` or `push-run` (files checked before any request) carries `fix` too, as a
+  refusal from the server does.
 - The `dev-hub` skill names the file limits (100 per run, 20 per build) and says that archives and binary files are
   not readable on dev-hub: download them with the pull command the refusal names.
 

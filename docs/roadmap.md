@@ -24,10 +24,17 @@ Items not yet in a plan, by phase. A plan takes items from here.
 - [ ] Retention job and blob garbage collection.
 - [ ] OAuth connector (ADR 0006).
 - [ ] Resumable uploads; rename of folders and files; realtime web updates.
-- [ ] Sub-folders from agents (found on production 2026-12-18): moved to plan 005 (ADR 0013).
+- [x] Sub-folders from agents (found on production 2026-12-18): plan 005 (ADR 0013).
+- [ ] Rename and move folders (plan 005 risk "folders created by typos"; today an owner deletes empty ones).
+- [ ] Describe the error envelope (`cause`, `fix`, `details.problems`) in the OpenAPI document (plan 005 risk; the
+  web types it by hand in `lib/api.ts`).
+- [ ] Continuous deploy (ADR 0012 option B: images built by Actions, deploy over SSH with approval): owner to decide
+  backlog or ADR.
 - [ ] Mockup parts without server data yet: bound folders and storage on Projects, build "pulled by", lineage range
   switch, "N not pulled" counter, translated readiness labels (contract additions, owner decides).
 - [ ] CLI checks `min_plugin_version`; code-split the web bundle.
+- [ ] MCP `list_builds` takes a `version` (one build, also older than the newest 50); the plugin's instructions
+  name the CLI's argument forms (plan 005 T14, `agent-user` read).
 
 ### Phase 2: Team
 - [ ] Teams of users given to projects together, audit log, admin screens (users, deactivation), e-mail delivery of

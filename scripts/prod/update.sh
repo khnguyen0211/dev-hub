@@ -39,6 +39,9 @@ fi
 # with the server down. `run` replaces the image's CMD (where `alembic upgrade head` lives), so this never migrates;
 # --no-deps uses the running database (plan 005 D8).
 compose="docker compose -f compose.yaml -f deploy/compose.prod.yaml"
+# The image that runs `names check` is the one start.sh starts (same commit, from the build cache; FR-16).
+DEVHUB_COMMIT=$new
+export DEVHUB_COMMIT
 $compose build server || fail "the new server image did not build; the running version was not touched"
 $compose run --rm --no-deps server python -m app.cli names check ||
   fail "names clash in the data (listed above); the running version was not touched. Rename one of each pair, then run update.sh again"

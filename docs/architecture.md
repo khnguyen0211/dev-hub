@@ -63,8 +63,8 @@ These hold for every phase. Changing one needs an ADR.
 | Part | Where | Responsibility |
 |---|---|---|
 | Interface adapters | `server/app/api/` (REST routes, uploads, downloads, errors), `server/app/mcp/` (tools, presenters) | Parse, authenticate, call one application service, shape the answer; MCP wraps stored text in origin blocks |
-| Modules | `server/app/modules/<name>/` (`models`, `repository`, `service`, `schemas`, `domain`) | `users` (users, web sessions, sign-in, admin), `devices` (a user's named devices, OAuth grants and tokens, revocation), `oauth` (client registration, authorization requests and codes, the connect page's use cases), `invitations` (invite, accept, decline, join from a link), `projects` (projects and their setting, roles of users, folders: `structure.py` decides whether a folder may be created, for a push and an explicit creation alike; `folders_service.py`; a live file is seen through an injected lookup, never an import of `files`), `files` (revisions, versions, reads, search; `push_rules.py`: the ordered rules a pushed file passes; a push creates its missing folders in its own transaction), `builds`, `runs` (logs, error counts, pulls), `activity`, `overview` (read model of one project), `storage` (where each blob is kept, remote-first with local fallback, background sync and cache: ADR 0008) |
-| Shared | `server/app/shared/` | Actor and permissions, errors, paging, content wrapping, text detection, ports |
+| Modules | `server/app/modules/<name>/` (`models`, `repository`, `service`, `schemas`, `domain`) | `users` (users, web sessions, sign-in, admin), `devices` (a user's named devices, OAuth grants and tokens, revocation), `oauth` (client registration, authorization requests and codes, the connect page's use cases), `invitations` (invite, accept, decline, join from a link), `projects` (projects and their setting, roles of users, folders: `structure.py` decides whether a folder may be created, for a push and an explicit creation alike; `folders_service.py`; a live file is seen through an injected lookup, never an import of `files`), `files` (revisions, versions, reads, search; `push_rules.py`: the ordered rules a pushed file passes; a push creates its missing folders in its own transaction), `records` (no tables: the files of builds and runs, `RecordPolicy` per record, `RECORD_RULES`, `RecordIntake` stores and measures them, `RecordReader` slices text and refuses archives and binaries with the pull command), `builds`, `runs` (error counts, pulls; both use `records`, never each other), `activity`, `overview` (read model of one project), `storage` (where each blob is kept, remote-first with local fallback, background sync and cache: ADR 0008) |
+| Shared | `server/app/shared/` | Actor and permissions, errors (`AppError(cause, *, fix, problems)`) and the common problem catalog, names (`name_key`: NFC + casefold, the one comparison of names), content kind (`sniff`: text with its encoding, archive by signature, binary; from the first 8 KB, never the name), paging, content wrapping, ports |
 | Infrastructure | `server/app/infra/` | Database session, content-addressed blob store on the disk (`<data>/blobs/<workspace>/<sha[:2]>/<sha>`: staging, fallback, cache), S3-compatible object store (`object_store_s3.py`, the only user of `boto3`), clock, logging, text file reading |
 | Composition | `server/app/main.py`, `services.py`, `config.py`, `cli.py` | App factory, service wiring and storage jobs in the lifespan, settings from `DEVHUB_*`, commands `create-owner` (creates an admin user), `storage check`, `storage verify` |
 | Web | `web/src/` | Pages per feature, TanStack Query hooks on the generated client (`web/CLAUDE.md`) |
@@ -87,10 +87,43 @@ Every business row carries `workspace_id` (one workspace per server in phase 1).
 | invitations | `invitations` | One e-mail, one role, one project; link token hashed, 7 days, pending / accepted / declined / withdrawn |
 | projects | `projects`, `project_members`, `folders` | One role per user and project (`owner`, `member`), at least one owner; `projects.push_creates_folders` (on by default) lets a push create folders; folders carry description, allowed extensions, `path_key` (unique per project: names ignore letter case), `created_revision` (the push that made it), the deprecated open flag; deleting a project (a project owner on the web, name typed again, ADR 0010) cascades to every row of the project and keeps the blobs |
 | files | `revisions`, `file_versions` | Every accepted push is one revision; a version points at a blob by SHA-256, with `path_key` and `kind` (text, archive, binary); text content and a search vector for text files; a delete is a tombstone version |
-| builds | `builds`, `build_files` | Version unique per project; records the revision at publish time, commit, notes, pin |
-| runs | `runs`, `run_files`, `run_pulls` | Per-project number, optional build, status, summary, environment, error line counts; which devices of other users pulled it |
+| builds | `builds`, `build_files` | Version unique per project; records the revision at publish time, commit, notes, pin; 1 to 20 files with plain names, each with `kind` and, for text, `line_count` (readable by lines) |
+| runs | `runs`, `run_files`, `run_pulls` | Per-project number, optional build, status, summary, environment, up to 100 files with `kind`, error line counts in text files only (`errors_counted`); which devices of other users pulled it |
 | activity | `activity` | Every action and refusal with user, device, kind, summary, outcome |
 | storage | `blobs` | One row per workspace and SHA-256: size, where the durable copy is (`local`, `remote`), whether a local copy exists, sync attempts, next try, last error |
+
+## Errors (ADR 0014)
+
+Every error states its cause and its fix. REST answers one envelope `{error: {code, message, cause, fix, details}}`;
+`details.problems[]` holds one `{path, code, message, fix}` per path, name or field when a call has several
+problems (a push, the files of a build or run, a form). MCP tools answer the same as text: `code: cause`, a `Fix:`
+line, then one line per problem. Reasons used more than once are `ProblemSpec`s in catalogs (`shared/problems.py`
+`COMMON`, `modules/<m>/problems.py`), with unique codes; `test_problem_catalogs.py` checks them. The top-level codes
+(`invalid_input`, `push_refused`, `conflict`, …) are a contract; problem codes are additive.
+
+## Where a new rule goes
+
+Decisions are ordered tuples of pure functions, each with a test; adding a case is a function, not an edit of a
+service (plan 005 D1.1).
+
+| To add | You add | You do not edit |
+|---|---|---|
+| A rule for a pushed file | a function in `files/push_rules.py` `PUSH_RULES`, its spec in `files/problems.py` | `plan_push`, `FilesService`, adapters |
+| A rule over the whole push | a function in `PUSH_BATCH_RULES` | the same |
+| A rule for creating a folder | a function in `FOLDER_RULES` (`projects/structure.py`) | push rules, the web dialog |
+| A rule for the files of builds and runs | a function in `RECORD_RULES` (`records/domain.py`) | `BuildsService`, `RunsService` |
+| A new kind of record | a `RecordPolicy` and a module using `RecordIntake` / `RecordReader` | `records` |
+| A new content kind | a `ContentKind` member and a detector in `shared/content_kind.py`, a panel in `FileKindPanel` | every caller of `sniff()` |
+| A new error reason | a `ProblemSpec` in the module's catalog | adapters, clients |
+| A new tree in the web | a model adapter in `web/src/lib/tree-model.ts` | `components/ui/Tree.tsx` |
+
+`scripts/checks/single_place_checks.py` holds each decision to its one file (for example only `Tree.tsx` renders
+`role="tree"`, only `content_kind.py` sniffs).
+
+Which code runs: the server image carries the git commit it was built from (`DEVHUB_COMMIT`); `GET /api/v1/meta`
+answers it next to `server_version`, the web rail shows `0.3.0 · <commit>`, `devhub status` prints it, and
+`start.sh` stops when the started server answers another commit (plan 005 FR-16). The server, the web and the image
+tags carry one version number (`scripts/checks/version_checks.py`).
 
 Idempotency: writes from agents take a `client_key`, unique per project and kind, re-checked under the project
 lock. Migrations: `server/migrations/` (Alembic, run at server start).

@@ -32,6 +32,16 @@ def expect(condition: bool, message: str) -> None:
         raise StepFailed(message)
 
 
+def has_fix(text: str, what: str) -> None:
+    """An MCP refusal (ADR 0014): its first line is `code: cause`, then a `Fix:` line (server `mcp/errors.py`)."""
+    expect(": " in text.splitlines()[0] and "\nFix: " in text, f"{what}: no cause and fix in {text!r}")
+
+
+def cli_has_fix(data: Any, what: str) -> None:
+    """A CLI refusal with --json: the cause and the fix travel in the document on stdout."""
+    expect(isinstance(data, dict) and bool(data.get("cause")) and bool(data.get("fix")), f"{what}: no cause and fix in {data}")
+
+
 class WebSession:
     """A user in the web UI: cookie session plus the CSRF header on changes."""
 

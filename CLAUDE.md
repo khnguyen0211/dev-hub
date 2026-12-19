@@ -5,7 +5,7 @@ self-hosted server (Python API + MCP + web UI on Postgres, deployed with Docker 
 plugin. Each user holds a role (`owner` or `member`) per project; agents act with their user's role. First use:
 projects are folders whose structure their owners set; from the dev machine a user pushes files and builds, from
 the test machine a user pulls builds and pushes runs (logs) linked to them. Vision: `docs/vision.md`; terms:
-`docs/glossary.md`. Working name; the folder is still `claude-cloud/` until the owner renames it.
+`docs/glossary.md`. The repository folder is `dev-hub/`.
 
 **Where things stand is never written in this file.** It is in `docs/STATE.md`, which the SessionStart hook
 prints at the start of every session and after every compaction.

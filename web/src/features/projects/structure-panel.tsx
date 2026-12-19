@@ -25,7 +25,7 @@ export function StructurePanel({ project, canManage }: { project: string; canMan
   const [draft, setDraft] = useState<FolderDraft | null>(null);
   const [creating, setCreating] = useState(false);
   const error = setting.error ?? create.error ?? update.error ?? remove.error;
-  const on = settings.data?.push_creates_folders ?? true;
+  const on = settings.data?.push_creates_folders;
   const save = async () => {
     if (!draft) return;
     const extensions = (types: string) => types.split(/[\s,]+/).filter(Boolean);
@@ -54,16 +54,18 @@ export function StructurePanel({ project, canManage }: { project: string; canMan
     <Panel flush title={t("Structure (folders)", "Cấu trúc (thư mục)")}
       actions={canManage && <Button size="sm" icon="plus" onClick={() => setDraft(empty)}>{t("Folder", "Thư mục")}</Button>}>
       {error && !draft && <div style={{ padding: 10 }}><Note tone="fail"><ErrorText error={error} /></Note></div>}
+      {settings.isError && <div style={{ padding: 10 }}><ErrorState error={settings.error} onRetry={() => settings.refetch()} /></div>}
+      {on === undefined ? !settings.isError && <div style={{ margin: "10px 12px" }}><Skeleton lines={2} /></div> : (
       <div className="opt" style={{ margin: "10px 12px" }}>
         {canManage ? (
-          <input id="push-creates-folders" type="checkbox" checked={on} disabled={setting.isPending || settings.isPending}
+          <input id="push-creates-folders" type="checkbox" checked={on} disabled={setting.isPending}
             onChange={(e) => setting.mutate({ push_creates_folders: e.target.checked })} />
         ) : <span className={on ? "chip pass sq" : "chip sq"}>{on ? t("on", "bật") : t("off", "tắt")}</span>}
         <div>
           <label htmlFor={canManage ? "push-creates-folders" : undefined}><b className="small">{t("Pushes create folders", "Push được tạo folder")}</b></label>
           <div className="xs muted">{explain}</div>
         </div>
-      </div>
+      </div>)}
       {folders.isPending ? <Skeleton lines={4} /> : folders.isError ? <ErrorState error={folders.error} /> : (
         <table className="tbl" aria-label={t("Folders", "Thư mục")}>
           <thead><tr><th>{t("Folder", "Thư mục")}</th><th>{t("Description (agents read it)", "Mô tả (agent đọc)")}</th>

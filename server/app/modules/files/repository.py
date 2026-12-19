@@ -152,8 +152,8 @@ class FilesRepository:
             .join(Revision, Revision.id == FileVersion.revision_id)
             .where(snap.c.sha256.is_not(None))
         )
-        if folder:
-            query = query.where(FileVersion.path.startswith(folder.rstrip("/") + "/", autoescape=True))
+        if folder:  # names ignore letter case (D10.4): `logs` lists `Logs/`
+            query = query.where(FileVersion.path_key.startswith(name_key(folder.rstrip("/")) + "/", autoescape=True))
         if after_path:
             query = query.where(FileVersion.path > after_path)
         rows = await self.session.execute(query.order_by(FileVersion.path).limit(limit))

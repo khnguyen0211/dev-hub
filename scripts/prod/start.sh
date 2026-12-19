@@ -8,6 +8,9 @@ cd "$(dirname "$0")/../.."
 [ -f .env ] || { echo "Missing .env (copy .env.example and fill in the production values)." >&2; exit 1; }
 compose() { docker compose -f compose.yaml -f deploy/compose.prod.yaml "$@"; }
 
+# The image carries the commit it was built from (plan 005 FR-16); update.sh passes the one it pulled.
+DEVHUB_COMMIT=${DEVHUB_COMMIT:-$(git rev-parse --short HEAD)}
+export DEVHUB_COMMIT
 compose up -d --build --wait
 url=$(compose config | grep -m1 'DEVHUB_PUBLIC_URL:' | awk '{print $2}')
 
@@ -24,5 +27,12 @@ until last_error=$(curl -fsS --max-time 5 -o /dev/null "$url/api/ready" 2>&1); d
   fi
   sleep 3
 done
-echo "dev-hub is up: $url"
+meta=$(curl -fsS --max-time 5 "$url/api/v1/meta") || { echo "$url/api/v1/meta did not answer; see the server's logs." >&2; exit 1; }
+answered=$(printf '%s' "$meta" | sed -n 's/.*"commit":"\{0,1\}\([0-9a-f]*\).*/\1/p')
+if [ "$answered" != "$DEVHUB_COMMIT" ]; then
+  echo "The server answers commit ${answered:-none}, expected $DEVHUB_COMMIT; the new container did not replace the old one." >&2
+  echo "  docker compose -f compose.yaml -f deploy/compose.prod.yaml ps; ... logs --tail 100 server" >&2
+  exit 1
+fi
+echo "dev-hub is up: $url (commit $DEVHUB_COMMIT)"
 echo "First deploy only: docker compose exec server python -m app.cli create-owner --email <owner email> --name \"<name>\""
