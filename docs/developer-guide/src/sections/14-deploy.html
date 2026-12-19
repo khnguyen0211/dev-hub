@@ -107,6 +107,60 @@ edge rs.b -> st.t : {wait}
       <tr><td>«List · restore‖Liệt kê · restore»</td><td><code>… snapshots</code> · <code>… restore latest</code> «→ a pair in <code>backups/restored-latest/</code>, then the "Restore" runbook‖→ một cặp trong <code>backups/restored-latest/</code>, rồi làm theo runbook "Restore"»</td></tr>
       <tr><td>«Watch‖Theo dõi»</td><td>«<code>backup-check.yml</code> daily, issue "Production backup failed" (CI/CD section)‖<code>backup-check.yml</code> hằng ngày, issue "Production backup failed" (section CI/CD)»</td></tr>
     </tbody></table></div>
+  <h3 id="dep-r2"><span class="tier mech">«How it works‖Cơ chế»</span>«Two different things live in the same R2 bucket‖Hai thứ khác nhau cùng nằm trong một R2 bucket»</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>«What‖Là gì»</th><th>«Key‖Key»</th><th>«Written by‖Ai ghi»</th><th>«Protects against‖Chống lại»</th></tr></thead>
+    <tbody>
+      <tr><td>«blob objects (remote-first storage, ADR 0008)‖blob object (remote-first storage, ADR 0008)»</td><td><code>&lt;prefix&gt;/prod/&lt;workspace&gt;/&lt;ab&gt;/&lt;sha256&gt;</code></td><td>«the server, on every upload‖server, ở mỗi lần upload»</td><td>«a full disk (the VPS keeps only a ≤ 10 GB cache). Not a backup: a deleted file or a broken database is not undone here‖disk đầy (VPS chỉ giữ cache ≤ 10 GB). Không phải backup: file bị xoá hay database hỏng không khôi phục được từ đây»</td></tr>
+      <tr><td>«backup repository (restic, ADR 0019)‖backup repository (restic, ADR 0019)»</td><td><code>&lt;prefix&gt;-backups/prod</code></td><td><code>offsite_backup.sh</code> «(cron, daily)‖(cron, hằng ngày)»</td><td>«a lost VPS, a bad deploy or migration, a mistaken delete: point-in-time pairs of database + blobs, encrypted, deduplicated‖mất VPS, deploy hay migration hỏng, xoá nhầm: các cặp database + blobs theo thời điểm, được mã hoá, dedup»</td></tr>
+    </tbody></table></div>
+  <p>«The backup prefix sits beside the server's, never inside it (the script trims slashes and blanks from <code>DEVHUB_S3_KEY_PREFIX</code> the way the server does), and uses the same R2 credentials from <code>.env</code>. They reach the restic container through a temporary env file (mode 600) that is deleted afterwards, never through the command line.‖Prefix của backup nằm cạnh prefix của server, không bao giờ nằm bên trong (script cắt dấu / và khoảng trắng của <code>DEVHUB_S3_KEY_PREFIX</code> giống hệt cách server làm), và dùng chung R2 credential trong <code>.env</code>. Credential đi vào container restic qua một env file tạm (mode 600), xoá ngay sau khi dùng, không bao giờ qua command line.»</p>
+
+  <dgm kind="seq" title="«offsite_backup.sh run (cron 19:30 UTC); any failing step writes ‘failed &lt;step&gt;’‖offsite_backup.sh run (cron 19:30 UTC); bước nào lỗi sẽ ghi ‘failed &lt;step&gt;’»">
+gap 190
+actor cr "cron" plain
+actor ob "offsite_backup.sh" dev
+actor bk "backup.sh" plain
+actor rs "«restic (container)‖restic (container)»" hub
+actor r2 "«R2 repository‖R2 repository»" plain
+phase "«local pair‖cặp local»"
+cr -> ob : run
+ob -> ob : «flock deploy lock (wait ≤ 30 min)‖flock deploy lock (chờ ≤ 30 phút)»
+ob -> bk : «pg_dump -Fc + tar of the blob volume‖pg_dump -Fc + tar của blob volume»
+bk --> ob : devhub-<stamp>.dump · blobs-<stamp>.tgz
+ob -> ob : «release the lock: a slow upload never blocks a deploy‖nhả lock: upload chậm không bao giờ chặn deploy» {pass}
+phase "«off-site copy (timeout 1 h)‖bản off-site (timeout 1 h)»"
+ob -> rs : «backup the pair --host devhub-prod --tag devhub‖backup cặp đó --host devhub-prod --tag devhub»
+rs -> r2 : «encrypted, deduplicated chunks‖các chunk đã mã hoá, dedup»
+ob -> rs : «forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune‖forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune»
+ob -> rs : «Sundays: check --read-data-subset=10%‖Chủ nhật: check --read-data-subset=10%»
+phase "«result‖kết quả»"
+ob -> ob : «~/.devhub-backup-status ← ‘ok <epoch> <time> snapshot <id> pair <stamp>’‖~/.devhub-backup-status ← ‘ok <epoch> <time> snapshot <id> pair <stamp>’» {pass}
+  </dgm>
+  <p>«A failure at any step (<code>lock</code>, <code>local</code>, <code>config</code>, <code>upload</code>, <code>retention</code>, <code>check</code>, <code>interrupted</code>) writes <code>failed &lt;step&gt;</code> instead. The file is written to a temporary name and renamed, so the daily check never reads a half-written line. Logs: <code>~/backup-logs/offsite-&lt;date&gt;.log</code>, newest 30.‖Nếu lỗi ở bất kỳ bước nào (<code>lock</code>, <code>local</code>, <code>config</code>, <code>upload</code>, <code>retention</code>, <code>check</code>, <code>interrupted</code>) thì file ghi <code>failed &lt;step&gt;</code>. File được ghi vào tên tạm rồi đổi tên, nên check hằng ngày không bao giờ đọc phải một dòng ghi dở. Log: <code>~/backup-logs/offsite-&lt;date&gt;.log</code>, giữ 30 file mới nhất.»</p>
+
+  <h3 id="dep-restore"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Restoring, including a lost VPS‖Restore, kể cả khi mất VPS»</h3>
+  <dgm kind="flow" title="«Database and blobs always go back together, from the same stamp‖Database và blobs luôn được trả về cùng nhau, cùng một stamp»">
+size 980 330
+box lv 10 20 210 84 fail "«lost VPS‖mất VPS»" "«new VPS (bootstrap, clone)‖VPS mới (bootstrap, clone)»" "«+ .env + saved password‖+ .env + password đã lưu»"
+box bd 10 150 210 70 wait "«bad deploy / bad data‖deploy hỏng / data hỏng»" "«VPS still there‖VPS vẫn còn»"
+box pk 290 20 210 84 plain "«pick a pair‖chọn một cặp»" "restore <id | latest>" "→ backups/restored-<id>/"
+box lp 290 150 210 70 plain "«local pair‖cặp local»" "«~/dev-hub/backups/‖~/dev-hub/backups/»"
+box rp 570 70 190 110 dev "«Restore runbook‖runbook Restore»" "«down · drop 2 volumes‖down · xoá 2 volume»" "«pg_restore --clean‖pg_restore --clean»" "«untar blobs‖giải nén blobs»"
+box co 570 230 190 76 wait "«schema newer?‖schema mới hơn?»" "«checkout the commit of\nthe backup first‖checkout commit của\nbackup trước»"
+box st 820 70 150 110 pass "start.sh" "«then, new VPS only:‖rồi, chỉ VPS mới:»" "setup"
+edge lv -> pk : {fail}
+edge bd -> lp : {wait}
+edge bd.t -> pk.b : «off-site‖off-site» {muted}
+edge pk.r -> rp.l30 : {dev}
+edge lp.r -> rp.l70 : {ink}
+edge rp -> st : {pass}
+edge rp.b -> co.t : {wait}
+  </dgm>
+  <div class="callout rule"><svg viewBox="0 0 16 16"><path d="M8 1.5 14.5 13h-13z"/><path d="M8 6v3.5M8 11.5h.01"/></svg>
+    <div><span class="t">«On a new VPS: restore first, setup after‖Trên VPS mới: restore trước, setup sau»</span><p>«<code>setup</code> installs the cron line. If it runs before the restore, a nightly run can back up the empty database and make it the "latest" snapshot. When in doubt, restore by an id from <code>snapshots</code>, not <code>latest</code>. Old code is never started on a newer schema: check out the commit of the backup first, and <code>git checkout main</code> before the next <code>update.sh</code>.‖<code>setup</code> cài cron line. Nếu nó chạy trước khi restore, một lần chạy ban đêm có thể backup database rỗng và biến nó thành snapshot "latest". Khi không chắc, restore bằng id lấy từ <code>snapshots</code>, đừng dùng <code>latest</code>. Không bao giờ start code cũ trên schema mới hơn: checkout commit của backup trước, và <code>git checkout main</code> lại trước lần <code>update.sh</code> tiếp theo.»</p></div></div>
+  <p class="muted">«Drilled once on production (plan 007 T5): the restored dump and tarball matched the local pair by SHA-256, and a scratch Postgres after <code>pg_restore</code> held the same users, projects, blobs, builds and schema revision as production.‖Đã diễn tập một lần trên production (plan 007 T5): dump và tarball được restore khớp với cặp local theo SHA-256, và một Postgres tạm sau <code>pg_restore</code> có đúng số users, projects, blobs, builds và schema revision như production.»</p>
+
   <div class="callout warn"><svg viewBox="0 0 16 16"><path d="M8 1.5 14.5 13h-13z"/><path d="M8 6v3.5M8 11.5h.01"/></svg>
     <div><span class="t">«Without the password the off-site copy is unreadable‖Không có password thì bản off-site không đọc được»</span><p>«The restic password lives in <code>~/.config/devhub/backup-password</code>; the owner keeps a copy off the VPS. The same R2 key can delete the repository: there is no immutable copy yet (ADR 0019, consequences).‖Password của restic nằm ở <code>~/.config/devhub/backup-password</code>; owner giữ một bản ngoài VPS. Cùng R2 key đó có thể xoá repository: hiện chưa có bản immutable (ADR 0019, phần consequences).»</p></div></div>
 
