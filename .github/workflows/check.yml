@@ -90,6 +90,8 @@ jobs:
         run: for f in scripts/prod/*.sh; do bash -n "$f"; done
       - name: Deploy scripts in a sandbox (stub docker, bare origin; ADR 0018)
         run: bash scripts/prod/tests/deploy_sandbox_test.sh
+      - name: Off-site backup script in a sandbox (stub docker and crontab; ADR 0019)
+        run: bash scripts/prod/tests/offsite_backup_sandbox_test.sh
       - name: actionlint (the workflows, with shellcheck of their run steps)
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
 

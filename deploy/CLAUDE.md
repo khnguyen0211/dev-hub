@@ -211,6 +211,28 @@ while `backups/` is over 20 GB (`DEVHUB_BACKUPS_MAX_GB`; the newest pair always 
 so copy one to your PC to keep it longer:
 `scp devhub@<ip>:dev-hub/backups/devhub-<stamp>.dump .` and the `blobs-<stamp>.tgz` of the same stamp.
 
+## Off-site backups (ADR 0019, plan 007)
+
+Every day at 19:30 UTC cron runs `sh scripts/prod/offsite_backup.sh run`: `backup.sh` (the pair above, under the
+deploy lock, so after any running deploy), then, with the lock released, the pair goes to a restic repository in the R2 bucket of `.env`, under
+`<DEVHUB_S3_KEY_PREFIX>-backups/prod`, encrypted on the VPS. Retention: 7 daily, 4 weekly, 6 monthly; 10 % of the
+data is read back on Sundays. Log: `~/backup-logs/offsite-<date>.log`; result: `~/.devhub-backup-status`.
+`backup-check.yml` reads it every day at 02:00 UTC through the forced command (`backup-status`) and opens the issue
+"Production backup failed" when the newest backup failed or is older than 26 h.
+
+| Do | Command (on the VPS, in `~/dev-hub`) |
+|---|---|
+| Set up (a new VPS, once; idempotent) | `sh scripts/prod/offsite_backup.sh setup`: password, repository, cron line |
+| **Keep the password off the VPS** (owner, once) | `cat ~/.config/devhub/backup-password` into your password manager, with a copy of `.env`. Without it the off-site copy cannot be read |
+| Back up now | `sh scripts/prod/offsite_backup.sh run` (`DEVHUB_BACKUP_CHECK=1` adds the integrity check) |
+| List | `sh scripts/prod/offsite_backup.sh snapshots` |
+| Restore a pair | `sh scripts/prod/offsite_backup.sh restore latest` (or a snapshot id) → `backups/restored-latest/backups/devhub-<stamp>.dump` and `blobs-<stamp>.tgz`; then "Restore" below with that stamp, after moving the pair into `backups/` |
+
+A lost VPS: build a new one (sections above), put the saved password at `~/.config/devhub/backup-password` (mode 600)
+and `.env`, then `restore latest` and "Restore" **first**, and only then `setup` (it finds the repository and adds the
+cron line). In the other order a nightly run could make an empty database the "latest" snapshot; when in doubt, pick
+the id from `snapshots`.
+
 Restore (owner, on the VPS, from `~/dev-hub`; `<stamp>` names the pair to restore). It replaces the database and
 the blob volume, so take a fresh `backup.sh` first when the current data may still matter:
 

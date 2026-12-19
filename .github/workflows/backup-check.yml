@@ -1,0 +1,100 @@
+# dev-hub backup check (ADR 0019, plan 007): every day after the VPS's backup (cron 19:30 UTC), ask the forced command
+# for "backup-status" and fail unless the newest off-site backup is "ok" and younger than 26 hours. A failure opens
+# (or comments on) the issue "Production backup failed"; the next green check closes it. Also runs by hand.
+# Uses the `production` environment's SSH key: the forced command (scripts/prod/ci_deploy.sh) answers this one word
+# read-only. GitHub pauses scheduled workflows of a public repository after 60 days without activity.
+name: backup-check
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # 02:00 UTC, 6.5 h after the backup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write # the "Production backup failed" issue
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: newest off-site backup is recent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: production
+    env:
+      MAX_AGE_HOURS: 26
+      FAILED_ISSUE_TITLE: Production backup failed
+    steps:
+      - name: SSH key and the VPS's host key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::The production environment lacks DEPLOY_SSH_KEY or DEPLOY_KNOWN_HOSTS (runbook deploy/CLAUDE.md)"
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Backup status on the VPS
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          line=$(ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 "$DEPLOY_USER@$DEPLOY_HOST" backup-status | grep '^BACKUP ' | tail -n 1) ||
+            { echo "::error::No backup status from the VPS (SSH failed, or the forced command does not know backup-status yet)"; exit 1; }
+          echo "$line"
+          read -r _ state epoch _ <<< "$line"
+          case $epoch in '' | *[!0-9]*) epoch=0 ;; esac
+          age_h=$(( ($(date -u +%s) - epoch) / 3600 ))
+          echo "**${state:-none}**, ${age_h} h old: \`${line}\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$state" != ok ]; then
+            echo "::error::The last off-site backup did not succeed (${state:-no status}); read ~/backup-logs/ on the VPS"
+            exit 1
+          fi
+          if [ "$age_h" -lt 0 ]; then
+            echo "::error::The backup status is dated in the future (${age_h} h); check the VPS clock (timedatectl)"
+            exit 1
+          fi
+          if [ "$age_h" -ge "$MAX_AGE_HOURS" ]; then
+            echo "::error::The last off-site backup is ${age_h} h old (limit ${MAX_AGE_HOURS} h); is the cron line there (crontab -l)?"
+            exit 1
+          fi
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
+
+      - name: Open or update the backup failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="The off-site backup check failed: $RUN_URL. See deploy/CLAUDE.md \"Off-site backups\"."
+          number=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$FAILED_ISSUE_TITLE\") | .number" | head -n 1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$FAILED_ISSUE_TITLE" --body "$body"
+          fi
+
+      - name: Close the backup failure issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$FAILED_ISSUE_TITLE\") | .number" |
+            while read -r number; do
+              gh issue close "$number" --comment "The off-site backup is fine again (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            done

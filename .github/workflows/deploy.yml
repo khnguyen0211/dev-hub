@@ -5,7 +5,8 @@
 # scripts/deploy_changes.py) is not deployed; the smoke test still checks the running version. A manual run always
 # deploys. A failed run opens (or comments on) the issue "Production deploy failed"; the next green run closes it.
 # The SSH key lives in the GitHub environment `production` (deployment branches: main only) and is a forced command
-# on the VPS (`scripts/prod/ci_deploy.sh`): it can only ask for "deploy <commit>", which runs `update.sh`.
+# on the VPS (`scripts/prod/ci_deploy.sh`): it can only ask for "deploy <commit>", which runs `update.sh`, or for the
+# read-only "backup-status" (backup-check.yml, ADR 0019).
 # Secrets of the environment: DEPLOY_SSH_KEY (private key), DEPLOY_HOST, DEPLOY_USER, DEPLOY_KNOWN_HOSTS (the VPS's
 # host key line, checked against the key the owner's PC already trusts). Runbook: deploy/CLAUDE.md "Continuous deploy".
 name: deploy

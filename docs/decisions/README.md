@@ -44,10 +44,11 @@ Each with the reason it lost.
 | 0009 | [Work on branches from develop; develop merges into main; nobody works on develop or main](0009-branches-main-develop-and-work-branches.md) | Superseded by 0016 |
 | 0010 | [Delete a project: the owner person only, with its name typed again; rows go, blobs stay](0010-delete-a-project-owner-only-with-its-name.md) | Accepted |
 | 0011 | [Users hold roles in projects; devices sign in through the browser](0011-users-hold-roles-devices-sign-in-through-the-browser.md) | Accepted |
-| 0012 | [Run production on one VPS, deployed by hand; CI only checks](0012-one-vps-manual-deploy-ci-checks.md) | Accepted; deploy by hand superseded by 0017 |
+| 0012 | [Run production on one VPS, deployed by hand; CI only checks](0012-one-vps-manual-deploy-ci-checks.md) | Accepted; deploy by hand superseded by 0017; backups amended by 0019 |
 | 0013 | [Let a push create the folders it needs when the project allows it; compare names without letter case](0013-a-push-creates-folders-when-the-project-allows-it.md) | Accepted |
 | 0014 | [Every error states its cause and its fix](0014-every-error-states-its-cause-and-its-fix.md) | Accepted |
 | 0015 | [Builds and runs hold the files of one call, never folders; dev-hub never opens an archive](0015-builds-and-runs-hold-files-dev-hub-never-opens-archives.md) | Accepted |
 | 0016 | [Work on develop only; main takes develop when it is tested](0016-one-working-branch-develop-main-takes-tested-develop.md) | Accepted |
-| 0017 | [Deploy every push to main that passes CI, over a forced SSH command](0017-continuous-deploy-from-main-over-a-forced-ssh-command.md) | Accepted; amended by 0018 |
+| 0017 | [Deploy every push to main that passes CI, over a forced SSH command](0017-continuous-deploy-from-main-over-a-forced-ssh-command.md) | Accepted; amended by 0018, 0019 (`backup-status`) |
 | 0018 | [Continuous deploy: full CI gate, the target's own deploy steps, rollback when the schema is unchanged, alerting](0018-continuous-deploy-gate-rollback-and-alerting.md) | Accepted |
+| 0019 | [Back up production daily, with an encrypted off-site copy (restic to R2), checked every day](0019-daily-encrypted-off-site-backups-with-restic.md) | Accepted |

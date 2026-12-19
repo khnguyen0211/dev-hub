@@ -3,7 +3,8 @@
 #   restrict,command="/home/devhub/.local/bin/devhub-ci-deploy" ssh-ed25519 AAAA... devhub-ci-deploy
 # It is installed OUTSIDE the clone, so it exists before main carries it and a pull never changes it mid-run; after
 # each deploy it refreshes itself from the deployed main. The key can run nothing else: the command sent over SSH
-# must be "deploy <commit>". Then:
+# must be "deploy <commit>", or "backup-status" (ADR 0019: prints the status line offsite_backup.sh left, read only,
+# for backup-check.yml). For "deploy <commit>":
 #   - refuses a commit that is not on origin/main (exit 2);
 #   - waits for a deploy already running (one lock, shared with update.sh), then skips when the clone already
 #     contains the commit and the server answers the clone's commit (a newer, checked commit is running);
@@ -30,7 +31,13 @@ set -f
 # shellcheck disable=SC2086 # word splitting is the point here; globbing is off
 set -- ${SSH_ORIGINAL_COMMAND:-}
 set +f
-[ "$#" -eq 2 ] && [ "$1" = deploy ] || refuse "expected 'deploy <commit>', got '${SSH_ORIGINAL_COMMAND:-}'"
+if [ "$#" -eq 1 ] && [ "$1" = backup-status ]; then
+  # "BACKUP <ok|failed> <epoch> <time> <detail>", or "BACKUP none 0" before the first run. Reads one file, nothing else.
+  status_file=${DEVHUB_BACKUP_STATUS:-$HOME/.devhub-backup-status}
+  if [ -s "$status_file" ]; then echo "BACKUP $(head -n 1 "$status_file")"; else echo "BACKUP none 0"; fi
+  exit 0
+fi
+[ "$#" -eq 2 ] && [ "$1" = deploy ] || refuse "expected 'deploy <commit>' or 'backup-status', got '${SSH_ORIGINAL_COMMAND:-}'"
 sha=$2
 case $sha in *[!0-9a-f]* | '') refuse "not a commit id: $sha" ;; esac
 [ "${#sha}" -ge 7 ] && [ "${#sha}" -le 40 ] || refuse "a commit id has 7 to 40 hex digits: $sha"

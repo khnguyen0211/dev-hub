@@ -42,6 +42,9 @@ test results of client projects). Treat every part as exposed.
   forced command on the VPS (`restrict,command=`, `scripts/prod/ci_deploy.sh`): it can only deploy a commit already on
   `main`. Revoke it by deleting the `devhub-ci-deploy` line in `~devhub/.ssh/authorized_keys`. Actions logs are public
   (public repository): the deploy sends only status lines; the full log stays on the VPS.
+- Backups (ADR 0019): daily, encrypted by restic on the VPS before they go to R2 (`<prefix>-backups/prod`); the
+  password is `~/.config/devhub/backup-password` (mode 600) and a copy the owner keeps off the VPS, never in the
+  repository. The forced command also answers `backup-status` (read only). A VPS takeover can delete the copy.
 - GitHub repository settings (ADR 0018): the ruleset "main: no force push, no deletion" (no bypass) and Actions
   that must be pinned to a full commit SHA. The deploy failure issue carries only the commit and the run link.
 - Production is reached only by the owner, or with the owner's approval in the prompt (the guard asks for
