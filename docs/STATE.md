@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 16:23 (git flow simplified, ADR 0016: all work on develop; plan 005 T9 next).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-19 16:30 (session close: git flow ADR 0016 in force, all work on develop; plan 005 T9 next).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -16,8 +16,10 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
   smoke GREEN 9/9; data: owner + 1 member, `fanatec-core`, devices `dev-pc`, `test-pc`; pre-deploy backup `backups/devhub-2026-12-19-085623.dump` + blobs tgz). Web still shows the
   open-folder control, no setting switch (T12); meta says 0.2.0 (T18). Signed-in check on prod not done (this PC's
   CLI is not signed in to prod; test project `plan-005-check` proposed, not created).
-- Repository: private `khnguyen0211/dev-hub`. Git flow ADR 0016: all work on `develop`, `main` by `--ff-only`.
-  `main` = `c650089` (deployed, pushed); local `develop` holds it plus docs and harness commits, not pushed.
+- Repository: private `khnguyen0211/dev-hub`. **Git flow ADR 0016**: commit all work on `develop`, never create a
+  branch, never commit on `main`; release = `git checkout main && git merge --ff-only develop && git checkout
+  develop` only when the owner asks, with `check.py --full` + `e2e.py` green and no task group half done (rule 12,
+  `docs/workflow.md` §6). `main` = `c650089` (deployed, pushed); `develop` = `6146746`+, not pushed.
 - This PC: MCP `dev-hub` → production, `dev-hub-local` → http://localhost:5173/mcp; all hooks off here
   (`.claude/settings.local.json`, owner 2026-12-18); the committed guard still applies elsewhere.
 - Agent access to the VPS: SSH approved by the owner 2026-12-18; prod data is test data, may be cleared (owner
@@ -37,12 +39,11 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
    (owner), CI green, `update.sh` on the VPS, then `python scripts/smoke_prod.py https://dev-hub.cloud`.
 
 ## Waiting for the owner
-- Push `develop` (docs and harness since `main`). Review of plan 005 I1–I22, D10.22–D10.24.
+- Push `develop`; delete the 12 old local branches (all merged into `develop`; `git branch -d`)? Review I1–I22.
 - Continuous deploy: option B of ADR 0012 (GHCR + Actions over SSH with approval) after plan 005; backlog or ADR?
 - Local `.env`: the Postgres password holds `@`, which `DEVHUB_DATABASE_URL` in `compose.yaml` does not encode, so
   the local Docker stack's server cannot reach its database (found 2026-12-19 in T6). Change the password or encode it.
-- OAuth metadata lists `client_secret_post`/`basic`, not `none` (SDK default, D4.2): add `none`? (plan 003 I39)
-- "account" in the join and connect pages and in `has_account` versus `docs/glossary.md`: allow it or rename.
+- OAuth metadata: add `none` (plan 003 I39)? "account" in join/connect pages vs `docs/glossary.md`: allow or rename?
 - Review of the agent decisions I1–I22 and I34–I40 (plan 003 `tasks.md` §3), plan 004 I1–I8.
 - Trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6); no-prompt policy for other projects; change the web password
   if the one posted in the chat was used.
@@ -50,8 +51,7 @@ AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 
 ## Recent decisions
 - Owner 2026-12-19: ADR 0016 (supersedes 0009): all work on `develop`, no other branch; `main` by `--ff-only`.
-- Agent 2026-12-19 (plan 005 `tasks.md` §3): I1–I21, the newest from the G4 review (setting read under the lock,
-  answers in path order, lookup in chunks, tests split, plugin 0.3.0 before T9).
+- Agent 2026-12-19 (plan 005 `tasks.md` §3): I1–I22 (G4 review: setting under the lock, path order, chunks).
 - Owner 2026-12-19: plan 005 approved; §9 accepted; folder and file never share a name (D10.14); explicit creation
   makes parents (D10.15); then "deploy luôn" (G1–G4, T10 live early) and option B, version + commit (T18,
   D10.21). ADR 0013 (push creates folders), 0014 (cause and fix),
