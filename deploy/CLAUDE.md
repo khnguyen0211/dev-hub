@@ -129,13 +129,15 @@ shows `last_error = "config: <setting>"`.
 A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S18 with the browser walks,
 shellcheck, actionlint, the deploy sandbox test, the image build) → `.github/workflows/deploy.yml` (environment
 `production`) asks `scripts/deploy_changes.py` whether anything production runs changed since the commit the server
-answers (docs, plans, mockups, evals, plugin, CI and harness files do not count; a manual run always deploys) → runs
+answers (docs, plans, mockups, evals, plugin, CI and harness files do not count; a manual run skips this check) → runs
 `ssh … "deploy <commit>"` → the VPS runs the forced command `~/.local/bin/devhub-ci-deploy` (a copy of
 `scripts/prod/ci_deploy.sh`) → the `update.sh` **of that commit** (copied to `scripts/prod/.update-runner.sh`,
 ignored through `.git/info/exclude`) → the runner runs `smoke_prod.py --commit` (the running commit when skipped).
 A failed run opens the GitHub issue "Production deploy failed" (or comments on the open one); the next green run
 closes it. A redeploy by hand:
-GitHub → Actions → deploy → Run workflow, branch `main` (refused unless `check` passed for that commit). Each run
+GitHub → Actions → deploy → Run workflow, branch `main` (refused unless `check` passed for that commit; when the
+server already runs that commit the VPS answers "nothing to deploy" and restarts nothing: after a `.env` change run
+`sh scripts/prod/start.sh` on the VPS instead). Each run
 deploys exactly its commit (`update.sh <commit>`). The Actions log (public: the repository is public) shows only
 `update.sh`'s status lines; the full log is `~/deploy-logs/deploy-<date>-<commit>.log` on the VPS (newest 20), named
 in the run. `update.sh` runs detached, so cancelling the run does not stop a deploy half-way. One lock

@@ -61,8 +61,8 @@ None: nothing visible changes.
 - AC-2 (S1): a real `run` uploads a snapshot and `check` finds no error — verified (T5).
 - AC-3 (S5): restoring the snapshot gives byte-identical files and a database with the same rows — verified (T5).
 - AC-4 (S2–S4): sandbox test 12 cases — verified (T3, T9).
-- AC-5 (S3): `backup-status` through the forced command — verified (T6); `backup-check.yml` green on GitHub — after
-  the owner's push.
+- AC-5 (S3): `backup-status` through the forced command — verified (T6); `backup-check.yml` green on GitHub —
+  verified (T8).
 - AC-6: the owner holds a copy of the backup password off the VPS — owner.
 
 ## 9. Decisions waiting for the owner

@@ -6,7 +6,8 @@ Prints `deploy` or `skip` on the first line, then the reason. `skip` only when e
 the server answers and the target is outside what the VPS builds or reads (docs, plans, mockups, evals, the plugin,
 contract snapshots, the harness, CI files, scripts other than scripts/prod/, Markdown guides). Anything unknown
 (no running commit, not an ancestor, git fails) means `deploy`: deploying needlessly costs a short restart, skipping
-wrongly leaves production behind. A manual run of the workflow always deploys. Standard library only.
+wrongly leaves production behind. A manual run of the workflow skips this check (the VPS still skips a commit the
+server already runs). Standard library only.
 """
 
 from __future__ import annotations

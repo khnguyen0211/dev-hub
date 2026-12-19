@@ -2,8 +2,9 @@
 # that commit (exactly that one) to production over SSH, then smoke-test it from outside. Also runs by hand (Actions
 # → deploy → Run workflow, branch main) for the tip of main, only when `check` passed for that commit.
 # A push whose changes since the running commit are all outside what production runs (docs, plans, …:
-# scripts/deploy_changes.py) is not deployed; the smoke test still checks the running version. A manual run always
-# deploys. A failed run opens (or comments on) the issue "Production deploy failed"; the next green run closes it.
+# scripts/deploy_changes.py) is not deployed; the smoke test still checks the running version. A manual run skips
+# that file check; the VPS still skips a commit the server already runs (ci_deploy.sh), so it redeploys only when
+# production is not on that commit. A failed run opens (or comments on) the issue "Production deploy failed"; the next green run closes it.
 # The SSH key lives in the GitHub environment `production` (deployment branches: main only) and is a forced command
 # on the VPS (`scripts/prod/ci_deploy.sh`): it can only ask for "deploy <commit>", which runs `update.sh`, or for the
 # read-only "backup-status" (backup-check.yml, ADR 0019).
@@ -81,7 +82,7 @@ jobs:
           echo "running=$running" >> "$GITHUB_OUTPUT"
           verdict=; reason=
           if [ "$EVENT" = workflow_dispatch ]; then
-            verdict=deploy; reason="manual run: always deploys"
+            verdict=deploy; reason="manual run: no file check (the VPS still skips a commit it already runs)"
           else
             { read -r verdict; read -r reason; } < <(python3 scripts/deploy_changes.py "$running" "$COMMIT") || true
           fi

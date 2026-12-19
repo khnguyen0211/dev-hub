@@ -46,7 +46,8 @@ fi
 case "$1" in
   inspect) case "$*" in *image.revision*) cat "$STATE/label" ;; *Config.Image*cid-server*) echo devhub-server:0.3.0 ;; *Config.Image*cid-proxy*) echo devhub-proxy:0.3.0 ;;
            *cid-server*) echo sha256:oldserver ;; *cid-proxy*) echo sha256:oldproxy ;; esac ;;
-  tag) echo "$2 -> $3" >>"$STATE/tags" ;;
+  tag) [ "$2" = sha256:oldproxy ] && [ -e "$STATE/proxy-image-gone" ] && { echo "No such image: $2" >&2; exit 1; }
+       echo "$2 -> $3" >>"$STATE/tags" ;;
   images) printf 'devhub-server:0.3.0\ndevhub-server:0.1.0\ndevhub-server:previous\ndevhub-proxy:0.3.0\ndevhub-proxy:0.1.0\n' ;;
   rmi) echo "$2" >>"$STATE/rmi" ;;
   image) ;;
@@ -115,6 +116,13 @@ reset_state "$(s "$C3")"; touch "$STATE/fail-up"
 if ! upd "$C4" && head_is "$C3" && [ "$(cat "$STATE/running")" = "$(s "$C3")" ] && grep -q "runs again" "$S/out" &&
    grep -q 'devhub-server:previous -> devhub-server:0.3.0' "$STATE/tags" && grep -q -- '--no-build' "$STATE/calls"; then ok "5 failed start, same schema: rolled back"
 else ko "5"; cat "$S/out"; fi
+
+# 5b. the proxy's image record is gone (containerd store, container not recreated): saved by name, rollback works
+reset_state "$(s "$C3")"; git reset -q --hard "$C3"; touch "$STATE/fail-up" "$STATE/proxy-image-gone"
+if ! upd "$C4" && head_is "$C3" && grep -q "runs again" "$S/out" && grep -q 'devhub-proxy:0.3.0 -> devhub-proxy:previous' "$STATE/tags" &&
+   grep -q 'sha256:oldserver -> devhub-server:previous' "$STATE/tags"; then ok "5b proxy image record gone: saved by name, rolled back"
+else ko "5b"; cat "$S/out"; fi
+rm -f "$STATE/proxy-image-gone"
 
 # 6. start fails after migrating → no automatic rollback, says restore
 reset_state "$(s "$C3")"; touch "$STATE/fail-up" "$STATE/migrate-on-up"

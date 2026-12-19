@@ -49,7 +49,8 @@ Added after the review of 2026-12-19 (owner: "fix toàn bộ các nợ kĩ thu�
 - FR-7: `check` runs `check.py --full`, `e2e.py --down` (with the browser walks), shellcheck, actionlint, the deploy
   sandbox test and the image build; any red job means no deploy.
 - FR-8: a push whose changes since the running commit touch nothing production builds or reads is not deployed;
-  the running version is smoke-tested. A manual run always deploys; anything unknown deploys.
+  the running version is smoke-tested. A manual run skips this check; anything unknown deploys. Changed (T8, I10):
+  the VPS still skips a commit the server already runs.
 - FR-9: the deploy steps are those of the target commit; a failure before the start leaves the clone and image tags
   on the running commit; a failed start with an unchanged schema starts the previous images again.
 - FR-10: a failed run opens or comments on one issue "Production deploy failed"; the next green run closes it.
@@ -75,8 +76,8 @@ None: nothing visible changes.
   verified (`1c7dba6 → 888d009`).
 - AC-3 (S3): an older commit on `main` while the server runs a newer one → skip — verified (prod and sandbox).
 - AC-6 (S3, S7, FR-3, FR-5): exact commit, lock, dropped client, failure exit — verified in a VPS sandbox (T10).
-- AC-4 (S1, S2, S5): the first push to `main` with `deploy.yml` → a green `deploy` run in Actions — owner's push.
-- AC-5 (S4): a manual run on `main` → green — owner or agent after AC-4.
+- AC-4 (S1, S2, S5): the first push to `main` with `deploy.yml` → a green `deploy` run in Actions — verified (T8).
+- AC-5 (S4): a manual run on `main` → green — verified (T8).
 - AC-7 (FR-9, FR-11): the sandbox test passes its 15 cases and fails on the old scripts — verified (T12).
 - AC-8 (FR-8): `deploy_changes.py` tests pass, a rename out of `server/` deploys — verified (T13).
 - AC-9 (FR-7): `check.py --full` and `e2e.py` green locally — verified (T11); on GitHub with AC-4.

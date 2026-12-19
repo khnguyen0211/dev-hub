@@ -22,7 +22,8 @@
 | T14 | GitHub settings: ruleset on `main`, SHA-pinned actions | — | ADR 0018 | `gh api …/rules/branches/main` | [x] | ruleset 29989915 `["non_fast_forward","deletion"]` on `main`, none on `develop`; `sha_pinning_required: true`; every `uses:` pinned |
 | T15 | Reviewer findings 1–9 on T11–T14: design docs, first deploy (new `ci_deploy.sh` installed by hand), `--no-renames`, image tags put back, rollback commit from the image label and the target's `start.sh`, size cap on backups, messages, `GH_REPO` | `scripts/prod/*.sh`, `scripts/deploy_changes.py`, `.github/workflows/deploy.yml`, plan files | ADR 0018 | shellcheck, actionlint, sandbox, unit tests | [x] | see T12, T13; VPS install in T16 |
 | T16 | VPS: install the new forced command before the push (review finding 2) | `scripts/prod/ci_deploy.sh` | ADR 0018 | sha256 installed = repo; skip on prod | [x] | both `ac8e2741…3d80`; backup `devhub-ci-deploy.bak-be19676`; `deploy <888d009 full>` → "already runs 888d009", exit 0; `deploy xyz` → exit 2; clone clean, prod `888d009` |
-| T8 | AC-4 first GitHub run, AC-5 manual run | `.github/workflows/deploy.yml` | D9 | Actions → deploy green | [ ] | needs the owner's push of `develop` and `main` |
+| T8 | AC-4 first GitHub run, AC-5 manual run | `.github/workflows/deploy.yml` | D9 | Actions → deploy green | [x] | owner pushed `main` = `a69489e` (2026-12-19 23:42): `check` run 50512580597 success (4 jobs, 3m41s: full checks, e2e S1–S18 + browser, scripts, images); `deploy` run 50512954349 (`workflow_run`) success: "5 runtime file(s) changed since 888d009", backup, `888d009 → a69489e`, `DEPLOYED a69489e`, smoke GREEN 9/9; manual run 50513497234 (`workflow_dispatch`) success: VPS "already runs a69489e … nothing to deploy", smoke GREEN; VPS clone `a69489e` clean, old `0.1.0` images removed |
+| T17 | Found in the first CI deploy: the proxy's `:previous` tag failed ("No such image": containerd store drops the record of an image a running, not-recreated container uses), so rollback would always refuse; save by name then | `scripts/prod/update.sh`, `scripts/prod/tests/deploy_sandbox_test.sh` | D7 | sandbox case 5b | [x] | new `pass 16, fail 0`; `update.sh` of `a69489e`: `FAIL 5b`; compose recreate check in a throwaway project on the VPS: same content → "Running", changed → "Recreate"; running proxy `/srv` md5 = new image |
 
 ## 2. Verification
 - Owner: `git checkout main && git merge --ff-only develop && git checkout develop && git push origin develop main`;
@@ -49,6 +50,11 @@
   it adds a registry credential (ADR 0018 "Alternatives"). Decided by: agent; the owner may overrule.
 - I9. Review item 9 fixed in `ci_deploy.sh` (resolve the answered id), not by a full id in `/api/v1/meta`: that would
   change a REST contract and the web rail. Decided by: agent.
+
+- I10. A manual run skips the file check only; `ci_deploy.sh` still skips a commit the server already runs (seen in
+  AC-5). Kept (idempotent; a down server is redeployed); docs said "always deploys" and were corrected. Decided by: agent.
+- I11. `DEPLOY_USER` is a secret, so GitHub masks every "devhub" in the logs (`backups/***-….dump`): cosmetic;
+  making it an environment variable would unmask it. Not changed. Decided by: agent.
 
 ## 4. For a later plan
 - Off-site backups (R2 `backups/` prefix with a lifecycle rule): data retention, the owner's call.

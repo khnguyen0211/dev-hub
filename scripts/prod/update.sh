@@ -72,7 +72,13 @@ for service in server proxy; do
   name=$(docker inspect -f '{{.Config.Image}}' "$id") || continue
   image=$(docker inspect -f '{{.Image}}' "$id") || continue
   # A fixed tag keeps the image from `docker image prune` until the next successful deploy replaces it.
-  docker tag "$image" "${name%%:*}:previous" && saved_images="$saved_images $name" && saved_count=$((saved_count + 1))
+  # With Docker's containerd image store, the image record of a container that a rebuild did not recreate (same
+  # content, e.g. the proxy when web/ did not change) can be gone while the container runs: then its name, which
+  # points at the last build of that same content, is saved instead (first CI deploy, 2026-12-19).
+  if docker tag "$image" "${name%%:*}:previous" 2>/dev/null || docker tag "$name" "${name%%:*}:previous"; then
+    saved_images="$saved_images $name"
+    saved_count=$((saved_count + 1))
+  fi
 done
 # The commit the previous server image answers (its label), for start.sh's check when it runs again.
 old_label=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' devhub-server:previous 2>/dev/null) || old_label=
