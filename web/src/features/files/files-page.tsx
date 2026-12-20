@@ -8,6 +8,7 @@ import { TopBar } from "../../components/layout/TopBar";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { HelpPopover } from "../../components/ui/HelpPopover";
+import { InspectorPane } from "../../components/ui/InspectorPane";
 import { Input } from "../../components/ui/Input";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
@@ -100,10 +101,10 @@ export function FilesPage() {
         <section className="viewer" aria-label={t("Viewer", "Xem tệp")}>
           <FileViewer project={project} file={file} version={version} />
         </section>
-        <section className="inspector scroll" aria-label={t("Details", "Chi tiết")}>
+        <InspectorPane>
           <FileInspector project={project} file={file} folder={folder} version={version}
             onVersion={(v) => update({ version: v === undefined ? undefined : String(v) })} />
-        </section>
+        </InspectorPane>
       </div>
     </>
   );

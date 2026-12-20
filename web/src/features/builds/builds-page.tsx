@@ -11,6 +11,7 @@ import { WhoTag } from "../../components/ui/WhoTag";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { HelpPopover } from "../../components/ui/HelpPopover";
 import { Input } from "../../components/ui/Input";
+import { InspectorPane } from "../../components/ui/InspectorPane";
 import { KeyValue } from "../../components/ui/KeyValue";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -91,7 +92,7 @@ export function BuildsPage() {
               : <BuildDetail project={project} build={build} runs={detail.data.runs} canPin={permissions.includes("pin_build")}
                   onFile={(name) => open(build.version, name)} />)}
         </section>
-        <section className="inspector scroll" aria-label={t("Details", "Chi tiết")}>
+        <InspectorPane>
           {build && file && (
             <div className="isec">
               <KeyValue tight items={[
@@ -106,7 +107,6 @@ export function BuildsPage() {
           {build && !file && (
             <>
               <div className="isec">
-                <div className="lbl">{t("Details", "Chi tiết")}</div>
                 <KeyValue tight items={[
                   [t("Published by", "Publish bởi"), <WhoTag who={build.published_by} />],
                   [t("At", "Lúc"), <time className="mono small" title={absoluteTime(build.created_at, lang)}>{shortTime(build.created_at, lang)}</time>],
@@ -135,7 +135,7 @@ export function BuildsPage() {
               </div>
             </>
           )}
-        </section>
+        </InspectorPane>
       </div>
     </>
   );

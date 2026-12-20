@@ -42,11 +42,19 @@ Dark theme: the same names under `[data-theme="dark"]`; the theme follows the sy
 | `CodeView` | Numbered text lines; marks ERROR/WARN, gap markers, highlight of a filter term; text only |
 | `Note`, `EmptyState`, `ErrorState`, `Skeleton` | Messages and the loading, empty and error states every list has |
 | `Tooltip`, `HelpPopover`, `Dialog` | Radix primitives with the mockup look |
+| `InspectorPane` | Details pane of Files, Builds and Runs: header with a collapse button, a slim strip when collapsed (`dh-inspector-collapsed`) |
 | `Icon`, `Kbd` | 47 line icons from the mockup sprite; keyboard keys |
 
 Layout (`components/layout/`): `AppShell` (rail + main; IDE pages fill the viewport and show the `StatusBar`),
-`Rail` (project picker, pages with counts, roadmap, theme and language, the signed-in owner), `TopBar`
-(breadcrumbs and page actions).
+`Rail` (project picker, pages with counts, roadmap, theme and language, the signed-in owner; one width on every
+page, collapsible to icons (`dh-rail-collapsed`); signing out asks first, `SignOutDialog`), `TopBar` (breadcrumbs
+and page actions; the menu button on narrow screens).
+
+Responsive (`styles/shell.css`): under 760 px the rail is a drawer (button in the top bar, scrim, Escape and a page
+change close it); under 900 px the three IDE panes stack and the dashboard is one column. Scroll bars are thin
+hairline bars (`base.css`; Chromium and Firefox take different routes, see the comment there). The tabs of a run
+(`features/runs/run-file-tabs.tsx`) scroll sideways and close with the X, a middle click or Delete; the files stay
+listed in the details pane to open again.
 
 ## Pages
 

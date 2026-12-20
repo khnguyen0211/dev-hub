@@ -1,0 +1,105 @@
+/* Frame and panes (owner review 2026-12-20): a rail that keeps one width on every page and can collapse, a details
+   pane that collapses to a strip, closable file tabs, rows that never wrap. */
+
+/* ---- Rail: one width everywhere (the IDE pages used to shrink it, which made the brand and version wrap) ---- */
+.app:has(> .rail.collapsed) { --rail-w: 60px; }
+.app { transition: grid-template-columns .18s ease; }
+.rail { overflow-x: hidden; }
+.brand { min-width: 0; white-space: nowrap; }
+.brand b { flex: none; }
+.brand .ver { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws, .ws b, .ws span { min-width: 0; }
+.nav a.item { white-space: nowrap; min-width: 0; }
+.nav a.item .txt { overflow: hidden; text-overflow: ellipsis; }
+.me .me-text { min-width: 0; }
+.rail-toggle { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border: 0; border-radius: var(--r); background: none; color: var(--muted); font: 500 12.5px var(--sans); cursor: pointer; white-space: nowrap; }
+.rail-toggle:hover { background: var(--surface-2); color: var(--ink); }
+.rail-toggle .icon { transition: transform .18s ease; }
+.rail.collapsed .rail-toggle .icon { transform: scaleX(-1); }
+@media (min-width: 761px) {
+.rail.collapsed .brand { padding: 16px 0 12px; justify-content: center; }
+.rail.collapsed .brand b, .rail.collapsed .brand .ver,
+.rail.collapsed .nav .txt, .rail.collapsed .nav .n, .rail.collapsed .nav .head,
+.rail.collapsed .rail-toggle .txt, .rail.collapsed .ws .grow, .rail.collapsed .ws .chv,
+.rail.collapsed .me .grow, .rail.collapsed .rail-foot .seg { display: none; }
+.rail.collapsed .nav-group { padding: 10px 8px 2px; }
+.rail.collapsed .nav a.item { justify-content: center; padding: 0; }
+.rail.collapsed .nav a.item.on::before { left: -8px; }
+.rail.collapsed .road a.item .ph { margin: 0; }
+.rail.collapsed .ws { margin: 0 10px 8px; width: auto; padding: 6px 0; justify-content: center; }
+.rail.collapsed .rail-foot { padding: 8px; align-items: center; }
+.rail.collapsed .rail-toggle { justify-content: center; width: 100%; padding: 0; }
+.rail.collapsed .me { flex-direction: column; padding: 0; gap: 6px; }
+}
+
+/* ---- Details pane: header with a collapse button, or a slim strip when collapsed ---- */
+.inspector { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.inspector > .scroll { overflow-x: hidden; overflow-wrap: anywhere; }
+.inspector-h { padding: 0 6px 0 14px; }
+.inspector.collapsed { align-items: center; padding-top: 4px; gap: 10px; }
+.inspector .lbl.vert { writing-mode: vertical-rl; letter-spacing: .14em; color: var(--faint); }
+.ide:has(> .inspector.collapsed) { grid-template-columns: 272px minmax(0, 1fr) 40px; }
+.ide.blds:has(> .inspector.collapsed) { grid-template-columns: 340px minmax(0, 1fr) 40px; }
+@media (max-width: 1360px) {
+  .ide:has(> .inspector.collapsed) { grid-template-columns: 240px minmax(0, 1fr) 40px; }
+  .ide.blds:has(> .inspector.collapsed) { grid-template-columns: 300px minmax(0, 1fr) 40px; }
+}
+.filerow { width: 100%; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.filerow:hover { background: var(--sunken); }
+.filerow.on .ellip { font-weight: 600; }
+
+/* ---- File tabs: scroll sideways, close with X ---- */
+.ftabs { display: flex; height: 36px; flex: none; border-bottom: 1px solid var(--line); background: var(--surface); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.ftabs:hover { scrollbar-width: thin; }
+.ftabs::-webkit-scrollbar { height: 4px; }
+.ftab { flex: none; display: flex; align-items: stretch; border-right: 1px solid var(--line); max-width: 280px; color: var(--muted); }
+.ftab:hover { background: var(--sunken); color: var(--ink-2); }
+.ftab.on { background: var(--bg); color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
+.ftab-main { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 4px 0 12px; border: 0; background: none; color: inherit; font: 12.5px var(--mono); cursor: pointer; white-space: nowrap; }
+.ftab-main i { width: 7px; height: 7px; flex: none; background: var(--dev); } .ftab-main i.t { background: var(--test); }
+.ftab-name { overflow: hidden; text-overflow: ellipsis; }
+.ftab-err { color: var(--fail); font-weight: 600; }
+.ftab-x { align-self: center; display: grid; place-items: center; width: 22px; height: 22px; margin: 0 6px 0 2px; border: 0; border-radius: var(--r); background: none; color: var(--faint); cursor: pointer; opacity: .7; transition: background .12s, color .12s, opacity .12s; }
+.ftab:hover .ftab-x, .ftab.on .ftab-x { opacity: 1; }
+.ftab-x:hover { background: var(--surface-2); color: var(--ink); }
+.ftab-x:focus-visible { opacity: 1; }
+.ftabs { position: relative; } /* offsetLeft of a tab is measured from the bar (run-file-tabs.tsx) */
+.inspector pre.code { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
+
+/* ---- Narrow screens: the rail is a drawer, the three IDE panes stack, the dashboard is one column ---- */
+.nav-burger, .scrim { display: none; }
+.crumbs { white-space: nowrap; overflow: hidden; }
+.crumbs > span { min-width: 0; }
+@media (max-width: 760px) {
+  .app, .app:has(> .rail.collapsed) { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: fixed; z-index: 40; left: 0; top: 0; bottom: 0; width: min(280px, 86vw); transform: translateX(-102%); transition: transform .2s ease; box-shadow: none; }
+  .app.nav-open .rail { transform: none; box-shadow: var(--shadow); }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 35; border: 0; padding: 0; background: rgba(14, 15, 17, .48); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  .app.nav-open .scrim { opacity: 1; pointer-events: auto; }
+  .nav-burger { display: inline-flex; flex: none; margin-left: -6px; }
+  .rail-toggle { display: none; }
+  .top, .ide-page .top { padding: 0 12px; }
+  .page { padding: 16px 14px 56px; }
+}
+@media (max-width: 900px) {
+  body.ide-page { overflow: auto; }
+  .ide-page .main { height: auto; min-height: 100vh; }
+  .ide, .ide.blds, .ide:has(> .inspector.collapsed), .ide.blds:has(> .inspector.collapsed) { display: flex; flex-direction: column; overflow: visible; }
+  .ide > section { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
+  .ide > .explorer { max-height: 300px; }
+  .ide > .viewer { min-height: 420px; }
+  .ide > .inspector { max-height: none; }
+  .ide > .inspector > .scroll { overflow: visible; }
+  .inspector.collapsed { flex-direction: row; justify-content: flex-start; padding: 4px 8px; }
+  .inspector .lbl.vert { writing-mode: horizontal-tb; }
+  .gsearch { max-width: 60vw; width: 100%; }
+  .dash > * { grid-column: span 12; }
+  .pl { grid-template-columns: minmax(0, 1fr); }
+  .bview, .doc { padding-left: 14px; padding-right: 14px; }
+  .sbar { overflow-x: auto; }
+}
+@media (max-width: 760px) {
+  .crumbs > span:not(:last-child) { display: none; } /* the page name only; the project is in the drawer */
+  .gsearch { flex: 1 1 0; min-width: 0; max-width: none; }
+  .vbar { flex-wrap: wrap; height: auto; min-height: 38px; padding-top: 4px; padding-bottom: 4px; }
+}

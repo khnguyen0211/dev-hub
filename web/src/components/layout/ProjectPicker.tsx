@@ -18,7 +18,7 @@ export function ProjectPicker({ projects, current }: { projects: ProjectSummary[
           <b className="ellip">{active?.name ?? t("No project", "Chưa có dự án")}</b>
           <span>{active ? `${active.role} · r${active.revision}` : t("Create one in Projects", "Tạo ở mục Dự án")}</span>
         </span>
-        <Icon name="chev" small />
+        <span className="chv"><Icon name="chev" small /></span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="pop" sideOffset={4} align="start" style={{ width: 240, padding: 6 }}>

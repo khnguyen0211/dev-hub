@@ -1,5 +1,5 @@
 // The rail keeps the project being looked at: its Projects link opens that project's page, not the first by name.
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeApi, me, renderAt } from "../../test-support";
 import { Rail } from "./Rail";
@@ -21,5 +21,30 @@ describe("Rail", () => {
     fakeApi({ "GET /api/v1/auth/session": { body: { user: me } }, "GET /api/v1/me/invitations": { body: [] }, "GET /api/v1/me/devices": { body: [] } });
     renderAt("/devices", "/devices", <Rail projects={[summary("bench-lab")]} />);
     expect((await screen.findByRole("link", { name: /^Projects/ })).getAttribute("href")).toBe("/projects");
+  });
+
+  it("asks before signing out, and signs out only on confirm", async () => {
+    const calls = fakeApi({ "GET /api/v1/auth/session": { body: { user: me } }, "GET /api/v1/me/invitations": { body: [] },
+      "GET /api/v1/me/devices": { body: [] }, "POST /api/v1/auth/logout": { status: 204 } });
+    renderAt("/devices", "/devices", <Rail projects={[summary("bench-lab")]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("Sign out of dev-hub?")).toBeTruthy();
+    expect(calls.some((c) => c.request === "POST /api/v1/auth/logout")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
+    await waitFor(() => expect(screen.queryByText("Sign out of dev-hub?")).toBeNull());
+    expect(calls.some((c) => c.request === "POST /api/v1/auth/logout")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Sign out" })); // the confirm button
+    await waitFor(() => expect(calls.some((c) => c.request === "POST /api/v1/auth/logout")).toBe(true));
+  });
+
+  it("collapses to icons and remembers it", async () => {
+    localStorage.removeItem("dh-rail-collapsed");
+    fakeApi({ "GET /api/v1/auth/session": { body: { user: me } }, "GET /api/v1/me/invitations": { body: [] }, "GET /api/v1/me/devices": { body: [] } });
+    renderAt("/devices", "/devices", <Rail projects={[summary("bench-lab")]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Collapse menu" }));
+    expect(document.querySelector(".rail.collapsed")).not.toBeNull();
+    expect(localStorage.getItem("dh-rail-collapsed")).toBe("1");
+    localStorage.removeItem("dh-rail-collapsed");
   });
 });

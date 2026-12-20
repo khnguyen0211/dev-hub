@@ -1,9 +1,10 @@
 // Left rail: brand, project picker, the project pages with counts, my invitations and devices, the roadmap, theme
 // and language, the signed-in user.
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { useMyDevices } from "../../api/use-devices";
 import { useMyInvitations } from "../../api/use-invitations";
-import { useLogout, useMe, useMeta } from "../../api/use-session";
+import { useMe, useMeta } from "../../api/use-session";
 import type { ProjectSummary } from "../../api/types";
 import { initials } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
@@ -13,12 +14,14 @@ import { BrandMark } from "./BrandMark";
 import { PreferenceControls } from "./PreferenceControls";
 import { ProjectPicker } from "./ProjectPicker";
 import { formatServerVersion } from "../../lib/server-version";
+import { usePersistentFlag } from "../../lib/use-persistent-flag";
+import { SignOutDialog } from "./SignOutDialog";
 
 function RailItem({ item }: { item: Item }) {
   const { t } = useI18n();
   return (
-    <NavLink to={item.to} className={({ isActive }) => (isActive ? "item on" : "item")}>
-      <Icon name={item.icon} />{t(item.en, item.vi)}
+    <NavLink to={item.to} className={({ isActive }) => (isActive ? "item on" : "item")} title={t(item.en, item.vi)}>
+      <Icon name={item.icon} /><span className="txt">{t(item.en, item.vi)}</span>
       {item.count !== undefined && <span className="n">{item.count}</span>}
     </NavLink>
   );
@@ -30,7 +33,8 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
   const { t } = useI18n();
   const me = useMe().data;
   const version = formatServerVersion(useMeta().data);
-  const logout = useLogout();
+  const [collapsed, setCollapsed] = usePersistentFlag("dh-rail-collapsed", false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const navigate = useNavigate();
   const active = projects.find((p) => p.name === current);
   const base = current ? `/p/${current}` : undefined;
@@ -50,7 +54,7 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
   items.push({ to: projectsPage, icon: "layers", en: "Projects", vi: "Dự án", count: projects.length });
 
   return (
-    <aside className="rail" aria-label={t("Main navigation", "Điều hướng chính")}>
+    <aside className={collapsed ? "rail collapsed" : "rail"} aria-label={t("Main navigation", "Điều hướng chính")}>
       <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigate("/"); }}>
         <BrandMark />
         <b>dev-hub</b><span className="ver" title={version?.title}>{version?.text ?? ""}</span>
@@ -67,25 +71,29 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
         <div className="head"><span className="lbl">{t("Roadmap", "Lộ trình")}</span></div>
         {[["2", "Team", "Nhóm"], ["3", "Apps & API", "Ứng dụng & API"], ["4", "Knowledge search", "Tìm tri thức"],
           ["5", "Harness registry", "Kho harness"]].map(([n, en, vi]) => (
-          <NavLink key={n} to={`/roadmap#phase-${n}`} className="item">
-            <span className="ph">{n}</span><b>{t(en!, vi!)}</b>
+          <NavLink key={n} to={`/roadmap#phase-${n}`} className="item" title={t(en!, vi!)}>
+            <span className="ph">{n}</span><b className="txt">{t(en!, vi!)}</b>
           </NavLink>
         ))}
       </nav>
       <div className="rail-foot">
+        <button type="button" className="rail-toggle" aria-expanded={!collapsed}
+          aria-label={collapsed ? t("Expand menu", "Mở rộng menu") : t("Collapse menu", "Thu gọn menu")} title={collapsed ? t("Expand menu", "Mở rộng menu") : t("Collapse menu", "Thu gọn menu")} onClick={() => setCollapsed(!collapsed)}>
+          <Icon name="panelLeft" /><span className="txt" aria-hidden="true">{t("Collapse menu", "Thu gọn menu")}</span>
+        </button>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <PreferenceControls />
         </div>
         {me && (
           <div className="me">
             <span className="av">{initials(me.name)}</span>
-            <span className="grow" style={{ minWidth: 0 }}>
+            <span className="grow me-text" style={{ minWidth: 0 }}>
               <b className="ellip">{me.name}</b><span className="ellip" style={{ display: "block" }}>{me.email}</span>
             </span>
-            <IconButton icon="x" variant="ghost" label={t("Sign out", "Đăng xuất")}
-              onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/login") })} />
+            <IconButton icon="logout" variant="ghost" label={t("Sign out", "Đăng xuất")} onClick={() => setConfirmSignOut(true)} />
           </div>
         )}
+        <SignOutDialog open={confirmSignOut} onOpenChange={setConfirmSignOut} name={me?.name} />
       </div>
     </aside>
   );

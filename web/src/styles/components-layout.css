@@ -51,10 +51,6 @@ body.ide-page { overflow: hidden; }
 
 /* Viewer */
 .viewer { background: var(--bg); }
-.ftabs { display: flex; height: 36px; flex: none; border-bottom: 1px solid var(--line); background: var(--surface); overflow: hidden; }
-.ftabs button { display: flex; align-items: center; gap: 7px; padding: 0 12px; border: 0; border-right: 1px solid var(--line); background: none; font: 12.5px var(--mono); color: var(--muted); cursor: pointer; white-space: nowrap; }
-.ftabs button.on { background: var(--bg); color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
-.ftabs button i { width: 7px; height: 7px; background: var(--dev); } .ftabs button i.t { background: var(--test); }
 .vbar { display: flex; align-items: center; gap: 10px; height: 38px; flex: none; padding: 0 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .vbar .path { font: 12.5px var(--mono); color: var(--muted); } .vbar .path b { color: var(--ink); font-weight: 500; }
 .doc { padding: 22px 32px 40px; max-width: 980px; }
@@ -117,7 +113,6 @@ body.ide-page { overflow: hidden; }
 .sbar b { color: var(--ink-2); font-weight: 500; }
 @media (max-width: 1360px) { .ide { grid-template-columns: 256px minmax(0, 1fr) 280px; } .doc { padding: 18px 22px; } }
 /* fixes after the first render */
-.ide-page .app { grid-template-columns: 224px minmax(0, 1fr); }
 .ide { grid-template-columns: 272px minmax(0, 1fr) 300px; }
 .vbar > * { flex: none; }
 .vbar .path { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

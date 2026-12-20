@@ -19,7 +19,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             </div>
             {description ? <D.Description className="panel-b muted small" style={{ paddingBottom: 0 }}>{description}</D.Description>
               : <D.Description className="sr">{title}</D.Description>}
-            <div className="panel-b col" style={{ gap: 12 }}>{children}</div>
+            {children ? <div className="panel-b col" style={{ gap: 12 }}>{children}</div> : <div style={{ height: 14 }} />}
             {footer && <div className="foot">{footer}</div>}
           </D.Content>
         </D.Overlay>

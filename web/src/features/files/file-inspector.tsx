@@ -20,7 +20,6 @@ export function FileInspector({ project, file, folder, version, onVersion }: {
   return (
     <>
       <div className="isec">
-        <div className="lbl">{t("Details", "Chi tiết")}</div>
         <KeyValue tight items={[
           [t("Folder", "Thư mục"), <span className="mono">{folder?.path || "(root)"}/</span>],
           [t("Version", "Phiên bản"), <span className="mono">{file.version} · r{file.revision}</span>],

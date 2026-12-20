@@ -25,3 +25,14 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .dotgrid { background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 16px 16px; }
 .hatch { background-image: repeating-linear-gradient(135deg, var(--wait-soft) 0 5px, transparent 5px 10px); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Scroll bars: thin, square and quiet like the rest of the look. The thumb is a hairline-toned bar that darkens on
+   hover; the track is invisible. Firefox gets the standard properties, Chromium and Safari the pseudo-elements. */
+/* Chromium ignores ::-webkit-scrollbar once scrollbar-width or scrollbar-color is set, so each engine gets one route. */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; } }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--line-strong); border: 3px solid transparent; background-clip: content-box; border-radius: 0; min-height: 36px; min-width: 36px; }
+*::-webkit-scrollbar-thumb:hover { background: var(--faint); background-clip: content-box; }
+*::-webkit-scrollbar-thumb:active { background: var(--muted); background-clip: content-box; }
