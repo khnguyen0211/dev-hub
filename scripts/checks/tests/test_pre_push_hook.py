@@ -47,6 +47,13 @@ class PrePushHookTest(unittest.TestCase):
         result = self._push({**self.owner_env, "CLAUDECODE": "1"}, "-C", str(self.work))
         self.assertNotEqual(result.returncode, 0)
 
+    def test_the_hook_is_executable_in_git(self) -> None:
+        """Linux git silently skips a hook without the execute bit, so every agent push would pass (CI found it, 2026-12-21).
+        Windows ignores the bit, so read the mode git stores: 100755."""
+        listed = subprocess.run(["git", "ls-files", "-s", ".githooks/pre-push"], cwd=ROOT, capture_output=True,
+                                text=True, check=True).stdout
+        self.assertTrue(listed.startswith("100755"), f"mode of .githooks/pre-push is not 100755: {listed.strip()}")
+
     def test_the_owner_can_push(self) -> None:
         result = self._push(self.owner_env)
         self.assertEqual(result.returncode, 0, result.stderr)
