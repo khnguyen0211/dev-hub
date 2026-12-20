@@ -11,7 +11,11 @@
       "Edit(**/.env.production)",
       "Edit(**/secrets/**)",
       "Bash(git push *)",
-      "PowerShell(git push *)"
+      "Bash(git -C * push*)",
+      "Bash(git -c * push*)",
+      "PowerShell(git push *)",
+      "PowerShell(git -C * push*)",
+      "PowerShell(git -c * push*)"
     ]
   },
   "hooks": {

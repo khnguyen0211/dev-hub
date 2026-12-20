@@ -90,8 +90,8 @@ ADR 0016 (owner, 2026-12-19; supersedes ADR 0009):
 
 - No other branch is created. Start any work with `git checkout develop` (the SessionStart hook prints the branch).
 - Release: at a checkpoint with `python scripts/check.py --full` and `python scripts/e2e.py` green and no task
-  group half done, the agent runs `git checkout main && git merge --ff-only develop && git checkout develop`, only
-  when the owner asks. The owner pushes (`git push origin develop main`); CI checks every push; deploy is
+  group half done, the agent runs `git checkout main && git merge --ff-only develop && git checkout develop` itself
+  (ADR 0021) and reports for the owner's review. The owner pushes (`git push origin develop main`); CI checks every push; deploy is
   `scripts/prod/update.sh` on the VPS (ADR 0012), later a CD started by a push to `main`.
 - `git log --oneline main..develop` lists what is not deployed yet.
 - `--ff-only` refuses when `main` has a commit of its own: stop and ask the owner, never force.

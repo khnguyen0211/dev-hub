@@ -59,9 +59,10 @@ prints at the start of every session and after every compaction.
 12. **Git.** Commit at the end of every step (`/checkpoint`), `git add` by explicit path, Conventional Commits
     in English; changes in `.claude/` use `feat(harness)` / `fix(harness)`, never `chore` or `docs`. Branches
     (ADR 0016): all work (plans, features, fixes, harness, docs) is committed on `develop`; no other branch is
-    created. `main` changes only by `git merge --ff-only develop`, when the owner asks, at a checkpoint with
-    `check.py --full` and `e2e.py` green; never commit on `main`. Never push, amend, rebase, reset or force (the
-    guard denies push); the owner pushes `develop` and `main`.
+    created. `main` changes only by `git merge --ff-only develop`, which the agent runs itself (ADR 0021) once the work on
+    `develop` is tested (`check.py --full` and `e2e.py` green), then returns to `develop` and reports for review;
+    never commit on `main`. Never push, amend, rebase, reset or force; the owner pushes `develop` and `main`
+    (denied by a permission rule, `guard.py` and `.githooks/pre-push`).
 13. **Cost.** At most 2 subagents at once; prefer reading files yourself. Use the `reviewer` subagent for a
     diff that touches contracts, auth, uploads or migrations.
 

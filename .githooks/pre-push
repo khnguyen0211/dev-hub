@@ -1,0 +1,12 @@
+#!/bin/sh
+# pre-push: an agent never pushes; only the owner does (CLAUDE.md rule 12, ADR 0021).
+# Claude Code sets CLAUDECODE in every command it runs, so this refuses a push started from an agent session
+# whatever the spelling (`git -C . push`, a script, an alias) and even when the Claude hooks are switched off
+# (`disableAllHooks`). The owner's own terminal has no such variable, so the owner's push passes.
+# Enable once per clone: git config core.hooksPath .githooks   (checked by scripts/checks)
+# Limit: `git push --no-verify` skips every git hook; the permission deny rules and guard.py cover that spelling.
+if [ -n "${CLAUDECODE:-}" ] || [ -n "${CLAUDE_CODE_ENTRYPOINT:-}" ]; then
+  echo "push refused: agents commit and merge locally; the owner pushes (CLAUDE.md rule 12, ADR 0021)." >&2
+  exit 1
+fi
+exit 0

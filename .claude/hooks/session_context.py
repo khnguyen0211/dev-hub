@@ -55,7 +55,8 @@ def branch_warning(branch: str) -> str | None:
         return None
     if branch == "main":
         return ("On main: work happens on develop (ADR 0016). Run `git checkout develop` before any commit; main "
-                "changes only by `git merge --ff-only develop` when the owner asks.")
+                "changes only by `git merge --ff-only develop`, which the agent runs once develop is tested "
+                "(ADR 0021); the owner pushes.")
     return (f"On branch {branch}: ADR 0016 works on develop only. Tell the owner; merge {branch} into develop "
             "only when the owner asks, then continue on develop.")
 
