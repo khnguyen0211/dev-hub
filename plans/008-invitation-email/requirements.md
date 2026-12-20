@@ -1,4 +1,4 @@
-**Status:** Waiting for approval — 2026-12-20 — rewritten after the owner's review (one small mail service, a toast on failure, nothing else); mockup round 2 waits for review
+**Status:** Approved — 2026-12-20 — owner: "nếu ko còn gì blocking thì implement e2e giúp tôi" (after "mockup khá ok rồi"); §9 recommendations apply
 
 # Plan 008: The mail service and the invitation e-mail — Requirements
 

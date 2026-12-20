@@ -16,7 +16,7 @@ The status word is copied from the first line of each plan's `requirements.md` (
 | 005 | [Folders from a push, files of builds and runs, project-rooted trees, errors that say why and how](../plans/005-project-trees-and-sub-folders/requirements.md) | 1 | In progress |
 | 006 | [Continuous deploy of main to production](../plans/006-continuous-deploy/requirements.md) | 1 | Waiting for owner check |
 | 007 | [Daily backups with an encrypted off-site copy](../plans/007-off-site-backups/requirements.md) | 1 | Waiting for owner check |
-| 008 | [The mail service (Resend) and the invitation e-mail](../plans/008-invitation-email/requirements.md) | 2 | Waiting for approval |
+| 008 | [The mail service (Resend) and the invitation e-mail](../plans/008-invitation-email/requirements.md) | 2 | Approved |
 
 ## Backlog
 
