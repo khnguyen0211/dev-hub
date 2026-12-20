@@ -1,6 +1,6 @@
 # Mockups for plan 008: the mail service and the invitation e-mail (Resend)
 
-Status: **Round 2 Waiting for review** (it replaces round 1, which the owner approved on 2026-12-20: "mockup hoàn toàn ổn, ko có gì để chê").
+Status: **Round 2 Approved** (owner, 2026-12-20: "mockup khá ok rồi"); was Waiting for review (it replaces round 1, which the owner approved on 2026-12-20: "mockup hoàn toàn ổn, ko có gì để chê").
 Plan: `plans/008-invitation-email/`.
 
 ## Round 2 (2026-12-20): one toast, nothing else

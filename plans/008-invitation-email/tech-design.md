@@ -149,6 +149,8 @@ Four settings (`server/app/config.py`, plain strings or `SecretStr` with a defau
 | `DEVHUB_RESEND_API_URL` | `https://api.resend.com` | HTTPS; plain HTTP only on a loopback host (tests, e2e) |
 - `compose.yaml` lists every variable of the `server` service explicitly: the four lines are added (`${VAR:-}`), or the container never
   sees `.env`. `.env.example` gets a section "Mail (plan 008)".
+- Local: the dev server runs on the host and `Settings` has no `env_file`, so `scripts/dev/start.ps1` copies only the four `DEVHUB_MAIL_*` / `DEVHUB_RESEND_*` names from the repository `.env`
+  into the process environment (never printing a value); the staging and e2e stacks get them through `compose.yaml`. The owner's real values live only in `.env` (gitignored).
 - Deploy: no migration, so the push deploys with the feature off. Then the owner follows the runbook (`deploy/CLAUDE.md`, section
   "E-mail (Resend)"): account, domain and the DNS records Resend lists, tracking off, an API key with sending access for the domain,
   the three values in the VPS `.env`, `sh scripts/prod/start.sh`, an invitation to the owner's own address. A failure shows as the red
