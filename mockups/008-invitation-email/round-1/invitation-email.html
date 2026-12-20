@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The invitation e-mail · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/users.css">
+<link rel="stylesheet" href="assets/mail.css">
+</head>
+<body>
+<div class="page" style="min-height:100vh"><div class="page-in" style="max-width:1180px">
+  <div class="page-head"><div class="grow">
+    <span class="lbl">Plan 008 · round 1</span>
+    <h1 data-vi="E-mail lời mời">The invitation e-mail</h1>
+    <p data-vi="Một mẫu cố định, hai ngôn ngữ trong cùng một e-mail (người nhận chưa có user nên chưa có ngôn ngữ ưa thích). Chỉ tên project, tên người mời, vai trò và hạn được điền vào.">One fixed template, two languages in the same e-mail (the recipient has no user yet, so no preferred language). Only the project name, the inviter's name, the role and the expiry are filled in.</p></div>
+    <div class="row" style="gap:8px"><a class="btn sm" href="index.html">← Round 1</a>
+      <div class="seg mini"><button data-theme-set="light">☀</button><button data-theme-set="dark">☾</button><button data-theme-set="system">◐</button></div>
+      <div class="seg mini"><button data-lang-set="en">EN</button><button data-lang-set="vi">VI</button></div></div></div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start">
+    <div>
+      <div class="tabs" role="tablist">
+        <button data-tab="light" role="tab"><span data-vi="HTML, sáng">HTML, light</span></button>
+        <button data-tab="dark" role="tab"><span data-vi="HTML, tối">HTML, dark</span></button>
+        <button data-tab="text" role="tab"><span data-vi="Văn bản thuần">Plain text</span></button>
+      </div>
+
+      <div class="mailbox">
+        <dl class="mailhead">
+          <dt>From</dt><dd>dev-hub &lt;invite@hub.example.com&gt;</dd>
+          <dt>To</dt><dd>chi@example.com</dd>
+          <dt>Reply-To</dt><dd>An Tran &lt;an@example.com&gt;</dd>
+          <dt>Subject</dt><dd class="subj">An Tran invited you to sample-project on dev-hub · An Tran mời bạn vào sample-project</dd>
+        </dl>
+
+        <!-- HTML, light. Inline styles, no images, no tracking: only text, a button and a link. -->
+        <div class="mbody" data-pane="light">
+          <div class="card"><div class="in">
+            <div class="brand"><span class="glyph" aria-hidden="true"><i></i><i></i><i></i></span>dev-hub</div>
+            <p class="lang">EN</p>
+            <h1>An Tran invited you to <b>sample-project</b></h1>
+            <p>You can join as a <b>member</b>: read, pull and add files, builds and runs. Claude Code on your computers will work on this project with the user you create.</p>
+            <div class="btnrow"><a class="go" href="#">Join sample-project</a></div>
+            <p class="fine">If the button does not work, open this link:</p>
+            <p class="raw"><a href="#">https://hub.example.com/join/inv_8QmZr2Kx7pTb</a></p>
+            <table class="facts" role="presentation"><tr><td>Project</td><td>sample-project</td></tr><tr><td>Role</td><td>member</td></tr><tr><td>For</td><td>chi@example.com</td></tr><tr><td>Expires</td><td>Dec 27, 2026 (7 days)</td></tr></table>
+            <p class="fine">The link works once and only for chi@example.com. If you did not expect this, ignore this e-mail: nothing happens until you create a user.</p>
+            <hr>
+            <p class="lang">VI</p>
+            <h1>An Tran mời bạn vào <b>sample-project</b></h1>
+            <p>Bạn tham gia với vai trò <b>member</b>: đọc, kéo về và thêm tệp, build, run. Claude Code trên máy của bạn sẽ làm việc với project này bằng user bạn tạo.</p>
+            <div class="btnrow"><a class="go" href="#">Tham gia sample-project</a></div>
+            <p class="fine">Nếu nút không mở được, dùng link này:</p>
+            <p class="raw"><a href="#">https://hub.example.com/join/inv_8QmZr2Kx7pTb</a></p>
+            <p class="fine">Link dùng được một lần và chỉ cho chi@example.com, hết hạn ngày 27/12/2026. Nếu bạn không mong đợi e-mail này, hãy bỏ qua: sẽ không có gì xảy ra cho đến khi bạn tạo user.</p>
+          </div></div>
+          <p class="foot">Sent by dev-hub at hub.example.com for An Tran. · Gửi bởi dev-hub tại hub.example.com thay mặt An Tran.</p>
+        </div>
+
+        <!-- HTML, dark: the same template under prefers-color-scheme: dark. -->
+        <div class="mbody dark" data-pane="dark">
+          <div class="card"><div class="in">
+            <div class="brand"><span class="glyph" aria-hidden="true"><i></i><i></i><i></i></span>dev-hub</div>
+            <p class="lang">EN</p>
+            <h1>An Tran invited you to <b>sample-project</b></h1>
+            <p>You can join as a <b>member</b>: read, pull and add files, builds and runs. Claude Code on your computers will work on this project with the user you create.</p>
+            <div class="btnrow"><a class="go" href="#">Join sample-project</a></div>
+            <p class="fine">If the button does not work, open this link:</p>
+            <p class="raw"><a href="#">https://hub.example.com/join/inv_8QmZr2Kx7pTb</a></p>
+            <table class="facts" role="presentation"><tr><td>Project</td><td>sample-project</td></tr><tr><td>Role</td><td>member</td></tr><tr><td>For</td><td>chi@example.com</td></tr><tr><td>Expires</td><td>Dec 27, 2026 (7 days)</td></tr></table>
+            <p class="fine">The link works once and only for chi@example.com. If you did not expect this, ignore this e-mail: nothing happens until you create a user.</p>
+            <hr>
+            <p class="lang">VI</p>
+            <h1>An Tran mời bạn vào <b>sample-project</b></h1>
+            <p>Bạn tham gia với vai trò <b>member</b>: đọc, kéo về và thêm tệp, build, run. Claude Code trên máy của bạn sẽ làm việc với project này bằng user bạn tạo.</p>
+            <div class="btnrow"><a class="go" href="#">Tham gia sample-project</a></div>
+            <p class="fine">Nếu nút không mở được, dùng link này:</p>
+            <p class="raw"><a href="#">https://hub.example.com/join/inv_8QmZr2Kx7pTb</a></p>
+            <p class="fine">Link dùng được một lần và chỉ cho chi@example.com, hết hạn ngày 27/12/2026. Nếu bạn không mong đợi e-mail này, hãy bỏ qua: sẽ không có gì xảy ra cho đến khi bạn tạo user.</p>
+          </div></div>
+          <p class="foot">Sent by dev-hub at hub.example.com for An Tran. · Gửi bởi dev-hub tại hub.example.com thay mặt An Tran.</p>
+        </div>
+
+        <!-- Plain text: always sent with the HTML (multipart/alternative); the link stands alone on its line. -->
+        <pre class="mtext" data-pane="text">An Tran invited you to sample-project on dev-hub.
+
+You can join as a member: read, pull and add files, builds and runs.
+Claude Code on your computers will work on this project with the user you create.
+
+Open this link to join:
+https://hub.example.com/join/inv_8QmZr2Kx7pTb
+
+  Project  sample-project
+  Role     member
+  For      chi@example.com
+  Expires  Dec 27, 2026 (7 days)
+
+The link works once and only for chi@example.com.
+If you did not expect this, ignore this e-mail: nothing happens until you create a user.
+
+----------------------------------------------------------------
+
+An Tran mời bạn vào sample-project trên dev-hub.
+
+Bạn tham gia với vai trò member: đọc, kéo về và thêm tệp, build, run.
+Claude Code trên máy của bạn sẽ làm việc với project này bằng user bạn tạo.
+
+Mở link này để tham gia:
+https://hub.example.com/join/inv_8QmZr2Kx7pTb
+
+Link dùng được một lần và chỉ cho chi@example.com, hết hạn ngày 27/12/2026.
+Nếu bạn không mong đợi e-mail này, hãy bỏ qua: sẽ không có gì xảy ra cho đến khi bạn tạo user.
+
+--
+Sent by dev-hub at hub.example.com for An Tran. Replies go to an@example.com.</pre>
+      </div>
+    </div>
+
+    <aside class="col" style="gap:12px">
+      <div class="panel">
+        <div class="panel-h"><span class="lbl" data-vi="Quy tắc của mẫu">Template rules</span></div>
+        <div class="panel-b"><ul class="rules">
+          <li><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Mẫu cố định: người mời không viết được nội dung, chỉ tên project, tên hiển thị, vai trò, hạn được chèn (đã escape, cắt độ dài).">Fixed template: the inviter writes no text; only the project name, display name, role and expiry are inserted (escaped, length-limited).</span></li>
+          <li><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Có bản văn bản thuần kèm theo, link nằm riêng một dòng.">A plain-text part always goes with the HTML; the link stands alone on its line.</span></li>
+          <li><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Link hiện cả dạng nút và dạng chữ, vì nhiều client chặn nút.">The link shows as a button and as text, since many clients block buttons.</span></li>
+          <li><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Reply-To là người mời, để người nhận hỏi lại đúng người.">Reply-To is the inviter, so the recipient asks the right person.</span></li>
+          <li class="no"><svg class="icon s"><use href="#i-x"/></svg><span data-vi="Không theo dõi mở thư, không theo dõi click (link không bị bọc qua domain khác).">No open tracking, no click tracking (the link is never wrapped by another domain).</span></li>
+          <li class="no"><svg class="icon s"><use href="#i-x"/></svg><span data-vi="Không ảnh, không font ngoài, không tệp đính kèm: logo chỉ là ba khối màu.">No images, no external fonts, no attachment: the mark is three coloured blocks.</span></li>
+        </ul></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span class="lbl" data-vi="Giá trị được điền">Filled-in values</span></div>
+        <div class="panel-b"><dl class="kv tight" style="margin:0">
+          <dt>Subject</dt><dd class="xs" data-vi="tên người mời (≤ 80), project (≤ 60 ký tự)">inviter name (≤ 80), project (≤ 60 characters)</dd>
+          <dt>Link</dt><dd class="xs" data-vi="{DEVHUB_PUBLIC_URL}/join/{token}">{DEVHUB_PUBLIC_URL}/join/{token}</dd>
+          <dt data-vi="Hạn">Expiry</dt><dd class="xs" data-vi="ngày, múi giờ UTC, ghi rõ 7 ngày">date in UTC, "7 days"</dd>
+          <dt data-vi="Gửi từ">From</dt><dd class="xs" data-vi="một địa chỉ cố định của domain đã xác minh">one fixed address of the verified domain</dd>
+        </dl></div>
+      </div>
+    </aside>
+  </div>
+</div></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

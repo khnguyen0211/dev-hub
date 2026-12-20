@@ -1,16 +1,15 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-20 00:01 (T17 deployed by CI: production runs `503f624`, rollback can save both images).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-20 22:52 (mockup round 1 of plan 008, invitation e-mail through Resend, waits for the owner).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
 (plan 004, ADR 0012, deploys by ADR 0017). Plan 004 `plans/004-deploy-akamai/`: In progress, T1–T10 done, T11–T12
 open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 003: Done.
 **Plan 005**: In progress, left: the owner's steps 6–7 of `tasks.md` §2 (AC-10), then `Done`.
-**Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check (approval gate waived by the owner, reviews
-afterwards). T1–T17 done: CI deploys green (T8); T17 (rollback saves the proxy by name) deployed as `503f624`.
-**Plan 007** `plans/007-off-site-backups/`: Waiting for owner check (owner's conditional go); T1–T9 done (`backup-check`
-green on GitHub).
+**Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check; T1–T17 done, deployed as `503f624`.
+**Plan 007** `plans/007-off-site-backups/`: Waiting for owner check; T1–T9 done, `backup-check` green on GitHub.
+**Plan 008** (invitation e-mail, Resend): no plan yet; mockup `mockups/008-invitation-email/` round 1 Waiting for review.
 
 ## Now
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox
@@ -35,14 +34,16 @@ green on GitHub).
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner: check plans 006 and 007 (they then become `Done`). Agent, next session: read
-   `~/.devhub-backup-status` and the `backup-check` schedule run of 2026-12-20 02:00 UTC (first scheduled runs).
-2. Owner, plan 005 T17 steps 6–7: plugin 0.3.2 on both devices, a push into a new `Logs/<ticket>/` (AC-10).
-3. Owner: plan 004 AC-5, AC-6, AC-8; then plans 004, 001 and 002 `Done`.
+1. Owner: review mockup 008 round 1 (`python -m http.server` in `mockups/`, open `/008-invitation-email/round-1/`),
+   say "approved" or what to change. Then agent: `git checkout develop`, `/plan` for plan 008 (ADR 0022), no code before `Approved`.
+2. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run (first cron 19:30 UTC).
+3. Owner: plan 005 T17 steps 6–7 (plugin 0.3.2, a push into `Logs/<ticket>/`, AC-10); plan 004 AC-5, AC-6, AC-8; then 004, 001, 002 `Done`.
 
 ## Waiting for the owner
 - **Later (owner, 2026-12-19 "tôi làm sau"): copy `~/.config/devhub/backup-password` off the VPS** from a terminal
   outside Claude (`ssh devhub@<ip> cat …`); without it a lost VPS means unreadable R2 backups (plan 007 AC-6).
+- Plan 008, after its code: the owner creates the Resend account, verifies the sending domain (DNS at PA Việt Nam:
+  MX, TXT, DKIM, DMARC) and an API key `sending_access` for it; never paste the key in a chat.
 - Review ADR 0017–0019, plans 006 (I1–I9), 007 (I1–I3); confirm the plan 007 go, retention 7/4/6, GHCR later (I8).
 - The VPS IP was written in earlier `docs/STATE.md` versions, now in the history of a public repository
   (`.claude/rules/deploy.md` forbids it). Key-only SSH limits the risk; make the repo private again, or accept.
@@ -54,7 +55,6 @@ green on GitHub).
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; also remove the CI key and environment).
 
 ## Recent decisions
-- Owner 2026-12-19: off-site backups if effort and impact are small. Agent: ADR 0019, plan 007.
-- Owner 2026-12-19: fix every item of the CI/CD review. Agent: ADR 0018, plan 006 I4–I9.
-- Owner 2026-12-19: CI/CD deploys `main` on push; agent may SSH and do everything. Agent: ADR 0017, plan 006.
-- Owner 2026-12-19: ADR 0016 (supersedes 0009): all work on `develop`, `main` by `--ff-only`.
+- Owner 2026-12-20: plan 008 = e-mail foundation + invitation e-mail only; the link through Resend accepted; Free plan fits.
+  Agent: send after commit with a visible result, no new dependency (`urllib`), 20 e-mails/project/day (mockup README).
+- Owner 2026-12-19: off-site backups (ADR 0019, plan 007); CI/CD review items (ADR 0018); CD from `main` (ADR 0017).
