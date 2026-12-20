@@ -124,6 +124,31 @@ shows `last_error = "config: <setting>"`.
    `rclone copy -M` once more for objects written in between, then `storage verify` with the live keys. The old
    bucket is never written; delete it only after the owner decides.
 
+## E-mail (Resend, ADR 0023, plan 008)
+
+The server e-mails the invitation link when `DEVHUB_MAIL_PROVIDER=resend`; without it everything works as before (the owner copies the
+link). A mail that cannot be sent never fails an invitation: the web shows one red toast and the link is there. Resend Free (looked up
+2026-12-20): 3,000 mails a month, 100 a day, 3 domains.
+
+1. **Resend** → Domains → Add `dev-hub.cloud` (any region). Add every DNS record the page lists at the domain's DNS provider (names are
+   relative: `send`, `resend._domainkey`, not the full name), plus the optional DMARC record: TXT `_dmarc` = `v=DMARC1; p=none;`. Wait until the
+   domain says **Verified** (Restart re-checks). Domains → the domain → Configuration: open and click tracking **off** (the default; a click
+   tracker would rewrite the invitation link).
+2. **API Keys** → Create: permission **Sending access**, domain `dev-hub.cloud`. The key starts with `re_` and is shown once.
+3. On the VPS, `nano .env` (never paste the key in a chat): `DEVHUB_MAIL_PROVIDER=resend`, `DEVHUB_MAIL_FROM=dev-hub <invite@dev-hub.cloud>`,
+   `DEVHUB_RESEND_API_KEY=re_…`. Then `sh scripts/prod/start.sh`.
+4. **Try it**: the web → a project → Users → invite a second address of yours. A green toast "Invitation e-mailed to …" and the mail arrives;
+   in the mail client "show original" shows SPF, DKIM and DMARC as PASS.
+5. **A red toast** ("Could not send the e-mail"): `docker compose -f compose.yaml -f deploy/compose.prod.yaml logs server | grep "mail not sent"`
+   shows the provider, the HTTP `status` and an error `name` (no address, link or key): `403` the domain is not verified yet, or the account may
+   only send test mail to itself; `401` wrong or restricted key; `429` the daily or monthly quota; `422` or `400` an address Resend refuses;
+   `network` or `timeout` Resend cannot be reached. The invitation and its link exist anyway: copy the link from the page.
+6. **Off again**: empty `DEVHUB_MAIL_PROVIDER` in `.env`, `sh scripts/prod/start.sh`. No data to clean (the mail service keeps none).
+
+Before the domain is verified, `DEVHUB_MAIL_FROM=dev-hub <onboarding@resend.dev>` sends only to the e-mail of your own Resend account. On the
+owner's PC, `scripts/dev/start.ps1` copies the four `DEVHUB_MAIL_*` and `DEVHUB_RESEND_*` names from the repository `.env` into the dev
+server (a value is never printed); the e2e stack never uses them (it talks to its own stand-in inside the server container).
+
 ## Continuous deploy (ADR 0017, 0018, plan 006)
 
 A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S18 with the browser walks,

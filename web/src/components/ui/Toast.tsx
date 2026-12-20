@@ -1,7 +1,9 @@
 // Toast: one short message after an action whose side effect needs a word (plan 008: the invitation e-mail went, or it
 // did not). Text only. Success closes by itself after 6 s; a failure stays 10 s and has a close button; three at most.
 // The region is a live region on purpose: an open dialog hides the rest of the page from screen readers, but not live
-// regions, so a failure still reaches them. `useToast()` outside a provider does nothing (a component tests alone).
+// regions, so a failure still reaches them. The close button stops its click: removing the toast detaches it before a
+// dialog's "press outside" handler runs, which would then close the dialog (and lose a link shown only once).
+// `useToast()` outside a provider does nothing (a component tests alone).
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "../../lib/i18n";
 import { Icon } from "./Icon";
@@ -49,7 +51,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div key={item.id} className={item.kind === "fail" ? "toast fail" : "toast"} role={item.kind === "fail" ? "alert" : "status"}>
             <Icon name={item.kind === "fail" ? "alert" : "check"} small />
             <span>{item.message}</span>
-            {item.kind === "fail" && <IconButton icon="x" label={t("Close", "Đóng")} variant="ghost" className="sm x" onClick={() => dismiss(item.id)} />}
+            {item.kind === "fail" && <IconButton icon="x" label={t("Close", "Đóng")} variant="ghost" className="sm x" onClick={(event) => { event.stopPropagation(); dismiss(item.id); }} />}
           </div>
         ))}
       </div>

@@ -57,6 +57,27 @@ test("S13 invite, join, accept, connect and revoke", async ({ page, browser }) =
     await dialog.getByRole("button", { name: "Done" }).click();
   });
 
+  await test.step("a failed e-mail: its toast can be closed without closing the New link dialog", async () => {
+    // The server answers as usual; only the status is changed in the browser, so the invitation really gets a new link.
+    await page.route("**/invitations/*/link", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), mail_status: "failed" } });
+    });
+    await page.getByRole("button", { name: `New link for ${dana}` }).click();
+    const dialog = page.getByRole("dialog", { name: "New invitation link" });
+    const toast = page.getByRole("alert").filter({ hasText: "Could not send the e-mail. Send the link yourself." });
+    await expect(toast).toBeVisible();
+    link = (await dialog.getByLabel("Invitation link").textContent()) ?? "";
+    expect(link).toContain("/join/dhi_");
+    await shot(page, "new-link-mail-failed");
+    await toast.getByRole("button", { name: "Close" }).click();
+    await expect(toast).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Invitation link")).toHaveText(link);
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await page.unroute("**/invitations/*/link");
+  });
+
   const other = await browser.newContext({ colorScheme: theme === "dark" ? "dark" : "light", viewport: { width: 1440, height: 900 } });
   const joiner = await other.newPage();
   watch(joiner, errors);

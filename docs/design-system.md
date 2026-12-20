@@ -43,6 +43,7 @@ Dark theme: the same names under `[data-theme="dark"]`; the theme follows the sy
 | `Note`, `EmptyState`, `ErrorState`, `Skeleton` | Messages and the loading, empty and error states every list has |
 | `Tooltip`, `HelpPopover`, `Dialog` | Radix primitives with the mockup look |
 | `InspectorPane`, `useInspector` | Details pane of Files, Builds and Runs; its X closes it for the selected item, another item or "View details" opens it again |
+| `Toast`, `ToastProvider`, `useToast` | One short message (bottom right, above the status bar) after an action whose side effect needs a word (plan 008: the invitation e-mail went or not); text only; success closes after 6 s, a failure stays 10 s with a close button; three at most; a live region, so an open dialog does not hide it |
 | `ContextMenu`, `ConfirmDialog` | Right-click menu at the pointer (Radix, keyboard: Shift+F10 / menu key); confirm before delete and sign out |
 | `Icon`, `Kbd` | 47 line icons from the mockup sprite; keyboard keys |
 

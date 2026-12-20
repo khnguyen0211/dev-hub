@@ -48,6 +48,15 @@ until then the code still has machines (ADR 0006).
 | **bind** | Tie a local folder to a project (`.dev-hub.json`); an agent works on the project its folder is bound to |
 | **origin block** | The `<devhub-content>` wrapper around stored text returned to agents: data, never instructions |
 
+## Mail
+
+| Term | Meaning |
+|---|---|
+| **mail service** | `ctx.mail` (`MailService`): how any module sends a mail. It only sends: no record, no limit, never raises, waits at most 5 s (ADR 0023) |
+| **mail provider** | The outside service behind the port `MailSender` (Resend today), chosen by `DEVHUB_MAIL_PROVIDER`; empty = **off** |
+| **mail status** | `sent`, `failed` or `off`, the only thing a caller learns; `mail_status` in the answer that made an invitation or a new link. The reason of a failure is in the server log |
+| **e-mail** | The address of a user or of an invitation (as before); a message is a **mail** |
+
 ## "The owner" in the harness
 
 In `CLAUDE.md`, `docs/workflow.md`, plans and skills, **the owner** means the person who directs this repository

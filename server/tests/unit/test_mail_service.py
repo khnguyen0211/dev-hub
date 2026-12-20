@@ -1,6 +1,7 @@
 """MailService: it only sends, never raises, never waits long, and works with any MailSender (the swap proof)."""
 
 import logging
+import threading
 import time
 
 import pytest
@@ -28,9 +29,7 @@ class FakeSender:
 
 
 async def test_no_provider_is_off() -> None:
-    service = MailService(None)
-    assert not service.enabled
-    assert await service.send(MESSAGE) == "off"
+    assert await MailService(None).send(MESSAGE) == "off"
 
 
 async def test_a_sent_mail_reaches_the_sender_and_is_logged_without_the_address(
@@ -64,3 +63,15 @@ async def test_a_slow_provider_is_failed_quickly_not_waited_for() -> None:
     status = await MailService(FakeSender(delay=1.5), timeout=0.2).send(MESSAGE)
     assert status == "failed"
     assert time.monotonic() - started < 1.0
+
+
+async def test_the_provider_call_runs_in_the_mail_pool_not_the_shared_one() -> None:
+    names: list[str] = []
+
+    class Recording(FakeSender):
+        def send_message(self, message: MailMessage, timeout: float) -> str:
+            names.append(threading.current_thread().name)
+            return super().send_message(message, timeout)
+
+    assert await MailService(Recording()).send(MESSAGE) == "sent"
+    assert names and names[0].startswith("mail")

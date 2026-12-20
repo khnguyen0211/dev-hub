@@ -1,5 +1,5 @@
 // "New link" on a pending invitation: the dialog shows the link as before; the e-mail adds one toast, or nothing.
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { fakeApi, renderAt } from "../../test-support";
 import { PendingInvitations } from "./pending-invitations";
@@ -36,5 +36,20 @@ describe("PendingInvitations, New link", () => {
     expect(await screen.findByLabelText("Invitation link")).toBeTruthy();
     expect(screen.queryByText(/e-mailed/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("PendingInvitations, a failure toast over the New link dialog", () => {
+  it("can be closed without closing the dialog, so the link is not lost", async () => {
+    fakeApi({ [LIST]: { body: [pending] }, [NEW_LINK]: renewed("failed") });
+    await press();
+    const alert = await screen.findByRole("alert");
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    const close = within(alert).getByRole("button", { name: "Close" });
+    fireEvent.pointerDown(close);
+    fireEvent.click(close);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByLabelText("Invitation link").textContent).toContain("/join/dhi_new");
   });
 });

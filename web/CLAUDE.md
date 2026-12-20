@@ -41,3 +41,4 @@ Look and components: `docs/design-system.md`.
 - Tailwind is loaded for the theme mapping; its utility `.outline` clashes with a mockup class and is reset,
   unlayered, at the end of `main.css` (utilities outrank the mockup's component layer). Check new mockup class
   names against Tailwind utilities.
+- A side effect that can fail without failing the action (the invitation e-mail) is one toast (`components/ui/Toast.tsx`, `useToast`), never a blocking message; the action's own result stays on screen as before.

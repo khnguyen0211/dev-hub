@@ -31,13 +31,12 @@ export function InviteForm({ project }: { project: string }) {
   const made = invite.data;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    invite.mutate({ email, role }, {
-      onSuccess: (made) => {
-        setEmail("");
-        const news = mailToast(made.mail_status, made.invitation.email, t);
-        if (news) toast(news.kind, news.message);
-      },
-    });
+    // A promise, not mutate()'s callbacks: those do not run if the user leaves the page within the (up to 5 s) answer.
+    invite.mutateAsync({ email, role }).then((made) => {
+      setEmail("");
+      const news = mailToast(made.mail_status, made.invitation.email, t);
+      if (news) toast(news.kind, news.message);
+    }, () => {}); // a refusal is shown by `invite.error`
   };
   return (
     <>

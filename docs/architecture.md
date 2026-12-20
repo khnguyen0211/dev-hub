@@ -10,6 +10,7 @@ yet live in their plan. First full version: plan 001.
 | Database | PostgreSQL |
 | Server | Python, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic; one service exposes REST and MCP |
 | Web | React + Vite single-page app, TypeScript, TanStack Query, Radix primitives with the mockup's own CSS, Tailwind for tokens; API client generated from OpenAPI |
+| Mail | One stateless service (`ctx.mail`) behind the port `MailSender`; Resend through `urllib` today, no SDK; another provider or a fallback chain is an adapter file (ADR 0023) |
 | Client | Claude Code plugin (skill, MCP configuration, `devhub` CLI in Python, standard library only) distributed from this repository as a marketplace |
 | Deploy | Docker Compose: postgres, server, Caddy (serves the web app, proxies `/api` and `/mcp`, TLS in production); production is one Akamai Linode; GitHub Actions checks every push (full checks, e2e) and, when `check` passes on `main` and the push changes what production runs, deploys it over a forced SSH command that runs the commit's own `scripts/prod/update.sh`, which starts the previous images again when a start fails without a schema change (ADR 0012, 0017, 0018, runbook `deploy/CLAUDE.md`); a daily cron job backs up and copies the backup, encrypted by restic, to R2, checked every day by a workflow (ADR 0019) |
 
@@ -63,9 +64,9 @@ These hold for every phase. Changing one needs an ADR.
 | Part | Where | Responsibility |
 |---|---|---|
 | Interface adapters | `server/app/api/` (REST routes, uploads, downloads, errors), `server/app/mcp/` (tools, presenters) | Parse, authenticate, call one application service, shape the answer; MCP wraps stored text in origin blocks |
-| Modules | `server/app/modules/<name>/` (`models`, `repository`, `service`, `schemas`, `domain`) | `users` (users, web sessions, sign-in, admin), `devices` (a user's named devices, OAuth grants and tokens, revocation), `oauth` (client registration, authorization requests and codes, the connect page's use cases), `invitations` (invite, accept, decline, join from a link), `projects` (projects and their setting, roles of users, folders: `structure.py` decides whether a folder may be created, for a push and an explicit creation alike; `folders_service.py`; a live file is seen through an injected lookup, never an import of `files`), `files` (revisions, versions, reads, search; `push_rules.py`: the ordered rules a pushed file passes; a push creates its missing folders in its own transaction), `records` (no tables: the files of builds and runs, `RecordPolicy` per record, `RECORD_RULES`, `RecordIntake` stores and measures them, `RecordReader` slices text and refuses archives and binaries with the pull command), `builds`, `runs` (error counts, pulls; both use `records`, never each other), `activity`, `overview` (read model of one project), `storage` (where each blob is kept, remote-first with local fallback, background sync and cache: ADR 0008) |
+| Modules | `server/app/modules/<name>/` (`models`, `repository`, `service`, `schemas`, `domain`) | `users` (users, web sessions, sign-in, admin), `devices` (a user's named devices, OAuth grants and tokens, revocation), `oauth` (client registration, authorization requests and codes, the connect page's use cases), `invitations` (invite, accept, decline, join from a link), `projects` (projects and their setting, roles of users, folders: `structure.py` decides whether a folder may be created, for a push and an explicit creation alike; `folders_service.py`; a live file is seen through an injected lookup, never an import of `files`), `files` (revisions, versions, reads, search; `push_rules.py`: the ordered rules a pushed file passes; a push creates its missing folders in its own transaction), `records` (no tables: the files of builds and runs, `RecordPolicy` per record, `RECORD_RULES`, `RecordIntake` stores and measures them, `RecordReader` slices text and refuses archives and binaries with the pull command), `builds`, `runs` (error counts, pulls; both use `records`, never each other), `activity`, `overview` (read model of one project), `storage` (where each blob is kept, remote-first with local fallback, background sync and cache: ADR 0008), `mail` (no tables: the mail service `ctx.mail`, ADR 0023) |
 | Shared | `server/app/shared/` | Actor and permissions, errors (`AppError(cause, *, fix, problems)`) and the common problem catalog, names (`name_key`: NFC + casefold, the one comparison of names), content kind (`sniff`: text with its encoding, archive by signature, binary; from the first 8 KB, never the name), paging, content wrapping, ports |
-| Infrastructure | `server/app/infra/` | Database session, content-addressed blob store on the disk (`<data>/blobs/<workspace>/<sha[:2]>/<sha>`: staging, fallback, cache), S3-compatible object store (`object_store_s3.py`, the only user of `boto3`), clock, logging, text file reading |
+| Infrastructure | `server/app/infra/` | Database session, content-addressed blob store on the disk (`<data>/blobs/<workspace>/<sha[:2]>/<sha>`: staging, fallback, cache), S3-compatible object store (`object_store_s3.py`, the only user of `boto3`), clock, logging, text file reading, the mail adapters (`mail_resend.py`, the one provider call) and the provider table (`mail_senders.py`) |
 | Composition | `server/app/main.py`, `services.py`, `config.py`, `cli.py` | App factory, service wiring and storage jobs in the lifespan, settings from `DEVHUB_*`, commands `create-owner` (creates an admin user), `storage check`, `storage verify` |
 | Web | `web/src/` | Pages per feature, TanStack Query hooks on the generated client (`web/CLAUDE.md`) |
 | OAuth | `server/app/mcp/oauth_provider.py` + the MCP SDK's handlers at the root (`/.well-known/*`, `/register`, `/authorize`, `/token`, `/revoke`) | dev-hub is the OAuth 2.1 authorization server of its own MCP endpoint (ADR 0011): dynamic registration of loopback clients, PKCE S256, `/authorize` hands over to the web page `/connect`, rotating refresh tokens. One device token works on MCP and REST. With the database unreachable (connection lost or never made, `infra/database_down.is_database_down`) these routes and the bearer check of `/mcp` answer 503 `temporarily_unavailable` with `Retry-After` (a client keeps its grant and retries), REST 503 `unavailable` with `Retry-After`; an error the database answered stays a 500 |
@@ -100,6 +101,23 @@ problems (a push, the files of a build or run, a form). MCP tools answer the sam
 line, then one line per problem. Reasons used more than once are `ProblemSpec`s in catalogs (`shared/problems.py`
 `COMMON`, `modules/<m>/problems.py`), with unique codes; `test_problem_catalogs.py` checks them. The top-level codes
 (`invalid_input`, `push_refused`, `conflict`, …) are a contract; problem codes are additive.
+
+## Mail (ADR 0023, plan 008)
+
+Any module sends mail through the process-wide `ctx.mail` (`modules/mail/service.py`, `MailService`): `await ctx.mail.send(MailMessage)` answers
+`sent`, `failed` or `off` (no provider set). It only sends: it keeps no state, never raises, waits at most 5 seconds and logs the provider,
+the HTTP status and a short error name, never an address, a link or a key. A failing provider therefore never fails or holds up the action that
+asked for the mail; the web shows one toast. The caller builds a provider-neutral `MailMessage` in its own pure file
+(`invitations/mail_content.py`), imports only `app.shared.ports`, and never a provider or `modules/mail` (`scripts/checks/mail_checks.py`).
+
+| To add | You add | You do not edit |
+|---|---|---|
+| A use case that sends mail (verify account, reset password, a notification) | a pure message builder in its module and one `await self.ctx.mail.send(...)` | `MailService`, adapters, other modules |
+| Another provider (Gmail through SMTP, SES) | `infra/mail_<name>.py` implementing `MailSender.send_message`, its settings, one line in `PROVIDERS` of `infra/mail_senders.py` | callers, `MailService` |
+| A fallback chain A then B | a `MailSender` that wraps several (`infra/mail_fallback.py`), built by the factory when `DEVHUB_MAIL_PROVIDER` is a list | callers, `MailService` |
+
+Today: `resend` (`infra/mail_resend.py`, `urllib` in a thread, no dependency), settings `DEVHUB_MAIL_PROVIDER`, `DEVHUB_MAIL_FROM`,
+`DEVHUB_RESEND_API_KEY`, `DEVHUB_RESEND_API_URL`; set-up: `deploy/CLAUDE.md` "E-mail (Resend)". Empty provider = off, as before plan 008.
 
 ## Where a new rule goes
 

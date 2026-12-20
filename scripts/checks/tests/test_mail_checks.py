@@ -17,6 +17,19 @@ class MailFileTest(unittest.TestCase):
         self.assertEqual(len(problems), 3)
         self.assertIn("(R1)", problems[0])
 
+    def test_other_clients_and_attribute_use_are_caught_and_a_mail_adapter_may_use_them(self) -> None:
+        for source in ("import httpx\n", "import smtplib\n", "from http import client\n", "import requests as r\n",
+                       "import urllib\nurllib.request.urlopen('x')\n"):
+            self.assertTrue(mc.check_mail_file("server/app/modules/runs/service.py", source), source)
+            self.assertEqual(mc.check_mail_file("server/app/infra/mail_smtp.py", source.replace("urllib.request", "urllib.parse")), [], source)
+
+    def test_relative_imports_are_resolved(self) -> None:
+        for source in ("from ..mail.service import MailService\n", "from ..mail import service\n"):
+            problems = mc.check_mail_file("server/app/modules/invitations/service.py", source)
+            self.assertEqual(len(problems), 1, source)
+            self.assertIn("(R3)", problems[0])
+        self.assertEqual(mc.check_mail_file("server/app/modules/mail/service.py", "from .domain import x\n"), [])
+
     def test_send_message_only_from_the_guard(self) -> None:
         source = "async def f(sender, m):\n    sender.send_message(m, 5.0)\n"
         self.assertEqual(mc.check_mail_file(mc.GUARD, source), [])
@@ -50,6 +63,7 @@ class MailTreeTest(unittest.TestCase):
 
 class MailDesignRulesTest(unittest.TestCase):
     def test_mail_module_has_no_edges_and_invitations_gain_none(self) -> None:
+        """The table only. An import of the mail module is refused by R3; `self.ctx.mail` is not a module edge."""
         self.assertEqual(dc.ALLOWED_EDGES["mail"], set())
         self.assertNotIn("mail", dc.ALLOWED_EDGES["invitations"])
 

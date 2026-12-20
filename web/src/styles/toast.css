@@ -1,6 +1,6 @@
-/* Toast (plan 008, mockup round 2): top right under the top bar, over everything. Success is the dark ink box, a
-   failure is red; the icon of a success is green. Text only. */
-.toasts { position: fixed; right: 20px; top: 60px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+/* Toast (plan 008): bottom right above the status bar, over everything (the mockup had it top right, where the real page
+   header holds buttons such as "Open"). Success is the dark ink box, a failure is red; the icon of a success is green. */
+.toasts { position: fixed; right: 20px; bottom: 44px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
 .toast { display: flex; gap: 12px; align-items: center; max-width: min(460px, calc(100vw - 40px)); padding: 10px 14px; background: var(--ink); color: var(--on-ink); border-radius: var(--r); font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); pointer-events: auto; }
 .toast .icon { color: var(--pass); flex: none; }
 .toast.fail { background: var(--fail); color: #fff; }

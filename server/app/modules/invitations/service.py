@@ -242,8 +242,6 @@ class InvitationsService:
     async def _mail(self, row: Invitation, project_name: str, actor: UserActor, link_plain: str) -> MailStatus:
         """After the commit: e-mail the link through ctx.mail (plan 008). The invitation is saved whatever happens
         here, so nothing in this method may raise: a failure is the status `failed`, shown on the web as a toast."""
-        if not self.ctx.mail.enabled:
-            return "off"
         try:
             message = build_invitation_mail(
                 to=row.email,

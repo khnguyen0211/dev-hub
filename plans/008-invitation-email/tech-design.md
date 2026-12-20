@@ -114,7 +114,9 @@ timeout). No retry, no idempotency key, no tags (D10.3).
 `mail-toast.ts`: `mailToast(status, email, t) -> {kind, message} | null` (`sent` → ok "Invitation e-mailed to {email}." / "Đã gửi
 lời mời qua e-mail tới {email}."; `failed` → fail "Could not send the e-mail. Send the link yourself." / "Không gửi được
 e-mail. Hãy tự gửi link cho người được mời."; `off` → null; for New link: "New link e-mailed to {email}." / "Đã gửi link mới qua
-e-mail tới {email}."). `InviteForm` and `PendingInvitations` call it in `onSuccess`. The result block, the link and the dialog
+e-mail tới {email}."). `InviteForm` and `PendingInvitations` call it in `onSuccess`.
+Changed: the toasts sit bottom right above the status bar (`toast.css`), not top right as in the mockup, because in the real page the top right
+holds the header's buttons (seen in the S13 screenshot, 2026-12-21); nothing else of the mockup changes. The result block, the link and the dialog
 are unchanged. The button's pending state is the existing disabled "Invite" (label "Inviting…" in the mockup).
 
 ## D6. Security impact (docs/security.md)

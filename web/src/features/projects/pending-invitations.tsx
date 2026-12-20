@@ -50,7 +50,7 @@ export function PendingInvitations({ project, canManage }: { project: string; ca
                     : <time className="mono xs muted" title={absoluteTime(i.expires_at, lang)}>{relativeTime(i.expires_at, new Date(), lang)}</time>}</td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{canManage && <>
                     <Button size="sm" variant="ghost" disabled={busy} aria-label={`${t("New link for", "Link mới cho")} ${i.email}`}
-                      onClick={() => newLink.mutate(i.id, { onSuccess: showNewLink })}>{t("New link", "Link mới")}</Button>
+                      onClick={() => { newLink.mutateAsync(i.id).then(showNewLink, () => {}); }}>{t("New link", "Link mới")}</Button>
                     <Button size="sm" variant="ghost" className="danger" disabled={busy} aria-label={`${t("Withdraw the invitation of", "Rút lời mời của")} ${i.email}`}
                       onClick={() => withdraw.mutate(i.id)}>{t("Withdraw", "Rút lại")}</Button></>}</td>
                 </tr>

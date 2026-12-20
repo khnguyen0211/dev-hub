@@ -10,4 +10,8 @@ def service_url_ok(url: str) -> bool:
     parsed = urlparse(url)
     if not parsed.hostname or parsed.path not in {"", "/"} or parsed.query or parsed.username:
         return False
+    try:
+        parsed.port  # noqa: B018  (reading it raises ValueError for "https://host:abc")
+    except ValueError:
+        return False
     return parsed.scheme == "https" or (parsed.scheme == "http" and parsed.hostname in LOCAL_HOSTS)

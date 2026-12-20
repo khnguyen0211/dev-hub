@@ -30,6 +30,10 @@ def test_allowed(url: str) -> None:
         "https://user@api.resend.com",
         "api.resend.com",
         "",
+        "http://127.0.0.1.evil.com",
+        "http://localhost.evil.com",
+        "https://api.resend.com:abc",
+        "http://user:pw@127.0.0.1",
     ],
 )
 def test_refused(url: str) -> None:

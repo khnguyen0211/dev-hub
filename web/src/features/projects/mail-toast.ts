@@ -1,8 +1,9 @@
 // What the web says about the invitation e-mail (plan 008): one toast, or nothing when this server sends no mail.
 // The server answers `mail_status`; the invitation and its link exist whatever it is.
 import type { ToastKind } from "../../components/ui/Toast";
+import type { InvitationWithLink } from "../../api/types";
 
-export type MailStatus = "sent" | "failed" | "off";
+export type MailStatus = InvitationWithLink["mail_status"];
 
 /** `what` is the invitation just made, or the new link of a pending one. */
 export function mailToast(

@@ -1,4 +1,5 @@
 // Modal dialog (Radix): focus trapped, Escape closes, title required. Mockup `.overlay`, `.dialog`.
+// A press on a toast is not "outside": it must not close a dialog that holds a link shown only once (plan 008).
 import { Dialog as D } from "radix-ui";
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
@@ -11,7 +12,8 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
         <D.Overlay className="overlay">
-          <D.Content className="dialog" aria-describedby={description ? undefined : undefined}>
+          <D.Content className="dialog" aria-describedby={description ? undefined : undefined}
+            onInteractOutside={(event) => { if ((event.target as Element | null)?.closest?.(".toasts")) event.preventDefault(); }}>
             <div className="panel-h">
               <D.Title asChild><h2>{title}</h2></D.Title>
               <div className="grow" />

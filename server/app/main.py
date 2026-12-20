@@ -101,6 +101,8 @@ def build_context(
 
 
 def create_app(ctx: AppContext | None = None) -> FastAPI:
+    if ctx is None:  # build_context logs warnings (a wrong mail or storage setting): they need the JSON handler first
+        configure_logging(get_settings().log_level)
     context = ctx or build_context(get_settings())
     configure_logging(context.settings.log_level)
     mcp = build_mcp(context)

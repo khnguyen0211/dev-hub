@@ -47,7 +47,7 @@ def _error_name(error: urllib.error.HTTPError) -> str:
         name = json.loads(error.read(2048)).get("name")
     except (ValueError, AttributeError, OSError):
         return "http_error"
-    return name if isinstance(name, str) and ERROR_NAME.match(name) else "http_error"
+    return name if isinstance(name, str) and ERROR_NAME.fullmatch(name) else "http_error"
 
 
 class ResendSender:
@@ -55,7 +55,7 @@ class ResendSender:
 
     def __init__(self, api_key: str, api_url: str, from_address: str, user_agent: str) -> None:
         """Raises ValueError(<setting name>) for a wrong value; the factory turns it into "mail is off"."""
-        if not KEY_FORMAT.match(api_key):
+        if not KEY_FORMAT.fullmatch(api_key):
             raise ValueError("resend_api_key")
         if not service_url_ok(api_url):
             raise ValueError("resend_api_url")

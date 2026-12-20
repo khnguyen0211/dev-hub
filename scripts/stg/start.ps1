@@ -20,6 +20,12 @@ Invoke-Guarded {
     $env:DEVHUB_HTTP_PORT = "$Port"
     $env:DEVHUB_PUBLIC_URL = "http://localhost:$Port"
     $env:DEVHUB_ENVIRONMENT = "stg"  # remote objects under <prefix>/stg/ (one bucket for every environment)
+    if ($first) {
+        # The sample data of the first start invites made-up @example.com addresses: no real mail (plan 008). A single
+        # space beats the value in .env (an empty value would not: PowerShell removes the variable); the server ignores
+        # it. The next start, without this line, brings the .env settings back and compose recreates the server.
+        $env:DEVHUB_MAIL_PROVIDER = " "
+    }
     Set-Location $Root
     Show-Notice "dev-hub staging is starting (a first build takes a few minutes); the browser opens when it is ready."
 
