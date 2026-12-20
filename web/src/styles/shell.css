@@ -111,3 +111,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
   .chain > div { border-bottom: 1px solid var(--line); }
   .chain > div:not(:last-child)::after { display: none; }
 }
+
+/* ---- One header and one content inset on every page (Activity, Projects, Invitations, Devices, Roadmap used 52 px and
+   28 px while the IDE pages and Overview used 44 px and 16 px; owner review 2026-12-20) ---- */
+.top { height: 44px; padding: 0 16px; }
+.page { padding: 14px 16px 56px; }
+@media (max-width: 1100px) { .top { padding: 0 16px; } .page { padding: 14px 16px 56px; } }
+@media (max-width: 760px) { .top, .ide-page .top { padding: 0 12px; } .page { padding: 12px 12px 56px; } }
