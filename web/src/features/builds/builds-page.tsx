@@ -11,6 +11,7 @@ import { WhoTag } from "../../components/ui/WhoTag";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { HelpPopover } from "../../components/ui/HelpPopover";
 import { Input } from "../../components/ui/Input";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { InspectorPane } from "../../components/ui/InspectorPane";
 import { KeyValue } from "../../components/ui/KeyValue";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
@@ -85,7 +86,9 @@ export function BuildsPage() {
           </div>
         </section>
         <section className="viewer" aria-label="Build">
-          {!selected ? null : detail.isPending ? <Skeleton lines={8} />
+          {!selected ? (builds.data?.length === 0
+              ? <EmptyState icon="box" title={t("No builds yet", "Chưa có build")}>{t("A build appears here once the dev machine publishes one.", "Build sẽ hiện ở đây khi máy dev publish.")}</EmptyState>
+              : <EmptyState icon="box" title={t("No build selected", "Chưa chọn build")}>{t("Pick a build on the left to see its files and runs.", "Chọn một build bên trái để xem tệp và run.")}</EmptyState>) : detail.isPending ? <Skeleton lines={8} />
             : detail.isError ? <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
             : build && (file
               ? <BuildFileView key={`${build.version}/${file.name}`} project={project} build={build} file={file} />
