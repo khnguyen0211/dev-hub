@@ -12,9 +12,9 @@ Look and components: `docs/design-system.md`.
 | `src/api/api-types.ts` | Generated from `contracts/openapi.json` (`npm run gen:api`); never edit by hand |
 | `src/api/use-*.ts`, `keys.ts`, `types.ts` | The only way to reach the server: one TanStack Query hook per call |
 | `src/lib/` | `api.ts` (client, CSRF, `ApiError` with cause, fix and problems, download URLs), `i18n.tsx` (EN/VI), `theme.tsx`, `format.ts`, `markdown.tsx` (safe renderer), `tree-model.ts` (the trees of Files, Builds and Runs as `TreeNode`s that `components/ui/Tree.tsx` renders; the only `role="tree"` is in `Tree.tsx`) |
-| `src/styles/` | `tokens.css`, `base.css` (with the scroll bars), `components-*.css` (mockup, verbatim), `app.css` (app-only additions), `shell.css` (rail width and collapse, details pane, file tabs, narrow screens), `login.css` (sign-in, round 5), `main.css` |
+| `src/styles/` | `tokens.css`, `base.css` (with the scroll bars), `components-*.css` (mockup, verbatim), `app.css` (app-only additions), `shell.css` (rail width and collapse, details pane, file tabs, context menu, narrow screens), `motion.css` (every animation), `login.css` (sign-in, round 5), `main.css` |
 | `src/components/ui/` | Shared components, one story each (`*.stories.tsx`) |
-| `src/components/layout/` | `AppShell`, `Rail`, `TopBar`, `StatusBar`, `ProjectPicker`, `BrandMark`, `PreferenceControls` (theme + language, rail and sign-in), `SignOutDialog`, `shell-nav-context` (drawer state on narrow screens) |
+| `src/components/layout/` | `AppShell`, `Rail`, `TopBar`, `StatusBar`, `ProjectPicker`, `BrandMark`, `PreferenceControls` (theme + language, rail and sign-in), `SignOutDialog`, `TopProgress` (loading bar), `shell-nav-context` (drawer state on narrow screens) |
 | `src/features/<page>/` | One folder per page: overview, files, builds, runs, activity, projects (with the Users panel), invitations, devices, join, connect, roadmap, auth (sign-in form and frame shared by login, join, connect) |
 | `.storybook/` | Storybook config; toolbar switches theme and language |
 

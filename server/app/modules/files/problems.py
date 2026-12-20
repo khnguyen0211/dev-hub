@@ -45,6 +45,11 @@ FILES = Catalog(
         "{paths} {verb} not in the newest revision.",
         "Delete only paths that list_files shows at the newest revision.",
     ),
+    ProblemSpec(
+        "move_to_itself",
+        "{path} is moved to the path it already has.",
+        "Give a different to_path, or leave this file out of the move.",
+    ),
 )
 
 # The reasons and remedies of `stale_base`, by the state of the file on the server.

@@ -21,7 +21,12 @@ def test_bad_paths_are_rejected(path: str) -> None:
 
 def test_policy_member_cannot_manage() -> None:
     assert projects.allows(Role.MEMBER, Permission.WRITE_FILES)
-    for permission in (Permission.MANAGE_STRUCTURE, Permission.DELETE_FILES, Permission.MANAGE_USERS):
+    for permission in (
+        Permission.MANAGE_STRUCTURE,
+        Permission.DELETE_FILES,
+        Permission.DELETE_RECORDS,
+        Permission.MANAGE_USERS,
+    ):
         assert not projects.allows(Role.MEMBER, permission)
         assert projects.allows(Role.OWNER, permission)
 

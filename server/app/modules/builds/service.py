@@ -173,6 +173,22 @@ class BuildsService:
         await self.session.commit()
         return await self._out(build)
 
+    async def delete(self, actor: Actor, project: str, version: str) -> None:
+        """Removes a build (owner). A pinned build is kept until it is unpinned; its runs stay, without a build."""
+        ref = await self.projects.require(actor, project, Permission.DELETE_RECORDS)
+        build = await self._by_version(ref.id, version)
+        if build.pinned:
+            raise Conflict(
+                f"Build {version} is pinned, so it is kept.",
+                fix="Unpin it first (pin_build with pinned=false), then delete it.",
+            )
+        count = len(await self.repo.files_of(build.id))
+        await self.repo.delete(build)
+        self.activity.record(
+            actor, ref.id, "delete_build", "builds", f"{version} · {count} file{'s' if count != 1 else ''}"
+        )
+        await self.session.commit()
+
     async def _by_version(self, project_id: UUID, version: str) -> Build:
         build = await self.repo.by_version(project_id, version)
         if build is None:

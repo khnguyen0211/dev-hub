@@ -186,6 +186,14 @@ class RunsService:
         await self.session.commit()
         return RawFile(await self.ctx.storage.local_path(ref.workspace_id, found.sha256), name, found.content_type)
 
+    async def delete(self, actor: Actor, project: str, number: int) -> None:
+        """Removes a run and its files (owner). Numbers stay gap-free: the next run is the newest + 1."""
+        ref = await self.projects.require(actor, project, Permission.DELETE_RECORDS)
+        run = await self._by_number(ref.id, number)
+        await self.repo.delete(run)
+        self.activity.record(actor, ref.id, "delete_run", "runs", f"#{number} {run.name}")
+        await self.session.commit()
+
     async def count(self, project_id: UUID) -> int:
         return await self.repo.count(project_id)
 

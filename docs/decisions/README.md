@@ -52,3 +52,4 @@ Each with the reason it lost.
 | 0017 | [Deploy every push to main that passes CI, over a forced SSH command](0017-continuous-deploy-from-main-over-a-forced-ssh-command.md) | Accepted; amended by 0018, 0019 (`backup-status`) |
 | 0018 | [Continuous deploy: full CI gate, the target's own deploy steps, rollback when the schema is unchanged, alerting](0018-continuous-deploy-gate-rollback-and-alerting.md) | Accepted |
 | 0019 | [Back up production daily, with an encrypted off-site copy (restic to R2), checked every day](0019-daily-encrypted-off-site-backups-with-restic.md) | Accepted |
+| 0020 | [Move files and delete builds and runs (REST, owner only)](0020-move-files-and-delete-builds-and-runs-from-the-web.md) | Accepted |

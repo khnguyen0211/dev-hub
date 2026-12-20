@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import delete as sa_delete
 from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -124,6 +125,10 @@ class RunsRepository:
             for f in files
         )
         return row
+
+    async def delete(self, run: Run) -> None:
+        """Removes the run; its files and pulls go with it (ON DELETE CASCADE)."""
+        await self.session.execute(sa_delete(Run).where(Run.id == run.id))
 
     async def files_of(self, run_id: UUID) -> list[RunFile]:
         query = select(RunFile).where(RunFile.run_id == run_id).order_by(RunFile.name)

@@ -27,6 +27,7 @@ class Permission(StrEnum):
     MANAGE_USERS = "manage_users"
     PIN_BUILD = "pin_build"
     DELETE_PROJECT = "delete_project"
+    DELETE_RECORDS = "delete_records"  # a build or a run (ADR 0020)
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

@@ -51,6 +51,21 @@ class DeleteIn(BaseModel):
     message: str = Field(default="", max_length=500)
 
 
+class MoveItem(BaseModel):
+    from_path: str = Field(min_length=1, max_length=1000, description="The live file to move")
+    to_path: str = Field(
+        min_length=1, max_length=1000, description="Where it goes (its folder may be new when the project allows it)"
+    )
+
+
+class MoveIn(BaseModel):
+    """Moves files to other paths in one revision; each keeps its content and history."""
+
+    moves: list[MoveItem] = Field(min_length=1, max_length=500)
+    client_key: str = Field(min_length=8, max_length=100)
+    message: str = Field(default="", max_length=500)
+
+
 class FileEntry(BaseModel):
     path: str
     version: int

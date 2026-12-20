@@ -10,6 +10,7 @@ from app.modules.files.schemas import (
     DeleteIn,
     FileVersionOut,
     LinesOut,
+    MoveIn,
     PushManifest,
     PushResult,
     RevisionOut,
@@ -41,6 +42,11 @@ async def push(project: str, request: Request, actor: ActorDep, services: Servic
 @router.post("/files:delete", response_model=PushResult)
 async def delete_files(project: str, data: DeleteIn, actor: ActorDep, services: ServicesDep) -> PushResult:
     return await services.files.delete(actor, project, data)
+
+
+@router.post("/files:move", response_model=PushResult)
+async def move_files(project: str, data: MoveIn, actor: ActorDep, services: ServicesDep) -> PushResult:
+    return await services.files.move(actor, project, data)
 
 
 @router.get("/revisions", response_model=list[RevisionOut])

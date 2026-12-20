@@ -42,7 +42,8 @@ Dark theme: the same names under `[data-theme="dark"]`; the theme follows the sy
 | `CodeView` | Numbered text lines; marks ERROR/WARN, gap markers, highlight of a filter term; text only |
 | `Note`, `EmptyState`, `ErrorState`, `Skeleton` | Messages and the loading, empty and error states every list has |
 | `Tooltip`, `HelpPopover`, `Dialog` | Radix primitives with the mockup look |
-| `InspectorPane` | Details pane of Files, Builds and Runs: header with a collapse button, a slim strip when collapsed (`dh-inspector-collapsed`) |
+| `InspectorPane`, `useInspector` | Details pane of Files, Builds and Runs; its X closes it for the selected item, another item or "View details" opens it again |
+| `ContextMenu`, `ConfirmDialog` | Right-click menu at the pointer (Radix, keyboard: Shift+F10 / menu key); confirm before delete and sign out |
 | `Icon`, `Kbd` | 47 line icons from the mockup sprite; keyboard keys |
 
 Layout (`components/layout/`): `AppShell` (rail + main; IDE pages fill the viewport and show the `StatusBar`),
@@ -54,7 +55,12 @@ Responsive (`styles/shell.css`): under 760 px the rail is a drawer (button in th
 change close it); under 900 px the three IDE panes stack and the dashboard is one column. Scroll bars are thin
 hairline bars (`base.css`; Chromium and Firefox take different routes, see the comment there). The tabs of a run
 (`features/runs/run-file-tabs.tsx`) scroll sideways and close with the X, a middle click or Delete; the files stay
-listed in the details pane to open again.
+listed in the details pane to open again. Right click on a tab: Pin, Close, Close others, Close to the right, Close all
+(pinned tabs stay). Right click on a row of the Files, Builds and Runs trees: View details, Move to… (files), Delete
+(owner; files, builds, runs), each with a confirm dialog; a file can be dragged onto a folder to move it (ADR 0020).
+The Tab key opens and closes the left menu while the mouse was the last input (`lib/use-tab-toggles-menu.ts`); a keyboard
+user keeps Tab for moving focus. Motion is in `styles/motion.css` (content rises in from the top, a loading bar after
+250 ms); it stops under reduced motion.
 
 ## Pages
 

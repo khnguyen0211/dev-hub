@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from sqlalchemy import delete as sa_delete
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -97,6 +98,10 @@ class BuildsRepository:
         """The kind and line count measured from a file stored before plan 005 (the migration guessed its kind)."""
         file.kind = kind
         file.line_count = line_count
+
+    async def delete(self, build: Build) -> None:
+        """Removes the build; its files go with it (ON DELETE CASCADE) and its runs keep their record, unlinked."""
+        await self.session.execute(sa_delete(Build).where(Build.id == build.id))
 
     @staticmethod
     def set_pinned(build: Build, pinned: bool) -> None:

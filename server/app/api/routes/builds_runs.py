@@ -2,7 +2,7 @@
 download."""
 
 from fastapi import APIRouter, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.api.deps import ActorDep, ServicesDep
 from app.api.downloads import file_response
@@ -45,6 +45,12 @@ async def get_build(project: str, version: str, actor: ActorDep, services: Servi
 @router.post("/builds/{version}/pin", response_model=BuildOut)
 async def pin_build(project: str, version: str, data: PinIn, actor: ActorDep, services: ServicesDep) -> BuildOut:
     return await services.builds.pin(actor, project, version, data.pinned)
+
+
+@router.delete("/builds/{version}", status_code=204)
+async def delete_build(project: str, version: str, actor: ActorDep, services: ServicesDep) -> Response:
+    await services.builds.delete(actor, project, version)
+    return Response(status_code=204)
 
 
 @router.get("/builds/{version}/files/{name}/lines", response_model=BuildFileLinesOut)
@@ -98,6 +104,12 @@ async def push_run(project: str, request: Request, actor: ActorDep, services: Se
 @router.get("/runs/{number}", response_model=RunOut)
 async def get_run(project: str, number: int, actor: ActorDep, services: ServicesDep) -> RunOut:
     return await services.runs.get(actor, project, number)
+
+
+@router.delete("/runs/{number}", status_code=204)
+async def delete_run(project: str, number: int, actor: ActorDep, services: ServicesDep) -> Response:
+    await services.runs.delete(actor, project, number)
+    return Response(status_code=204)
 
 
 @router.get("/runs/{number}/files/{name}/lines", response_model=LogSliceOut)

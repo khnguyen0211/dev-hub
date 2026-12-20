@@ -1424,6 +1424,62 @@
         "title": "MetaOut",
         "type": "object"
       },
+      "MoveIn": {
+        "description": "Moves files to other paths in one revision; each keeps its content and history.",
+        "properties": {
+          "client_key": {
+            "maxLength": 100,
+            "minLength": 8,
+            "title": "Client Key",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Message",
+            "type": "string"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveItem"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Moves",
+            "type": "array"
+          }
+        },
+        "required": [
+          "moves",
+          "client_key"
+        ],
+        "title": "MoveIn",
+        "type": "object"
+      },
+      "MoveItem": {
+        "properties": {
+          "from_path": {
+            "description": "The live file to move",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "From Path",
+            "type": "string"
+          },
+          "to_path": {
+            "description": "Where it goes (its folder may be new when the project allows it)",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "To Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_path",
+          "to_path"
+        ],
+        "title": "MoveItem",
+        "type": "object"
+      },
       "MyInvitationOut": {
         "properties": {
           "expires_at": {
@@ -3441,6 +3497,48 @@
       }
     },
     "/api/v1/projects/{project}/builds/{version}": {
+      "delete": {
+        "operationId": "delete_build_api_v1_projects__project__builds__version__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Build",
+        "tags": [
+          "builds and runs"
+        ]
+      },
       "get": {
         "operationId": "get_build_api_v1_projects__project__builds__version__get",
         "parameters": [
@@ -4021,6 +4119,58 @@
           }
         },
         "summary": "Delete Files",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/projects/{project}/files:move": {
+      "post": {
+        "operationId": "move_files_api_v1_projects__project__files_move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "title": "Project",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move Files",
         "tags": [
           "files"
         ]
@@ -4889,6 +5039,48 @@
       }
     },
     "/api/v1/projects/{project}/runs/{number}": {
+      "delete": {
+        "operationId": "delete_run_api_v1_projects__project__runs__number__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "title": "Project",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Run",
+        "tags": [
+          "builds and runs"
+        ]
+      },
       "get": {
         "operationId": "get_run_api_v1_projects__project__runs__number__get",
         "parameters": [
