@@ -4,6 +4,7 @@ import { RouterProvider } from "react-router";
 import { ApiError } from "./lib/api";
 import { I18nProvider } from "./lib/i18n";
 import { ThemeProvider } from "./lib/theme";
+import { ToastProvider } from "./components/ui/Toast";
 import { router } from "./routes";
 
 const queryClient = new QueryClient({
@@ -21,7 +22,9 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <I18nProvider>
-          <RouterProvider router={router} />
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
         </I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>

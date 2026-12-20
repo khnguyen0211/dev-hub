@@ -35,6 +35,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from e2e_support.clients import ROOT, StepFailed  # noqa: E402
+from e2e_support.mail_stub import MailStub, mail_env  # noqa: E402
+from e2e_support.scenarios_mail import s19_invitation_mail  # noqa: E402
 from checks.console import use_utf8_console  # noqa: E402
 from e2e_support.scenarios import SCENARIOS, World  # noqa: E402
 from e2e_support.scenarios_outage import s16_database_down  # noqa: E402
@@ -72,14 +74,15 @@ def wait_ready(base: str, seconds: int = 120) -> None:
     raise SystemExit(f"{base}/api/ready did not answer 200 within {seconds}s")
 
 
-def browser_walk(base: str, password: str) -> int:
+def browser_walk(base: str, password: str, mail: bool) -> int:
     """S11 and S13: Playwright signs in as An and walks every page on the data the scenarios left."""
     web = ROOT / "web"
     npm = shutil.which("npm")
     if npm is None or not (web / "node_modules").is_dir():
         print("FAIL  browser walks: npm or web/node_modules missing (run `npm ci` in web/)")
         return 1
-    env = {**os.environ, "DEVHUB_E2E_URL": base, "DEVHUB_E2E_EMAIL": ADMIN_EMAIL, "DEVHUB_E2E_PASSWORD": password}
+    env = {**os.environ, "DEVHUB_E2E_URL": base, "DEVHUB_E2E_EMAIL": ADMIN_EMAIL, "DEVHUB_E2E_PASSWORD": password,
+           "DEVHUB_E2E_MAIL": "stub" if mail else ""}  # "stub": the walk expects the invitation e-mail toast
     started = time.monotonic()
     done = subprocess.run([npm, "run", "-s", "e2e"], cwd=web, env=env)
     ok = done.returncode == 0
@@ -100,6 +103,7 @@ def main() -> int:
     # scripts/dev and scripts/stg pass the password they show the owner; otherwise a fresh random one.
     password = os.environ.get("DEVHUB_E2E_OWNER_PASSWORD") or "e2e-" + secrets.token_urlsafe(18)
     env = {**os.environ, "DEVHUB_OWNER_EMAIL": ADMIN_EMAIL, "DEVHUB_OWNER_PASSWORD": password}
+    stub: MailStub | None = None  # only a stack this script starts has the Resend stand-in
     if args.url:
         base = args.url.rstrip("/")
         if not args.owner_command:
@@ -111,24 +115,29 @@ def main() -> int:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, check=True, capture_output=True,
                                 text=True).stdout.strip()  # baked into the image; S1 asserts it (plan 005 FR-16)
         stack_env = {**env, "POSTGRES_PASSWORD": env.get("POSTGRES_PASSWORD", "e2e-" + secrets.token_hex(12)),
-                     "DEVHUB_COMMIT": commit, **storage_env(args.unreachable_remote)}
+                     "DEVHUB_COMMIT": commit, **storage_env(args.unreachable_remote), **mail_env()}
         compose("down", "-v", env=stack_env)
         compose("up", "-d", "--build", "--wait", env=stack_env)
         wait_ready(base)
         compose("exec", "-T", "-e", "DEVHUB_OWNER_PASSWORD", "server", "python", "-m", "app.cli", "create-owner",
                 "--email", ADMIN_EMAIL, "--name", ADMIN_NAME, env=stack_env)
+        stub = MailStub(ROOT, stack_env)  # the Resend stand-in, inside the server container (plan 008)
+        stub.start()
     failed = 0
     with tempfile.TemporaryDirectory(prefix="devhub-e2e-") as work:
         world = World(base, Path(work), ADMIN_EMAIL, password)
         world.commit = None if args.url else commit  # a server started elsewhere answers its own commit
         steps = list(SCENARIOS + RECORD_SCENARIOS + USER_SCENARIOS)
         if args.url:
-            print("SKIP  S16 database down (needs the stack this script starts)")
+            print("SKIP  S16 database down and S19 invitation e-mail (need the stack this script starts)")
         else:  # stop and start the e2e stack's own database container
             def database(up: bool) -> None:
                 compose("start" if up else "stop", "db", env=stack_env)
 
             steps.append(("S16 database down", lambda w: s16_database_down(w, database)))
+            assert stub is not None
+            mail_stub = stub
+            steps.insert(len(steps) - 1, ("S19 invitation e-mail", lambda w: s19_invitation_mail(w, mail_stub)))
         for label, step in steps:
             started = time.monotonic()
             try:
@@ -141,7 +150,7 @@ def main() -> int:
                     traceback.print_exc()
                 break
     if not failed and not args.no_browser:
-        failed += browser_walk(base, password)
+        failed += browser_walk(base, password, stub is not None)
     if args.down and not args.url:
         compose("down", "-v", env={**env, "POSTGRES_PASSWORD": "unused"})
     print("GREEN" if not failed else "RED")

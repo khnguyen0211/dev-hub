@@ -17,6 +17,9 @@
 :is(.dash, .page, .page-in, .bview, .reveal) > :nth-child(4), .pl > .detail > :nth-child(4) { animation-delay: 150ms; }
 :is(.dash, .page, .page-in, .bview, .reveal) > :nth-child(n+5), .pl > .detail > :nth-child(n+5) { animation-delay: 200ms; }
 
+/* A toast pops in */
+.toast { animation: pop .22s ease-out backwards; }
+
 /* Lists: rows follow one another */
 .tree > li { animation: rise-row .24s ease-out backwards; }
 .tree > li:nth-child(2) { animation-delay: 18ms; } .tree > li:nth-child(3) { animation-delay: 36ms; }

@@ -8,6 +8,8 @@ import { Icon } from "../../components/ui/Icon";
 import { Input } from "../../components/ui/Input";
 import { Note } from "../../components/ui/Note";
 import { useT } from "../../lib/i18n";
+import { useToast } from "../../components/ui/Toast";
+import { mailToast } from "./mail-toast";
 import { ErrorText } from "../../components/ui/ErrorText";
 
 export function InvitationLink({ link, email }: { link: string; email: string }) {
@@ -23,21 +25,28 @@ export function InvitationLink({ link, email }: { link: string; email: string })
 export function InviteForm({ project }: { project: string }) {
   const t = useT();
   const invite = useInvite(project);
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("member");
   const made = invite.data;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    invite.mutate({ email, role }, { onSuccess: () => setEmail("") });
+    invite.mutate({ email, role }, {
+      onSuccess: (made) => {
+        setEmail("");
+        const news = mailToast(made.mail_status, made.invitation.email, t);
+        if (news) toast(news.kind, news.message);
+      },
+    });
   };
   return (
     <>
       <form className="invite-row" onSubmit={submit} aria-label={t("Invite a user", "Mời một người")}>
         <Input icon="users" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} aria-label={t("E-mail to invite", "Email người được mời")}
-          placeholder={t("e-mail of the user to invite", "email người được mời")} autoComplete="off" />
-        <select className="input" value={role} onChange={(e) => setRole(e.target.value as Role)} aria-label={t("Role", "Vai trò")}>
+          placeholder={t("e-mail of the user to invite", "email người được mời")} autoComplete="off" disabled={invite.isPending} />
+        <select className="input" value={role} onChange={(e) => setRole(e.target.value as Role)} aria-label={t("Role", "Vai trò")} disabled={invite.isPending}>
           <option value="member">member</option><option value="owner">owner</option></select>
-        <Button type="submit" variant="ink" disabled={!email || invite.isPending}>{t("Invite", "Mời")}</Button>
+        <Button type="submit" variant="ink" disabled={!email || invite.isPending}>{invite.isPending ? t("Inviting…", "Đang mời…") : t("Invite", "Mời")}</Button>
       </form>
       {invite.error && <div style={{ padding: "0 14px 12px", background: "var(--sunken)" }}><Note tone="fail"><ErrorText error={invite.error} /></Note></div>}
       {made && (

@@ -6,6 +6,7 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
+import { ToastProvider } from "./components/ui/Toast";
 import { I18nProvider } from "./lib/i18n";
 import { ThemeProvider } from "./lib/theme";
 
@@ -42,7 +43,7 @@ export function renderAt(url: string, path: string, element: ReactElement) {
   const router = createMemoryRouter([{ path, element }, { path: "*", element: <p>other page</p> }], { initialEntries: [url] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={client}><ThemeProvider><I18nProvider lang="en"><RouterProvider router={router} /></I18nProvider></ThemeProvider></QueryClientProvider>,
+    <QueryClientProvider client={client}><ThemeProvider><I18nProvider lang="en"><ToastProvider><RouterProvider router={router} /></ToastProvider></I18nProvider></ThemeProvider></QueryClientProvider>,
   );
   return router;
 }

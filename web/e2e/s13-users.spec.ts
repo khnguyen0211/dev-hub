@@ -7,6 +7,9 @@ const email = process.env.DEVHUB_E2E_EMAIL ?? "";
 const password = process.env.DEVHUB_E2E_PASSWORD ?? "";
 const project = "sample-project";
 const CALLBACK = "http://127.0.0.1:53999/callback"; // the client's loopback address, answered by page.route
+// scripts/e2e.py runs the Resend stand-in inside its own stack and sets this to "stub"; against another server the
+// mail may be off or real, so the e-mail toast is not asserted (plan 008).
+const mailStub = process.env.DEVHUB_E2E_MAIL === "stub";
 
 async function shot(page: Page, name: string) {
   await page.screenshot({ path: `../test-output/s13/${test.info().project.name}-${name}.png` });
@@ -41,11 +44,13 @@ test("S13 invite, join, accept, connect and revoke", async ({ page, browser }) =
     await form.getByRole("button", { name: "Invite" }).click();
     const first = (await page.getByLabel("Invitation link").textContent()) ?? "";
     expect(first).toContain("/join/dhi_");
+    if (mailStub) await expect(page.getByRole("status").filter({ hasText: `Invitation e-mailed to ${dana}.` })).toBeVisible();
     await expect(page.getByRole("table", { name: "Pending invitations" })).toContainText(dana);
     await shot(page, "invite");
     await page.getByRole("button", { name: `New link for ${dana}` }).click();
     const dialog = page.getByRole("dialog", { name: "New invitation link" });
     link = (await dialog.getByLabel("Invitation link").textContent()) ?? "";
+    if (mailStub) await expect(page.getByRole("status").filter({ hasText: `New link e-mailed to ${dana}.` })).toBeVisible();
     expect(link).toContain("/join/dhi_");
     expect(link).not.toBe(first);
     await shot(page, "new-link");
