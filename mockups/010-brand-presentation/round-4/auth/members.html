@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub - Members</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/users.css">
+<link rel="stylesheet" href="../assets/brand.css">
+</head>
+<body class="ide-page" data-states="owner,invite sent,already a member,last owner,member view">
+<div class="app">
+  <aside class="rail" data-active="projects"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>DevHub</span><span class="sep">/</span><span data-vi="Dự án">Projects</span><span class="sep">/</span><b class="mono">sample-project</b></div><span class="grow"></span>
+      <button class="btn sm ink" data-open="newp"><svg class="icon s"><use href="#i-plus"/></svg><span data-vi="Tạo project">New project</span></button></div>
+
+    <div class="pl">
+      <section>
+        <div class="pane-h"><span class="lbl" data-vi="Project của bạn">Your projects</span><span class="grow"></span><span class="xs muted mono">2</span></div>
+        <div class="scroll">
+          <a class="prow on" href="#"><span class="mark">SP</span><span><b class="mono">sample-project</b><span class="xs muted" style="display:block" data-vi="bạn: owner · 3 người · r14">you: owner · 3 people · r14</span></span><span class="chip sq xs">owner</span></a>
+          <a class="prow" href="#"><span class="mark">FW</span><span><b class="mono">firmware-tools</b><span class="xs muted" style="display:block" data-vi="bạn: member · 5 người · r52">you: member · 5 people · r52</span></span><span class="chip plain xs">member</span></a>
+          <p class="xs muted" style="padding:12px 14px" data-vi="Bạn tạo project thì bạn là owner. Bạn chỉ thấy project mình là thành viên.">Create a project and you are its owner. You see only projects you are a member of.</p>
+        </div>
+      </section>
+
+      <section class="detail">
+        <div class="pane-h"><b class="mono">sample-project</b><span class="xs muted" data-vi="tạo 10/12 bởi An Tran">created Dec 10 by An Tran</span><span class="grow"></span><a class="btn sm" href="#" data-vi="Mở">Open</a></div>
+        <div class="dash" style="padding:14px 16px">
+
+          <!-- Members: people, with the role they hold here and the devices they used. -->
+          <div class="panel c12">
+            <div class="panel-h"><span class="lbl" data-vi="Thành viên">Members</span><span class="xs muted mono">3</span>
+              <button class="help" data-pop="tpl-roles" aria-label="What owner and member may do"><svg class="icon s"><use href="#i-help"/></svg></button><span class="grow"></span>
+              <span class="xs muted" data-state="member view" data-vi="Chỉ owner mời hoặc đổi vai trò.">Only owners invite or change roles.</span></div>
+
+            <div class="note fail" style="margin:12px 14px 0" role="alert" data-state="last owner"><svg class="icon s"><use href="#i-alert"/></svg>
+              <span data-vi="An Tran là owner cuối cùng của sample-project. Đặt người khác làm owner trước khi đổi vai trò hoặc rời project.">An Tran is the last owner of sample-project. Make someone else an owner before changing this role or leaving.</span></div>
+
+            <table class="tbl"><thead><tr><th data-vi="Người">Person</th><th data-vi="Vai trò ở đây">Role here</th><th data-vi="Thiết bị dùng ở đây">Devices used here</th><th data-vi="Hoạt động gần nhất">Last active</th><th></th></tr></thead><tbody>
+              <tr><td><span class="who"><span class="av">AT</span><b>An Tran</b><span class="chip plain xs" data-vi="bạn">you</span></span><span class="mail">an@example.com</span></td>
+                <td><span data-state="owner,invite sent,already a member,last owner"><select class="input" style="width:104px;height:28px" aria-label="Role of An Tran"><option selected>owner</option><option>member</option></select></span><span class="chip sq xs" data-state="member view">owner</span></td>
+                <td><span class="m dev">dev-pc</span> <span class="m dev">an-laptop</span></td><td class="mono xs muted" data-vi="2 phút trước">2 min ago</td>
+                <td style="text-align:right"><button class="btn ghost sm" data-state="owner,invite sent,already a member,last owner" data-vi="Rời project">Leave</button></td></tr>
+              <tr><td><span class="who"><span class="av">BL</span><b>Binh Le</b></span><span class="mail">binh@example.com</span></td>
+                <td><span data-state="owner,invite sent,already a member,last owner"><select class="input" style="width:104px;height:28px" aria-label="Role of Binh Le"><option>owner</option><option selected>member</option></select></span><span class="chip plain xs" data-state="member view">member</span></td>
+                <td><span class="m test">test-rig-1</span></td><td class="mono xs muted" data-vi="vừa xong">now</td>
+                <td style="text-align:right"><button class="btn ghost sm" data-state="owner,invite sent,already a member,last owner" data-vi="Gỡ">Remove</button></td></tr>
+              <tr><td><span class="who"><span class="av">DN</span><b>Dung Nguyen</b></span><span class="mail">dung@example.com</span></td>
+                <td><span data-state="owner,invite sent,already a member,last owner"><select class="input" style="width:104px;height:28px" aria-label="Role of Dung Nguyen"><option>owner</option><option selected>member</option></select></span><span class="chip plain xs" data-state="member view">member</span></td>
+                <td class="xs muted" data-vi="chưa kết nối thiết bị nào">no device yet</td><td class="mono xs muted" data-vi="3 ngày trước">3 days ago</td>
+                <td style="text-align:right"><button class="btn ghost sm" data-state="owner,invite sent,already a member,last owner" data-vi="Gỡ">Remove</button></td></tr>
+            </tbody></table>
+
+            <!-- Invite by e-mail (owners only). -->
+            <div class="invite-row" data-state="owner,invite sent,already a member,last owner">
+              <div class="with-icon"><svg class="icon s"><use href="#i-users"/></svg><input class="input" type="email" value="chi@example.com" aria-label="E-mail to invite" data-ph-vi="email người được mời" placeholder="e-mail of the person to invite"></div>
+              <select class="input" aria-label="Role"><option>member</option><option>owner</option></select>
+              <button class="btn ink" data-vi="Mời">Invite</button>
+            </div>
+            <div class="panel-b col" style="gap:8px;border-top:1px solid var(--line)" data-state="invite sent">
+              <div class="row" style="gap:8px"><svg class="icon s" style="color:var(--pass)"><use href="#i-check"/></svg><span class="small" data-vi="Đã tạo lời mời cho <b>chi@example.com</b> (member). Nếu Chi đã có tài khoản, Chi sẽ thấy lời mời khi đăng nhập. Nếu chưa, gửi link này cho Chi:">Invitation created for <b>chi@example.com</b> (member). If Chi has an account, Chi sees it at sign-in. If not, send Chi this link:</span></div>
+              <div class="copy"><code>https://hub.example.com/join/inv_8QmZr2Kx7pTb</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+              <span class="xs muted" data-vi="Link dùng được một lần, chỉ cho chi@example.com, hết hạn sau 7 ngày.">The link works once, only for chi@example.com, and expires in 7 days.</span>
+            </div>
+            <div class="note fail" style="margin:0 14px 12px" role="alert" data-state="already a member"><svg class="icon s"><use href="#i-alert"/></svg>
+              <span data-vi="binh@example.com đã là thành viên của sample-project (member). Đổi vai trò ngay trong bảng.">binh@example.com is already a member of sample-project (member). Change the role in the table instead.</span></div>
+          </div>
+
+          <!-- Pending invitations. -->
+          <div class="panel c12">
+            <div class="panel-h"><span class="lbl" data-vi="Lời mời đang chờ">Pending invitations</span><span class="xs muted mono" data-state="owner,already a member,last owner,member view">1</span><span class="xs muted mono" data-state="invite sent">2</span></div>
+            <table class="tbl"><thead><tr><th>E-mail</th><th data-vi="Vai trò">Role</th><th data-vi="Mời bởi">Invited by</th><th data-vi="Hết hạn">Expires</th><th></th></tr></thead><tbody>
+              <tr data-state="invite sent"><td class="mono small">chi@example.com</td><td><span class="chip plain xs">member</span></td><td><span class="who"><span class="av">AT</span><b>An Tran</b></span></td><td class="mono xs muted" data-vi="sau 7 ngày">in 7 days</td>
+                <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-vi="Copy link">Copy link</button><button class="btn ghost sm danger" data-vi="Rút lại">Withdraw</button></td></tr>
+              <tr><td class="mono small">qa.lead@example.com</td><td><span class="chip plain xs">member</span></td><td><span class="who"><span class="av">AT</span><b>An Tran</b></span></td><td class="mono xs muted" data-vi="sau 2 ngày">in 2 days</td>
+                <td style="text-align:right;white-space:nowrap"><span data-state="owner,invite sent,already a member,last owner"><button class="btn ghost sm" data-vi="Copy link">Copy link</button><button class="btn ghost sm danger" data-vi="Rút lại">Withdraw</button></span></td></tr>
+            </tbody></table>
+          </div>
+
+          <!-- Structure is unchanged from plan 001; shown short for context. -->
+          <div class="panel c7">
+            <div class="panel-h"><span class="lbl" data-vi="Cấu trúc (thư mục)">Structure (folders)</span><span class="grow"></span><button class="btn sm" data-state="owner,invite sent,already a member,last owner"><svg class="icon s"><use href="#i-plus"/></svg><span data-vi="Thư mục">Folder</span></button></div>
+            <table class="tbl"><thead><tr><th data-vi="Thư mục">Folder</th><th data-vi="Mô tả">Description</th><th data-vi="Loại tệp">Types</th></tr></thead><tbody>
+              <tr><td class="mono small">knowledge/</td><td class="small" data-vi="Sản phẩm hoạt động thế nào">How the product works</td><td class="mono xs">.md .png</td></tr>
+              <tr><td class="mono small">bench-notes/</td><td class="small" data-vi="Ghi chú từ máy test">Notes from the test bench</td><td class="mono xs">.md .txt</td></tr>
+            </tbody></table>
+          </div>
+
+          <div class="panel c5" data-state="owner,invite sent,already a member,last owner">
+            <div class="panel-h"><span class="lbl" data-vi="Xoá dự án">Delete project</span></div>
+            <div class="panel-b row" style="gap:12px"><p class="small muted grow" style="margin:0" data-vi="Xoá project cùng tệp, build, run. Không hoàn tác.">Deletes the project with its files, builds and runs. Not undoable.</p><button class="btn danger" data-vi="Xoá dự án…">Delete project…</button></div>
+          </div>
+          <div class="panel c5" data-state="member view">
+            <div class="panel-h"><span class="lbl" data-vi="Rời project">Leave project</span></div>
+            <div class="panel-b row" style="gap:12px"><p class="small muted grow" style="margin:0" data-vi="Bạn mất quyền xem project. Thiết bị của bạn cũng mất quyền ở đây.">You lose access; your devices lose it here too.</p><button class="btn" data-vi="Rời…">Leave…</button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sbar"><span class="live-tag">live</span><span>3 people · 4 devices</span><span class="grow"></span><span>hub.example.com</span><span>MCP /mcp</span></div>
+  </main>
+</div>
+<div class="toast" data-state="invite sent"><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Đã mời chi@example.com">Invited chi@example.com</span></div>
+
+<template id="tpl-roles"><b data-vi="Owner và member (theo người)">Owner and member (per person)</b>
+  <table class="tbl mini" style="margin-top:6px"><thead><tr><th></th><th>Owner</th><th>Member</th></tr></thead><tbody>
+    <tr><td class="xs" data-vi="Đọc, tìm, kéo về">Read, search, pull</td><td>✓</td><td>✓</td></tr>
+    <tr><td class="xs" data-vi="Thêm, cập nhật file; build; run">Add, update files; builds; runs</td><td>✓</td><td>✓</td></tr>
+    <tr><td class="xs" data-vi="Tạo thư mục con">Create sub-folders</td><td>✓</td><td data-vi="trong thư mục mở">in open folders</td></tr>
+    <tr><td class="xs" data-vi="Sửa cấu trúc, xoá file">Change structure, delete files</td><td>✓</td><td>✕</td></tr>
+    <tr><td class="xs" data-vi="Mời, đổi vai trò, gỡ người">Invite, change roles, remove people</td><td>✓</td><td>✕</td></tr>
+    <tr><td class="xs" data-vi="Xoá project">Delete the project</td><td>✓</td><td>✕</td></tr>
+  </tbody></table>
+  <p class="xs muted" style="margin-top:8px" data-vi="Thiết bị (dev-pc, test-rig-1…) không có vai trò riêng: agent trên thiết bị làm việc với quyền của người đã kết nối nó.">Devices (dev-pc, test-rig-1…) have no role of their own: an agent on a device works with the rights of the person who connected it.</p></template>
+
+<script src="../assets/brand.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

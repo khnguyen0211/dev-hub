@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub - Users</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/users.css">
+<link rel="stylesheet" href="assets/mail.css">
+<link rel="stylesheet" href="../assets/brand.css">
+</head>
+<!-- The invite form and the pending invitations of the Users panel, with the e-mail the server now sends.
+     States (bar at the bottom): the result of the e-mail after Invite or New link. -->
+<body class="ide-page" data-states="sent,sending,failed,limit,off,new link,new link failed">
+<div class="app">
+  <aside class="rail" data-active="projects"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>DevHub</span><span class="sep">/</span><span data-vi="Dự án">Projects</span><span class="sep">/</span><b class="mono">sample-project</b></div></div>
+
+    <div class="pl">
+      <section>
+        <div class="pane-h"><span class="lbl" data-vi="Project của bạn">Your projects</span><span class="grow"></span><span class="xs muted mono">2</span></div>
+        <div class="scroll">
+          <a class="prow on" href="#"><span class="mark">SP</span><span><b class="mono">sample-project</b><span class="xs muted" style="display:block" data-vi="bạn: owner · 3 người dùng · r14">you: owner · 3 users · r14</span></span><span class="chip sq xs">owner</span></a>
+          <a class="prow" href="#"><span class="mark">FW</span><span><b class="mono">firmware-tools</b><span class="xs muted" style="display:block" data-vi="bạn: member · 5 người dùng · r52">you: member · 5 users · r52</span></span><span class="chip plain xs">member</span></a>
+        </div>
+      </section>
+
+      <section class="detail">
+        <div class="pane-h"><b class="mono">sample-project</b><span class="xs muted" data-vi="tạo 10/12 bởi An Tran">created Dec 10 by An Tran</span></div>
+        <div class="dash" style="padding:14px 16px">
+
+          <!-- Users of the project, with the invite form. The e-mail option and its result are what is new. -->
+          <div class="panel c12">
+            <div class="panel-h"><span class="lbl" data-vi="Người dùng">Users</span><span class="xs muted mono">3</span><span class="grow"></span></div>
+            <table class="tbl"><thead><tr><th data-vi="Người dùng">User</th><th data-vi="Vai trò ở đây">Role here</th><th data-vi="Thiết bị dùng ở đây">Devices used here</th><th data-vi="Hoạt động gần nhất">Last active</th></tr></thead><tbody>
+              <tr><td><span class="who"><span class="av">AT</span><b>An Tran</b><span class="chip plain xs" data-vi="bạn">you</span></span><span class="mail">an@example.com</span></td><td><span class="chip sq xs">owner</span></td><td><span class="m dev">dev-pc</span></td><td class="mono xs muted" data-vi="2 phút trước">2 min ago</td></tr>
+              <tr><td><span class="who"><span class="av">BL</span><b>Binh Le</b></span><span class="mail">binh@example.com</span></td><td><span class="chip plain xs">member</span></td><td><span class="m test">test-rig-1</span></td><td class="mono xs muted" data-vi="vừa xong">now</td></tr>
+              <tr><td><span class="who"><span class="av">DN</span><b>Dung Nguyen</b></span><span class="mail">dung@example.com</span></td><td><span class="chip plain xs">member</span></td><td class="xs muted" data-vi="chưa kết nối thiết bị nào">no device yet</td><td class="mono xs muted" data-vi="3 ngày trước">3 days ago</td></tr>
+            </tbody></table>
+
+            <!-- Invite form. While the server sends, the form is locked and a hairline bar runs. -->
+            <div class="invite-row">
+              <div class="with-icon"><svg class="icon s"><use href="#i-users"/></svg>
+                <input class="input" type="email" value="chi@example.com" disabled data-state="sending" aria-label="E-mail to invite">
+                <input class="input" type="email" value="" data-state="sent,failed,limit,off,new link,new link failed" aria-label="E-mail to invite" data-ph-vi="email người được mời" placeholder="e-mail of the user to invite"></div>
+              <select class="input" aria-label="Role"><option>member</option><option>owner</option></select>
+              <button class="btn ink" data-state="sending" disabled data-vi="Đang gửi e-mail…">Sending e-mail…</button>
+              <button class="btn ink" data-state="sent,failed,limit,off,new link,new link failed" data-vi="Mời">Invite</button>
+            </div>
+            <div class="sendbar" data-state="sending" role="progressbar" aria-label="Sending the e-mail"></div>
+
+            <!-- E-mail option: on by default when the server has e-mail delivery; otherwise the old flow, said plainly. -->
+            <label class="send-row" data-state="sent,sending,failed,limit,new link,new link failed"><input type="checkbox" checked>
+              <span data-vi="Gửi lời mời qua e-mail. Link vẫn hiện một lần để bạn copy.">Send the invitation by e-mail. The link is still shown once to copy.</span></label>
+            <div class="send-row" data-state="off"><svg class="icon s"><use href="#i-info"/></svg>
+              <span data-vi="Server này chưa bật gửi e-mail: bạn nhận link để tự gửi. Quản trị server bật bằng DEVHUB_EMAIL_PROVIDER.">E-mail delivery is off on this server: you get a link to send yourself. The server admin turns it on with DEVHUB_EMAIL_PROVIDER.</span></div>
+
+            <!-- Result: the invitation exists in every case; the e-mail is a side effect that reports its own outcome. -->
+            <div class="panel-b col" style="gap:8px;border-top:1px solid var(--line)" role="status" data-state="sent">
+              <div class="row" style="gap:8px"><svg class="icon s" style="color:var(--pass)"><use href="#i-check"/></svg><span class="small" data-vi="Đã tạo lời mời cho <b>chi@example.com</b> (member) và <b>gửi e-mail</b>. Người đã có user sẽ thấy lời mời khi đăng nhập.">Invitation created for <b>chi@example.com</b> (member) and <b>e-mail sent</b>. A user who has an account sees it at sign-in.</span></div>
+              <div class="copy"><code>https://hub.example.com/join/inv_8QmZr2Kx7pTb</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+              <span class="xs muted" data-vi="Chỉ hiện một lần. Link dùng được một lần, chỉ cho chi@example.com, hết hạn sau 7 ngày. E-mail đã được giao cho dịch vụ gửi; việc tới hộp thư chưa được theo dõi.">Shown once. It works once, only for chi@example.com, and expires in 7 days. The e-mail was handed to the e-mail service; arrival in the inbox is not tracked.</span>
+            </div>
+
+            <div class="panel-b col" style="gap:8px;border-top:1px solid var(--line)" role="alert" data-state="failed">
+              <div class="note fail"><svg class="icon s"><use href="#i-alert"/></svg><div>
+                <b data-vi="Lời mời đã tạo cho chi@example.com, nhưng e-mail chưa gửi được.">Invitation created for chi@example.com, but the e-mail was not sent.</b>
+                <p class="cause"><b data-vi="Nguyên nhân:">Cause:</b> <span data-vi="dịch vụ e-mail từ chối: domain gửi chưa được xác minh (email_not_sent).">the e-mail service refused it: the sending domain is not verified (email_not_sent).</span></p>
+                <p class="cause"><b data-vi="Cách xử lý:">Fix:</b> <span data-vi="gửi link bên dưới cho Chi, rồi nhờ quản trị server kiểm tra cấu hình e-mail (python -m app.cli email check).">send Chi the link below yourself, then ask the server admin to check the e-mail settings (python -m app.cli email check).</span></p></div></div>
+              <div class="copy"><code>https://hub.example.com/join/inv_8QmZr2Kx7pTb</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+              <span class="xs muted" data-vi="Chỉ hiện một lần. Link dùng được một lần, chỉ cho chi@example.com, hết hạn sau 7 ngày.">Shown once. It works once, only for chi@example.com, and expires in 7 days.</span>
+            </div>
+
+            <div class="panel-b col" style="gap:8px;border-top:1px solid var(--line)" role="alert" data-state="limit">
+              <div class="note wait"><svg class="icon s"><use href="#i-alert"/></svg><div>
+                <b data-vi="Lời mời đã tạo cho chi@example.com, nhưng e-mail chưa gửi.">Invitation created for chi@example.com, but no e-mail was sent.</b>
+                <p class="cause"><b data-vi="Nguyên nhân:">Cause:</b> <span data-vi="project này đã gửi 20 e-mail mời hôm nay (đặt lại lúc 00:00 UTC) (email_limit_reached).">this project already sent 20 invitation e-mails today (resets at 00:00 UTC) (email_limit_reached).</span></p>
+                <p class="cause"><b data-vi="Cách xử lý:">Fix:</b> <span data-vi="gửi link bên dưới cho Chi, hoặc lấy link mới và gửi e-mail vào ngày mai.">send Chi the link below yourself, or take a new link and e-mail it tomorrow.</span></p></div></div>
+              <div class="copy"><code>https://hub.example.com/join/inv_8QmZr2Kx7pTb</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+              <span class="xs muted" data-vi="Chỉ hiện một lần. Link dùng được một lần, chỉ cho chi@example.com, hết hạn sau 7 ngày.">Shown once. It works once, only for chi@example.com, and expires in 7 days.</span>
+            </div>
+
+            <div class="panel-b col" style="gap:8px;border-top:1px solid var(--line)" role="status" data-state="off">
+              <div class="row" style="gap:8px"><svg class="icon s" style="color:var(--pass)"><use href="#i-check"/></svg><span class="small" data-vi="Đã tạo lời mời cho <b>chi@example.com</b> (member). Người đã có user sẽ thấy khi đăng nhập. Nếu chưa, gửi link này:">Invitation created for <b>chi@example.com</b> (member). A user who has an account sees it at sign-in. If not, send this link:</span></div>
+              <div class="copy"><code>https://hub.example.com/join/inv_8QmZr2Kx7pTb</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+              <span class="xs muted" data-vi="Chỉ hiện một lần. Link dùng được một lần, chỉ cho chi@example.com, hết hạn sau 7 ngày.">Shown once. It works once, only for chi@example.com, and expires in 7 days.</span>
+            </div>
+          </div>
+
+          <!-- Pending invitations: a new column says what happened to each e-mail. -->
+          <div class="panel c12">
+            <div class="panel-h"><span class="lbl" data-vi="Lời mời đang chờ">Pending invitations</span>
+              <span class="xs muted mono" data-state="sent,failed,limit,off">2</span><span class="xs muted mono" data-state="sending,new link,new link failed">1</span></div>
+            <table class="tbl"><thead><tr><th>E-mail</th><th data-vi="Vai trò">Role</th><th data-vi="Mời bởi">Invited by</th><th data-vi="E-mail gửi đi">E-mail sent</th><th data-vi="Hết hạn">Expires</th><th></th></tr></thead><tbody>
+              <tr data-state="sent,failed,limit,off"><td class="mono small">chi@example.com</td><td><span class="chip plain xs">member</span></td><td><span class="who"><span class="av">AT</span><b>An Tran</b></span></td>
+                <td><span class="mailstate" data-state="sent"><span class="chip pass sq xs" data-tip="Handed to the e-mail service. Arrival in the inbox is not tracked." data-tip-vi="Đã giao cho dịch vụ e-mail. Việc tới hộp thư chưa được theo dõi.">sent</span><span class="mono xs muted" data-vi="vừa xong">just now</span></span>
+                  <span class="mailstate" data-state="failed"><span class="chip fail sq xs" data-tip="The e-mail service refused it: sending domain not verified." data-tip-vi="Dịch vụ e-mail từ chối: domain gửi chưa xác minh.">not sent</span><span class="mono xs muted" data-vi="vừa xong">just now</span></span>
+                  <span class="mailstate" data-state="limit"><span class="chip wait sq xs" data-tip="This project reached its e-mail limit for today." data-tip-vi="Project này đã hết hạn mức e-mail hôm nay.">not sent · limit</span></span>
+                  <span class="mailstate" data-state="off"><span class="chip plain xs" data-tip="E-mail delivery is off on this server." data-tip-vi="Server này chưa bật gửi e-mail.">link only</span></span></td>
+                <td class="mono xs muted" data-vi="sau 7 ngày">in 7 days</td>
+                <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-state="sent,failed,limit" data-tip="Makes a new link and e-mails it again. The earlier link stops working." data-tip-vi="Tạo link mới và gửi e-mail lại. Link trước hết hiệu lực." data-vi="Link mới">New link</button><button class="btn ghost sm" data-state="off" data-tip="Makes a new link to copy. The earlier link stops working." data-tip-vi="Tạo link mới để copy. Link trước hết hiệu lực." data-vi="Link mới">New link</button><button class="btn ghost sm danger" data-vi="Rút lại">Withdraw</button></td></tr>
+              <tr><td class="mono small">qa.lead@example.com</td><td><span class="chip plain xs">member</span></td><td><span class="who"><span class="av">AT</span><b>An Tran</b></span></td>
+                <td><span class="mailstate" data-state="sent,failed,limit,sending"><span class="chip pass sq xs">sent</span><span class="mono xs muted" data-vi="5 ngày trước">5 days ago</span></span>
+                  <span class="mailstate" data-state="off"><span class="chip plain xs">link only</span></span>
+                  <span class="mailstate" data-state="new link"><span class="chip pass sq xs">sent</span><span class="mono xs muted" data-vi="vừa xong">just now</span></span>
+                  <span class="mailstate" data-state="new link failed"><span class="chip fail sq xs">not sent</span><span class="mono xs muted" data-vi="vừa xong">just now</span></span></td>
+                <td class="mono xs muted" data-vi="sau 2 ngày">in 2 days</td>
+                <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-vi="Link mới">New link</button><button class="btn ghost sm danger" data-vi="Rút lại">Withdraw</button></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sbar"><span class="live-tag">live</span><span>3 users · 2 devices</span><span class="grow"></span><span>hub.example.com</span><span>MCP /mcp</span></div>
+  </main>
+</div>
+
+<!-- "New link" dialog: the same dialog as today; it now also says what happened to the e-mail. -->
+<div class="overlay" data-state="new link"><div class="dialog" role="dialog" aria-modal="true" style="width:min(520px,100%)">
+  <div class="panel-h"><h2 class="grow" data-vi="Link mời mới">New invitation link</h2></div>
+  <div class="panel-b col" style="gap:10px">
+    <div class="row" style="gap:8px"><svg class="icon s" style="color:var(--pass)"><use href="#i-check"/></svg><span class="small" data-vi="Đã gửi e-mail kèm link mới cho <b>qa.lead@example.com</b>. Link trước không còn dùng được.">E-mail with the new link sent to <b>qa.lead@example.com</b>. The earlier link no longer works.</span></div>
+    <div class="copy"><code>https://hub.example.com/join/inv_Tn4Vw8Lc2YhD</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+    <span class="xs muted" data-vi="Chỉ hiện một lần. Link dùng được một lần, chỉ cho qa.lead@example.com, hết hạn sau 7 ngày.">Shown once. It works once, only for qa.lead@example.com, and expires in 7 days.</span>
+  </div>
+  <div class="foot"><button class="btn ink" data-vi="Xong">Done</button></div>
+</div></div>
+
+<div class="overlay" data-state="new link failed"><div class="dialog" role="dialog" aria-modal="true" style="width:min(520px,100%)">
+  <div class="panel-h"><h2 class="grow" data-vi="Link mời mới">New invitation link</h2></div>
+  <div class="panel-b col" style="gap:10px">
+    <div class="note fail" role="alert"><svg class="icon s"><use href="#i-alert"/></svg><div>
+      <b data-vi="Đã tạo link mới cho qa.lead@example.com, nhưng e-mail chưa gửi được. Link trước không còn dùng được.">New link made for qa.lead@example.com, but the e-mail was not sent. The earlier link no longer works.</b>
+      <p class="cause"><b data-vi="Nguyên nhân:">Cause:</b> <span data-vi="dịch vụ e-mail không trả lời trong 8 giây (email_not_sent).">the e-mail service did not answer within 8 seconds (email_not_sent).</span></p>
+      <p class="cause"><b data-vi="Cách xử lý:">Fix:</b> <span data-vi="gửi link bên dưới, hoặc bấm Link mới lần nữa để thử gửi lại.">send the link below yourself, or press New link again to retry the e-mail.</span></p></div></div>
+    <div class="copy"><code>https://hub.example.com/join/inv_Tn4Vw8Lc2YhD</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+    <span class="xs muted" data-vi="Chỉ hiện một lần. Link dùng được một lần, chỉ cho qa.lead@example.com, hết hạn sau 7 ngày.">Shown once. It works once, only for qa.lead@example.com, and expires in 7 days.</span>
+  </div>
+  <div class="foot"><button class="btn ink" data-vi="Xong">Done</button></div>
+</div></div>
+
+<script src="../assets/brand.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

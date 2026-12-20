@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub - My devices</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/users.css">
+<link rel="stylesheet" href="../assets/brand.css">
+</head>
+<body class="ide-page" data-states="devices,revoke,none">
+<div class="app">
+  <aside class="rail" data-active="devices" data-me="Binh Le|binh@example.com|BL|member" data-invites="0"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>DevHub</span><span class="sep">/</span><b data-vi="Thiết bị của tôi">My devices</b></div><span class="grow"></span>
+      <button class="btn sm ink" data-pop="tpl-connect"><svg class="icon s"><use href="#i-plus"/></svg><span data-vi="Kết nối thiết bị">Connect a device</span></button></div>
+
+    <div class="page"><div class="page-in">
+      <div class="page-head"><div class="grow">
+        <h1 data-vi="Thiết bị của tôi">My devices</h1>
+        <p data-vi="Mỗi máy chạy Claude Code với tài khoản của bạn. Thiết bị không có quyền riêng: nó làm việc với vai trò của bạn trong từng project. Chỉ bạn thấy danh sách này.">Each machine where Claude Code works as you. A device has no rights of its own: it works with your role in each project. Only you see this list.</p></div></div>
+
+      <div class="panel" data-state="devices,revoke">
+        <div class="panel-h"><span class="lbl" data-vi="Đang kết nối">Connected</span><span class="xs muted mono">3</span></div>
+        <table class="tbl"><thead><tr><th data-vi="Thiết bị">Device</th><th data-vi="Ứng dụng">Client</th><th data-vi="Kết nối">Connected</th><th data-vi="Dùng gần nhất">Last used</th><th data-vi="Project gần nhất">Last project</th><th data-vi="Hết hạn nếu không dùng">Expires if unused</th><th></th></tr></thead><tbody>
+          <tr><td><span class="row" style="gap:10px"><span class="dev-ic test"><svg class="icon s"><use href="#i-flask"/></svg></span><span class="m test">test-rig-1</span></span></td>
+            <td class="small">Claude Code 2.4 · Windows</td><td class="mono xs">Dec 12</td><td class="mono xs" data-vi="vừa xong">now</td><td class="mono small">sample-project</td><td class="mono xs muted">Jan 16</td>
+            <td style="text-align:right"><button class="btn ghost sm danger" data-vi="Thu hồi">Revoke</button></td></tr>
+          <tr><td><span class="row" style="gap:10px"><span class="dev-ic dev"><svg class="icon s"><use href="#i-laptop"/></svg></span><span class="m dev">binh-laptop</span></span></td>
+            <td class="small">Claude Code 2.4 · macOS</td><td class="mono xs">Dec 3</td><td class="mono xs" data-vi="2 ngày trước">2 days ago</td><td class="mono small">firmware-tools</td><td class="mono xs muted">Jan 14</td>
+            <td style="text-align:right"><button class="btn ghost sm danger" data-vi="Thu hồi">Revoke</button></td></tr>
+          <tr><td><span class="row" style="gap:10px"><span class="dev-ic plain"><svg class="icon s"><use href="#i-monitor"/></svg></span><span class="m off">old-bench-pc</span></span></td>
+            <td class="small">Claude Code 2.1 · Windows</td><td class="mono xs">Nov 20</td><td class="mono xs" data-vi="26 ngày trước">26 days ago</td><td class="mono small">sample-project</td><td><span class="chip wait sq xs" data-vi="sau 4 ngày">in 4 days</span></td>
+            <td style="text-align:right"><button class="btn ghost sm danger" data-vi="Thu hồi">Revoke</button></td></tr>
+        </tbody></table>
+        <p class="xs muted" style="padding:8px 12px;border-top:1px solid var(--line)" data-vi="Thiết bị được gia hạn tự động khi còn dùng. Mất máy? Thu hồi ngay; Claude Code trên máy đó bị ngắt ở lần gọi tiếp theo.">A device renews itself while it is used. Lost a machine? Revoke it; Claude Code there is cut off at its next call.</p>
+      </div>
+
+      <!-- No device yet: how to connect, three steps, no environment variable. -->
+      <div class="panel" data-state="none">
+        <div class="empty" style="padding:36px 20px 28px">
+          <svg class="icon" style="width:28px;height:28px"><use href="#i-laptop"/></svg>
+          <b data-vi="Chưa có thiết bị nào">No device yet</b>
+          <p class="small muted" style="max-width:56ch;margin:6px auto 0" data-vi="Kết nối Claude Code trên máy của bạn. Trình duyệt mở trang DevHub, bạn đặt tên máy và cho phép.">Connect Claude Code on your machine. The browser opens a DevHub page; you name the machine and allow it.</p>
+        </div>
+        <div class="panel-b" style="border-top:1px solid var(--line)">
+          <div class="steps" style="margin:0;padding:0;border:0">
+            <span><b>1</b><span class="grow"><span data-vi="Trong terminal, một lần cho mỗi máy:">In a terminal, once per machine:</span>
+              <span class="copy" style="margin-top:6px"><code>claude mcp add --transport http dev-hub https://hub.example.com/mcp</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg></button></span></span></span>
+            <span><b>2</b><span data-vi="Trong Claude Code chạy <code>/mcp</code>, chọn dev-hub, Authenticate: trình duyệt mở trang kết nối.">In Claude Code run <code>/mcp</code>, pick dev-hub, Authenticate: the browser opens the connect page.</span></span>
+            <span><b>3</b><span data-vi="Trong thư mục repo: <code>/dev-hub:bind sample-project</code>.">In the repository folder: <code>/dev-hub:bind sample-project</code>.</span></span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="sbar"><span class="live-tag">live</span><span>binh@example.com</span><span class="grow"></span><span>hub.example.com</span></div>
+  </main>
+</div>
+
+<div class="overlay" data-state="revoke"><div class="dialog" role="dialog" aria-modal="true" style="width:min(460px,100%)">
+  <div class="panel-h"><h2 class="grow" data-vi="Thu hồi binh-laptop?">Revoke binh-laptop?</h2></div>
+  <div class="panel-b col" style="gap:10px">
+    <p class="small" style="margin:0" data-vi="Claude Code trên <span class='m dev'>binh-laptop</span> mất quyền ngay ở lần gọi tiếp theo. Tệp, build và run nó đã đẩy vẫn còn, ghi là <b>binh.le @ binh-laptop</b>.">Claude Code on <span class="m dev">binh-laptop</span> loses access at its next call. Files, builds and runs it pushed stay, credited to <b>binh.le @ binh-laptop</b>.</p>
+    <p class="xs muted" style="margin:0" data-vi="Muốn dùng lại: chạy /mcp trên máy đó và cho phép lần nữa.">To use it again: run /mcp on that machine and allow it again.</p>
+  </div>
+  <div class="foot"><button class="btn" data-vi="Huỷ">Cancel</button><button class="btn ink danger-fill" data-vi="Thu hồi">Revoke</button></div>
+</div></div>
+
+<template id="tpl-connect"><b data-vi="Kết nối một thiết bị">Connect a device</b>
+  <div class="steps">
+    <span><b>1</b><code>claude mcp add --transport http dev-hub https://hub.example.com/mcp</code></span>
+    <span><b>2</b><span data-vi="<code>/mcp</code> → dev-hub → Authenticate; cho phép trên trình duyệt">Run <code>/mcp</code> → dev-hub → Authenticate; allow it in the browser</span></span>
+    <span><b>3</b><code>/dev-hub:bind sample-project</code></span>
+  </div></template>
+<script src="../assets/brand.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

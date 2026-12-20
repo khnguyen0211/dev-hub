@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub - Invitations</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/users.css">
+<link rel="stylesheet" href="../assets/brand.css">
+</head>
+<body class="ide-page" data-states="two waiting,accepted,declined,none,withdrawn">
+<div class="app">
+  <aside class="rail" data-active="invitations" data-me="Binh Le|binh@example.com|BL|member" data-invites="2" data-project="none"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>DevHub</span><span class="sep">/</span><b data-vi="Lời mời">Invitations</b></div><span class="grow"></span>
+      <span class="xs muted" data-vi="Trang này mở ngay sau khi đăng nhập nếu có lời mời đang chờ.">Opens right after sign-in when an invitation is waiting.</span></div>
+
+    <div class="page"><div class="page-in">
+      <div class="page-head"><div class="grow">
+        <h1 data-vi="Lời mời cho bạn">Invitations for you</h1>
+        <p data-vi="Lời mời gửi tới binh@example.com. Chấp nhận để thấy project và làm việc với nó từ các thiết bị của bạn.">Sent to binh@example.com. Accept one to see the project and work on it from your devices.</p></div>
+        <a class="btn" href="members.html" data-state="accepted,declined,none,withdrawn" data-vi="Tới project của bạn">Go to your projects</a></div>
+
+      <div class="inv-list">
+        <!-- 1: sample-project, from An Tran. -->
+        <div class="inv" data-state="two waiting,declined,withdrawn">
+          <span class="mark">SP</span>
+          <div><h3>sample-project</h3>
+            <div class="meta"><span data-vi="mời bởi">from</span><span class="who"><span class="av">AT</span><b>An Tran</b></span><span>·</span><span data-vi="vai trò">role</span><span class="chip plain xs">member</span><span>·</span><span data-vi="3 người · 4 build · 12 run">3 people · 4 builds · 12 runs</span><span>·</span><span class="mono" data-vi="hết hạn sau 6 ngày">expires in 6 days</span></div></div>
+          <div class="acts" data-state="two waiting,declined"><button class="btn" data-vi="Từ chối">Decline</button><button class="btn ink" data-vi="Chấp nhận">Accept</button></div>
+          <span class="chip wait sq" data-state="withdrawn" data-vi="đã bị rút lại">withdrawn</span>
+        </div>
+        <div class="inv done" data-state="accepted">
+          <span class="mark">SP</span>
+          <div><h3>sample-project</h3>
+            <div class="meta"><span data-vi="Bạn đã tham gia với vai trò member. Thiết bị của bạn dùng được project này ngay.">You joined as member. Your devices can use this project now.</span></div></div>
+          <a class="btn ink" href="members.html"><span data-vi="Mở project">Open project</span><svg class="icon s"><use href="#i-right"/></svg></a>
+        </div>
+
+        <!-- 2: firmware-tools, owner role. -->
+        <div class="inv" data-state="two waiting,accepted,withdrawn">
+          <span class="mark">FW</span>
+          <div><h3>firmware-tools</h3>
+            <div class="meta"><span data-vi="mời bởi">from</span><span class="who"><span class="av">DN</span><b>Dung Nguyen</b></span><span>·</span><span data-vi="vai trò">role</span><span class="chip sq xs">owner</span><span>·</span><span data-vi="5 người · 9 build · 31 run">5 people · 9 builds · 31 runs</span><span>·</span><span class="mono" data-vi="hết hạn sau 2 ngày">expires in 2 days</span></div></div>
+          <div class="acts"><button class="btn" data-vi="Từ chối">Decline</button><button class="btn ink" data-vi="Chấp nhận">Accept</button></div>
+        </div>
+        <div class="inv gone" data-state="declined">
+          <span class="mark" style="background:var(--surface-2);color:var(--muted)">FW</span>
+          <div><h3 class="muted">firmware-tools</h3>
+            <div class="meta"><span data-vi="Đã từ chối. Dung Nguyen thấy lời mời là &quot;declined&quot;; mời lại nếu cần.">Declined. Dung Nguyen sees the invitation as declined and can invite you again.</span></div></div>
+          <span></span>
+        </div>
+
+        <!-- Withdrawn: the owner took it back while it was open. -->
+        <div class="note wait" data-state="withdrawn"><svg class="icon s"><use href="#i-info"/></svg>
+          <span data-vi="An Tran đã rút lại lời mời vào sample-project. Không cần làm gì thêm.">An Tran withdrew the invitation to sample-project. Nothing to do.</span></div>
+      </div>
+
+      <!-- None: what a signed-in person with no project and no invitation sees. -->
+      <div class="panel" data-state="none">
+        <div class="empty" style="padding:40px 20px">
+          <svg class="icon" style="width:28px;height:28px"><use href="#i-users"/></svg>
+          <b data-vi="Không có lời mời nào">No invitations</b>
+          <p class="small muted" style="max-width:52ch;margin:6px auto 0" data-vi="Khi owner của một project mời binh@example.com, lời mời hiện ở đây. Bạn cũng có thể tạo project của riêng mình và mời người khác.">When an owner invites binh@example.com to a project, it shows up here. You can also create a project of your own and invite others.</p>
+          <a class="btn ink" style="margin-top:14px" href="members.html"><svg class="icon s"><use href="#i-plus"/></svg><span data-vi="Tạo project">New project</span></a>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:8px">
+        <div class="panel-h"><span class="lbl" data-vi="Chấp nhận nghĩa là">Accepting means</span></div>
+        <div class="panel-b">
+          <ul class="grant">
+            <li class="yes"><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Bạn thấy project trên web, với vai trò trong lời mời.">You see the project on the web, with the role in the invitation.</span></li>
+            <li class="yes"><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Claude Code trên các thiết bị đã kết nối của bạn (Thiết bị của tôi) dùng được project này ngay, không cần token mới.">Claude Code on your connected devices (My devices) can use it at once, no new token.</span></li>
+            <li class="no"><svg class="icon s"><use href="#i-x"/></svg><span data-vi="Người mời không thấy các project khác của bạn.">The inviter does not see your other projects.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="sbar"><span class="live-tag">live</span><span>binh@example.com</span><span class="grow"></span><span>hub.example.com</span></div>
+  </main>
+</div>
+<div class="toast" data-state="accepted"><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Đã tham gia sample-project">Joined sample-project</span></div>
+<script src="../assets/brand.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub - Runs</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="../assets/brand.css">
+</head>
+<body class="ide-page" data-states="normal,folder refused,same name,no runs">
+<div class="app">
+  <aside class="rail" data-active="runs"></aside>
+  <main class="main">
+    <div class="top">
+      <div class="crumbs"><span>sample-project</span><span class="sep">/</span><b data-vi="Run">Runs</b></div>
+      <span class="grow"></span>
+      <div class="with-icon gsearch"><svg class="icon s"><use href="#i-search"/></svg><input class="input" placeholder="Search inside run files" data-ph-vi="Tìm trong file của các lần test"><kbd>Ctrl K</kbd></div>
+      <button class="chip test sq" data-pop="tpl-notpulled" data-tip="Run files dev-pc has not pulled yet" data-tip-vi="File test mà dev-pc chưa kéo về"><span data-vi="3 file chưa kéo">3 not pulled</span></button>
+    </div>
+
+    <div class="ide">
+      <section class="explorer">
+        <div class="flt" style="flex-direction:column"><div class="seg mini" style="width:100%"><button class="on" style="flex:1" data-vi="Tất cả">All</button><button style="flex:1" data-vi="Có lỗi">With errors</button><button style="flex:1" data-vi="Chưa kéo">Not pulled</button></div></div>
+        <div class="scroll" data-state="normal,folder refused,same name">
+          <div class="shelf">
+            <div class="shelf-h test" style="white-space:nowrap"><svg class="icon s"><use href="#i-folder"/></svg><span class="lbl">sample-project/</span>
+              <span class="sel" data-tip="Runs grouped by the build they tested" data-tip-vi="Run nhóm theo build đã test"><span data-vi="Run">Runs</span> · 6</span></div>
+            <ul class="tree">
+              <li class="grp b"><svg class="icon s"><use href="#i-box"/></svg>build 1.4.2-rc4</li>
+              <li><div class="f click" data-file="log" data-tip="One push = one run = one folder" data-tip-vi="Một lần push = một run = một folder"><svg class="icon"><use href="#i-folder"/></svg><b>#13 smoke-ffb-retry</b><span class="m test" style="font-size:11px">test-pc</span><span class="sz" style="color:var(--fail)">3 err</span></div></li>
+              <li><div class="f click" data-file="log" style="--d:1"><span class="nw" data-tip="Not pulled by dev-pc yet" data-tip-vi="dev-pc chưa kéo về"></span>service.log<span class="sz">6.1 MB</span></div></li>
+              <li><div class="f" style="--d:1"><span class="nw"></span>installer.log<span class="sz">880 KB</span></div></li>
+              <li><div class="f" style="--d:1"><span class="nw"></span>env.json<span class="sz">2 KB</span></div></li>
+              <li><div class="f click"><svg class="icon"><use href="#i-folder"/></svg><b>#12 smoke-ffb</b><span class="m test" style="font-size:11px">test-pc</span><span class="sz" data-tip="Not counted: the run holds only an archive" data-tip-vi="Không đếm: run chỉ có file nén">–</span></div></li>
+              <li><div class="f click" data-file="zip" style="--d:1" data-tip="Archive: kept as pushed, download only" data-tip-vi="File nén: giữ nguyên, chỉ tải về"><svg class="icon"><use href="#i-box"/></svg>abcd.zip<span class="sz">38 MB</span></div></li>
+              <li><div class="f click"><svg class="icon"><use href="#i-folder"/></svg><b>#11 bench</b><span class="m test" style="font-size:11px">test-pc-2</span><span class="sz">0 err</span></div></li>
+              <li><div class="f" style="--d:1">service.log<span class="sz">4.0 MB</span></div></li>
+              <li><div class="f" style="--d:1" data-tip="Logs and an archive in one push" data-tip-vi="Log và file nén trong cùng một lần push"><svg class="icon"><use href="#i-box"/></svg>screens.zip<span class="sz">12 MB</span></div></li>
+              <li class="grp b"><svg class="icon s"><use href="#i-box"/></svg>build 1.4.2-rc3</li>
+              <li><div class="f click"><svg class="icon"><use href="#i-folder"/></svg><b>#10 rc3-smoke</b><span class="m test" style="font-size:11px">test-pc</span><span class="sz">0 err</span></div></li>
+              <li><div class="f click"><svg class="icon"><use href="#i-folder"/></svg><b>#9 rc3-bench</b><span class="m test" style="font-size:11px">test-pc</span><span class="sz" style="color:var(--wait)">1 err</span></div></li>
+              <li class="grp b" data-vi="không build">no build</li>
+              <li><div class="f click" data-tip="A run can test a device without a build" data-tip-vi="Lần test có thể không gắn build (chỉ kiểm thiết bị)"><svg class="icon"><use href="#i-folder"/></svg><b>#8 device-check</b><span class="m test" style="font-size:11px">test-pc</span><span class="sz">0 err</span></div></li>
+            </ul>
+          </div>
+        </div>
+        <div class="scroll" data-state="no runs">
+          <div class="shelf">
+            <div class="shelf-h test" style="white-space:nowrap"><svg class="icon s"><use href="#i-folder"/></svg><span class="lbl">sample-project/</span><span class="sel"><span data-vi="Run">Runs</span> · 0</span></div>
+            <div style="padding:18px 14px" class="small muted"><b style="color:var(--ink)" data-vi="Chưa có run">No runs yet</b>
+              <p class="xs" style="margin-top:6px" data-vi="Push log lẻ, nhiều log hoặc một zip. Folder: nén thành zip trước.">Push one log, several logs or a zip. A folder: zip it first.</p>
+              <pre class="code" style="margin-top:6px">devhub push-run smoke --build 1.0.0 service.log env.json</pre></div>
+          </div>
+        </div>
+      </section>
+      <section class="viewer">
+        <div data-state="folder refused,same name" style="padding:14px 16px;flex:none;display:flex;flex-direction:column;gap:8px">
+          <div class="lbl" data-state="folder refused" data-vi="CLI trả lời khi đưa một folder">What the CLI answers when given a folder</div>
+<div class="term" data-state="folder refused"><span class="p">PS&gt;</span> devhub push-run smoke-ffb --build 1.4.2-rc4 C:\logs\
+<span class="e">error:</span> C:\logs\ is a folder; a run takes files only. Nothing was uploaded.
+  Pass the files:     devhub push-run smoke-ffb --build 1.4.2-rc4 C:\logs\service.log C:\logs\env.json
+  Or zip the folder:  Compress-Archive C:\logs C:\logs.zip
+                      devhub push-run smoke-ffb --build 1.4.2-rc4 C:\logs.zip
+  A zip is kept as is: DevHub never opens it, so its logs are not readable on DevHub.</div>
+          <div class="lbl" data-state="same name" data-vi="Hai file trùng tên (khác hoa/thường)">Two files with the same name (any case)</div>
+<div class="term" data-state="same name"><span class="p">PS&gt;</span> devhub push-run smoke-ffb .\a\Service.log .\b\service.log
+<span class="e">error:</span> Service.log and service.log have the same name (names ignore case: Windows would
+  overwrite one with the other). Nothing was uploaded. Rename one, e.g. service-b.log, or push two runs.</div>
+          <p class="xs muted" data-vi="Cùng thông báo cho agent qua MCP push_run và cho web. Agent đọc và tự sửa.">The same message reaches an agent through MCP push_run and the web. An agent reads it and fixes the call itself.</p></div>
+        <div class="empty" data-state="no runs"><h2 data-vi="Chưa có run">No runs yet</h2><p class="small muted" data-vi="Run xuất hiện ở đây sau lần push đầu tiên.">Runs appear here after the first push.</p></div>
+        <div class="vwrap" data-state="normal,folder refused,same name">
+        <div class="ftabs" data-fpane="log">
+          <button data-file="log"><i class="t"></i>service.log</button>
+          <button><i class="t"></i>installer.log</button>
+          <button><i class="t"></i>env.json</button>
+        </div>
+        <!-- Run file: log -->
+        <div class="vbar" data-fpane="log"><span class="path">#13 smoke-ffb-retry/<b>service.log</b></span>
+          <span class="lineage"><a data-href="builds.html" data-tip="The build this run tested" data-tip-vi="Build mà lần test này chạy"><span class="k">build</span>1.4.2-rc4</a><a data-href="files.html?file=md3" data-tip="Project files as they were for that build: read these to explain the log" data-tip-vi="File của project đúng như lúc build đó: đọc bản này để giải thích log"><span class="k">rev</span>r9</a></span>
+          <span class="grow"></span>
+          <div class="with-icon" style="width:150px"><svg class="icon s"><use href="#i-search"/></svg><input class="input" style="height:26px" value="BaseUpdate"></div>
+          <div class="lvl"><button class="on">ALL</button><button>WARN 14</button><button>ERROR 2</button></div></div>
+        <div class="scroll" data-fpane="log"><div class="logv">
+          <div><span class="ln">41200</span><span class="ts">21:40:02.114</span><span class="lv">INFO</span>FirmwareManager::Start version 1.4.2-rc4 (x64)</div>
+          <div><span class="ln">41201</span><span class="ts">21:40:02.140</span><span class="lv">INFO</span>Devices: base B-200 fw 3.1.0, wheel W-30 fw 1.2.4</div>
+          <div><span class="ln">41202</span><span class="ts">21:40:05.503</span><span class="lv">INFO</span><mark>BaseUpdate</mark>::Begin target 3.2.0, payload 412 KB</div>
+          <div><span class="ln">41203</span><span class="ts">21:40:05.511</span><span class="lv">INFO</span><mark>BaseUpdate</mark>::ClearDisplay sent, waiting for ack</div>
+          <div class="warn"><span class="ln">41204</span><span class="ts">21:40:07.512</span><span class="lv">WARN</span><mark>BaseUpdate</mark>::ClearDisplay no ack after 2000 ms, retry 1</div>
+          <div class="warn"><span class="ln">41205</span><span class="ts">21:40:09.513</span><span class="lv">WARN</span><mark>BaseUpdate</mark>::ClearDisplay no ack after 2000 ms, giving up</div>
+          <div><span class="ln">41206</span><span class="ts">21:40:09.520</span><span class="lv">INFO</span><mark>BaseUpdate</mark>::Launch updater 1.4.2.0 x64</div>
+          <div><span class="ln">41207</span><span class="ts">21:40:10.031</span><span class="lv">INFO</span><mark>BaseUpdater</mark>: entering bootloader</div>
+          <div><span class="ln">41208</span><span class="ts">21:40:33.812</span><span class="lv">INFO</span><mark>BaseUpdater</mark>: flash 100 %, verifying</div>
+          <div><span class="ln">41209</span><span class="ts">21:40:35.050</span><span class="lv">INFO</span><mark>BaseUpdater</mark>: verify ok, rebooting base</div>
+          <div><span class="ln">41210</span><span class="ts">21:40:52.120</span><span class="lv">INFO</span><mark>BaseUpdate</mark>::Done base fw 3.2.0 in 46.6 s</div>
+          <div class="err"><span class="ln">41211</span><span class="ts">21:40:52.402</span><span class="lv">ERROR</span>Inventory: wheel display not cleared, last frame still shown</div>
+          <div><span class="ln">41212</span><span class="ts">21:40:53.015</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div class="sep"><span>· · · 1,842 lines hidden · · ·</span></div>
+          <div class="err"><span class="ln">43055</span><span class="ts">21:41:12.554</span><span class="lv">ERROR</span>Telemetry: LED frame dropped (queue full)</div>
+          <div><span class="ln">43056</span><span class="ts">21:41:12.600</span><span class="lv">INFO</span>Telemetry: queue drained</div>
+          <div><span class="ln">43057</span><span class="ts">21:41:12.868</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43058</span><span class="ts">21:41:13.522</span><span class="lv">INFO</span>Telemetry: LED frame 60 fps</div>
+          <div><span class="ln">43059</span><span class="ts">21:41:13.679</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43060</span><span class="ts">21:41:13.716</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43061</span><span class="ts">21:41:14.544</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43062</span><span class="ts">21:41:14.759</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43063</span><span class="ts">21:41:15.096</span><span class="lv">INFO</span>Inventory: wheel W-30 present, fw 1.2.4</div>
+          <div><span class="ln">43064</span><span class="ts">21:41:15.844</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43065</span><span class="ts">21:41:16.053</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43066</span><span class="ts">21:41:16.802</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43067</span><span class="ts">21:41:17.526</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43068</span><span class="ts">21:41:17.692</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43069</span><span class="ts">21:41:18.263</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43070</span><span class="ts">21:41:18.360</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43071</span><span class="ts">21:41:18.971</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43072</span><span class="ts">21:41:19.210</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43073</span><span class="ts">21:41:19.646</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43074</span><span class="ts">21:41:20.498</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43075</span><span class="ts">21:41:21.257</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43076</span><span class="ts">21:41:22.077</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43077</span><span class="ts">21:41:22.843</span><span class="lv">INFO</span>HID: report 0x05 len 8</div>
+          <div><span class="ln">43078</span><span class="ts">21:41:23.035</span><span class="lv">INFO</span>Service: settings saved (profile 3)</div>
+          <div><span class="ln">43079</span><span class="ts">21:41:23.582</span><span class="lv">INFO</span>Service: settings saved (profile 3)</div>
+          <div><span class="ln">43080</span><span class="ts">21:41:23.999</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43081</span><span class="ts">21:41:24.288</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43082</span><span class="ts">21:41:24.379</span><span class="lv">INFO</span>Telemetry: LED frame 60 fps</div>
+          <div><span class="ln">43083</span><span class="ts">21:41:24.950</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43084</span><span class="ts">21:41:25.427</span><span class="lv">INFO</span>Telemetry: LED frame 60 fps</div>
+          <div><span class="ln">43085</span><span class="ts">21:41:26.064</span><span class="lv">INFO</span>Inventory: wheel W-30 present, fw 1.2.4</div>
+          <div><span class="ln">43086</span><span class="ts">21:41:26.961</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43087</span><span class="ts">21:41:27.040</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43088</span><span class="ts">21:41:27.619</span><span class="lv">INFO</span>Telemetry: LED frame 60 fps</div>
+          <div><span class="ln">43089</span><span class="ts">21:41:27.882</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43090</span><span class="ts">21:41:28.285</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43091</span><span class="ts">21:41:28.864</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43092</span><span class="ts">21:41:29.679</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43093</span><span class="ts">21:41:30.438</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43094</span><span class="ts">21:41:30.702</span><span class="lv">INFO</span>Inventory: base B-200 present, fw 3.2.0</div>
+          <div><span class="ln">43095</span><span class="ts">21:41:30.830</span><span class="lv">INFO</span>Inventory: wheel W-30 present, fw 1.2.4</div>
+          <div><span class="ln">43096</span><span class="ts">21:41:31.106</span><span class="lv">INFO</span>Telemetry: frame batch 64 sent</div>
+          <div><span class="ln">43097</span><span class="ts">21:41:31.164</span><span class="lv">INFO</span>Service: heartbeat ok, 2 devices</div>
+          <div><span class="ln">43098</span><span class="ts">21:41:31.972</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43099</span><span class="ts">21:41:32.639</span><span class="lv">INFO</span>HID: report 0x21 len 64</div>
+          <div><span class="ln">43100</span><span class="ts">21:41:32.675</span><span class="lv">INFO</span>Telemetry: queue depth 12</div>
+          <div><span class="ln">43101</span><span class="ts">21:41:32.978</span><span class="lv">INFO</span>Inventory: wheel W-30 present, fw 1.2.4</div>
+          <div><span class="ln">43102</span><span class="ts">21:41:33.680</span><span class="lv">INFO</span>Service: settings saved (profile 3)</div>
+        </div></div>
+      <div class="vbar" data-fpane="zip"><span class="path">#12 smoke-ffb/<b>abcd.zip</b></span>
+          <span class="lineage"><a data-href="builds.html"><span class="k">build</span>1.4.2-rc4</a><a data-href="files.html?file=md3"><span class="k">rev</span>r9</a></span><span class="grow"></span></div>
+        <div class="scroll" data-fpane="zip"><div class="arch">
+          <div class="arch-h"><span class="big"><svg class="icon"><use href="#i-box"/></svg></span><div class="grow"><b class="mono">abcd.zip</b>
+            <div class="xs muted mono">archive · 38 MB · sha256 e2c7…51d0</div></div>
+            <button class="btn sm ink"><svg class="icon s"><use href="#i-download"/></svg><span data-vi="Tải về">Download</span></button></div>
+          <div class="note wait"><svg class="icon"><use href="#i-info"/></svg><div class="grow"><b data-vi="DevHub không mở file nén">DevHub does not open archives</b>
+            <div class="small" style="margin-top:4px" data-vi="File được lưu đúng như lúc push, không giải nén, không đọc bên trong. Tải về rồi giải nén trên máy của bạn.">It is kept exactly as pushed: never unpacked, never read. Download it and unzip it on your machine.</div></div></div>
+          <div class="lbl" data-vi="Cho agent">For an agent</div>
+          <div class="cp"><span>devhub pull-run 12</span><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-copy"/></svg></button></div>
+          <p class="xs muted" data-vi="pull-run tải các file của run và kiểm tra SHA-256; giải nén rồi đọc log trên máy.">pull-run downloads the run's files and checks each SHA-256; unzip the archive, then read the logs locally.</p>
+        </div></div>
+        </div>
+      </section>
+      <!-- Inspector -->
+      <section class="inspector">
+        <div class="pane-h"><span class="lbl" data-vi="Chi tiết">Details</span></div>
+        <div class="scroll">
+          <div data-fpane="zip">
+            <div class="isec"><div class="lbl" data-vi="Lần test">Run</div><dl class="kv tight">
+              <dt data-vi="Tên">Name</dt><dd class="mono">#12 smoke-ffb</dd>
+              <dt data-vi="Máy">Machine</dt><dd><span class="m test">test-pc</span></dd>
+              <dt>Build</dt><dd class="mono"><button class="link" data-href="builds.html">1.4.2-rc4</button></dd>
+              <dt data-vi="Trạng thái">Status</dt><dd><span class="chip fail sq">failed</span></dd>
+              <dt data-vi="Lỗi">Errors</dt><dd class="small muted" data-vi="không đếm (file nén)">not counted (archive)</dd>
+            </dl></div>
+            <div class="isec"><div class="lbl" data-vi="Tóm tắt (agent đọc được)">Summary (agents read it)</div>
+              <p class="small">FFB drops after 40 s on W-30; logs and captures zipped by the bench tool.</p></div>
+          </div>
+          <!-- run log -->
+          <div data-fpane="log">
+            <div class="isec"><div class="lbl" data-vi="Lần test">Run</div><dl class="kv tight">
+              <dt data-vi="Tên">Name</dt><dd class="mono">#13 smoke-ffb-retry</dd>
+              <dt data-vi="Máy">Machine</dt><dd><span class="m test">test-pc</span></dd>
+              <dt>Build</dt><dd class="mono"><button class="link" data-href="builds.html">1.4.2-rc4</button></dd>
+              <dt data-vi="Tệp">Files</dt><dd class="mono"><button class="link" data-href="files.html?file=md3" data-tip="Project files as they were for this build" data-tip-vi="File của project đúng như lúc build này">r9</button></dd>
+              <dt data-vi="Lúc">At</dt><dd class="mono">Dec 16 21:39–21:48</dd>
+              <dt data-vi="Kéo về">Pulled</dt><dd><span class="chip wait sq" data-vi="dev-pc chưa kéo">dev-pc: not yet</span></dd>
+            </dl></div>
+            <div class="isec hits"><div class="lbl" data-vi="Lỗi và cảnh báo">Errors and warnings<a href="#">16</a></div>
+              <a href="#" class="e"><span>41211</span><span class="ellip">Inventory: wheel display not cleared</span></a>
+              <a href="#" class="e"><span>43055</span><span class="ellip">Telemetry: LED frame dropped</span></a>
+              <a href="#" class="w"><span>41204</span><span class="ellip">ClearDisplay no ack, retry 1</span></a>
+              <a href="#" class="w"><span>41205</span><span class="ellip">ClearDisplay no ack, giving up</span></a>
+            </div>
+            <div class="isec"><div class="lbl" data-vi="Cùng lần test">Same run</div>
+              <div class="hits"><a href="#"><span class="muted">log</span><span>installer.log · 880 KB</span></a><a href="#"><span class="muted">json</span><span>env.json · 2 KB</span></a></div></div>
+            <div class="isec"><div class="lbl" data-vi="Agent gọi lần test này">For an agent</div>
+              <div class="cp"><span>devhub pull-run 13</span><button class="btn ghost sm icon-only"><svg class="icon s"><use href="#i-copy"/></svg></button></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sbar">
+      <span class="live-tag">live</span>
+      <span data-tip="Agents connected through the Claude connector, bound to this project" data-tip-vi="Agent kết nối qua connector, đã gắn với project này"><span class="m dev">dev-pc</span> &nbsp;<span class="m test">test-pc</span></span>
+      <span>project <b>sample-project</b></span>
+      <span>rev <b>r14</b> · build <b>1.4.2-rc4</b> · <b>12</b> runs</span>
+      <span class="grow"></span>
+      <span>hub.example.com</span><span>MCP 0.1</span>
+    </div>
+  </main>
+</div>
+
+<template id="tpl-notpulled"><b data-vi="3 file dev-pc chưa kéo về">3 files dev-pc has not pulled</b>
+  <div class="hits" style="margin-top:8px"><a href="?file=log"><span class="muted">6.1M</span><span>rc4-bench-run/service.log</span></a><a href="#"><span class="muted">880K</span><span>rc4-bench-run/installer.log</span></a><a href="#"><span class="muted">2K</span><span>rc4-bench-run/env.json</span></a></div>
+  <p class="xs muted" style="margin-top:8px" data-vi="Trên dev-pc nói: “kéo lần test mới về”. Agent gọi pull_run và chỉ lấy file mới.">On dev-pc say “pull the new run”. The agent calls pull_run and gets only the new files.</p></template>
+<template id="tpl-k-run"><b data-vi="Lần test là gì">What a run is</b>
+  <p class="small muted" style="margin-top:6px" data-vi="Log, env, ảnh của một lần test trên test-pc. Chỉ thêm, không sửa. Gắn với build đã test (hoặc không build, khi chỉ kiểm thiết bị), nên luôn biết đọc file ở revision nào.">Logs, environment and screenshots of one test on test-pc. Append-only. Linked to the build it tested (or none, for a device-only check), so the right project revision is always known.</p>
+  <svg viewBox="0 0 330 46" width="100%" style="margin-top:8px" aria-hidden="true"><g font-family="IBM Plex Mono" font-size="11">
+    <rect x="1" y="10" width="96" height="26" fill="var(--test-soft)" stroke="var(--test)"/><text x="49" y="27" text-anchor="middle" fill="var(--test)">run</text>
+    <path d="M97 23h22" stroke="var(--ink)"/><path d="m119 19 6 4-6 4z" fill="var(--ink)"/>
+    <rect x="126" y="10" width="96" height="26" fill="var(--surface)" stroke="var(--ink)"/><text x="174" y="27" text-anchor="middle" fill="var(--ink)">build rc4</text>
+    <path d="M222 23h22" stroke="var(--ink)"/><path d="m244 19 6 4-6 4z" fill="var(--ink)"/>
+    <rect x="251" y="10" width="78" height="26" fill="var(--dev-soft)" stroke="var(--dev)"/><text x="290" y="27" text-anchor="middle" fill="var(--dev)">rev r9</text></g></svg></template>
+
+
+<script src="../assets/brand.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  /* Open a sample record: tree rows, tabs and links switch the viewer and the inspector.
+     "md3" is the same file at project revision r9 (when build rc4 was published). */
+  const openFile = k => {
+    const base = k === 'md3' ? 'md' : k;
+    document.querySelectorAll('.tree [data-file], .ftabs [data-file]').forEach(el => el.classList.toggle('on', el.dataset.file === base));
+    document.querySelectorAll('[data-fpane]').forEach(el => el.classList.toggle('hidden', !el.dataset.fpane.split(' ').includes(k)));
+  };
+  document.addEventListener('click', e => { const f = e.target.closest('[data-file]'); if (f) { e.preventDefault(); openFile(f.dataset.file); } });
+  openFile(new URLSearchParams(location.search).get('file') || 'log');
+</script>
+<script>document.addEventListener("click", e => { const h = e.target.closest("[data-href]"); if (h) { e.preventDefault(); location.href = h.dataset.href; } });</script>
+</body>
+</html>

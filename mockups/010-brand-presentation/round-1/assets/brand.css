@@ -1,0 +1,27 @@
+/* Brand lab (mockup 010): the name options. Loaded after app.css so it wins over `.brand b` of the round styles. */
+.bl { display: inline-flex; align-items: center; gap: 10px; }
+.brand b.bn { font-family: var(--sans); font-size: var(--bn-size, 15px); line-height: 1; white-space: nowrap; color: var(--ink); flex: none; }
+.stage .brand { --bn-size: 17px; }
+
+/* Now: what ships today, for comparison. */
+.brand b.bn.now { font: 600 var(--bn-size, 15px) var(--mono); letter-spacing: -.02em; }
+/* A: title case, the UI's own sans. */
+.brand b.bn.a { font-weight: 600; letter-spacing: -.01em; }
+/* B: "Dev" carries the dev colour like the first block of the glyph; "Hub" is quieter. */
+.brand b.bn.b { font-weight: 400; letter-spacing: -.005em; }
+.brand b.bn.b i { font-style: normal; font-weight: 700; color: var(--dev); }
+/* C: a label, in the mono of the rest of the chrome. */
+.brand b.bn.c { font: 600 calc(var(--bn-size, 15px) - 3px) var(--mono); letter-spacing: .16em; }
+/* D: two lines the height of the glyph. */
+.brand b.bn.d { display: inline-flex; flex-direction: column; gap: 3px; font: 600 calc(var(--bn-size, 15px) - 5px) / 1 var(--mono); letter-spacing: .24em; }
+.brand b.bn.d span:last-child { color: var(--muted); }
+
+/* The switcher, only in the mockup. */
+.brand-switch { position: fixed; right: 12px; bottom: 92px; z-index: 50; display: flex; align-items: center; gap: 4px; padding: 5px 6px;
+  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font: 500 11px var(--mono); color: var(--muted); border-radius: var(--r); }
+.brand-switch .bs-l { padding: 0 4px 0 6px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+.brand-switch .bs-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.brand-switch button { font: inherit; color: var(--ink-2); background: transparent; border: 1px solid transparent; padding: 3px 8px; cursor: pointer; border-radius: var(--r); }
+.brand-switch button:hover { background: var(--surface-2); }
+.brand-switch button.on { background: var(--ink); color: var(--on-ink); }
+.brand-switch button:focus-visible { outline: 2px solid var(--dev); outline-offset: 1px; }

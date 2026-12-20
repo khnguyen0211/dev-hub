@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity · sample-project · Dev Hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>.m[style*="--c"]::before { background: var(--c); }</style>
+<link rel="stylesheet" href="../assets/brand.css">
+</head>
+<body class="ide-page">
+<div class="app">
+  <aside class="rail" data-active="activity"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>sample-project</span><span class="sep">/</span><b data-vi="Hoạt động">Activity</b></div><span class="grow"></span>
+      <div class="seg mini"><button class="on" data-vi="Mọi máy">All machines</button><button>dev-pc</button><button>test-pc</button></div>
+      <div class="seg mini"><button class="on" data-vi="Mọi loại">All kinds</button><button data-vi="Tệp">Files</button><button>Builds</button><button data-vi="Run">Runs</button></div>
+      <div class="seg mini"><button data-vi="Chỉ bị từ chối">Refused only</button></div></div>
+    <div class="scroll">
+      <table class="tbl fixed"><colgroup><col style="width:120px"><col style="width:110px"><col style="width:140px"><col style="width:110px"><col></colgroup>
+        <thead><tr><th data-vi="Lúc">At</th><th data-vi="Máy">Machine</th><th>Tool</th><th data-vi="Loại">Kind</th><th data-vi="Chi tiết">What</th></tr></thead>
+        <tbody>
+<tr><td class="mono xs muted">Dec 17 09:10</td><td><span class="m dev">dev-pc</span></td><td class="mono small">push_files</td><td><span class="m" style="--c:var(--dev)"><span class="small" data-vi="Tệp">Files</span></span></td><td class="small ellip"><a href="files.html">r14 · knowledge/ · 2 files updated</a></td></tr>
+<tr><td class="mono xs muted">Dec 16 21:52</td><td><span class="m test">test-pc</span></td><td class="mono small">read_file</td><td><span class="m" style="--c:var(--dev)"><span class="small" data-vi="Tệp">Files</span></span></td><td class="small ellip"><a href="files.html?file=md3">knowledge/firmware-update-flow.md @ r9 (as for rc4)</a></td></tr>
+<tr><td class="mono xs muted">Dec 16 21:51</td><td><span class="m test">test-pc</span></td><td class="mono small">search</td><td><span class="m" style="--c:var(--dev)"><span class="small" data-vi="Tệp">Files</span></span></td><td class="small ellip">"ClearDisplay" · 4 hits at r9</td></tr>
+<tr><td class="mono xs muted">Dec 16 21:48</td><td><span class="m test">test-pc</span></td><td class="mono small">push_run</td><td><span class="m" style="--c:var(--test)"><span class="small">Run</span></span></td><td class="small ellip"><a href="runs.html">rc4-bench-run · build 1.4.2-rc4 · 3 files · 7 MB</a></td></tr>
+<tr><td class="mono xs muted">Dec 16 23:05</td><td><span class="m test">test-pc</span></td><td class="mono small">push_files</td><td><span class="m" style="--c:var(--dev)"><span class="small">Files</span></span></td><td class="small ellip">r12 · bench-notes/wheel-w30/ack-timing.md <span class="muted">(new folder in an open folder)</span></td></tr>
+<tr><td class="mono xs muted">Dec 16 22:40</td><td><span class="m test">test-pc</span></td><td class="mono small">push_files</td><td><span class="m" style="--c:var(--fail)"><span class="small">—</span></span></td><td class="small ellip" style="color:var(--fail)">refused, 3 paths outside the structure: results/bench.xlsx, knowledge/tmp/x.log, knowledge/run.log</td></tr>
+<tr><td class="mono xs muted">Dec 16 21:39</td><td><span class="m test">test-pc</span></td><td class="mono small">dry_run</td><td><span class="m" style="--c:var(--test)"><span class="small">Run</span></span></td><td class="small ellip">plan: 3 files → run, 1 file refused (.exe belongs to a build)</td></tr>
+<tr><td class="mono xs muted">Dec 16 20:58</td><td><span class="m test">test-pc</span></td><td class="mono small">push_run</td><td><span class="m" style="--c:var(--test)"><span class="small">Run</span></span></td><td class="small ellip">rc4-smoke · build 1.4.2-rc4 · 4 files</td></tr>
+<tr><td class="mono xs muted">Dec 16 20:31</td><td><span class="m test">test-pc</span></td><td class="mono small">pull_build</td><td><span class="m" style="--c:var(--ink)"><span class="small">Build</span></span></td><td class="small ellip"><a href="builds.html">1.4.2-rc4 · 228 MB · sha256 ✓</a></td></tr>
+<tr><td class="mono xs muted">Dec 16 20:05</td><td><span class="m dev">dev-pc</span></td><td class="mono small">publish_build</td><td><span class="m" style="--c:var(--ink)"><span class="small">Build</span></span></td><td class="small ellip"><a href="builds.html">1.4.2-rc4 · 3 files · from 9f2c1ab · files r9</a></td></tr>
+<tr><td class="mono xs muted">Dec 16 19:42</td><td><span class="m dev">dev-pc</span></td><td class="mono small">push_files</td><td><span class="m" style="--c:var(--dev)"><span class="small" data-vi="Tệp">Files</span></span></td><td class="small ellip">r9 · knowledge/, claude-harness/ · 4 files updated</td></tr>
+<tr><td class="mono xs muted">Dec 16 10:20</td><td><span class="m dev">dev-pc</span></td><td class="mono small">pull_run</td><td><span class="m" style="--c:var(--test)"><span class="small">Run</span></span></td><td class="small ellip">rc3-smoke · 4 files</td></tr>
+<tr><td class="mono xs muted">Dec 15 10:12</td><td><span class="m test">test-pc</span></td><td class="mono small">push_run</td><td><span class="m" style="--c:var(--test)"><span class="small">Run</span></span></td><td class="small ellip">rc3-smoke · build 1.4.2-rc3 · 4 files</td></tr>
+<tr><td class="mono xs muted">Dec 14 18:02</td><td><span class="m dev">dev-pc</span></td><td class="mono small">pull_run</td><td><span class="m" style="--c:var(--test)"><span class="small">Run</span></span></td><td class="small ellip">rc3-bench-run · 4 files</td></tr>
+<tr><td class="mono xs muted">Dec 14 17:40</td><td><span class="m test">test-pc</span></td><td class="mono small">push_run</td><td><span class="m" style="--c:var(--test)"><span class="small">Run</span></span></td><td class="small ellip">rc3-bench-run · build 1.4.2-rc3 · 1 error</td></tr>
+<tr><td class="mono xs muted">Dec 14 16:55</td><td><span class="m test">test-pc</span></td><td class="mono small">pull_build</td><td><span class="m" style="--c:var(--ink)"><span class="small">Build</span></span></td><td class="small ellip">1.4.2-rc3 · 226 MB · sha256 ✓</td></tr>
+<tr><td class="mono xs muted">Dec 14 16:30</td><td><span class="m dev">dev-pc</span></td><td class="mono small">publish_build</td><td><span class="m" style="--c:var(--ink)"><span class="small">Build</span></span></td><td class="small ellip">1.4.2-rc3 · from 4410be7 · files r4</td></tr>
+<tr><td class="mono xs muted">Dec 14 16:10</td><td><span class="m dev">dev-pc</span></td><td class="mono small">push_files</td><td><span class="m" style="--c:var(--dev)"><span class="small" data-vi="Tệp">Files</span></span></td><td class="small ellip">r4 · 52 files · first upload from D:\src\sample-project</td></tr>
+<tr><td class="mono xs muted">Dec 14 16:09</td><td><span class="m dev">dev-pc</span></td><td class="mono small">push_files</td><td><span class="m" style="--c:var(--fail)"><span class="small">—</span></span></td><td class="small ellip" style="color:var(--fail)">refused: knowledge/ does not take .msi (SampleSetup.msi) → use publish_build</td></tr>
+        </tbody></table>
+      <p class="xs muted" style="padding:10px 14px" data-vi="Mọi lệnh của agent được ghi lại: ai, lúc nào, tool nào, kết quả. Lệnh bị từ chối cũng được ghi.">Every agent call is recorded: who, when, which tool, result. Refused calls are recorded too.</p>
+    </div>
+    <div class="sbar"><span class="live-tag">live</span><span><span class="m dev">dev-pc</span> &nbsp;<span class="m test">test-pc</span></span><span>project <b>sample-project</b></span><span>19 calls · 7 days</span><span class="grow"></span><span>hub.example.com</span><span>MCP 0.1</span></div>
+  </main>
+</div>
+<script src="../assets/brand.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

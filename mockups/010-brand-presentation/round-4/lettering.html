@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-no-switch>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub - Lettering</title>
+<link rel="stylesheet" href="app/assets/app.css">
+<link rel="stylesheet" href="assets/brand.css">
+<style>
+  body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 var(--sans); }
+  .lt-wrap { max-width: 1480px; margin: 0 auto; padding: 28px 32px 72px; }
+  h1 { font: 600 22px var(--sans); margin: 0 0 4px; }
+  h2 { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 38px 0 12px; }
+  .lt-lead { color: var(--muted); max-width: 88ch; margin: 0 0 6px; }
+  .lt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .lt-tile { background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+  .lt-tile > header { display: flex; align-items: baseline; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+  .lt-tile > header b { font: 700 12px var(--mono); background: var(--ink); color: var(--on-ink); padding: 1px 7px; }
+  .lt-tile > header span { font-weight: 600; }
+  .lt-note { padding: 6px 14px 10px; color: var(--muted); font-size: 13px; min-height: 40px; }
+  .lt-panes { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+  .lt-pane { background: var(--bg); color: var(--ink); display: flex; align-items: center; justify-content: center; min-height: 150px; padding: 18px 14px; overflow: hidden; }
+  .lt-pane + .lt-pane { border-left: 1px solid var(--line); }
+  .lt-pane[data-theme="dark"] { background: #0E0F11; }
+  .lt-pane .bl { --bn-size: 31px; gap: 12px; padding: 0; }
+  .lt-small { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+  .lt-rail { padding: 14px 16px; display: flex; align-items: center; gap: 10px; background: var(--surface); color: var(--ink); }
+  .lt-rail + .lt-rail { border-left: 1px solid var(--line); }
+  .lt-rail[data-theme="dark"] { background: #15171A; }
+  .lt-rail .brand { padding: 0; display: flex; align-items: center; gap: 10px; width: 100%; }
+  .lt-rail .ver { margin-left: auto; font: 500 11px var(--mono); color: var(--faint); }
+  .lt-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .lt-pick .lt-pane .bl { --bn-size: 33px; }
+  .lt-pick .lt-pane { min-height: 190px; }
+</style>
+</head>
+<body>
+<div class="lt-wrap">
+  <h1>DevHub · the lettering around the Baton</h1>
+  <p class="lt-lead">The Baton mark is kept. Round 4 only asks how the <b>name</b> is drawn next to it. <b>A</b>: the same plain lockup in eight typefaces, to find the face. <b>B</b>: six treatments that tie the name to the mark (the H is the mark, the words sit offset, a baton passes between them). Each tile shows the lockup large on light and dark, then at the rail's real size.</p>
+  <p class="lt-lead">Plain text stays <b>DevHub</b> and the tab stays <b>DevHub - Overview</b>. Only the lockup changes.</p>
+
+  <h2>A · Eight typefaces</h2>
+  <div class="lt-grid" id="faces"></div>
+
+  <h2>B · Six treatments</h2>
+  <div class="lt-grid" id="treat"></div>
+
+  <h2>C · Candidates</h2>
+  <p class="lt-lead" id="pick-note"></p>
+  <div class="lt-pick" id="pick"></div>
+</div>
+
+<script src="assets/brand.js"></script>
+<script>
+  const own = (k) => k === 't1' || k === 't6';
+  const big = (k) => (k === 't4' || k === 't3') ? 68 : 54;
+  const lock = (k, size) => brandLockup(size, k);
+  const tile = (k) => {
+    const m = brandMeta[k];
+    return `<article class="lt-tile"><header><b>${m.label}</b><span>${m.name}</span></header><div class="lt-note">${m.note}</div>
+      <div class="lt-panes">
+        <div class="lt-pane" data-theme="light"><span class="bl brand">${lock(k, big(k))}</span></div>
+        <div class="lt-pane" data-theme="dark"><span class="bl brand">${lock(k, big(k))}</span></div>
+      </div>
+      <div class="lt-small">
+        <div class="lt-rail" data-theme="light"><div class="brand">${lock(k, 22)}<span class="ver">0.3.0</span></div></div>
+        <div class="lt-rail" data-theme="dark"><div class="brand">${lock(k, 22)}<span class="ver">0.3.0</span></div></div>
+      </div></article>`;
+  };
+  document.getElementById('faces').innerHTML = ['now', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'].map(tile).join('');
+  document.getElementById('pick-note').textContent = 'The four that read best at rail size and have a reason to exist: the word that carries the mark (T6), the two heavy lines (T3), the words offset like the legs (T2), and the soft serif for a quieter, more editorial mark (F8).';
+  document.getElementById('pick').innerHTML = ['t6', 't3', 't2', 'f8'].map(tile).join('');
+  document.getElementById('treat').innerHTML = ['t1', 't2', 't3', 't4', 't5', 't6'].map(tile).join('');
+</script>
+</body>
+</html>

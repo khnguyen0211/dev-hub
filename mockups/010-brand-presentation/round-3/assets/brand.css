@@ -1,0 +1,52 @@
+/* Brand lab (mockup 010, round 3): the lettering of six marks. Loaded after app.css so it wins over `.brand b`.
+   In the product these faces are served from 'self' (the CSP of deploy/Caddyfile); here they come from Google Fonts. */
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@800&family=Unbounded:wght@600&family=Big+Shoulders+Display:wght@800&family=Space+Mono:wght@700&family=Instrument+Serif:ital@0;1&family=Chakra+Petch:wght@700&display=swap');
+
+.bl { display: inline-flex; align-items: center; gap: 10px; }
+.mk { flex: none; display: block; overflow: visible; }
+.brand b.bn { font-family: var(--sans); font-size: var(--bn-size, 15px); line-height: 1; white-space: nowrap; color: var(--ink); flex: none; font-style: normal; }
+.stage .brand { --bn-size: 17px; }
+.brand b.bn i, .brand b.bn em { font-style: normal; }
+.brand b.bn.c5 em { font-style: italic; }
+
+/* Now and the B4 of round 2, for comparison. */
+.brand b.bn.now { font: 600 var(--bn-size, 15px) var(--mono); letter-spacing: -.02em; }
+.brand b.bn.b { font-weight: 700; letter-spacing: -.01em; }
+.brand b.bn.b4 { --g1: #009AA3; --g2: #EB5410; background-image: linear-gradient(90deg, var(--g1) 0 32%, var(--g2) 68% 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme="dark"] .brand b.bn.b4 { --g1: #2FE3DC; --g2: #FF7B3A; }
+.brand b.bn.b4 i, .brand b.bn.b4 span { color: transparent; font-style: normal; }
+
+/* 1 Baton: wide, a little odd, heavy; one ink. */
+.brand b.bn.c1 { font-family: 'Syne', var(--sans); font-weight: 800; letter-spacing: -.035em; font-size: calc(var(--bn-size, 15px) * 1.12); }
+/* 2 Loop: round and wide; "dev" and "hub" take the colours of the two lobes. */
+.brand b.bn.c2 { font-family: 'Unbounded', var(--sans); font-weight: 600; letter-spacing: -.03em; font-size: calc(var(--bn-size, 15px) * .84); }
+.brand b.bn.c2 i { color: var(--dev); } .brand b.bn.c2 span { color: var(--test); }
+/* 3 Strata: tall and narrow, capitals, like stencilled on a case. */
+.brand b.bn.c3 { font-family: 'Big Shoulders Display', var(--sans); font-weight: 800; letter-spacing: .07em; font-size: calc(var(--bn-size, 15px) * 1.32); }
+/* 4 Cursor: a mono with the odd, geometric letters of an old terminal, in lowercase, heavy enough for the brackets. */
+.brand b.bn.c4 { font-family: 'Space Mono', var(--mono); font-weight: 700; letter-spacing: -.05em; font-size: calc(var(--bn-size, 15px) * .92); }
+/* 5 Seal: a serif, "Hub" in italic. */
+.brand b.bn.c5 { font-family: 'Instrument Serif', serif; font-weight: 400; letter-spacing: -.01em; font-size: calc(var(--bn-size, 15px) * 1.5); }
+.brand b.bn.c5 em { font-style: italic; color: var(--test); }
+/* 6 Port: angular, spaced capitals. */
+.brand b.bn.c6 { font-family: 'Chakra Petch', var(--sans); font-weight: 700; letter-spacing: .16em; font-size: calc(var(--bn-size, 15px) * .88); }
+
+/* One ink: every colour of a mark becomes the text colour, the teal and orange parts a tint of it. */
+.mono { --dev: currentColor; --test: currentColor; --ink: currentColor; }
+.mono .mk [fill="var(--dev)"], .mono .mk [fill="var(--test)"] { fill-opacity: .5; }
+.mono .mk [stroke="var(--dev)"], .mono .mk [stroke="var(--test)"] { stroke-opacity: .5; }
+
+/* The cursor of mark 4 may blink where it is a live element; never under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .blink .mk-cursor { animation: mk-blink 1.2s steps(1, end) infinite; }
+}
+@keyframes mk-blink { 50% { opacity: 0; } }
+
+/* The switcher, only in the mockup. */
+.brand-switch { position: fixed; right: 12px; bottom: 92px; z-index: 50; display: flex; align-items: center; gap: 4px; padding: 5px 6px;
+  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font: 500 11px var(--mono); color: var(--muted); border-radius: var(--r); }
+.brand-switch .bs-l { padding: 0 4px 0 6px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+.brand-switch button { font: inherit; color: var(--ink-2); background: transparent; border: 1px solid transparent; padding: 3px 8px; cursor: pointer; border-radius: var(--r); }
+.brand-switch button:hover { background: var(--surface-2); }
+.brand-switch button.on { background: var(--ink); color: var(--on-ink); }
+.brand-switch button:focus-visible { outline: 2px solid var(--dev); outline-offset: 1px; }

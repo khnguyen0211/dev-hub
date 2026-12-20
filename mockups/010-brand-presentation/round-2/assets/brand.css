@@ -1,0 +1,49 @@
+/* Brand lab (mockup 010, round 2): the name options. Loaded after app.css so it wins over `.brand b` of the round styles. */
+.bl { display: inline-flex; align-items: center; gap: 10px; }
+.brand b.bn { font-family: var(--sans); font-size: var(--bn-size, 15px); line-height: 1; white-space: nowrap; color: var(--ink); flex: none; }
+.stage .brand { --bn-size: 17px; }
+
+/* Now: what ships today, for comparison. */
+.brand b.bn.now { font: 600 var(--bn-size, 15px) var(--mono); letter-spacing: -.02em; }
+/* A: one colour, the UI's own sans. */
+.brand b.bn.a { font-weight: 600; letter-spacing: -.01em; }
+
+/* B family: two words in one, both bold; the variants only change colour (the colour already tells "Dev" from "Hub"). */
+.brand b.bn.b { font-weight: 700; letter-spacing: -.01em; }
+.brand b.bn.b i { font-style: normal; color: var(--dev); }
+.brand b.bn.b span { color: var(--ink); }
+/* B2: "Hub" lighter. */
+.brand b.bn.b2 span { color: var(--muted); }
+/* B3: the two accents of the glyph. */
+.brand b.bn.b3 span { color: var(--test); }
+
+/* B4 and B7: one run of colour from the dev side to the test side, as the glyph runs left to right. Same hues as the glyph,
+   a little brighter so the word is crisp; teal and orange are opposites, so a plain blend turns grey in the middle. */
+.brand b.bn.b4, .brand b.bn.b7 { --g1: #009AA3; --g2: #EB5410; color: transparent; -webkit-background-clip: text; background-clip: text; }
+[data-theme="dark"] .brand b.bn.b4, [data-theme="dark"] .brand b.bn.b7 { --g1: #2FE3DC; --g2: #FF7B3A; }
+.brand b.bn.b4 i, .brand b.bn.b4 span, .brand b.bn.b7 i, .brand b.bn.b7 span { color: transparent; }
+/* B4: brighter ends and a short blend, so only about one letter is a mixed colour. */
+.brand b.bn.b4 { background-image: linear-gradient(90deg, var(--g1) 0 32%, var(--g2) 68% 100%); }
+/* B7: the blend goes through vivid colours (oklch) instead of grey; the first line is the fallback for an older browser. */
+.brand b.bn.b7 { background-image: linear-gradient(90deg, var(--g1), var(--g2)); }
+@supports (background: linear-gradient(in oklch, red, blue)) {
+  .brand b.bn.b7 { background-image: linear-gradient(in oklch 90deg, var(--g1), var(--g2)); }
+}
+
+/* B5: "Dev" as a block, the way the glyph is made of blocks. */
+.brand b.bn.b5 { display: inline-flex; align-items: center; gap: 0; }
+.brand b.bn.b5 i { background: var(--dev); color: var(--on-ink); padding: 2px 5px 3px; border-radius: 1px; }
+.brand b.bn.b5 span { padding-left: 1px; }
+/* B6: the colours swapped. */
+.brand b.bn.b6 i { color: var(--ink); }
+.brand b.bn.b6 span { color: var(--dev); }
+
+/* The switcher, only in the mockup. */
+.brand-switch { position: fixed; right: 12px; bottom: 92px; z-index: 50; display: flex; align-items: center; gap: 4px; padding: 5px 6px;
+  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font: 500 11px var(--mono); color: var(--muted); border-radius: var(--r); }
+.brand-switch .bs-l { padding: 0 4px 0 6px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+.brand-switch .bs-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.brand-switch button { font: inherit; color: var(--ink-2); background: transparent; border: 1px solid transparent; padding: 3px 7px; cursor: pointer; border-radius: var(--r); }
+.brand-switch button:hover { background: var(--surface-2); }
+.brand-switch button.on { background: var(--ink); color: var(--on-ink); }
+.brand-switch button:focus-visible { outline: 2px solid var(--dev); outline-offset: 1px; }

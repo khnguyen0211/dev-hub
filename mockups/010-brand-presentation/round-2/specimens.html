@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-no-switch>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brand specimens · DevHub</title>
+<link rel="stylesheet" href="app/assets/app.css">
+<link rel="stylesheet" href="assets/brand.css">
+<style>
+  body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 var(--sans); }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 28px 32px 64px; }
+  h1 { font: 600 22px var(--sans); margin: 0 0 4px; }
+  h2 { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 36px 0 12px; }
+  .lead { color: var(--muted); max-width: 78ch; margin: 0 0 8px; }
+  a.lnk { color: var(--dev); }
+
+  /* the plain-text table */
+  table.pt { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); }
+  table.pt th { text-align: left; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+  table.pt td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.pt tr:last-child td { border-bottom: 0; }
+  td.where { color: var(--muted); width: 26%; font-size: 13px; }
+  td .was { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  td .will { font-size: 13.5px; font-weight: 600; }
+  td.keep .will { font-family: var(--mono); font-weight: 500; font-size: 12.5px; }
+  .sp-tag { display: inline-block; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--line-strong); color: var(--muted); margin-left: 6px; }
+  .sp-tag.same { border-color: var(--dev-line); color: var(--dev); }
+
+  /* one option per card */
+  .sp-opt { background: var(--surface); border: 1px solid var(--line); margin-bottom: 16px; }
+  .sp-opt > header { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+  .sp-opt > header b { font: 700 13px var(--mono); background: var(--ink); color: var(--on-ink); padding: 1px 8px; }
+  .sp-opt > header span { color: var(--muted); font-size: 13px; }
+  .sp-cells { display: grid; grid-template-columns: 1.25fr 1fr 1fr; }
+  .sp-cell { padding: 14px 16px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .sp-cell:last-child { border-right: 0; }
+  .sp-cell .sp-cap { font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .sp-pane { width: fit-content; min-width: 226px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+
+  /* faux browser tab strip, the way the owner's screenshot shows it */
+  .sp-strip { display: flex; align-items: flex-end; gap: 0; padding: 8px 8px 0; background: var(--sunken); height: 46px; }
+  .sp-tab { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 12px; border-radius: 9px 9px 0 0; min-width: 200px; font: 400 12px var(--sans); }
+  .sp-tab img { width: 16px; height: 16px; flex: none; }
+  .sp-tab span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sp-tab i { font-style: normal; opacity: .6; font-size: 15px; line-height: 1; }
+  .sp-strip.light { background: #E9E4D6; } .sp-strip.light .sp-tab { background: #FFF8EC; color: #1F1F1F; }
+  .sp-strip.dark { background: #202124; } .sp-strip.dark .sp-tab { background: #35363A; color: #E8EAED; }
+  .tabrow { display: flex; flex-direction: column; gap: 6px; }
+  .favpair { display: flex; align-items: center; gap: 10px; font: 500 11px var(--mono); color: var(--muted); }
+  .favpair img { width: 32px; height: 32px; image-rendering: auto; }
+  .favpair .tinyrow { display: inline-flex; align-items: center; gap: 6px; }
+  .favpair .tinyrow img { width: 16px; height: 16px; }
+  .favbg { display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px; }
+  .favbg.l { background: #FFF8EC; } .favbg.d { background: #35363A; }
+
+  /* rail head: the real width of the shipped rail */
+  .railhead { width: 224px; background: var(--surface); border: 1px solid var(--line); }
+  .railhead .brand { padding: 16px 16px 12px; }
+  /* sign-in stage brand and footer */
+  .sp-sin { padding: 18px 20px 12px; display: flex; flex-direction: column; gap: 14px; }
+  .sp-sin .brand { padding: 0; --bn-size: 17px; display: flex; align-items: center; gap: 10px; }
+  .sp-sin .brand .ver { margin-left: 0; font: 500 11px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 0 5px; border-radius: var(--r); }
+  .sp-sin .sp-foot { gap: 16px; font: 500 11px var(--mono); color: var(--faint); display: flex; justify-content: space-between; }
+  .sp-sin .sp-bar { height: 56px; border: 1px dashed var(--line-strong); display: grid; place-items: center; font: 500 11px var(--mono); color: var(--faint); }
+
+  .node-demo { display: flex; gap: 24px; flex-wrap: wrap; }
+  .node-demo figure { margin: 0; }
+  .node-demo figcaption { font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin-bottom: 4px; }
+  .relay .node rect.box { fill: var(--surface); stroke: var(--line-strong); }
+  .relay .node.hub rect.box { fill: var(--ink); stroke: var(--ink); }
+  .relay .node text { font: 600 13px var(--mono); fill: var(--ink); }
+  .relay .node.hub text { fill: var(--on-ink); }
+  .relay .node text.role { font: 600 9.5px var(--cond); letter-spacing: .1em; fill: var(--muted); text-transform: uppercase; }
+  .relay .node.hub text.role { fill: var(--faint); }
+  .mail { border: 1px solid var(--line); background: #fff; color: #16171A; padding: 14px 18px; width: 360px; }
+  .mail .mh { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #DAD6CB; font: 600 14px var(--sans); }
+  .mail .meta { font-size: 12px; color: #6A6862; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DevHub · how the name is presented</h1>
+  <p class="lead">Only the <b>web UI</b> changes: text, the wordmark next to the glyph, the tab. Commands, the MCP server name and every contract stay as they are.
+    Pages with the live switcher: <a class="lnk" href="index.html">entry</a>. The wordmark: <b>Now</b>, A (one colour) and six colourings of B, each at the real size, light and dark.</p>
+
+  <h2>1 · Everywhere the name is plain text</h2>
+  <p class="lead">One rule: the display name is <b>DevHub</b> (one word, capital D and H) in every sentence, title and label. The wordmark options only change the logo lockup, not these.</p>
+  <table class="pt">
+    <thead><tr><th>Where (shipped web)</th><th>Now</th><th>Proposed</th></tr></thead>
+    <tbody>
+      <tr><td class="where">Browser tab title (<code>web/index.html</code>, every page)</td><td><span class="was">dev-hub</span> <span class="sp-tag">every page</span></td><td><span class="will">DevHub - Overview</span> <span class="sp-tag">name - page</span></td></tr>
+      <tr><td class="where">Sign-in: footer, label "About …"</td><td><span class="was">dev-hub 0.3.0 · About dev-hub</span></td><td><span class="will">DevHub 0.3.0 · About DevHub</span></td></tr>
+      <tr><td class="where">Sign-in and connect: the hub node of the illustration, and its description</td><td><span class="was">dev-hub</span></td><td><span class="will">DevHub</span></td></tr>
+      <tr><td class="where">Sign-out dialog title</td><td><span class="was">Sign out of dev-hub?</span></td><td><span class="will">Sign out of DevHub?</span></td></tr>
+      <tr><td class="where">Archive and binary panel</td><td><span class="was">dev-hub does not open archives</span></td><td><span class="will">DevHub does not open archives</span></td></tr>
+      <tr><td class="where">Delete a run</td><td><span class="was">… removed from dev-hub</span></td><td><span class="will">… removed from DevHub</span></td></tr>
+      <tr><td class="where">My devices, empty state</td><td><span class="was">The browser opens a dev-hub page</span></td><td><span class="will">The browser opens a DevHub page</span></td></tr>
+      <tr><td class="where">Roadmap, phase 3</td><td><span class="was">other apps read dev-hub</span></td><td><span class="will">other apps read DevHub</span></td></tr>
+      <tr><td class="where">Invitation e-mail (plan 008): From, subject, header, footer, text part</td><td><span class="was">dev-hub &lt;invite@…&gt; · … on dev-hub</span></td><td><span class="will">DevHub &lt;invite@…&gt; · … on DevHub</span> <span class="sp-tag">server side</span></td></tr>
+      <tr><td class="where">Typed or picked by the user</td><td class="keep"><span class="will">claude mcp add … dev-hub · /mcp → dev-hub · /dev-hub:bind · .dev-hub.json · devhub login</span></td><td class="keep"><span class="will">unchanged</span> <span class="sp-tag same">identifier</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="node-demo" style="margin-top:14px">
+    <figure><figcaption>Illustration hub node · now</figcaption>
+      <div class="relay"><svg viewBox="0 0 160 84" width="240" height="126"><g class="node hub"><rect class="box" x="10" y="6" width="140" height="72"/><text class="role" x="26" y="30">hub</text><text x="26" y="56">dev-hub</text><rect x="118" y="18" width="8" height="8" fill="var(--dev)"/><rect x="130" y="18" width="8" height="8" fill="var(--test)"/></g></svg></div></figure>
+    <figure><figcaption>Illustration hub node · proposed</figcaption>
+      <div class="relay"><svg viewBox="0 0 160 84" width="240" height="126"><g class="node hub"><rect class="box" x="10" y="6" width="140" height="72"/><text class="role" x="26" y="30">hub</text><text x="26" y="56">DevHub</text><rect x="118" y="18" width="8" height="8" fill="var(--dev)"/><rect x="130" y="18" width="8" height="8" fill="var(--test)"/></g></svg></div></figure>
+    <figure><figcaption>Invitation e-mail header · now → proposed</figcaption>
+      <div class="mail"><div class="mh"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="1" y="7" width="7" height="10" fill="#0A7C83"/><rect x="16" y="7" width="7" height="10" fill="#C24A17"/><rect x="9.5" y="4" width="5" height="16" fill="#16171A"/></svg>
+        <span style="font-family:var(--mono);color:#6A6862;text-decoration:line-through">dev-hub</span><span>→ DevHub</span></div>
+        <div class="meta">An Tran invited you to sample-project on DevHub</div></div></figure>
+  </div>
+
+  <h2>2 · The wordmark: Now, A and B1–B6</h2>
+  <div id="opts"></div>
+</div>
+
+<script src="assets/brand.js"></script>
+<script>
+  const T = { light: { label: 'light' }, dark: { label: 'dark' } };
+  const titleOf = (key) => key === 'now' ? 'dev-hub' : 'DevHub - Overview';
+  const tab = (mode, key, fav) => `<div class="sp-strip ${mode}"><div class="sp-tab"><img alt="" src="${brandFaviconUri(fav)}"><span>${titleOf(key)}</span><i>×</i></div></div>`;
+  const pane = (mode, inner) => `<div class="sp-pane" data-theme="${mode}">${inner}</div>`;
+  const rail = (key) => `<div class="railhead"><div class="brand">${brandLockup(22, key)}<span class="ver">0.3.0</span></div></div>`;
+  const sign = (key) => `<div class="sp-sin"><div class="brand">${brandLockup(22, key)}<span class="ver">0.3.0</span></div><div class="sp-bar">stage</div>
+    <div class="sp-foot"><span>${key === 'now' ? 'dev-hub' : 'DevHub'} 0.3.0</span><span>Sign-up by invitation only</span></div></div>`;
+  document.getElementById('opts').innerHTML = Object.entries(brandOptions).map(([key, o]) => `
+    <section class="sp-opt">
+      <header><b>${o.label}</b><span>${o.note}</span></header>
+      <div class="sp-cells">
+        <div class="sp-cell"><span class="sp-cap">Browser tab · favicon bars, then tile</span>
+          <div class="tabrow">${tab('light', key, 'bars')}${tab('dark', key, 'bars')}${tab('light', key, 'tile')}${tab('dark', key, 'tile')}</div></div>
+        <div class="sp-cell"><span class="sp-cap">Rail, top · 224 px</span>${pane('light', rail(key))}${pane('dark', rail(key))}</div>
+        <div class="sp-cell"><span class="sp-cap">Sign-in, top-left and footer</span>${pane('light', sign(key))}${pane('dark', sign(key))}</div>
+      </div>
+    </section>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+/* DevHub in the invitation e-mail (mockup 010 round 5, T2 as far as an e-mail can carry it). The plan 008 e-mail has no images and no mail
+   client loads a web font, so the name is two bold system-font words in the two colours of the mark. The vertical offset of T2 is left out
+   (Outlook ignores it) and the Baton itself would need an image: both are decisions recorded in HANDOFF.md. */
+.mbody .brand { font: 800 21px "Arial Black", Arial, Helvetica, sans-serif; letter-spacing: -.03em; gap: 0; }
+.mbody .brand .mdev { color: #0A7C83; }
+.mbody .brand .mhub { color: #C24A17; }
+.mbody.dark .brand .mdev { color: #45C7C3; }
+.mbody.dark .brand .mhub { color: #FF8048; }

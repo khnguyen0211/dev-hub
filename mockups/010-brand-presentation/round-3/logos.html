@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-no-switch>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub - Marks</title>
+<link rel="stylesheet" href="app/assets/app.css">
+<link rel="stylesheet" href="assets/brand.css">
+<style>
+  body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 var(--sans); }
+  .lg-wrap { max-width: 1480px; margin: 0 auto; padding: 28px 32px 72px; }
+  h1 { font: 600 22px var(--sans); margin: 0 0 4px; }
+  .lg-lead { color: var(--muted); max-width: 84ch; margin: 0 0 6px; }
+  .lg-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
+  .lg-nav a { font: 600 12px var(--mono); color: var(--ink); text-decoration: none; border: 1px solid var(--line-strong); padding: 4px 10px; background: var(--surface); }
+  .lg-nav a:hover { background: var(--ink); color: var(--on-ink); }
+
+  .lg-card { margin-top: 28px; background: var(--surface); border: 1px solid var(--line); }
+  .lg-head { display: grid; grid-template-columns: 56px 1fr auto; gap: 16px; align-items: baseline; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+  .lg-num { font: 700 26px var(--mono); }
+  .lg-name { font: 600 16px var(--sans); }
+  .lg-idea { color: var(--muted); max-width: 90ch; margin-top: 2px; }
+  .lg-font { font: 500 11px var(--mono); color: var(--muted); border: 1px solid var(--line-strong); padding: 2px 8px; white-space: nowrap; }
+
+  .lg-hero { display: grid; grid-template-columns: 1fr 1fr; }
+  .lg-pane { background: var(--bg); color: var(--ink); display: flex; align-items: center; justify-content: center; min-height: 190px; padding: 28px; border-bottom: 1px solid var(--line); }
+  .lg-pane + .lg-pane { border-left: 1px solid var(--line); }
+  .lg-pane .bl { gap: 18px; --bn-size: 46px; padding: 0; }
+  .lg-pane[data-theme="dark"] { background: #0E0F11; }
+
+  .lg-row { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .lg-cell { padding: 14px 18px; border-right: 1px solid var(--line); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .lg-cell:last-child { border-right: 0; }
+  .lg-cap { font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .lg-box { border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .lg-box[data-theme="dark"] { background: #15171A; }
+
+  /* faux tab strip as in the owner's screenshot, with the favicon at its real 16 px */
+  .lg-strip { display: flex; align-items: flex-end; padding: 8px 8px 0; height: 46px; }
+  .lg-tab { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 12px; border-radius: 9px 9px 0 0; min-width: 210px; font: 400 12px var(--sans); }
+  .lg-tab img { width: 16px; height: 16px; flex: none; }
+  .lg-tab span { flex: 1; white-space: nowrap; }
+  .lg-tab i { font-style: normal; opacity: .6; font-size: 15px; line-height: 1; }
+  .lg-strip.l { background: #E9E4D6; } .lg-strip.l .lg-tab { background: #FFF8EC; color: #1F1F1F; }
+  .lg-strip.d { background: #202124; } .lg-strip.d .lg-tab { background: #35363A; color: #E8EAED; }
+  .lg-zoom { display: flex; align-items: center; gap: 14px; padding: 6px 2px; }
+  .lg-zoom img { display: block; }
+
+  .lg-rail { width: 224px; background: var(--surface); border: 1px solid var(--line); }
+  .lg-rail .brand { padding: 16px 16px 12px; display: flex; align-items: center; gap: 10px; }
+  .lg-rail .ver, .lg-sign .ver { margin-left: auto; font: 500 11px var(--mono); color: var(--faint); }
+  .lg-sign { padding: 16px 18px; }
+  .lg-sign .brand { padding: 0; display: flex; align-items: center; gap: 10px; --bn-size: 17px; }
+  .lg-sign .ver { margin-left: 0; color: var(--muted); border: 1px solid var(--line); padding: 0 5px; border-radius: var(--r); }
+  .lg-pad { padding: 18px; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .lg-tile { display: grid; place-items: center; border-radius: 22%; }
+  .lg-tile.dk { background: #16171A; --dev: #45C7C3; --ink: #ECEAE3; --test: #FF8048; }
+  .lg-tile.lt { background: #FBFAF6; border: 1px solid #DAD6CB; --dev: #0A7C83; --ink: #16171A; --test: #C24A17; }
+  .lg-ladder { display: flex; align-items: flex-end; gap: 16px; padding: 14px 18px; }
+  .lg-ladder small { display: block; font: 500 10px var(--mono); color: var(--faint); text-align: center; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="lg-wrap">
+  <h1>DevHub · six marks, six letterings</h1>
+  <p class="lg-lead">Round 3 redraws the icon and the lettering. Every mark tells the same story with the product's own colours: the <b>dev</b> side (teal) hands to the <b>hub</b> (ink), the hub hands to the <b>test</b> side (orange). Each card shows how one mark adapts: large, as a favicon at its real 16 px in a light and a dark browser, in the rail (224 px), on the sign-in page, in one ink, as an app tile, and at small sizes.</p>
+  <p class="lg-lead">The tab title stays <b>DevHub - Overview</b>, and in sentences the name stays <b>DevHub</b>. Only the lockup (mark and lettering) changes.</p>
+  <div class="lg-nav" id="nav"></div>
+  <div id="cards"></div>
+</div>
+
+<script src="assets/brand.js"></script>
+<script>
+  const keys = brandKeys.filter((k) => /^c\d$/.test(k));
+  const img = (key, mode) => `<img alt="" src="${brandFaviconUri(key, mode)}">`;
+  const tab = (key, mode) => `<div class="lg-strip ${mode[0]}"><div class="lg-tab">${img(key, mode)}<span>DevHub - Overview</span><i>×</i></div></div>`;
+  const pane = (theme, inner, cls = '') => `<div class="lg-box ${cls}" data-theme="${theme}">${inner}</div>`;
+  const rail = (key) => `<div class="lg-rail"><div class="brand"><span class="bl ${key === 'c4' ? 'blink' : ''}">${brandLockup(22, key)}</span><span class="ver">0.3.0</span></div></div>`;
+  const sign = (key) => `<div class="lg-sign"><div class="brand"><span class="bl ${key === 'c4' ? 'blink' : ''}">${brandLockup(22, key)}</span><span class="ver">0.3.0</span></div></div>`;
+
+  document.getElementById('nav').innerHTML = keys.map((k) => `<a href="#${k}">${brandMeta[k].label} · ${brandMeta[k].name}</a>`).join('');
+  document.getElementById('cards').innerHTML = keys.map((k) => {
+    const m = brandMeta[k];
+    const blink = k === 'c4' ? 'blink' : '';
+    return `<section class="lg-card" id="${k}">
+      <header class="lg-head"><span class="lg-num">${m.label}</span><div><div class="lg-name">${m.name}</div><div class="lg-idea">${m.idea}</div></div><span class="lg-font">${m.fonts}</span></header>
+      <div class="lg-hero">
+        <div class="lg-pane ${blink}" data-theme="light"><span class="bl brand">${brandMark(k, 76)}${brandWord(k)}</span></div>
+        <div class="lg-pane ${blink}" data-theme="dark" style="color:var(--ink)"><span class="bl brand">${brandMark(k, 76)}${brandWord(k)}</span></div>
+      </div>
+      <div class="lg-row">
+        <div class="lg-cell"><span class="lg-cap">Favicon at 16 px, in a light and a dark browser</span>${tab(k, 'light')}${tab(k, 'dark')}
+          <div class="lg-zoom">${[16, 32, 48].map((s) => `<span style="text-align:center"><img alt="" width="${s}" height="${s}" src="${brandFaviconUri(k, 'light')}" style="background:#FFF8EC;padding:4px"><br><small class="lg-cap">${s}</small></span>`).join('')}</div></div>
+        <div class="lg-cell"><span class="lg-cap">Rail, top · 224 px</span>${pane('light', rail(k))}${pane('dark', rail(k))}</div>
+        <div class="lg-cell"><span class="lg-cap">Sign-in, top-left</span>${pane('light', sign(k), 'brand-box')}${pane('dark', sign(k))}</div>
+      </div>
+      <div class="lg-row">
+        <div class="lg-cell"><span class="lg-cap">One ink, on light and on dark</span>
+          ${pane('light', `<div class="lg-pad mono" style="color:#16171A"><span class="bl brand">${brandMark(k, 40)}${brandWord(k).replace('class="bn', 'style="color:inherit" class="bn')}</span></div>`)}
+          ${pane('dark', `<div class="lg-pad mono" style="color:#ECEAE3"><span class="bl brand">${brandMark(k, 40)}${brandWord(k).replace('class="bn', 'style="color:inherit" class="bn')}</span></div>`)}</div>
+        <div class="lg-cell"><span class="lg-cap">App tile and avatar</span>
+          <div class="lg-pad"><span class="lg-tile dk" style="width:72px;height:72px">${brandMark(k, 46)}</span><span class="lg-tile lt" style="width:72px;height:72px">${brandMark(k, 46)}</span><span class="lg-tile dk" style="width:32px;height:32px;border-radius:50%">${brandMark(k, 20)}</span></div></div>
+        <div class="lg-cell"><span class="lg-cap">Size ladder</span>
+          <div class="lg-ladder">${[16, 20, 24, 32, 48, 64].map((s) => `<span>${brandMark(k, s)}<small>${s}</small></span>`).join('')}</div></div>
+      </div>
+    </section>`;
+  }).join('');
+</script>
+</body>
+</html>
