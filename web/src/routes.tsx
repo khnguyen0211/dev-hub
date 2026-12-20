@@ -6,6 +6,7 @@ import { useProjects } from "./api/use-projects";
 import { useMe } from "./api/use-session";
 import { AppShell } from "./components/layout/AppShell";
 import { Skeleton } from "./components/ui/Skeleton";
+import { PageTitle } from "./lib/page-title";
 import { ActivityPage } from "./features/activity/activity-page";
 import { LoginPage } from "./features/auth/login-page";
 import { useMyInvitations } from "./api/use-invitations";
@@ -37,23 +38,26 @@ function Home() {
   return <Navigate to={first ? `/p/${first.name}/overview` : empty} replace />;
 }
 
-const shell = (page: ReactNode, ide = false) => (
-  <RequireSession><AppShell ide={ide}>{page}</AppShell></RequireSession>
+// The tab reads "DevHub - <page>" (lib/page-title.tsx): every route renders its own title once, in both languages.
+type Title = { en: string; vi: string };
+const shell = (page: ReactNode, title: Title, ide = false) => (
+  <RequireSession><PageTitle {...title} /><AppShell ide={ide}>{page}</AppShell></RequireSession>
 );
+const outside = (page: ReactNode, title: Title) => <><PageTitle {...title} />{page}</>;
 
 export const router = createBrowserRouter([
-  { path: "/login", element: <LoginPage /> },
-  { path: "/join/:token", element: <JoinPage /> },
-  { path: "/connect", element: <ConnectPage /> },
+  { path: "/login", element: outside(<LoginPage />, { en: "Sign in", vi: "Đăng nhập" }) },
+  { path: "/join/:token", element: outside(<JoinPage />, { en: "Join", vi: "Tham gia" }) },
+  { path: "/connect", element: outside(<ConnectPage />, { en: "Connect", vi: "Kết nối" }) },
   { path: "/", element: <RequireSession><Home /></RequireSession> },
-  { path: "/p/:project/overview", element: shell(<OverviewPage />, true) },
-  { path: "/p/:project/files", element: shell(<FilesPage />, true) },
-  { path: "/p/:project/builds", element: shell(<BuildsPage />, true) },
-  { path: "/p/:project/runs", element: shell(<RunsPage />, true) },
-  { path: "/p/:project/activity", element: shell(<ActivityPage />) },
-  { path: "/projects", element: shell(<ProjectsPage />, true) },
-  { path: "/invitations", element: shell(<InvitationsPage />) },
-  { path: "/devices", element: shell(<DevicesPage />) },
-  { path: "/roadmap", element: shell(<RoadmapPage />) },
+  { path: "/p/:project/overview", element: shell(<OverviewPage />, { en: "Overview", vi: "Tổng quan" }, true) },
+  { path: "/p/:project/files", element: shell(<FilesPage />, { en: "Files", vi: "Tệp" }, true) },
+  { path: "/p/:project/builds", element: shell(<BuildsPage />, { en: "Builds", vi: "Build" }, true) },
+  { path: "/p/:project/runs", element: shell(<RunsPage />, { en: "Runs", vi: "Run" }, true) },
+  { path: "/p/:project/activity", element: shell(<ActivityPage />, { en: "Activity", vi: "Hoạt động" }) },
+  { path: "/projects", element: shell(<ProjectsPage />, { en: "Projects", vi: "Dự án" }, true) },
+  { path: "/invitations", element: shell(<InvitationsPage />, { en: "Invitations", vi: "Lời mời" }) },
+  { path: "/devices", element: shell(<DevicesPage />, { en: "My devices", vi: "Thiết bị của tôi" }) },
+  { path: "/roadmap", element: shell(<RoadmapPage />, { en: "Roadmap", vi: "Lộ trình" }) },
   { path: "*", element: <Navigate to="/" replace /> },
 ]);

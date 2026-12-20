@@ -35,3 +35,20 @@
 .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
 .field .err { color: var(--fail); font-size: 12.5px; }
 .input.bad { border-color: var(--fail); outline: 1px solid var(--fail); }
+
+/* ---- DevHub lockup (mockup 010, T2): the Baton mark and a name whose two words sit offset in height ----
+   `.brand b.wordmark` is more specific than `.brand b` (components-core.css) and `.login-brand b` (login.css), so it wins in the same layer.
+   Syne ExtraBold is self-hosted (main.tsx). The colours are the theme's own tokens, so light and dark follow. */
+.brand b.wordmark, .login-brand b.wordmark {
+  display: inline-flex; align-items: baseline; flex: none; white-space: nowrap;
+  font-family: "Syne", var(--sans); font-weight: 800; font-size: 17px; line-height: 1; letter-spacing: -.035em; color: var(--ink);
+}
+.login-brand b.wordmark { font-size: 19px; }
+.wordmark .wm-dev { color: var(--dev); transform: translateY(-.12em); }
+.wordmark .wm-hub { color: var(--test); transform: translateY(.12em); }
+.wordmark .wm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The rail: the version line sits under the name. The name is wider than the old mono one, and `0.3.0 · <commit>` (which code runs, plan 005
+   FR-16) must never be cut to `0.3.0 · 5…`. The collapsed rail shows the mark only. */
+.brand .brand-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.brand .brand-text .ver { margin-left: 0; }
+.rail.collapsed .brand .brand-text { display: none; }

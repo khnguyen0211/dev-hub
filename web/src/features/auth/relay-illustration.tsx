@@ -5,6 +5,7 @@ import { Icon, type IconName } from "../../components/ui/Icon";
 import { LineageChip } from "../../components/ui/LineageChip";
 import { WhoTag } from "../../components/ui/WhoTag";
 import { useI18n } from "../../lib/i18n";
+import { PRODUCT_NAME } from "../../lib/product-name";
 
 function RelayDiagram({ label }: { label: string }) {
   return (
@@ -17,7 +18,7 @@ function RelayDiagram({ label }: { label: string }) {
       </g>
       <g className="login-node hub">
         <rect className="box" x="290" y="62" width="140" height="72" />
-        <text className="role" x="306" y="86">hub</text><text x="306" y="112">dev-hub</text>
+        <text className="role" x="306" y="86">hub</text><text x="306" y="112">{PRODUCT_NAME}</text>
         <rect x="398" y="74" width="8" height="8" fill="var(--dev)" /><rect x="410" y="74" width="8" height="8" fill="var(--test)" />
       </g>
       <g className="login-node">
@@ -62,8 +63,8 @@ export function RelayIllustration() {
           <span className="lbl">{t("Lineage: files revision → build → run", "Phả hệ: revision → build → run")}</span>
           <span className="grow" /><span className="live">{t("illustration", "minh họa")}</span>
         </div>
-        <RelayDiagram label={t("dev-pc pushes files revision 14 and build 0.4.2 through dev-hub to test-rig-1, which sends run 12 back",
-          "dev-pc đẩy revision 14 và build 0.4.2 qua dev-hub tới test-rig-1, máy này gửi lại run 12")} />
+        <RelayDiagram label={t(`dev-pc pushes files revision 14 and build 0.4.2 through ${PRODUCT_NAME} to test-rig-1, which sends run 12 back`,
+          `dev-pc đẩy revision 14 và build 0.4.2 qua ${PRODUCT_NAME} tới test-rig-1, máy này gửi lại run 12`)} />
         <figcaption className="login-relay-f">
           <LineageChip links={[{ kind: "rev", value: "r14" }, { kind: "build", value: "0.4.2" }, { kind: "run", value: "#12" }]} />
           <Chip tone="pass" square>pass</Chip><span className="grow" />

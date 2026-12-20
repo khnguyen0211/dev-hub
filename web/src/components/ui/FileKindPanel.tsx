@@ -2,6 +2,7 @@
 // kept as pushed and never opened; a binary file is kept and never run. Both offer the download and, for an agent,
 // the command that downloads the whole build or run. Used by Files, Builds and Runs.
 import { useT } from "../../lib/i18n";
+import { PRODUCT_NAME } from "../../lib/product-name";
 import { formatSize } from "../../lib/format";
 import { CopyField } from "./CopyField";
 import { Icon } from "./Icon";
@@ -26,7 +27,7 @@ export function FileKindPanel({ name, kind, size, sha256, href, pullCommand }: {
       {archive ? (
         <div className="note wait" role="status">
           <Icon name="info" small />
-          <div className="grow"><b>{t("dev-hub does not open archives", "dev-hub không mở file nén")}</b>
+          <div className="grow"><b>{t(`${PRODUCT_NAME} does not open archives`, `${PRODUCT_NAME} không mở file nén`)}</b>
             <div className="small" style={{ marginTop: 4 }}>{t(
               "It is kept exactly as pushed: never unpacked, never read. Download it and unzip it on your machine.",
               "File được lưu đúng như lúc push, không giải nén, không đọc bên trong. Tải về rồi giải nén trên máy của bạn.")}</div>
@@ -34,8 +35,8 @@ export function FileKindPanel({ name, kind, size, sha256, href, pullCommand }: {
         </div>
       ) : (
         <p className="small muted">{t(
-          "A binary file: dev-hub keeps it as pushed and never runs it. Download it to use it.",
-          "File nhị phân: dev-hub lưu đúng như lúc push và không bao giờ chạy nó. Tải về để dùng.")}</p>
+          `A binary file: ${PRODUCT_NAME} keeps it as pushed and never runs it. Download it to use it.`,
+          `File nhị phân: ${PRODUCT_NAME} lưu đúng như lúc push và không bao giờ chạy nó. Tải về để dùng.`)}</p>
       )}
       {pullCommand && <>
         <div className="lbl">{t("For an agent", "Cho agent")}</div>

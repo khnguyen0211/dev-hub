@@ -17,6 +17,7 @@ import { LineageChip } from "../../components/ui/LineageChip";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { downloadUrl } from "../../lib/api";
 import { useT } from "../../lib/i18n";
+import { PRODUCT_NAME } from "../../lib/product-name";
 import { LogViewer } from "./log-viewer";
 import { RunFileTabs } from "./run-file-tabs";
 import { RunInspector } from "./run-inspector";
@@ -108,7 +109,7 @@ export function RunsPage() {
       </div>
       <ConfirmDialog open={toDelete !== null} onOpenChange={(open) => { if (!open) { setToDelete(null); remove.reset(); } }}
         title={t(`Delete run #${toDelete}?`, `Xoá run #${toDelete}?`)} danger icon="x" pending={remove.isPending} error={remove.error}
-        description={t("The run and its files are removed from dev-hub. This cannot be undone.", "Run và các tệp của nó bị xoá khỏi dev-hub. Không thể hoàn tác.")}
+        description={t(`The run and its files are removed from ${PRODUCT_NAME}. This cannot be undone.`, `Run và các tệp của nó bị xoá khỏi ${PRODUCT_NAME}. Không thể hoàn tác.`)}
         confirmLabel={t("Delete run", "Xoá run")} pendingLabel={t("Deleting…", "Đang xoá…")}
         onConfirm={() => toDelete !== null && remove.mutate(toDelete, {
           onSuccess: () => { setToDelete(null); if (toDelete === number) setParams({}, { replace: true }); },

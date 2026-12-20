@@ -11,10 +11,10 @@ Look and components: `docs/design-system.md`.
 | `src/main.tsx`, `src/app.tsx`, `src/routes.tsx` | Entry (self-hosted fonts, stored theme painted before the first render; defaults EN + system), providers, routes (`/login`, `/join/:token` and `/connect` (public), `/p/:project/*`, `/projects`, `/invitations`, `/devices`, `/roadmap`) |
 | `src/api/api-types.ts` | Generated from `contracts/openapi.json` (`npm run gen:api`); never edit by hand |
 | `src/api/use-*.ts`, `keys.ts`, `types.ts` | The only way to reach the server: one TanStack Query hook per call |
-| `src/lib/` | `api.ts` (client, CSRF, `ApiError` with cause, fix and problems, download URLs), `i18n.tsx` (EN/VI), `theme.tsx`, `format.ts`, `markdown.tsx` (safe renderer), `tree-model.ts` (the trees of Files, Builds and Runs as `TreeNode`s that `components/ui/Tree.tsx` renders; the only `role="tree"` is in `Tree.tsx`) |
-| `src/styles/` | `tokens.css`, `base.css` (with the scroll bars), `components-*.css` (mockup, verbatim), `app.css` (app-only additions), `shell.css` (rail width and collapse, details pane, file tabs, context menu, narrow screens), `motion.css` (every animation), `login.css` (sign-in, round 5), `main.css` |
+| `src/lib/` | `api.ts` (client, CSRF, `ApiError` with cause, fix and problems, download URLs), `i18n.tsx` (EN/VI), `theme.tsx`, `format.ts`, `markdown.tsx` (safe renderer), `tree-model.ts` (the trees of Files, Builds and Runs as `TreeNode`s that `components/ui/Tree.tsx` renders; the only `role="tree"` is in `Tree.tsx`), `product-name.ts` (`PRODUCT_NAME`, "DevHub"), `page-title.tsx` (`PageTitle`: the tab reads "DevHub - <page>", ADR 0024) |
+| `src/styles/` | `tokens.css`, `base.css` (with the scroll bars), `components-*.css` (mockup, verbatim), `app.css` (app-only additions, with the wordmark rules), `shell.css` (rail width and collapse, details pane, file tabs, context menu, narrow screens), `motion.css` (every animation), `login.css` (sign-in, round 5), `main.css` |
 | `src/components/ui/` | Shared components, one story each (`*.stories.tsx`) |
-| `src/components/layout/` | `AppShell`, `Rail`, `TopBar`, `StatusBar`, `ProjectPicker`, `BrandMark`, `PreferenceControls` (theme + language, rail and sign-in), `SignOutDialog`, `TopProgress` (loading bar), `shell-nav-context` (drawer state on narrow screens) |
+| `src/components/layout/` | `AppShell`, `Rail`, `TopBar`, `StatusBar`, `ProjectPicker`, `BrandMark` (the Baton), `Wordmark` (the name, two words offset in height), `PreferenceControls` (theme + language, rail and sign-in), `SignOutDialog`, `TopProgress` (loading bar), `shell-nav-context` (drawer state on narrow screens) |
 | `src/features/<page>/` | One folder per page: overview, files, builds, runs, activity, projects (with the Users panel), invitations, devices, join, connect, roadmap, auth (sign-in form and frame shared by login, join, connect) |
 | `.storybook/` | Storybook config; toolbar switches theme and language |
 
@@ -30,6 +30,9 @@ Look and components: `docs/design-system.md`.
 | `npm run e2e` | Playwright S11 and S13 (`e2e/`, one worker: S11 reads what S13 changes); run through `python scripts/e2e.py`, which provides the data and the admin. `e2e/login-fit.spec.ts` (sign-in fits the viewport) needs only a running stack: `DEVHUB_E2E_URL=http://localhost:5173 npx playwright test e2e/login-fit.spec.ts` |
 
 ## Rules of this folder
+
+- The name people read is `PRODUCT_NAME` (`DevHub`, ADR 0024): no visible string spells `dev-hub` by hand. Commands and ids keep their spelling
+  (`claude mcp add … dev-hub`, `/mcp` → `dev-hub`, `devhub …`). Every route renders a `PageTitle` (EN and VI, no project name in the tab).
 
 - Who is signed in comes from `useMe` (`api/use-session.ts`), which asks `GET /api/v1/auth/session`
   (200 with `user` or null): a signed-out page never logs a 401, and the browser walks allow no console error.

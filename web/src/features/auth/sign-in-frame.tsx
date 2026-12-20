@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { useMeta } from "../../api/use-session";
 import { BrandMark } from "../../components/layout/BrandMark";
 import { PreferenceControls } from "../../components/layout/PreferenceControls";
+import { Wordmark } from "../../components/layout/Wordmark";
 import { Icon, type IconName } from "../../components/ui/Icon";
+import { PRODUCT_NAME } from "../../lib/product-name";
 import { formatServerVersion } from "../../lib/server-version";
 
 export function SignInFrame({ label, stage, stageFoot, note, children }: {
@@ -14,7 +16,7 @@ export function SignInFrame({ label, stage, stageFoot, note, children }: {
   return (
     <div className="login-page">
       <section className="login-stage dotgrid" aria-label={label}>
-        <div className="login-brand"><BrandMark size={22} /><b>dev-hub</b>{version && <span className="ver" title={version.title}>{version.text}</span>}</div>
+        <div className="login-brand"><BrandMark size={22} /><Wordmark />{version && <span className="ver" title={version.title}>{version.text}</span>}</div>
         {stage}
         <div className="login-stage-foot">
           {stageFoot.map((item, index) => <span key={item}>{index > 0 && "·  "}{item}</span>)}
@@ -23,7 +25,7 @@ export function SignInFrame({ label, stage, stageFoot, note, children }: {
       <main className="login-side">
         <div className="login-side-top"><PreferenceControls /></div>
         <div className="login-side-body">{children}</div>
-        <div className="login-side-foot"><span title={version?.title}>dev-hub {version?.text ?? ""}</span><span>{note}</span></div>
+        <div className="login-side-foot"><span title={version?.title}>{PRODUCT_NAME} {version?.text ?? ""}</span><span>{note}</span></div>
       </main>
     </div>
   );

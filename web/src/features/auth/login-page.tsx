@@ -6,6 +6,7 @@ import { useReady } from "../../api/use-session";
 import { Chip } from "../../components/ui/Chip";
 import { Icon } from "../../components/ui/Icon";
 import { useT } from "../../lib/i18n";
+import { PRODUCT_NAME } from "../../lib/product-name";
 import { RelayIllustration } from "./relay-illustration";
 import { SignInForm } from "./sign-in-form";
 import { SignInCard, SignInFrame } from "./sign-in-frame";
@@ -24,7 +25,7 @@ export function LoginPage() {
   const landing = useLanding();
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/";
   return (
-    <SignInFrame label={t("About dev-hub", "Về dev-hub")} stage={<RelayIllustration />}
+    <SignInFrame label={t(`About ${PRODUCT_NAME}`, `Về ${PRODUCT_NAME}`)} stage={<RelayIllustration />}
       stageFoot={["self-hosted", "REST /api/v1", "MCP /mcp"]}
       note={t("No account? Ask a project owner to invite your e-mail.", "Chưa có tài khoản? Nhờ owner của một project mời email của bạn.")}>
       <SignInCard icon="lock" label={t("Sign in", "Đăng nhập")} aside={<ReadyChip />} title={t("Sign in", "Đăng nhập")}

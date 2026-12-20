@@ -17,6 +17,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { DeviceTag } from "../../components/ui/WhoTag";
 import { absoluteTime, isDue, relativeTime, shortDate } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { PRODUCT_NAME } from "../../lib/product-name";
 import { ErrorText } from "../../components/ui/ErrorText";
 
 const SOON_MS = 7 * 86_400_000;
@@ -59,7 +60,7 @@ export function DevicesPage() {
           : devices.data.length === 0 ? (
             <Panel>
               <EmptyState icon="laptop" title={t("No device yet", "Chưa có thiết bị nào")}>
-                {t("Connect Claude Code on your computer. The browser opens a dev-hub page; you name the device and allow it.", "Kết nối Claude Code trên máy của bạn. Trình duyệt mở trang dev-hub, bạn đặt tên thiết bị và cho phép.")}</EmptyState>
+                {t(`Connect Claude Code on your computer. The browser opens a ${PRODUCT_NAME} page; you name the device and allow it.`, `Kết nối Claude Code trên máy của bạn. Trình duyệt mở trang ${PRODUCT_NAME}, bạn đặt tên thiết bị và cho phép.`)}</EmptyState>
               <ConnectSteps />
             </Panel>
           ) : (

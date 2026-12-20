@@ -11,6 +11,7 @@ import { useI18n } from "../../lib/i18n";
 import { Icon, type IconName } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
 import { BrandMark } from "./BrandMark";
+import { Wordmark } from "./Wordmark";
 import { PreferenceControls } from "./PreferenceControls";
 import { ProjectPicker } from "./ProjectPicker";
 import { formatServerVersion } from "../../lib/server-version";
@@ -59,7 +60,7 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
     <aside className={collapsed ? "rail collapsed" : "rail"} aria-label={t("Main navigation", "Điều hướng chính")}>
       <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigate("/"); }}>
         <BrandMark />
-        <b>dev-hub</b><span className="ver" title={version?.title}>{version?.text ?? ""}</span>
+        <span className="brand-text"><Wordmark /><span className="ver" title={version?.title}>{version?.text ?? ""}</span></span>
       </a>
       <ProjectPicker projects={projects} current={current} />
       <nav className="nav nav-group" aria-label={t("Pages", "Trang")}>

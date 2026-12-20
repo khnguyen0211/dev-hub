@@ -21,7 +21,7 @@ The look accepted by the owner in mockup round 4 (`mockups/001-mvp-context-excha
 | Ink | `--ink`, `--ink-2`, `--muted`, `--faint`, `--on-ink` |
 | Places | `--dev`, `--dev-soft`, `--test`, `--test-soft` |
 | Status | `--pass`, `--fail`, `--wait` and their `-soft` backgrounds |
-| Type | `--sans` IBM Plex Sans, `--mono` IBM Plex Mono, `--cond` IBM Plex Sans Condensed (labels), self-hosted |
+| Type | `--sans` IBM Plex Sans, `--mono` IBM Plex Mono, `--cond` IBM Plex Sans Condensed (labels), self-hosted; Syne ExtraBold only for the wordmark (see Brand) |
 | Shape | `--r` (radius 2px), `--shadow` |
 
 Dark theme: the same names under `[data-theme="dark"]`; the theme follows the system unless the user picks one
@@ -62,6 +62,19 @@ listed in the details pane to open again. Right click on a tab: Pin, Close, Clos
 The Tab key opens and closes the left menu while the mouse was the last input (`lib/use-tab-toggles-menu.ts`); a keyboard
 user keeps Tab for moving focus. Motion is in `styles/motion.css` (content rises in from the top, a loading bar after
 250 ms); it stops under reduced motion.
+
+## Brand (ADR 0024, mockup `mockups/010-brand-presentation/`)
+
+- **Name:** `DevHub`, one word, from `lib/product-name.ts`. Commands and ids keep `dev-hub` / `devhub`.
+- **Mark** (`BrandMark`, 22 px): the Baton, an H whose legs run offset, the dev leg `--dev`, the test leg `--test`, an `--ink` baton between them
+  (viewBox 32, round caps). It draws with the theme tokens, so light and dark follow.
+- **Wordmark** (`Wordmark`, rules in `styles/app.css`): Syne ExtraBold, `-.035em`, 17 px in the rail and 19 px on the sign-in pages, one line. "Dev" in
+  `--dev` sits `.12em` high, "Hub" in `--test` `.12em` low; no space between them. Contrast: 4.7 to 1 in the rail and 4.3 on the sign-in page in light
+  (19 px bold is large text), 7.2 to 9.3 in dark. The accessible name is the one word.
+- **Rail head:** the mark, then the name with the version line under it (`0.3.0 · <commit>` is never cut); the collapsed rail shows the mark only.
+- **Favicon** (`public/favicon.svg`): the same Baton with its own colours; a media query inside the SVG follows the browser's light or dark theme.
+- **Tab:** `DevHub - <page>` (`PageTitle`, EN and VI); never the project name.
+- **E-mail** (plan 008): no image and no web font are allowed there, so the name would be two bold words in the two colours, without the Baton.
 
 ## Pages
 

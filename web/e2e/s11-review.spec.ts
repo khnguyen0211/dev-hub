@@ -81,7 +81,7 @@ test("S11 an owner reviews every page", async ({ page }) => {
     await expect(page.getByRole("region", { name: "Build" }).getByRole("heading", { name: "1.5.0" })).toBeVisible();
     await shot(page, "builds-release-notes");
     await tree.getByText("symbols.zip").click();
-    await expect(page.locator(".arch")).toContainText("dev-hub does not open archives");
+    await expect(page.locator(".arch")).toContainText("DevHub does not open archives");
     await expect(page.locator(".arch")).toContainText("devhub pull-build 1.5.0");
     await shot(page, "builds-archive");
   });

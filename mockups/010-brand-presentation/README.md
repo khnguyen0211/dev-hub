@@ -1,6 +1,6 @@
 # Mockups: how the product name is presented in the web UI
 
-Status: **Approved: the Baton mark with the T2 lettering** (owner, 2026-12-21: "T2 vẫn là ổn áp nhất. Tôi chốt lại và sẽ approve icon T2"). Rounds 1 to 5 below are the history; the reference to build from is `round-5/` (T2 is its default) and the instructions are in `HANDOFF.md`. Earlier status: Waiting for review (round 1, 2026-12-20). No plan yet: the owner asked to see it first. The number 010 is
+Status: **Approved and built in the web (2026-12-21, ADR 0024): the Baton mark with the T2 lettering** (owner, 2026-12-21: "T2 vẫn là ổn áp nhất. Tôi chốt lại và sẽ approve icon T2"). Rounds 1 to 5 below are the history; the reference to build from is `round-5/` (T2 is its default) and the instructions are in `HANDOFF.md`. Earlier status: Waiting for review (round 1, 2026-12-20). No plan yet: the owner asked to see it first. The number 010 is
 used because 009 is kept for the password-reset plan (`mockups/008-invitation-email/README.md`); a plan that takes
 this work over may renumber the folder.
 

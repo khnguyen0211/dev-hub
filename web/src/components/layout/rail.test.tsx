@@ -28,10 +28,10 @@ describe("Rail", () => {
       "GET /api/v1/me/devices": { body: [] }, "POST /api/v1/auth/logout": { status: 204 } });
     renderAt("/devices", "/devices", <Rail projects={[summary("bench-lab")]} />);
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
-    expect(await screen.findByText("Sign out of dev-hub?")).toBeTruthy();
+    expect(await screen.findByText("Sign out of DevHub?")).toBeTruthy();
     expect(calls.some((c) => c.request === "POST /api/v1/auth/logout")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
-    await waitFor(() => expect(screen.queryByText("Sign out of dev-hub?")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Sign out of DevHub?")).toBeNull());
     expect(calls.some((c) => c.request === "POST /api/v1/auth/logout")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Sign out" })); // the confirm button

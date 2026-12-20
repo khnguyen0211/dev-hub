@@ -57,6 +57,14 @@ until then the code still has machines (ADR 0006).
 | **mail status** | `sent`, `failed` or `off`, the only thing a caller learns; `mail_status` in the answer that made an invitation or a new link. The reason of a failure is in the server log |
 | **e-mail** | The address of a user or of an invitation (as before); a message is a **mail** |
 
+## The name
+
+| Term | Meaning |
+|---|---|
+| **DevHub** | The name people read in the web (ADR 0024): sentences, titles, the tab, the logo. One word. Comes from `PRODUCT_NAME` |
+| **`dev-hub`** | The repository, the folder, the MCP server name, `claude mcp add … dev-hub`, `/dev-hub:bind`, `.dev-hub.json`, the plugin and the domain: identifiers that users type or pick. `devhub` is the CLI. Never shown as the product's name |
+| **Baton** | The mark: an H whose legs run offset, with a baton between them |
+
 ## "The owner" in the harness
 
 In `CLAUDE.md`, `docs/workflow.md`, plans and skills, **the owner** means the person who directs this repository

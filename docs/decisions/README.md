@@ -56,3 +56,4 @@ Each with the reason it lost.
 | 0021 | [The agent merges tested develop into main; only the owner pushes, enforced in git](0021-agent-merges-develop-into-main-only-the-owner-pushes.md) | Accepted |
 | 0022 | [Send invitation e-mails through Resend after the commit, with a visible result and no new dependency](0022-send-invitation-e-mails-through-resend-after-the-commit.md) | Superseded by 0023 |
 | 0023 | [Send mail through one small, stateless mail service behind a provider port](0023-one-small-stateless-mail-service-behind-a-provider-port.md) | Accepted |
+| 0024 | [The product is shown as DevHub, with the Baton mark and a two-word wordmark; identifiers keep `dev-hub`](0024-the-product-is-shown-as-devhub-with-the-baton-mark.md) | Accepted |
