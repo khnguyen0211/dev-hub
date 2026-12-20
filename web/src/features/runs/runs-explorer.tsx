@@ -3,6 +3,7 @@
 // error lines ("–" when no file was text) and its files, a marker on files nobody else has pulled yet.
 import { useMemo } from "react";
 import type { Build, Run } from "../../api/types";
+import type { MenuEntry } from "../../components/ui/ContextMenu";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
 import { Seg } from "../../components/ui/Seg";
 import { Tree } from "../../components/ui/Tree";
@@ -12,9 +13,10 @@ import { treeFromRuns } from "../../lib/tree-model";
 
 export type Show = "all" | "errors" | "not_pulled";
 
-export function RunsExplorer({ project, runs, placeholder, builds, show, onShow, selected, onSelect }: {
+export function RunsExplorer({ project, runs, placeholder, builds, show, onShow, selected, onSelect, menu }: {
   project: string; runs: Run[]; placeholder?: React.ReactNode; builds: Build[]; show: Show; onShow: (s: Show) => void;
   selected?: string; onSelect: (run: number, file?: string) => void;
+  menu?: (run: number, file: string | undefined) => MenuEntry[];
 }) {
   const t = useT();
   const noBuild = t("no build", "không build");
@@ -22,6 +24,11 @@ export function RunsExplorer({ project, runs, placeholder, builds, show, onShow,
   const select = (id: string) => {
     const [number = "", ...rest] = id.slice(2).split("/");
     onSelect(Number(number), rest.length ? rest.join("/") : undefined);
+  };
+  const nodeMenu = (node: { id: string; kind: string }) => {
+    if (node.kind === "group" || !menu) return [];
+    const [number = "", ...rest] = node.id.slice(2).split("/");
+    return menu(Number(number), rest.length ? rest.join("/") : undefined);
   };
   return (
     <>
@@ -33,7 +40,7 @@ export function RunsExplorer({ project, runs, placeholder, builds, show, onShow,
       <div className="scroll">
         <div className="shelf">
           <ProjectTreeHeader project={project} side="test" what={`${t("Runs", "Run")} · ${runs.length}`} />
-          {placeholder ?? <Tree label={t("Runs", "Run")} nodes={nodes} selected={selected} onSelect={select} selectFolders startClosed />}
+          {placeholder ?? <Tree label={t("Runs", "Run")} nodes={nodes} selected={selected} onSelect={select} menu={nodeMenu} selectFolders startClosed />}
         </div>
       </div>
     </>

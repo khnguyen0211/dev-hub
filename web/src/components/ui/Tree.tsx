@@ -1,13 +1,17 @@
 // The one tree of the app (plan 005 D10.9, check R10): renders `TreeNode`s from `lib/tree-model.ts` (Files,
 // Builds, Runs) with the mockup's `.tree` look; keyboard reachable. It knows nothing about paths, builds or runs.
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { TreeNode } from "../../lib/tree-model";
+import { ContextMenu, useContextMenu, type MenuEntry } from "./ContextMenu";
 import { Icon } from "./Icon";
 
 const contains = (node: TreeNode, id: string | undefined): boolean =>
   id !== undefined && (node.id === id || node.children.some((c) => contains(c, id)));
 
-export function Tree({ nodes, selected, onSelect, selectFolders = false, startClosed = false, filter = "", label }: {
+/** The folder a dragged file lives in: its id up to the last "/" (Files ids are paths). */
+const parentOf = (id: string) => id.slice(0, Math.max(0, id.lastIndexOf("/")));
+
+export function Tree({ nodes, selected, onSelect, selectFolders = false, startClosed = false, filter = "", label, menu, onMove }: {
   nodes: TreeNode[];
   selected?: string;
   onSelect: (id: string, node: TreeNode) => void;
@@ -15,7 +19,12 @@ export function Tree({ nodes, selected, onSelect, selectFolders = false, startCl
   startClosed?: boolean; // folders start closed, except the one that holds the selection
   filter?: string;
   label: string;
+  menu?: (node: TreeNode) => MenuEntry[]; // right click (or Shift+F10) on a row; no entries: the browser's own menu
+  onMove?: (fileId: string, folderId: string) => void; // set: file rows can be dragged onto folder rows
 }) {
+  const context = useContextMenu<TreeNode>();
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const [toggled, setToggled] = useState<Set<string>>(new Set());
   const needle = filter.trim().toLowerCase();
   const visible = useMemo(() => {
@@ -47,6 +56,16 @@ export function Tree({ nodes, selected, onSelect, selectFolders = false, startCl
     flip(node.id);
   };
 
+  const canDropFrom = (source: string, folder: TreeNode) => parentOf(source) !== folder.id;
+  const canDrop = (folder: TreeNode) => dragging !== null && canDropFrom(dragging, folder);
+  const hover = useRef<number | undefined>(undefined);
+  const stopHover = () => window.clearTimeout(hover.current);
+  const openFolderSoon = (node: TreeNode) => {
+    // A closed folder opens when a drag rests on it, so a file can be dropped deeper.
+    stopHover();
+    hover.current = window.setTimeout(() => flip(node.id), 700);
+  };
+
   const render = (list: TreeNode[], depth: number): ReactNode =>
     list.filter((n) => visible.has(n.id)).map((node) => {
       if (node.kind === "group") {
@@ -63,13 +82,32 @@ export function Tree({ nodes, selected, onSelect, selectFolders = false, startCl
         <li key={node.id} role="treeitem" aria-expanded={folder ? open : undefined}
           aria-selected={node.id === selected}>
           <div
-            className={["f", "click", node.id === selected && "on"].filter(Boolean).join(" ")}
+            className={["f", "click", node.id === selected && "on", context.open?.target.id === node.id && "ctx",
+              dragging === node.id && "dragging", folder && over === node.id && "drop"].filter(Boolean).join(" ")}
             style={{ ["--d" as string]: depth }}
             tabIndex={0}
             title={node.title}
             onClick={() => activate(node)}
+            onContextMenu={(e) => { if (menu?.(node).length) context.show(e, node); }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(node); }
+              if ((e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) && menu?.(node).length) {
+                e.preventDefault();
+                context.showAt(e.currentTarget, node);
+              }
+            }}
+            draggable={Boolean(onMove) && node.kind === "file"}
+            onDragStart={(e) => { e.dataTransfer.setData("text/plain", node.id); e.dataTransfer.effectAllowed = "move"; setDragging(node.id); }}
+            onDragEnd={() => { stopHover(); setDragging(null); setOver(null); }}
+            onDragOver={(e) => { if (folder && canDrop(node)) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } }}
+            onDragEnter={() => { if (folder && canDrop(node)) { setOver(node.id); if (!open) openFolderSoon(node); } }}
+            onDragLeave={(e) => { if (folder && !e.currentTarget.contains(e.relatedTarget as Node)) { stopHover(); setOver((cur) => (cur === node.id ? null : cur)); } }}
+            onDrop={(e) => {
+              e.preventDefault();
+              stopHover();
+              const source = dragging;
+              setDragging(null); setOver(null);
+              if (folder && source && canDropFrom(source, node)) onMove?.(source, node.id);
             }}
           >
             {node.dot && <span className="nw" />}
@@ -89,5 +127,10 @@ export function Tree({ nodes, selected, onSelect, selectFolders = false, startCl
       );
     });
 
-  return <ul className="tree" role="tree" aria-label={label}>{render(nodes, 0)}</ul>;
+  return (
+    <>
+      <ul className="tree" role="tree" aria-label={label}>{render(nodes, 0)}</ul>
+      {menu && <ContextMenu menu={context} entries={menu} />}
+    </>
+  );
 }

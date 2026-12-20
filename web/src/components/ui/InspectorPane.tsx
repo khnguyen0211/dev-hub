@@ -1,29 +1,30 @@
-// Right-hand details pane of the IDE pages (Files, Builds, Runs). It can be collapsed to a slim strip to give the
-// viewer the room; the choice is kept across pages and reloads. The grid column follows through `:has()` in
-// components-layout.css, so a page only swaps its `<section className="inspector">` for this component.
-import type { ReactNode } from "react";
+// Right-hand details pane of the IDE pages (Files, Builds, Runs). It shows the selected item and closes with its X.
+// Closing is per selection (`useInspector`): choosing another item opens it again, and "View details" in the context
+// menu brings it back for the same item. The page marks its grid `no-inspector` while it is closed.
+import { useCallback, useState, type ReactNode } from "react";
 import { useT } from "../../lib/i18n";
-import { usePersistentFlag } from "../../lib/use-persistent-flag";
 import { IconButton } from "./IconButton";
 
-export function InspectorPane({ children }: { children: ReactNode }) {
+/** `selection` identifies what the pane describes (a path, a version, a run number); undefined when nothing is. */
+export function useInspector(selection: string | undefined) {
+  const key = selection ?? "";
+  const [state, setState] = useState({ key, dismissed: false });
+  // Choosing another item (even one closed before) opens the pane: adjust the state while rendering, not in an effect.
+  if (state.key !== key) setState({ key, dismissed: false });
+  const close = useCallback(() => setState({ key, dismissed: true }), [key]);
+  const show = useCallback(() => setState({ key, dismissed: false }), [key]);
+  return { open: state.key !== key || !state.dismissed, close, show };
+}
+
+export function InspectorPane({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
   const t = useT();
-  const [collapsed, setCollapsed] = usePersistentFlag("dh-inspector-collapsed", false);
-  const label = t("Details", "Chi tiết");
-  if (collapsed) {
-    return (
-      <section className="inspector collapsed" aria-label={label}>
-        <IconButton icon="panelRight" variant="ghost" label={t("Show details", "Hiện chi tiết")} onClick={() => setCollapsed(false)} />
-        <span className="lbl vert" aria-hidden="true">{label}</span>
-      </section>
-    );
-  }
+  if (!open) return null;
   return (
-    <section className="inspector" aria-label={label}>
+    <section className="inspector" aria-label={t("Details", "Chi tiết")}>
       <div className="pane-h inspector-h">
-        <span className="lbl">{label}</span>
+        <span className="lbl">{t("Details", "Chi tiết")}</span>
         <span className="grow" />
-        <IconButton icon="panelRight" variant="ghost" className="sm" label={t("Hide details", "Ẩn chi tiết")} onClick={() => setCollapsed(true)} />
+        <IconButton icon="x" variant="ghost" className="sm" label={t("Close details", "Đóng chi tiết")} onClick={onClose} />
       </div>
       <div className="scroll">{children}</div>
     </section>

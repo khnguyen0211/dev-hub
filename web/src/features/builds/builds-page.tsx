@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Build } from "../../api/types";
-import { useBuild, useBuilds } from "../../api/use-builds-runs";
+import { useBuild, useBuilds, useDeleteBuild } from "../../api/use-builds-runs";
 import { useProject } from "../../api/use-projects";
 import { TopBar } from "../../components/layout/TopBar";
 import { WhoTag } from "../../components/ui/WhoTag";
@@ -12,7 +12,9 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { HelpPopover } from "../../components/ui/HelpPopover";
 import { Input } from "../../components/ui/Input";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { InspectorPane } from "../../components/ui/InspectorPane";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import type { MenuEntry } from "../../components/ui/ContextMenu";
+import { InspectorPane, useInspector } from "../../components/ui/InspectorPane";
 import { KeyValue } from "../../components/ui/KeyValue";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -48,10 +50,26 @@ export function BuildsPage() {
     open(version, rest.length ? rest.join("/") : undefined);
   };
 
+  const inspector = useInspector(selected ? `${selected}/${file?.name ?? ""}` : undefined);
+  const [toDelete, setToDelete] = useState<string | null>(null);
+  const remove = useDeleteBuild(project);
+  const menu = (node: { id: string; kind: string }): MenuEntry[] => {
+    const [version = "", ...rest] = node.id.slice(2).split("/");
+    const name = rest.length ? rest.join("/") : undefined;
+    return [
+      { key: "open", label: name ? t("Open file", "Mở tệp") : t("Open build", "Mở build"), icon: name ? "file" : "box", onSelect: () => open(version, name) },
+      { key: "details", label: t("View details", "Xem chi tiết"), icon: "info", onSelect: () => { open(version, name); inspector.show(); } },
+      ...(permissions.includes("delete_records") && !name ? [
+        { key: "sep", separator: true as const },
+        { key: "delete", label: t("Delete build…", "Xoá build…"), icon: "x" as const, danger: true, onSelect: () => { remove.reset(); setToDelete(version); } },
+      ] : []),
+    ];
+  };
+
   return (
     <>
       <TopBar crumbs={[project, t("Builds", "Build")]} />
-      <div className="ide blds">
+      <div className={["ide blds", inspector.open ? "" : "no-inspector"].join(" ").trim()}>
         <section className="explorer" aria-label={t("Builds", "Build")}>
           <div className="flt">
             <Input icon="filter" placeholder={t("Filter builds and files", "Lọc build và tệp")} value={filter}
@@ -75,7 +93,7 @@ export function BuildsPage() {
                     <pre className="code" style={{ marginTop: 6 }}>devhub publish-build 1.0.0 out/Setup.exe out/notes.md</pre>
                   </div>
                 ) : (
-                  <Tree label={t("Builds", "Build")} nodes={nodes} filter={filter} selectFolders onSelect={onSelect}
+                  <Tree label={t("Builds", "Build")} nodes={nodes} filter={filter} selectFolders onSelect={onSelect} menu={menu}
                     selected={selected ? `b:${selected}${file ? `/${file.name}` : ""}` : undefined} />
                 )}
             </div>
@@ -95,7 +113,7 @@ export function BuildsPage() {
               : <BuildDetail project={project} build={build} runs={detail.data.runs} canPin={permissions.includes("pin_build")}
                   onFile={(name) => open(build.version, name)} />)}
         </section>
-        <InspectorPane>
+        <InspectorPane open={inspector.open} onClose={inspector.close}>
           {build && file && (
             <div className="isec">
               <KeyValue tight items={[
@@ -140,6 +158,15 @@ export function BuildsPage() {
           )}
         </InspectorPane>
       </div>
+      <ConfirmDialog open={toDelete !== null} onOpenChange={(next) => { if (!next) setToDelete(null); }} danger icon="x"
+        title={t(`Delete build ${toDelete}?`, `Xoá build ${toDelete}?`)} pending={remove.isPending} error={remove.error}
+        description={t("The build and its files are removed. Its runs stay, without a build. This cannot be undone.",
+          "Build và các tệp của nó bị xoá. Run của build vẫn còn, nhưng không còn gắn build. Không thể hoàn tác.")}
+        confirmLabel={t("Delete build", "Xoá build")} pendingLabel={t("Deleting…", "Đang xoá…")}
+        onConfirm={() => toDelete && remove.mutate(toDelete, { onSuccess: () => {
+          if (toDelete === selected) setParams({}, { replace: true });
+          setToDelete(null);
+        } })} />
     </>
   );
 }

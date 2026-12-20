@@ -32,17 +32,15 @@
 .rail.collapsed .me { flex-direction: column; padding: 0; gap: 6px; }
 }
 
-/* ---- Details pane: header with a collapse button, or a slim strip when collapsed ---- */
+/* ---- Details pane: header with a close button; a page without it is `.no-inspector` ---- */
 .inspector { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .inspector > .scroll { overflow-x: hidden; overflow-wrap: anywhere; }
 .inspector-h { padding: 0 6px 0 14px; }
-.inspector.collapsed { align-items: center; padding-top: 4px; gap: 10px; }
-.inspector .lbl.vert { writing-mode: vertical-rl; letter-spacing: .14em; color: var(--faint); }
-.ide:has(> .inspector.collapsed) { grid-template-columns: 272px minmax(0, 1fr) 40px; }
-.ide.blds:has(> .inspector.collapsed) { grid-template-columns: 340px minmax(0, 1fr) 40px; }
+.ide.no-inspector { grid-template-columns: 272px minmax(0, 1fr); }
+.ide.blds.no-inspector { grid-template-columns: 340px minmax(0, 1fr); }
 @media (max-width: 1360px) {
-  .ide:has(> .inspector.collapsed) { grid-template-columns: 240px minmax(0, 1fr) 40px; }
-  .ide.blds:has(> .inspector.collapsed) { grid-template-columns: 300px minmax(0, 1fr) 40px; }
+  .ide.no-inspector { grid-template-columns: 240px minmax(0, 1fr); }
+  .ide.blds.no-inspector { grid-template-columns: 300px minmax(0, 1fr); }
 }
 .filerow { width: 100%; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .filerow:hover { background: var(--sunken); }
@@ -50,8 +48,7 @@
 
 /* ---- File tabs: scroll sideways, close with X ---- */
 .ftabs { display: flex; height: 36px; flex: none; border-bottom: 1px solid var(--line); background: var(--surface); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.ftabs:hover { scrollbar-width: thin; }
-.ftabs::-webkit-scrollbar { height: 4px; }
+.ftabs::-webkit-scrollbar { display: none; }
 .ftab { flex: none; display: flex; align-items: stretch; border-right: 1px solid var(--line); max-width: 280px; color: var(--muted); }
 .ftab:hover { background: var(--sunken); color: var(--ink-2); }
 .ftab.on { background: var(--bg); color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
@@ -63,6 +60,8 @@
 .ftab:hover .ftab-x, .ftab.on .ftab-x { opacity: 1; }
 .ftab-x:hover { background: var(--surface-2); color: var(--ink); }
 .ftab-x:focus-visible { opacity: 1; }
+.ftab-x.pin { color: var(--ink-2); opacity: 1; }
+.ftab.pinned .ftab-name { max-width: 14ch; }
 .ftabs { position: relative; } /* offsetLeft of a tab is measured from the bar (run-file-tabs.tsx) */
 .inspector pre.code { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
 
@@ -84,15 +83,13 @@
 @media (max-width: 900px) {
   body.ide-page { overflow: auto; }
   .ide-page .main { height: auto; min-height: 100vh; }
-  .ide, .ide.blds, .ide:has(> .inspector.collapsed), .ide.blds:has(> .inspector.collapsed) { display: flex; flex-direction: column; overflow: visible; }
+  .ide, .ide.blds, .ide.no-inspector, .ide.blds.no-inspector { display: flex; flex-direction: column; overflow: visible; }
   .ide > section { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
   .ide > .explorer { max-height: 300px; }
   .ide > .viewer { min-height: 420px; }
   .ide > .inspector { max-height: none; }
   .ide > .inspector:has(> .scroll:empty) { display: none; } /* nothing selected: no empty strip */
   .ide > .inspector > .scroll { overflow: visible; }
-  .inspector.collapsed { flex-direction: row; justify-content: flex-start; padding: 4px 8px; }
-  .inspector .lbl.vert { writing-mode: horizontal-tb; }
   .gsearch { max-width: 60vw; width: 100%; }
   .dash > * { grid-column: span 12; }
   .pl { grid-template-columns: minmax(0, 1fr); }
@@ -118,3 +115,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .page { padding: 14px 16px 56px; }
 @media (max-width: 1100px) { .top { padding: 0 16px; } .page { padding: 14px 16px 56px; } }
 @media (max-width: 760px) { .top, .ide-page .top { padding: 0 12px; } .page { padding: 12px 12px 56px; } }
+
+/* ---- Context menu (components/ui/ContextMenu.tsx): square, hairline, no bounce ---- */
+.menu { z-index: 70; min-width: 188px; padding: 4px; background: var(--surface); border: 1px solid var(--line-strong); border-top: 2px solid var(--ink); border-radius: var(--r); box-shadow: var(--shadow); transform-origin: top left; animation: menu-in .12s ease-out; }
+.menu-item { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 9px; border-radius: var(--r); font-size: 13px; color: var(--ink-2); cursor: pointer; outline: none; user-select: none; }
+.menu-item[data-highlighted] { background: var(--surface-2); color: var(--ink); }
+.menu-item[data-disabled] { opacity: .45; cursor: not-allowed; }
+.menu-item.danger { color: var(--fail); }
+.menu-item.danger[data-highlighted] { background: var(--fail-soft); color: var(--fail); }
+.menu-item .icon { color: var(--muted); } .menu-item.danger .icon { color: inherit; }
+.menu-gap { width: 14px; flex: none; }
+.menu-hint { font: 11px var(--mono); color: var(--faint); }
+.menu-sep { height: 1px; margin: 4px 0; background: var(--line); }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-3px) scale(.98); } }
+.tree li > .f.ctx { background: var(--sunken); box-shadow: inset 3px 0 var(--line-strong); }
+.tree li > .f.dragging { opacity: .45; }
+.tree li > .f.drop { background: var(--dev-soft); box-shadow: inset 0 0 0 1px var(--dev); color: var(--ink); }
+.btn.danger-solid { background: var(--fail); border-color: var(--fail); color: #fff; }
+.btn.danger-solid:hover { background: color-mix(in srgb, var(--fail) 88%, #000); }
+.rail-kbd { margin-left: auto; font: 500 10.5px var(--mono); border: 1px solid var(--line); border-radius: var(--r); padding: 0 5px; color: var(--faint); }
+.open-file:hover .mono { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }

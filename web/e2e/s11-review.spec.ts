@@ -96,6 +96,10 @@ test("S11 an owner reviews every page", async ({ page }) => {
     await expect(page.locator(".arch")).toContainText("devhub pull-run");
     await shot(page, "runs-archive");
     await runs.getByRole("treeitem", { name: /rc4-bench-run/ }).click();
+    // A run opens as its overview with no tab; a file opens only when it is clicked (owner, 2026-12-20).
+    await expect(page.locator(".ftab")).toHaveCount(0);
+    await page.locator(".open-file", { hasText: ".log" }).first().click();
+    await expect(page.locator(".ftab")).toHaveCount(1);
     await expect(page.locator(".logv .err").first()).toBeVisible();
     await page.getByRole("textbox", { name: "Filter lines" }).fill("FATAL");
     await page.getByRole("button", { name: "Filter", exact: true }).click();

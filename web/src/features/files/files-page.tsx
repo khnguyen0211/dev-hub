@@ -8,7 +8,7 @@ import { TopBar } from "../../components/layout/TopBar";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { HelpPopover } from "../../components/ui/HelpPopover";
-import { InspectorPane } from "../../components/ui/InspectorPane";
+import { InspectorPane, useInspector } from "../../components/ui/InspectorPane";
 import { Input } from "../../components/ui/Input";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
@@ -16,6 +16,7 @@ import { Tree } from "../../components/ui/Tree";
 import { formatSize } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { treeFromPaths } from "../../lib/tree-model";
+import { useFileActions } from "./file-actions";
 import { FileInspector } from "./file-inspector";
 import { FileViewer } from "./file-viewer";
 
@@ -55,6 +56,13 @@ export function FilesPage() {
     { locked, newestRevision: newest, newText: (r) => t(`new · r${r}`, `mới · r${r}`) }), [folders.data, files, locked, newest, t]);
   const folderCount = (folders.data ?? []).filter((f) => f.path).length;
 
+  const inspector = useInspector(path);
+  const actions = useFileActions({
+    project, folders: folders.data ?? [], permissions: settings.data?.permissions ?? [], selected: path,
+    onSelect: (next) => update({ path: next, version: undefined }),
+    onDetails: (p) => { update({ path: p, version: undefined }); inspector.show(); },
+  });
+
   return (
     <>
       <TopBar crumbs={[project, t("Files", "Tệp")]}>
@@ -74,7 +82,7 @@ export function FilesPage() {
           )}
         </div>
       </TopBar>
-      <div className="ide">
+      <div className={inspector.open ? "ide" : "ide no-inspector"}>
         <section className="explorer" aria-label={t("Explorer", "Cây thư mục")}>
           <div className="flt">
             <Input icon="filter" placeholder={t("Filter by name", "Lọc theo tên")} value={filter} onChange={(e) => setFilter(e.target.value)} />
@@ -95,17 +103,19 @@ export function FilesPage() {
               : files.length === 0 && folderCount === 0
                 ? <EmptyState icon="files" title={t("No files yet", "Chưa có tệp")}><code>devhub push</code></EmptyState>
                 : <Tree label={t("Project files", "Tệp dự án")} nodes={nodes} selected={path} filter={filter}
-                    onSelect={(p, node) => { if (node.kind === "file") update({ path: p, version: undefined }); }} />}
+                    onSelect={(p, node) => { if (node.kind === "file") update({ path: p, version: undefined }); }}
+                    menu={actions.menu} onMove={actions.onMove} />}
           </div>
         </section>
         <section className="viewer" aria-label={t("Viewer", "Xem tệp")}>
           <FileViewer project={project} file={file} version={version} />
         </section>
-        <InspectorPane>
+        <InspectorPane open={inspector.open} onClose={inspector.close}>
           <FileInspector project={project} file={file} folder={folder} version={version}
             onVersion={(v) => update({ version: v === undefined ? undefined : String(v) })} />
         </InspectorPane>
       </div>
+      {actions.dialogs}
     </>
   );
 }

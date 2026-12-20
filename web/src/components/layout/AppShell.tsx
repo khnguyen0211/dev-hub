@@ -5,6 +5,7 @@ import { useProjects } from "../../api/use-projects";
 import { Rail } from "./Rail";
 import { ShellNavContext } from "./shell-nav-context";
 import { StatusBar } from "./StatusBar";
+import { TopProgress } from "./TopProgress";
 
 const LAST_PROJECT = "dh-last-project";
 
@@ -28,13 +29,14 @@ export function AppShell({ children, ide }: { children: ReactNode; ide?: boolean
   const setNavOpen = (open: boolean) => setOpenOn(open ? here : null);
   useEffect(() => {
     if (!navOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenOn(null); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [navOpen]);
   return (
     <ShellNavContext value={{ open: navOpen, setOpen: setNavOpen }}>
       <div className={navOpen ? "app nav-open" : "app"}>
+        <TopProgress />
         <Rail projects={projects} current={current} />
         <button type="button" className="scrim" tabIndex={-1} aria-hidden="true" onClick={() => setNavOpen(false)} />
         <main className="main">

@@ -82,3 +82,16 @@ export function useDeleteFiles(project: string) {
     onSuccess: () => client.invalidateQueries({ queryKey: keys.project(project) }),
   });
 }
+
+/** Moves files to other paths in one revision (ADR 0020): each keeps its content and history. */
+export function useMoveFiles(project: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (moves: { from_path: string; to_path: string }[]) =>
+      unwrap(await api.POST("/api/v1/projects/{project}/files:move", {
+        params: { path: { project } },
+        body: { moves, client_key: crypto.randomUUID(), message: "moved in the web" },
+      })),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.project(project) }),
+  });
+}

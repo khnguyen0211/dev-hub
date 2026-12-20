@@ -35,6 +35,25 @@ export function usePinBuild(project: string) {
   });
 }
 
+/** Deletes a build (its runs stay, unlinked) or a run, owner only (ADR 0020). */
+export function useDeleteBuild(project: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (version: string) =>
+      unwrap(await api.DELETE("/api/v1/projects/{project}/builds/{version}", { params: { path: { project, version } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.project(project) }),
+  });
+}
+
+export function useDeleteRun(project: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (number: number) =>
+      unwrap(await api.DELETE("/api/v1/projects/{project}/runs/{number}", { params: { path: { project, number } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.project(project) }),
+  });
+}
+
 const MAX_BUILD_LINES = 4000; // release notes and manifests are short; the rest is a download away
 
 /** The lines of a build's text file (release notes), read 400 at a time up to 4000. */

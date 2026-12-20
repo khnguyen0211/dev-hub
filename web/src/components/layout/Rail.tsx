@@ -15,6 +15,7 @@ import { PreferenceControls } from "./PreferenceControls";
 import { ProjectPicker } from "./ProjectPicker";
 import { formatServerVersion } from "../../lib/server-version";
 import { usePersistentFlag } from "../../lib/use-persistent-flag";
+import { useTabTogglesMenu } from "../../lib/use-tab-toggles-menu";
 import { SignOutDialog } from "./SignOutDialog";
 
 function RailItem({ item }: { item: Item }) {
@@ -34,6 +35,7 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
   const me = useMe().data;
   const version = formatServerVersion(useMeta().data);
   const [collapsed, setCollapsed] = usePersistentFlag("dh-rail-collapsed", false);
+  useTabTogglesMenu(() => setCollapsed(!collapsed));
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const navigate = useNavigate();
   const active = projects.find((p) => p.name === current);
@@ -78,8 +80,8 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
       </nav>
       <div className="rail-foot">
         <button type="button" className="rail-toggle" aria-expanded={!collapsed}
-          aria-label={collapsed ? t("Expand menu", "Mở rộng menu") : t("Collapse menu", "Thu gọn menu")} title={collapsed ? t("Expand menu", "Mở rộng menu") : t("Collapse menu", "Thu gọn menu")} onClick={() => setCollapsed(!collapsed)}>
-          <Icon name="panelLeft" /><span className="txt" aria-hidden="true">{t("Collapse menu", "Thu gọn menu")}</span>
+          aria-label={collapsed ? t("Expand menu", "Mở rộng menu") : t("Collapse menu", "Thu gọn menu")} title={`${collapsed ? t("Expand menu", "Mở rộng menu") : t("Collapse menu", "Thu gọn menu")} (Tab)`} onClick={() => setCollapsed(!collapsed)}>
+          <Icon name="panelLeft" /><span className="txt" aria-hidden="true">{t("Collapse menu", "Thu gọn menu")}</span><kbd className="rail-kbd txt" aria-hidden="true">Tab</kbd>
         </button>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <PreferenceControls />

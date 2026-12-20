@@ -394,7 +394,8 @@ export interface paths {
         get: operations["get_build_api_v1_projects__project__builds__version__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Build */
+        delete: operations["delete_build_api_v1_projects__project__builds__version__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -513,6 +514,23 @@ export interface paths {
         put?: never;
         /** Delete Files */
         post: operations["delete_files_api_v1_projects__project__files_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project}/files:move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Files */
+        post: operations["move_files_api_v1_projects__project__files_move_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -724,7 +742,8 @@ export interface paths {
         get: operations["get_run_api_v1_projects__project__runs__number__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Run */
+        delete: operations["delete_run_api_v1_projects__project__runs__number__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1491,6 +1510,34 @@ export interface components {
              * @example 0.3.0
              */
             server_version: string;
+        };
+        /**
+         * MoveIn
+         * @description Moves files to other paths in one revision; each keeps its content and history.
+         */
+        MoveIn: {
+            /** Client Key */
+            client_key: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Moves */
+            moves: components["schemas"]["MoveItem"][];
+        };
+        /** MoveItem */
+        MoveItem: {
+            /**
+             * From Path
+             * @description The live file to move
+             */
+            from_path: string;
+            /**
+             * To Path
+             * @description Where it goes (its folder may be new when the project allows it)
+             */
+            to_path: string;
         };
         /** MyInvitationOut */
         MyInvitationOut: {
@@ -2661,6 +2708,36 @@ export interface operations {
             };
         };
     };
+    delete_build_api_v1_projects__project__builds__version__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     build_file_api_v1_projects__project__builds__version__files__name__get: {
         parameters: {
             query?: never;
@@ -2882,6 +2959,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_files_api_v1_projects__project__files_move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveIn"];
             };
         };
         responses: {
@@ -3437,6 +3549,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RunOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_run_api_v1_projects__project__runs__number__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
