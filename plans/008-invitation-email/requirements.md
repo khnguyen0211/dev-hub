@@ -1,4 +1,4 @@
-**Status:** Approved — 2026-12-20 — owner: "nếu ko còn gì blocking thì implement e2e giúp tôi" (after "mockup khá ok rồi"); §9 recommendations apply
+**Status:** Waiting for owner check — 2026-12-21 — T1–T11 done and verified (check --full, e2e, reviewer); T12 is the owner's: production setup (runbook "E-mail (Resend)") and AC-9
 
 # Plan 008: The mail service and the invitation e-mail — Requirements
 

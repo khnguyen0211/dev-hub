@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-20 23:26 (plan 008 rewritten smaller after the owner's review; mockup round 2; ADR 0023).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 00:55 (plan 008 built and verified: the mail service, invitation e-mail, toast; waits for the owner's Resend set-up).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -9,7 +9,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 005**: In progress, left: the owner's steps 6–7 of `tasks.md` §2 (AC-10), then `Done`.
 **Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check; T1–T17 done, deployed as `503f624`.
 **Plan 007** `plans/007-off-site-backups/`: Waiting for owner check; T1–T9 done, `backup-check` green on GitHub.
-**Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for approval; mockup round 2 Waiting for review.
+**Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for owner check; T1–T11 done, T12 (production) is the owner's.
 
 ## Now
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox
@@ -34,16 +34,16 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner: review mockup round 2 (`python -m http.server` in `mockups/`, `/008-invitation-email/round-2/`) and plan 008 (D1, D10,
-   requirements §9), set `Approved` (line 1 of `requirements.md` and the roadmap row). Then agent: `git checkout develop`, T1 first.
+1. Owner: push `develop` and `main` (CI deploys with mail off: no setting yet). Then plan 008 T12: runbook `deploy/CLAUDE.md` "E-mail (Resend)":
+   domain Verified, key "Sending access", 3 lines in the VPS `.env`, `sh scripts/prod/start.sh`, invite your own address (AC-9).
 2. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run (first cron 19:30 UTC).
 3. Owner: plan 005 T17 steps 6–7 (plugin 0.3.2, a push into `Logs/<ticket>/`, AC-10); plan 004 AC-5, AC-6, AC-8; then 004, 001, 002 `Done`.
 
 ## Waiting for the owner
 - **Later (owner, 2026-12-19 "tôi làm sau"): copy `~/.config/devhub/backup-password` off the VPS** from a terminal
   outside Claude (`ssh devhub@<ip> cat …`); without it a lost VPS means unreadable R2 backups (plan 007 AC-6).
-- Plan 008 §9 (not blocking the code): sender `invite@dev-hub.cloud` and the 5 s wait for the provider (both recommended). After
-  the code the owner sets up Resend (account, DNS at PA Việt Nam, key); never paste the key in a chat.
+- Plan 008: Resend domain `dev-hub.cloud` was Partially Verified on 2026-12-20 (DNS records all public); sender `invite@dev-hub.cloud`;
+  the 5 s wait (recommended). Local test: `.env` has the 4 mail names; fill `DEVHUB_MAIL_FROM` and the key, run `scripts\dev\start.cmd` (not first start).
 - Review ADR 0017–0019, plans 006 (I1–I9), 007 (I1–I3); confirm the plan 007 go, retention 7/4/6, GHCR later (I8).
 - The VPS IP was written in earlier `docs/STATE.md` versions, now in the history of a public repository
   (`.claude/rules/deploy.md` forbids it). Key-only SSH limits the risk; make the repo private again, or accept.
