@@ -16,10 +16,12 @@ does, but every hook is off on the owner's PC (`disableAllHooks` in `settings.lo
 
 ## Decision
 - When the work on `develop` is committed and tested (`check.py --full` and `e2e.py` green, no task group half
-  done), the agent runs `git checkout main && git merge --ff-only develop && git checkout develop` and reports to
-  the owner for review. It stays on `develop` afterwards, so no commit is ever made on `main`.
+  done), the agent runs `git checkout main && git merge --ff-only develop` and reports to the owner for review. It
+  stays on `main` so the owner can push at once (owner: "merge xong thì ở main luôn"), and runs `git checkout
+  develop` before the next work: no commit is ever made on `main`.
 - `--ff-only` refuses when `main` has a commit of its own: stop and ask, never force (unchanged).
-- The agent never pushes. Layers, strongest first: `.githooks/pre-push` (a git hook, enabled by
+- The agent never pushes and never adds `--no-verify` to a git command (owner: a note is enough, no extra
+  machinery). Layers, strongest first: `.githooks/pre-push` (a git hook, enabled by
   `git config core.hooksPath .githooks`) refuses any push while `CLAUDECODE` is set, whatever the spelling and even
   with the Claude hooks off; the permission deny rules `git push`, `git -C … push`, `git -c … push`; `guard.py`
   where hooks are on. The owner's terminal has no `CLAUDECODE`, so the owner's push passes.

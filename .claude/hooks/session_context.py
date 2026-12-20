@@ -54,7 +54,7 @@ def branch_warning(branch: str) -> str | None:
     if branch in ("", "develop"):  # no repository or detached HEAD: nothing to say
         return None
     if branch == "main":
-        return ("On main: work happens on develop (ADR 0016). Run `git checkout develop` before any commit; main "
+        return ("On main: it waits for the owner's push (ADR 0021). Run `git checkout develop` before any commit; main "
                 "changes only by `git merge --ff-only develop`, which the agent runs once develop is tested "
                 "(ADR 0021); the owner pushes.")
     return (f"On branch {branch}: ADR 0016 works on develop only. Tell the owner; merge {branch} into develop "
