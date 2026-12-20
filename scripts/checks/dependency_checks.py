@@ -33,6 +33,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     "records": set(),  # plan 005 D10.3: the files of builds and runs, no tables
     "overview": {"projects", "files", "builds", "runs", "activity"},
     "storage": set(),
+    "mail": set(),  # plan 008: callers use ctx.mail and app.shared.ports, never this module (mail_checks.py)
 }
 # Attribute names under which services are held (`Services` properties and constructor fields).
 SERVICE_ATTRIBUTES = set(ALLOWED_EDGES) | {"tokens", "connect", "project_users", "folders", "records_intake",

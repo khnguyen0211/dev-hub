@@ -51,6 +51,11 @@ services:
       DEVHUB_S3_KEY_PREFIX: ${DEVHUB_S3_KEY_PREFIX:-devhub}
       DEVHUB_STORAGE_CACHE_MAX_GB: ${DEVHUB_STORAGE_CACHE_MAX_GB:-10}
       DEVHUB_STORAGE_MIN_UPLOAD_MBPS: ${DEVHUB_STORAGE_MIN_UPLOAD_MBPS:-2}
+      # Mail (plan 008, ADR 0023); empty provider = off.
+      DEVHUB_MAIL_PROVIDER: ${DEVHUB_MAIL_PROVIDER:-}
+      DEVHUB_MAIL_FROM: ${DEVHUB_MAIL_FROM:-}
+      DEVHUB_RESEND_API_KEY: ${DEVHUB_RESEND_API_KEY:-}
+      DEVHUB_RESEND_API_URL: ${DEVHUB_RESEND_API_URL:-}
       # Upload parts spool to disk next to the blobs, not to the container's /tmp (a 2 GB build).
       TMPDIR: /data/tmp
     volumes:

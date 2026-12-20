@@ -1272,6 +1272,12 @@ export interface components {
              * @description Shown once: only its hash is kept. Send it to the invited user yourself.
              */
             link: string;
+            /**
+             * Mail Status
+             * @description What happened to the invitation e-mail: `sent`, `failed` (the invitation and link exist anyway) or `off` (this server sends no mail).
+             * @enum {string}
+             */
+            mail_status: "sent" | "failed" | "off";
         };
         /** JoinIn */
         JoinIn: {

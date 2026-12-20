@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -20,6 +20,7 @@ from app.config import Settings
 from app.infra.models_registry import metadata
 from app.main import build_context, create_app
 from app.services import open_services
+from tests.integration.mail_support import ResendStub
 from tests.integration.support_auth import device_token
 
 SERVER = Path(__file__).resolve().parents[2]
@@ -149,3 +150,11 @@ def key() -> str:
 
 # Remote storage fixtures (plan 002); imported here so every integration test can ask for them by name.
 from tests.integration.storage_support import bucket, remote_hub, s3_endpoint, switch, switch_hub  # noqa: E402, F401
+
+
+@pytest.fixture
+def resend_stub() -> Iterator[ResendStub]:
+    """The in-process Resend stand-in of tests/integration/mail_support.py, stopped after the test."""
+    stub = ResendStub().start()
+    yield stub
+    stub.stop()

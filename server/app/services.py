@@ -21,6 +21,7 @@ from app.modules.devices.tokens import TokensService
 from app.modules.files.reads import FileReadsService
 from app.modules.files.service import FilesService
 from app.modules.invitations.service import InvitationsService
+from app.modules.mail.service import MailService
 from app.modules.oauth.connect import ConnectService
 from app.modules.oauth.service import OAuthService
 from app.modules.overview.service import OverviewService
@@ -42,6 +43,7 @@ class AppContext:
     storage: StorageService
     clock: Clock
     rate_limits: RateLimits
+    mail: MailService  # the one way to send mail: `await ctx.mail.send(message)` (plan 008)
 
 
 class Services:

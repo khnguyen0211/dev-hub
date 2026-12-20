@@ -146,7 +146,9 @@ Four settings (`server/app/config.py`, plain strings or `SecretStr` with a defau
 | `DEVHUB_MAIL_PROVIDER` | `` | empty = off; `resend` |
 | `DEVHUB_MAIL_FROM` | `` | `dev-hub <invite@dev-hub.cloud>` or a bare address |
 | `DEVHUB_RESEND_API_KEY` | `` | `re_…` |
-| `DEVHUB_RESEND_API_URL` | `https://api.resend.com` | HTTPS; plain HTTP only on a loopback host (tests, e2e) |
+| `DEVHUB_RESEND_API_URL` | `` (empty = Resend's own address, held by the adapter) | HTTPS; plain HTTP only on a loopback host (tests, e2e) |
+
+Changed: the default address is not in `Settings` but in `server/app/infra/mail_resend.py` (`DEFAULT_API_URL`), so R1 holds (tasks.md §3 I1).
 - `compose.yaml` lists every variable of the `server` service explicitly: the four lines are added (`${VAR:-}`), or the container never
   sees `.env`. `.env.example` gets a section "Mail (plan 008)".
 - Local: the dev server runs on the host and `Settings` has no `env_file`, so `scripts/dev/start.ps1` copies only the four `DEVHUB_MAIL_*` / `DEVHUB_RESEND_*` names from the repository `.env`

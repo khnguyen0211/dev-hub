@@ -3,14 +3,13 @@ the status shows as `last_error = "config: <field>"` while files stay on the loc
 
 import re
 from dataclasses import dataclass
-from urllib.parse import urlparse
 
 from app.config import Settings
+from app.shared.service_url import service_url_ok
 
 NAME = re.compile(r"^[a-z0-9-]{1,40}$")
 ENVIRONMENT = re.compile(r"^[a-z0-9-]{1,20}$")
 PREFIX = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
-LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}  # plain http only for a test server on this machine
 DEFAULT_CACHE_GB, DEFAULT_MIN_MBPS = 10.0, 2.0
 
 
@@ -54,7 +53,7 @@ def read_remote(settings: Settings) -> RemoteConfig | ConfigProblem | None:
     if not ENVIRONMENT.match(settings.environment.strip()):
         return ConfigProblem("environment")
     endpoint = settings.s3_endpoint_url.strip()
-    if endpoint and not _endpoint_ok(endpoint):
+    if endpoint and not service_url_ok(endpoint):
         return ConfigProblem("s3_endpoint_url")
     prefix = settings.s3_key_prefix.strip().strip("/")
     if not _prefix_ok(prefix):
@@ -95,13 +94,6 @@ def read_tuning(settings: Settings) -> Tuning:
 
 def _prefix_ok(prefix: str) -> bool:
     return bool(PREFIX.match(prefix)) and not {".", ".."} & set(prefix.split("/"))
-
-
-def _endpoint_ok(url: str) -> bool:
-    parsed = urlparse(url)
-    if not parsed.hostname or parsed.path not in {"", "/"} or parsed.query or parsed.username:
-        return False
-    return parsed.scheme == "https" or (parsed.scheme == "http" and parsed.hostname in LOCAL_HOSTS)
 
 
 def _positive(raw: str, default: float, field: str, problems: list[str]) -> float:

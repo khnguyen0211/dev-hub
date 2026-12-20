@@ -4,6 +4,7 @@ Every decision locks the invitation first, so it is decided once. Whoever holds 
 (owner, requirements §9.5).
 """
 
+import logging
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.activity.service import ActivityService
 from app.modules.invitations import domain
+from app.modules.invitations.mail_content import build_invitation_mail
 from app.modules.invitations.models import Invitation
 from app.modules.invitations.repository import PENDING, InvitationsRepository, NewInvitation
 from app.modules.invitations.schemas import (
@@ -29,10 +31,12 @@ from app.modules.users.domain import normalize_email
 from app.modules.users.service import UsersService
 from app.shared.actor import UserActor, require_web_session
 from app.shared.errors import Conflict, NotFound, RateLimited
+from app.shared.ports import MailStatus
 
 if TYPE_CHECKING:
     from app.services import AppContext
 
+log = logging.getLogger("devhub.invitations")
 CLOSED = {"reason": "invitation_closed"}
 NO_LONGER_VALID = "This invitation is no longer valid (accepted, declined, withdrawn, replaced or expired)."
 NEW_LINK = "Ask a project owner for a new invitation link."
@@ -89,7 +93,8 @@ class InvitationsService:
             )
         self.activity.record(actor, ref.id, "invite", "users", f"invited {email} as {data.role}")
         await self.session.commit()
-        return InvitationWithLink(invitation=_out(row), link=self._link(link.plain))
+        status = await self._mail(row, ref.name, actor, link.plain)
+        return InvitationWithLink(invitation=_out(row), link=self._link(link.plain), mail_status=status)
 
     async def list_pending(self, actor: UserActor, project: str) -> list[InvitationOut]:
         """Expired ones stay in the list: the owner takes a new link or withdraws them."""
@@ -103,7 +108,8 @@ class InvitationsService:
         self.repo.replace_link(row, link.hash, now, now + domain.INVITATION_TTL)
         self.activity.record(actor, ref.id, "new_invitation_link", "users", f"new link for {row.email}")
         await self.session.commit()
-        return InvitationWithLink(invitation=_out(row), link=self._link(link.plain))
+        status = await self._mail(row, ref.name, actor, link.plain)
+        return InvitationWithLink(invitation=_out(row), link=self._link(link.plain), mail_status=status)
 
     async def withdraw(self, actor: UserActor, project: str, invitation_id: UUID) -> None:
         ref, row = await self._managed(actor, project, invitation_id, "Withdrawing an invitation")
@@ -232,6 +238,26 @@ class InvitationsService:
         self.repo.decide(row, "accepted", self.ctx.clock.now())
         if added:
             self.activity.record(actor, row.project_id, "join_project", "users", f"{actor.name} joined as {row.role}")
+
+    async def _mail(self, row: Invitation, project_name: str, actor: UserActor, link_plain: str) -> MailStatus:
+        """After the commit: e-mail the link through ctx.mail (plan 008). The invitation is saved whatever happens
+        here, so nothing in this method may raise: a failure is the status `failed`, shown on the web as a toast."""
+        if not self.ctx.mail.enabled:
+            return "off"
+        try:
+            message = build_invitation_mail(
+                to=row.email,
+                inviter_name=actor.name,
+                inviter_email=actor.email,
+                project=project_name,
+                role=row.role,
+                link=self._link(link_plain),
+                expires_at=row.expires_at,
+            )
+            return await self.ctx.mail.send(message)
+        except Exception:
+            log.exception("invitation mail could not be built or sent")
+            return "failed"
 
     def _link(self, token: str) -> str:
         return f"{self.ctx.settings.base_url}/join/{token}"

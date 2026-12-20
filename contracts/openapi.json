@@ -883,11 +883,22 @@
             "description": "Shown once: only its hash is kept. Send it to the invited user yourself.",
             "title": "Link",
             "type": "string"
+          },
+          "mail_status": {
+            "description": "What happened to the invitation e-mail: `sent`, `failed` (the invitation and link exist anyway) or `off` (this server sends no mail).",
+            "enum": [
+              "sent",
+              "failed",
+              "off"
+            ],
+            "title": "Mail Status",
+            "type": "string"
           }
         },
         "required": [
           "invitation",
-          "link"
+          "link",
+          "mail_status"
         ],
         "title": "InvitationWithLink",
         "type": "object"

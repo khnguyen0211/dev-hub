@@ -14,6 +14,7 @@ from checks import architecture_checks as ac
 from checks import dependency_checks as dc
 from checks import naming_checks as nc
 from checks import single_place_checks as spc
+from checks import mail_checks as mc
 from checks import storage_checks as sc
 from checks import version_checks as vc
 
@@ -95,6 +96,7 @@ def code_steps() -> list[tuple[str, object]]:
         steps += [("server layers and module files (ADR 0007)", lambda: ac.check_server(ROOT)),
                   ("server module edges and transactions (plan 003)", lambda: dc.check_dependencies(ROOT)),
                   ("server storage boundaries (plan 002)", lambda: sc.check_storage(ROOT)),
+                  ("server mail boundaries (plan 008)", lambda: mc.check_mail(ROOT)),
                   ("one place per decision (plan 005)", lambda: spc.check_single_places(ROOT)),
                   ("one version for server, web and images (plan 005)", lambda: vc.check_versions(ROOT)),
                   ("server lint (ruff)", server_lint), ("server types (mypy)", server_types),

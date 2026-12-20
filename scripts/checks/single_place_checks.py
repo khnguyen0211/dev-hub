@@ -25,7 +25,8 @@ TREE_MODEL = "web/src/lib/tree-model.ts"
 SIGNATURES = (b"\x00", b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08", b"\x1f\x8b", b"7z\xbc\xaf\x27\x1c",
               b"Rar!\x1a\x07", b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff")
 PURE_FILES = ("server/app/modules/files/push_rules.py", "server/app/modules/projects/structure.py",
-              "server/app/modules/records/domain.py", CONTENT_KIND, NAMES)
+              "server/app/modules/records/domain.py", "server/app/modules/invitations/mail_content.py",
+              CONTENT_KIND, NAMES)
 IMPURE_PREFIXES = ("app.infra", "app.api", "app.mcp", "sqlalchemy")
 IMPURE_LAST = {"service", "repository", "models"}
 TREE_ROLE = re.compile(r"""role\s*=\s*(\{\s*)?["']tree["']""")

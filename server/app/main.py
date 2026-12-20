@@ -18,12 +18,14 @@ from app.infra.clock import SystemClock
 from app.infra.db import Database
 from app.infra.jobs import start_jobs, stop_jobs
 from app.infra.logging import RequestLogMiddleware, configure_logging
+from app.infra.mail_senders import build_mail_sender
 from app.infra.object_store_s3 import S3ObjectStore
 from app.infra.rate_limit import RateLimits
 from app.infra.request_context import RequestContextMiddleware
 from app.mcp import tools_files, tools_runs
 from app.mcp.server import build_mcp, mcp_http_app
 from app.modules.devices import background as devices_background
+from app.modules.mail.service import MailService
 from app.modules.oauth import background as oauth_background
 from app.modules.storage import background as storage_background
 from app.modules.storage.remote_config import ConfigProblem, RemoteConfig, key_root, read_remote, read_tuning
@@ -80,7 +82,12 @@ def build_storage(settings: Settings, db: Database, clock: Clock, remote: Object
     return StorageService(LocalBlobStorage(settings.data_dir), guard, db.sessions, root, tuning, clock)
 
 
-def build_context(settings: Settings, remote: ObjectStore | None = None, clock: Clock | None = None) -> AppContext:
+def build_context(
+    settings: Settings,
+    remote: ObjectStore | None = None,
+    clock: Clock | None = None,
+    mail: MailService | None = None,
+) -> AppContext:
     db = Database(settings.database_url)
     the_clock = clock or SystemClock()
     return AppContext(
@@ -89,6 +96,7 @@ def build_context(settings: Settings, remote: ObjectStore | None = None, clock: 
         storage=build_storage(settings, db, the_clock, remote),
         clock=the_clock,
         rate_limits=RateLimits.default(settings.login_max_failures, settings.login_window_seconds),
+        mail=mail or MailService(build_mail_sender(settings)),
     )
 
 

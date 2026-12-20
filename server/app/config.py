@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     s3_key_prefix: str = "devhub"
     storage_cache_max_gb: str = "10"
     storage_min_upload_mbps: str = "2"
+    # Mail (plan 008, ADR 0023). Empty provider = off. Plain strings, so a wrong value turns mail off and is logged
+    # (infra/mail_senders.py) instead of stopping the server.
+    mail_provider: str = ""
+    mail_from: str = ""
+    resend_api_key: SecretStr = SecretStr("")
+    resend_api_url: str = ""  # empty = the provider's own address, which only infra/mail_resend.py knows
 
     @field_validator("commit", mode="before")
     @classmethod

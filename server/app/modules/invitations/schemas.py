@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.shared.ports import MailStatus
+
 RoleName = Literal["owner", "member"]
 
 
@@ -26,6 +28,10 @@ class InvitationOut(BaseModel):
 class InvitationWithLink(BaseModel):
     invitation: InvitationOut
     link: str = Field(description="Shown once: only its hash is kept. Send it to the invited user yourself.")
+    mail_status: MailStatus = Field(
+        description="What happened to the invitation e-mail: `sent`, `failed` (the invitation and link exist anyway) "
+        "or `off` (this server sends no mail)."
+    )
 
 
 class MyInvitationOut(BaseModel):

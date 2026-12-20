@@ -16,9 +16,12 @@ TOKEN_PATTERN = re.compile(r"\b(dh[akrqi]?)_(?:[0-9a-f]{8}_)?[A-Za-z0-9_-]{20,}"
 # Links and connect requests travel in the path: the segment is a secret even when it is malformed.
 SECRET_PATH = re.compile(r"/(join|connect)/[^/\s?]+")
 BEARER_PATTERN = re.compile(r"(?i)(bearer\s+)\S+")
+# The mail provider's API key (plan 008): `re_` and at least 16 more characters.
+MAIL_KEY_PATTERN = re.compile(r"\bre_[A-Za-z0-9_]{16,}")
 
 
 def redact(text: str) -> str:
+    text = MAIL_KEY_PATTERN.sub("re_[redacted]", text)
     return BEARER_PATTERN.sub(r"\1[redacted]", TOKEN_PATTERN.sub(r"\1_[redacted]", text))
 
 

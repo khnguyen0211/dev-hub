@@ -4,7 +4,7 @@ disk, an S3-compatible bucket) is swapped without touching business code."""
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 
 class Clock(Protocol):
@@ -60,3 +60,37 @@ class ObjectStore(Protocol):
     def get_object_file(self, key: str, target: Path, deadline: float) -> None: ...
 
     def probe_bucket(self) -> None: ...
+
+
+# ---- mail (plan 008, ADR 0023) -----------------------------------------------------------------------------------
+MailStatus = Literal["sent", "failed", "off"]
+
+
+@dataclass(frozen=True, slots=True)
+class MailMessage:
+    """A mail as a use case sees it: no provider detail. The module that sends builds it in its own pure file."""
+
+    to: str
+    subject: str
+    text: str
+    html: str | None = None
+    reply_to: str | None = None
+
+
+class MailSendError(Exception):
+    """The only error a MailSender raises. `status` is the HTTP status when there is one; `name` is a short error name
+    of the provider (or "network", "timeout"). Neither holds an address, a link or a key: both go to the log."""
+
+    def __init__(self, status: int | None, name: str) -> None:
+        super().__init__(f"{status}: {name}")
+        self.status = status
+        self.name = name
+
+
+class MailSender(Protocol):
+    """One mail provider. `send_message` blocks (MailService calls it in a thread, within `timeout` seconds) and
+    returns the provider's message id, or raises MailSendError. A fallback chain is a MailSender that wraps others."""
+
+    kind: str
+
+    def send_message(self, message: MailMessage, timeout: float) -> str: ...

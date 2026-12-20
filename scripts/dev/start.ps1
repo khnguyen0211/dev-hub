@@ -27,6 +27,15 @@ Invoke-Guarded {
     $env:DEVHUB_PUBLIC_URL = "http://localhost:5173"  # what a client connects to: Vite proxies the backend paths
     $env:DEVHUB_ENVIRONMENT = "dev"  # remote objects under <prefix>/dev/ when DEVHUB_STORAGE_REMOTE is set
     $env:DEVHUB_DEV_API = "http://127.0.0.1:8765"
+    # Mail (plan 008): the dev server runs on the host and reads no .env file; copy only the mail names, never print a value.
+    $dotEnv = Join-Path $Root ".env"
+    if (Test-Path $dotEnv) {
+        foreach ($line in Get-Content $dotEnv) {
+            if ($line -match '^\s*(DEVHUB_MAIL_PROVIDER|DEVHUB_MAIL_FROM|DEVHUB_RESEND_API_KEY|DEVHUB_RESEND_API_URL)\s*=\s*(.*?)\s*$') {
+                Set-Item -Path ("Env:" + $Matches[1]) -Value $Matches[2].Trim([char]34, [char]39)
+            }
+        }
+    }
 
     Write-Step "Dependencies and migrations"
     Push-Location (Join-Path $Root "server")
