@@ -38,6 +38,8 @@
 .inspector-h { padding: 0 6px 0 14px; }
 .ide.no-inspector { grid-template-columns: 272px minmax(0, 1fr); }
 .ide.blds.no-inspector { grid-template-columns: 340px minmax(0, 1fr); }
+/* With the details pane closed the viewer is the last column: keep its closing border so the page edge does not cut the content. */
+@media (min-width: 761px) { .ide.no-inspector > section:last-child { border-right: 1px solid var(--line); } }
 @media (max-width: 1360px) {
   .ide.no-inspector { grid-template-columns: 240px minmax(0, 1fr); }
   .ide.blds.no-inspector { grid-template-columns: 300px minmax(0, 1fr); }
