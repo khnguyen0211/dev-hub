@@ -9,6 +9,7 @@ set -u
 src=$(cd "${1:-$(dirname "$0")/..}" && pwd)
 S=$(mktemp -d /tmp/devhub-sbx-XXXX)
 export HOME=$S/home STATE=$S/state
+export DEVHUB_MIN_FREE_GB=0 # the real disk guard is the VPS's; a CI runner may have less than 15 GB free
 mkdir -p "$HOME/.local/bin" "$STATE" "$S/bin"
 pass=0; failn=0
 ok() { echo "PASS  $*"; pass=$((pass + 1)); }

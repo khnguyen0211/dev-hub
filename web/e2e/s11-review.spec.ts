@@ -133,7 +133,8 @@ test("S11 an owner reviews every page", async ({ page }) => {
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog.getByRole("alert")).toContainText("differs only in letter case");
     provoking = false;
-    expect(provoked, "the dialog's refusal came once").toBe(1);
+    // The response listener is async (it reads the body): wait for its count instead of racing it.
+    await expect.poll(() => provoked, { message: "the dialog's refusal came once" }).toBe(1);
     await expect(dialog.getByRole("alert")).toContainText("Fix:");
     await shot(page, "projects-folder-clash");
     await dialog.getByRole("button", { name: "Cancel" }).click();

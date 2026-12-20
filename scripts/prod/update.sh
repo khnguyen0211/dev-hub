@@ -10,7 +10,7 @@
 # otherwise going back is a restore by hand (runbook "Restore"), since migrations may not go back.
 set -eu
 cd "$(dirname "$0")/../.."
-MIN_FREE_GB=15
+MIN_FREE_GB=${DEVHUB_MIN_FREE_GB:-15} # the sandbox test lowers it: a CI runner's disk is not the VPS's
 target=${1:-}
 compose="docker compose -f compose.yaml -f deploy/compose.prod.yaml"
 # Copies of the target commit's update.sh and start.sh; git-ignored through .git/info/exclude (local to the VPS clone).
