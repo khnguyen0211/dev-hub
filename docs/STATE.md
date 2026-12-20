@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-20 23:04 (plan 008 written, invitation e-mail through Resend, waits for the owner's approval).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-20 23:26 (plan 008 rewritten smaller after the owner's review; mockup round 2; ADR 0023).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -9,7 +9,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 005**: In progress, left: the owner's steps 6–7 of `tasks.md` §2 (AC-10), then `Done`.
 **Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check; T1–T17 done, deployed as `503f624`.
 **Plan 007** `plans/007-off-site-backups/`: Waiting for owner check; T1–T9 done, `backup-check` green on GitHub.
-**Plan 008** `plans/008-invitation-email/` (invitation e-mail, Resend; ADR 0022): Waiting for approval; mockup round 1 Approved.
+**Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for approval; mockup round 2 Waiting for review.
 
 ## Now
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox
@@ -34,16 +34,16 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - Dev: `scripts/dev/start.cmd` → http://localhost:5173. Port 8080 is taken on this PC: local stack and e2e use 8090.
 
 ## Next
-1. Owner: read `plans/008-invitation-email/` (tech-design D10 and D11, requirements §9), set `Approved` in line 1 of
-   `requirements.md` and the roadmap row. Then agent: `git checkout develop`, T1 first (checks before code), group by group.
+1. Owner: review mockup round 2 (`python -m http.server` in `mockups/`, `/008-invitation-email/round-2/`) and plan 008 (D1, D10,
+   requirements §9), set `Approved` (line 1 of `requirements.md` and the roadmap row). Then agent: `git checkout develop`, T1 first.
 2. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run (first cron 19:30 UTC).
 3. Owner: plan 005 T17 steps 6–7 (plugin 0.3.2, a push into `Logs/<ticket>/`, AC-10); plan 004 AC-5, AC-6, AC-8; then 004, 001, 002 `Done`.
 
 ## Waiting for the owner
 - **Later (owner, 2026-12-19 "tôi làm sau"): copy `~/.config/devhub/backup-password` off the VPS** from a terminal
   outside Claude (`ssh devhub@<ip> cat …`); without it a lost VPS means unreadable R2 backups (plan 007 AC-6).
-- Plan 008 §9 (not blocking the code): sender `invite@dev-hub.cloud` and keeping `email_messages` until the project is deleted
-  (both recommended). After the code the owner sets up Resend (account, DNS at PA Việt Nam, key); never paste the key in a chat.
+- Plan 008 §9 (not blocking the code): sender `invite@dev-hub.cloud` and the 5 s wait for the provider (both recommended). After
+  the code the owner sets up Resend (account, DNS at PA Việt Nam, key); never paste the key in a chat.
 - Review ADR 0017–0019, plans 006 (I1–I9), 007 (I1–I3); confirm the plan 007 go, retention 7/4/6, GHCR later (I8).
 - The VPS IP was written in earlier `docs/STATE.md` versions, now in the history of a public repository
   (`.claude/rules/deploy.md` forbids it). Key-only SSH limits the risk; make the repo private again, or accept.
@@ -55,6 +55,6 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; also remove the CI key and environment).
 
 ## Recent decisions
-- Owner 2026-12-20: plan 008 = e-mail foundation + invitation e-mail only; link through Resend accepted; Free plan fits;
-  mockup approved. Agent: ADR 0022 (send after commit, visible result, `urllib`, log table), 20 e-mails/project/day.
+- Owner 2026-12-20: plan 008 = mail foundation + invitation e-mail; link through Resend accepted; mail is only a sender, failure = one
+  toast, swappable provider, fallback later (ADR 0023, supersedes 0022). Agent: stateless `ctx.mail`, `urllib`, 5 s wait.
 - Owner 2026-12-19: off-site backups (ADR 0019, plan 007); CI/CD review items (ADR 0018); CD from `main` (ADR 0017).

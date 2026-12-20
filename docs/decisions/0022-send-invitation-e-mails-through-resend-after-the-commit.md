@@ -1,6 +1,6 @@
 # 0022. Send invitation e-mails through Resend after the commit, with a visible result and no new dependency
 
-- Status: Accepted (built by plan 008); the retention of `email_messages` (plan 008 requirements §9.2) waits for the owner
+- Status: Superseded by 0023 (the owner's review the same day asked for a smaller, stateless service)
 - Date: 2026-12-20
 - Decided by: owner for the provider, the scope and the risk ("tôi định sử dụng resend service"; "1. đúng chính xác"; "2. chấp
   nhận"; "tôi thấy bản free tương đối phù hợp rồi"); agent for the design (rule 4 of CLAUDE.md)

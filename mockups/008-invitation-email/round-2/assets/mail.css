@@ -1,0 +1,69 @@
+/* Plan 008 round 1: additions to the accepted design system (app.css and users.css are unchanged copies of plan 003
+   round 1). Two things are new: the e-mail itself, and the e-mail status of an invitation in the web. */
+
+/* ---- the e-mail, shown the way a mail client shows it ------------------------------------------------------------
+   An e-mail cannot use the app's CSS variables or fonts: every colour is a literal value and the font is a system
+   stack, as the real template will be (inline styles, tables, no images, no external fonts). */
+.mailbox { max-width: 760px; margin: 0 auto; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.mailhead { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
+.mailhead dt { color: var(--muted); } .mailhead dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.mailhead .subj { font-weight: 600; }
+
+.mbody { font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.5; color: #16171A; background: #F2F0EA; padding: 28px 12px; }
+.mbody .card { max-width: 560px; margin: 0 auto; background: #FBFAF6; border: 1px solid #DAD6CB; }
+.mbody .in { padding: 24px 28px; }
+.mbody .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; font: 700 15px Consolas, "Courier New", monospace; letter-spacing: .01em; }
+.mbody .glyph { display: inline-flex; align-items: center; gap: 2px; }
+.mbody .glyph i { display: block; width: 6px; }
+.mbody .glyph i:nth-child(1) { height: 11px; background: #0A7C83; }
+.mbody .glyph i:nth-child(2) { height: 18px; background: #16171A; width: 5px; }
+.mbody .glyph i:nth-child(3) { height: 11px; background: #C24A17; }
+.mbody h1 { margin: 0 0 8px; font: 700 21px/1.25 Arial, Helvetica, sans-serif; letter-spacing: -.01em; }
+.mbody h1 b { font-family: Consolas, "Courier New", monospace; color: #0A7C83; }
+.mbody p { margin: 0 0 14px; }
+.mbody .btnrow { margin: 20px 0 16px; }
+.mbody .go { display: inline-block; padding: 11px 20px; background: #16171A; color: #FBFAF6; text-decoration: none; font-weight: 700; font-size: 15px; border-radius: 2px; }
+.mbody .raw { font: 13px Consolas, "Courier New", monospace; color: #3B3C40; overflow-wrap: anywhere; }
+.mbody .raw a { color: #3B3C40; }
+.mbody table.facts { border-collapse: collapse; width: 100%; margin: 4px 0 16px; font-size: 14px; }
+.mbody table.facts td { padding: 6px 0; border-top: 1px solid #DAD6CB; vertical-align: top; }
+.mbody table.facts td:first-child { width: 96px; color: #6A6862; }
+.mbody table.facts td:last-child { font-family: Consolas, "Courier New", monospace; }
+.mbody .fine { font-size: 13px; color: #6A6862; margin: 0 0 6px; }
+.mbody hr { border: 0; border-top: 1px solid #DAD6CB; margin: 22px 0; }
+.mbody .lang { font: 700 11px Consolas, "Courier New", monospace; letter-spacing: .1em; color: #6A6862; margin: 0 0 8px; }
+.mbody .foot { max-width: 560px; margin: 14px auto 0; font-size: 12px; color: #6A6862; text-align: center; }
+
+/* Dark clients (prefers-color-scheme: dark in the real template; shown here by the tab). */
+.mbody.dark { background: #0E0F11; color: #ECEAE3; }
+.mbody.dark .card { background: #1A1B1F; border-color: #2E3035; }
+.mbody.dark .glyph i:nth-child(1) { background: #45C7C3; }
+.mbody.dark .glyph i:nth-child(2) { background: #ECEAE3; }
+.mbody.dark .glyph i:nth-child(3) { background: #FF8048; }
+.mbody.dark h1 b { color: #45C7C3; }
+.mbody.dark .go { background: #ECEAE3; color: #16171A; }
+.mbody.dark .raw, .mbody.dark .raw a { color: #B9B6AD; }
+.mbody.dark table.facts td { border-top-color: #2E3035; }
+.mbody.dark table.facts td:first-child, .mbody.dark .fine, .mbody.dark .lang, .mbody.dark .foot { color: #8F8C84; }
+.mbody.dark hr { border-top-color: #2E3035; }
+
+/* The plain-text part: what a client without HTML (or a reader that prefers text) gets. */
+.mtext { margin: 0; padding: 18px 20px; font: 13px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); color: var(--ink); }
+
+/* The rules of the template, next to the e-mail. */
+.rules { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.rules li { display: flex; gap: 8px; align-items: flex-start; }
+.rules .icon { margin-top: 2px; flex: none; color: var(--pass); }
+.rules li.no .icon { color: var(--fail); }
+
+/* ---- the toast of a failed (or sent) e-mail, in the web ---------------------------------------------------------
+   One message, top right, a few seconds. The success toast is the round 1 toast of plan 003; the failure toast is
+   the only new colour use: red for a failed side effect. Nothing else changes on the page. */
+.toast { gap: 12px; max-width: min(460px, calc(100vw - 40px)); }
+.toast.fail { background: var(--fail); color: #fff; }
+.toast.fail .icon { color: currentColor; }
+[data-theme="dark"] .toast.fail { color: #16171A; }
+.toast .x { margin-left: 4px; color: inherit; }
+
+/* The round's index page. */
+.states { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

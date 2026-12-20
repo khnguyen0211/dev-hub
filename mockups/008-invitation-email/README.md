@@ -1,7 +1,32 @@
-# Mockups for plan 008: invitations sent by e-mail (Resend)
+# Mockups for plan 008: the mail service and the invitation e-mail (Resend)
 
-Status: **Approved** (round 1; owner, 2026-12-20: "mockup hoàn toàn ổn, ko có gì để chê").
-Plan: `plans/008-invitation-email/` (written 2026-12-20, Waiting for approval). Differences the plan makes: tech-design D1 "Changed vs the mockup".
+Status: **Round 2 Waiting for review** (it replaces round 1, which the owner approved on 2026-12-20: "mockup hoàn toàn ổn, ko có gì để chê").
+Plan: `plans/008-invitation-email/`.
+
+## Round 2 (2026-12-20): one toast, nothing else
+
+Owner, after reading the plan built on round 1: "mail service là external, tuyệt đối ko làm ảnh hưởng đến workflows chính.
+Trường hợp có issues gì đó, mail services down … thì expect của tôi là thấy 1 toast send mail failed … đó là tối đa";
+"tôi ko đặt quá nặng vai trò của mail service này. nó đơn thuần để gửi mail. chấm hết … đừng quá đi quá sâu, handle quá nhiều
+edgecase không cần thiết".
+
+Round 1 had an option to send, an "E-mail sent" column, a "limit" state, and blocks with cause and fix. All of that is
+removed. The Users panel and the pending invitations are **exactly the shipped screens** (plan 003); the only addition is
+one toast after Invite or New link.
+
+| Screen | Shows | States (bar at the bottom) |
+|---|---|---|
+| `round-2/project-users.html` | The shipped Users panel, invite form, result block and pending table, plus the toast | `sent` (green toast "Invitation e-mailed to chi@example.com.") · `sending` (button "Inviting…" disabled) · `failed` (red toast "Could not send the e-mail. Send the link yourself.", closable; the invitation and its link are there as always) · `off` (no mail service on this server: nothing added) · `new link` (the shipped dialog + green toast) · `new link failed` (the dialog + red toast) |
+| `round-2/invitation-email.html` | The e-mail itself, unchanged from round 1 | HTML light · HTML dark · plain text |
+
+Decisions this round makes (agent, from the owner's direction): no option to untick (a mail goes whenever the server has a
+mail service); "New link" e-mails the new link too (the old link in the invitee's inbox is dead, so the new one must reach
+them); the failure message has no cause (the cause is in the server log for the admin) and says the next step in one sentence;
+`off` shows no toast because nothing failed. Open for the owner: none.
+
+Checked in a real browser at 1280, 1440 and 1920 px (key states), light and dark; console clean (`round-2/screenshots/`).
+
+# Round 1 (kept as it was approved)
 
 ## Request
 
@@ -14,7 +39,7 @@ Settled with the owner the same day (agent's proposal, owner's answers):
   only send from one domain.
 - Resend Free plan is enough ("tôi thấy bản free tương đối phù hợp rồi").
 
-## Round 1 (2026-12-20)
+### Round 1 (2026-12-20)
 
 Entry: `round-1/index.html` (open over http: `python -m http.server` in `mockups/`, then
 `/008-invitation-email/round-1/index.html`).

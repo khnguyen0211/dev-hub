@@ -54,4 +54,5 @@ Each with the reason it lost.
 | 0019 | [Back up production daily, with an encrypted off-site copy (restic to R2), checked every day](0019-daily-encrypted-off-site-backups-with-restic.md) | Accepted |
 | 0020 | [Move files and delete builds and runs (REST, owner only)](0020-move-files-and-delete-builds-and-runs-from-the-web.md) | Accepted |
 | 0021 | [The agent merges tested develop into main; only the owner pushes, enforced in git](0021-agent-merges-develop-into-main-only-the-owner-pushes.md) | Accepted |
-| 0022 | [Send invitation e-mails through Resend after the commit, with a visible result and no new dependency](0022-send-invitation-e-mails-through-resend-after-the-commit.md) | Accepted |
+| 0022 | [Send invitation e-mails through Resend after the commit, with a visible result and no new dependency](0022-send-invitation-e-mails-through-resend-after-the-commit.md) | Superseded by 0023 |
+| 0023 | [Send mail through one small, stateless mail service behind a provider port](0023-one-small-stateless-mail-service-behind-a-provider-port.md) | Accepted |

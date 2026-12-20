@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Users · sample-project · dev-hub</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/users.css">
+<link rel="stylesheet" href="assets/mail.css">
+</head>
+<!-- Round 2: the Users panel is exactly the shipped one (plan 003). The only addition is one toast after Invite or New
+     link: the e-mail went, or it did not. No option, no column, no cause text; when the server has no e-mail service
+     (state "off") nothing is added. -->
+<body class="ide-page" data-states="sent,sending,failed,off,new link,new link failed">
+<div class="app">
+  <aside class="rail" data-active="projects"></aside>
+  <main class="main">
+    <div class="top"><div class="crumbs"><span>dev-hub</span><span class="sep">/</span><span data-vi="Dự án">Projects</span><span class="sep">/</span><b class="mono">sample-project</b></div></div>
+
+    <div class="pl">
+      <section>
+        <div class="pane-h"><span class="lbl" data-vi="Project của bạn">Your projects</span><span class="grow"></span><span class="xs muted mono">2</span></div>
+        <div class="scroll">
+          <a class="prow on" href="#"><span class="mark">SP</span><span><b class="mono">sample-project</b><span class="xs muted" style="display:block" data-vi="bạn: owner · 3 người dùng · r14">you: owner · 3 users · r14</span></span><span class="chip sq xs">owner</span></a>
+          <a class="prow" href="#"><span class="mark">FW</span><span><b class="mono">firmware-tools</b><span class="xs muted" style="display:block" data-vi="bạn: member · 5 người dùng · r52">you: member · 5 users · r52</span></span><span class="chip plain xs">member</span></a>
+        </div>
+      </section>
+
+      <section class="detail">
+        <div class="pane-h"><b class="mono">sample-project</b><span class="xs muted" data-vi="tạo 10/12 bởi An Tran">created Dec 10 by An Tran</span></div>
+        <div class="dash" style="padding:14px 16px">
+
+          <div class="panel c12">
+            <div class="panel-h"><span class="lbl" data-vi="Người dùng">Users</span><span class="xs muted mono">3</span><span class="grow"></span></div>
+            <table class="tbl"><thead><tr><th data-vi="Người dùng">User</th><th data-vi="Vai trò ở đây">Role here</th><th data-vi="Thiết bị dùng ở đây">Devices used here</th><th data-vi="Hoạt động gần nhất">Last active</th></tr></thead><tbody>
+              <tr><td><span class="who"><span class="av">AT</span><b>An Tran</b><span class="chip plain xs" data-vi="bạn">you</span></span><span class="mail">an@example.com</span></td><td><span class="chip sq xs">owner</span></td><td><span class="m dev">dev-pc</span></td><td class="mono xs muted" data-vi="2 phút trước">2 min ago</td></tr>
+              <tr><td><span class="who"><span class="av">BL</span><b>Binh Le</b></span><span class="mail">binh@example.com</span></td><td><span class="chip plain xs">member</span></td><td><span class="m test">test-rig-1</span></td><td class="mono xs muted" data-vi="vừa xong">now</td></tr>
+              <tr><td><span class="who"><span class="av">DN</span><b>Dung Nguyen</b></span><span class="mail">dung@example.com</span></td><td><span class="chip plain xs">member</span></td><td class="xs muted" data-vi="chưa kết nối thiết bị nào">no device yet</td><td class="mono xs muted" data-vi="3 ngày trước">3 days ago</td></tr>
+            </tbody></table>
+
+            <div class="invite-row">
+              <div class="with-icon"><svg class="icon s"><use href="#i-users"/></svg>
+                <input class="input" type="email" value="chi@example.com" disabled data-state="sending" aria-label="E-mail to invite">
+                <input class="input" type="email" value="" data-state="sent,failed,off,new link,new link failed" aria-label="E-mail to invite" data-ph-vi="email người được mời" placeholder="e-mail of the user to invite"></div>
+              <select class="input" aria-label="Role"><option>member</option><option>owner</option></select>
+              <button class="btn ink" data-state="sending" disabled data-vi="Đang mời…">Inviting…</button>
+              <button class="btn ink" data-state="sent,failed,off,new link,new link failed" data-vi="Mời">Invite</button>
+            </div>
+
+            <!-- The shipped result block (plan 003), unchanged. The link is shown once, whatever happened to the e-mail. -->
+            <div class="panel-b col" style="gap:8px;border-top:1px solid var(--line)" role="status" data-state="sent,failed,off">
+              <div class="row" style="gap:8px"><svg class="icon s" style="color:var(--pass)"><use href="#i-check"/></svg><span class="small" data-vi="Đã tạo lời mời cho <b>chi@example.com</b> (member). Người đã có tài khoản sẽ thấy khi đăng nhập. Nếu chưa có, gửi link này:">Invitation created for <b>chi@example.com</b> (member). A user with an account sees it at sign-in. If there is none yet, send this link:</span></div>
+              <div class="copy"><code>https://hub.example.com/join/inv_8QmZr2Kx7pTb</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+              <span class="xs muted" data-vi="Chỉ hiện một lần. Link dùng được một lần, chỉ cho chi@example.com, hết hạn sau 7 ngày.">Shown once. It works once, only for chi@example.com, and expires in 7 days.</span>
+            </div>
+          </div>
+
+          <!-- Pending invitations: the shipped table, unchanged. -->
+          <div class="panel c12">
+            <div class="panel-h"><span class="lbl" data-vi="Lời mời đang chờ">Pending invitations</span>
+              <span class="xs muted mono" data-state="sent,failed,off">2</span><span class="xs muted mono" data-state="sending,new link,new link failed">1</span></div>
+            <table class="tbl"><thead><tr><th>E-mail</th><th data-vi="Vai trò">Role</th><th data-vi="Mời bởi">Invited by</th><th data-vi="Hết hạn">Expires</th><th></th></tr></thead><tbody>
+              <tr data-state="sent,failed,off"><td class="mono small">chi@example.com</td><td><span class="chip plain xs">member</span></td><td><span class="who"><span class="av">AT</span><b>An Tran</b></span></td><td class="mono xs muted" data-vi="sau 7 ngày">in 7 days</td>
+                <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-vi="Link mới">New link</button><button class="btn ghost sm danger" data-vi="Rút lại">Withdraw</button></td></tr>
+              <tr><td class="mono small">qa.lead@example.com</td><td><span class="chip plain xs">member</span></td><td><span class="who"><span class="av">AT</span><b>An Tran</b></span></td><td class="mono xs muted" data-vi="sau 2 ngày">in 2 days</td>
+                <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-vi="Link mới">New link</button><button class="btn ghost sm danger" data-vi="Rút lại">Withdraw</button></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sbar"><span class="live-tag">live</span><span>3 users · 2 devices</span><span class="grow"></span><span>hub.example.com</span><span>MCP /mcp</span></div>
+  </main>
+</div>
+
+<!-- "New link" dialog: the shipped dialog (plan 003), unchanged. The toast appears over the page behind it. -->
+<div class="overlay" data-state="new link,new link failed"><div class="dialog" role="dialog" aria-modal="true" style="width:min(520px,100%)">
+  <div class="panel-h"><h2 class="grow" data-vi="Link mời mới">New invitation link</h2></div>
+  <div class="panel-b col" style="gap:10px">
+    <p class="small" style="margin:0" data-vi="Link trước không còn dùng được. Gửi link này cho <b>qa.lead@example.com</b>.">The earlier link no longer works. Send this one to <b>qa.lead@example.com</b>.</p>
+    <div class="copy"><code>https://hub.example.com/join/inv_Tn4Vw8Lc2YhD</code><button class="btn sm"><svg class="icon s"><use href="#i-copy"/></svg><span data-vi="Copy">Copy</span></button></div>
+    <span class="xs muted" data-vi="Chỉ hiện một lần. Link dùng được một lần, chỉ cho qa.lead@example.com, hết hạn sau 7 ngày.">Shown once. It works once, only for qa.lead@example.com, and expires in 7 days.</span>
+  </div>
+  <div class="foot"><button class="btn ink" data-vi="Xong">Done</button></div>
+</div></div>
+
+<!-- The new part: one toast. Success is quiet and short; failure says what to do in one sentence. -->
+<div class="toast" role="status" data-state="sent"><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Đã gửi lời mời qua e-mail tới chi@example.com.">Invitation e-mailed to chi@example.com.</span></div>
+<div class="toast" role="status" data-state="new link"><svg class="icon s"><use href="#i-check"/></svg><span data-vi="Đã gửi link mới qua e-mail tới qa.lead@example.com.">New link e-mailed to qa.lead@example.com.</span></div>
+<div class="toast fail" role="alert" data-state="failed,new link failed"><svg class="icon s"><use href="#i-alert"/></svg><span data-vi="Không gửi được e-mail. Hãy tự gửi link cho người được mời.">Could not send the e-mail. Send the link yourself.</span><button class="btn ghost sm icon-only x" aria-label="Close"><svg class="icon s"><use href="#i-x"/></svg></button></div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
