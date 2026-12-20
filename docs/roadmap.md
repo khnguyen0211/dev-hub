@@ -16,6 +16,7 @@ The status word is copied from the first line of each plan's `requirements.md` (
 | 005 | [Folders from a push, files of builds and runs, project-rooted trees, errors that say why and how](../plans/005-project-trees-and-sub-folders/requirements.md) | 1 | In progress |
 | 006 | [Continuous deploy of main to production](../plans/006-continuous-deploy/requirements.md) | 1 | Waiting for owner check |
 | 007 | [Daily backups with an encrypted off-site copy](../plans/007-off-site-backups/requirements.md) | 1 | Waiting for owner check |
+| 008 | [Invitations sent by e-mail through Resend](../plans/008-invitation-email/requirements.md) | 2 | Waiting for approval |
 
 ## Backlog
 
@@ -38,8 +39,9 @@ Items not yet in a plan, by phase. A plan takes items from here.
   name the CLI's argument forms (plan 005 T14, `agent-user` read).
 
 ### Phase 2: Team
-- [ ] Teams of users given to projects together, audit log, admin screens (users, deactivation), e-mail delivery of
-  invitations and password reset. (Users, project roles and invitations moved to phase 1, plan 003, ADR 0011.)
+- [ ] Teams of users given to projects together, audit log, admin screens (users, deactivation), password reset (plan 009).
+- [ ] E-mail delivery of invitations: plan 008 (Resend; owner 2026-12-20).
+  (Users, project roles and invitations moved to phase 1, plan 003, ADR 0011.)
 
 ### Phase 3: External clients
 - [ ] Scoped API keys for apps, webhooks, summaries for cad-app.

@@ -1,7 +1,7 @@
 # Mockups for plan 008: invitations sent by e-mail (Resend)
 
-Status: **Waiting for review** (round 1).
-Plan: `plans/008-invitation-email/` (not written yet: the owner approves a mockup round first, `docs/workflow.md` step 3).
+Status: **Approved** (round 1; owner, 2026-12-20: "mockup hoàn toàn ổn, ko có gì để chê").
+Plan: `plans/008-invitation-email/` (written 2026-12-20, Waiting for approval). Differences the plan makes: tech-design D1 "Changed vs the mockup".
 
 ## Request
 
