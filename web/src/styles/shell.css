@@ -35,6 +35,9 @@
 /* ---- Details pane: header with a close button; a page without it is `.no-inspector` ---- */
 .inspector { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .inspector > .scroll { overflow-x: hidden; overflow-wrap: anywhere; }
+/* `anywhere` lets long names break, but a flex row must wrap whole items instead of squeezing a date to one character per line. */
+.inspector .row { flex-wrap: wrap; row-gap: 2px; }
+.inspector time { white-space: nowrap; }
 .inspector-h { padding: 0 6px 0 14px; }
 .ide.no-inspector { grid-template-columns: 272px minmax(0, 1fr); }
 .ide.blds.no-inspector { grid-template-columns: 340px minmax(0, 1fr); }
