@@ -17,8 +17,8 @@
 .panel:has(> .panel-flush) { display: flex; flex-direction: column; }
 .panel > .panel-flush { flex: 1 0 auto; }
 /* A command in an empty state: room for the whole line, wrapped rather than cut on a narrow screen */
-.empty .copy { max-width: 560px; margin: 14px auto 0; text-align: left; }
-.empty .copy code { color: var(--ink-2); overflow-wrap: anywhere; white-space: pre-wrap; }
+.empty .copy { max-width: 560px; margin: 14px auto 0; }
+.empty .copy code { align-content: center; color: var(--ink-2); overflow-wrap: anywhere; white-space: normal; }
 .empty .copy .btn { height: auto; width: 40px; }
 .tree .tree { padding: 0; }
 .flt > .with-icon, .flt > .input { flex: 1; }
