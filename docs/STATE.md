@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 10:07 (the invitation e-mail carries the DevHub brand; check --full and e2e green).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 10:36 (brand pushed; the sender name of the mail is still set in `.env`).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -30,10 +30,10 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-1. Owner: push `develop` and `main` (the push deploys the server change). Then plan 008 T12: runbook `deploy/CLAUDE.md` "E-mail (Resend)"
-   (domain Verified, key "Sending access", 3 lines in the VPS `.env` with the From name `DevHub <invite@dev-hub.cloud>`,
-   `sh scripts/prod/start.sh`, invite your own address, AC-9; look at the mark in the real client).
-2. Owner: in the local `.env`, change the From display name to `DevHub` if it still says `dev-hub` (the agent does not read `.env`).
+1. Owner: `main` is pushed (`886a7c7`) and invitations reach Gmail, but the sender still reads `dev-hub`: the name is `DEVHUB_MAIL_FROM` in the
+   server's `.env` (the agent may not edit `.env`). On the VPS in `~/dev-hub`: `sed -i '/^DEVHUB_MAIL_FROM=/s/dev-hub </DevHub </' .env`, then
+   `sh scripts/prod/start.sh`; the same line in the local `.env`, then restart the dev server.
+2. Owner: finish plan 008 T12 (runbook "E-mail (Resend)"): a new invitation shows `DevHub` as sender and the mark; AC-9.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.
 4. Owner: plan 005 T17 steps 6–7 (plugin 0.3.2, a push into `Logs/<ticket>/`, AC-10); plan 004 AC-5, AC-6, AC-8; then 004, 001, 002 `Done`.
 

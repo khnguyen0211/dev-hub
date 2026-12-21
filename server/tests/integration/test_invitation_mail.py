@@ -22,7 +22,7 @@ CHI = "chi@example.com"
 async def mail_hub(tmp_path: Path, resend_stub: ResendStub) -> AsyncIterator[Hub]:
     """An app whose mail service talks to the in-process stand-in of Resend (timeout 1 s, so failures are quick)."""
     settings = Settings(database_url=TEST_DB, data_dir=tmp_path, public_url="http://localhost", log_level="WARNING")
-    sender = ResendSender(KEY, resend_stub.url, "dev-hub <invite@example.com>", "devhub-server/test")
+    sender = ResendSender(KEY, resend_stub.url, "DevHub <invite@example.com>", "devhub-server/test")
     app = create_app(build_context(settings, mail=MailService(sender, timeout=1.0)))
     yield Hub(app)
     await app.state.ctx.db.dispose()
@@ -47,7 +47,7 @@ async def test_an_invitation_sends_one_mail_with_the_link_of_the_answer(mail_hub
     assert created["mail_status"] == "sent"
     (call,) = resend_stub.calls
     assert call.body["to"] == [CHI] and call.body["reply_to"] == ["an@example.com"]
-    assert call.body["from"] == "dev-hub <invite@example.com>"
+    assert call.body["from"] == "DevHub <invite@example.com>"
     assert "An Tran" in call.body["subject"] and "sample-project" in call.body["subject"]
     assert created["link"] in call.body["text"] and created["link"] in call.body["html"]
     assert call.headers["authorization"] == f"Bearer {KEY}"

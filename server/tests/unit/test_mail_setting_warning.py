@@ -24,7 +24,7 @@ def test_the_warning_names_the_wrong_setting_in_the_json_log(
 ) -> None:
     monkeypatch.setenv("DEVHUB_DATABASE_URL", "postgresql+asyncpg://x:y@127.0.0.1:1/z")
     monkeypatch.setenv("DEVHUB_MAIL_PROVIDER", "resend")
-    monkeypatch.setenv("DEVHUB_MAIL_FROM", "dev-hub <invite@example.com>")
+    monkeypatch.setenv("DEVHUB_MAIL_FROM", "DevHub <invite@example.com>")
     monkeypatch.setenv("DEVHUB_RESEND_API_KEY", "nope")
     get_settings.cache_clear()
     create_app()

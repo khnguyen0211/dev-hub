@@ -10,7 +10,7 @@ from app.infra.mail_senders import PROVIDERS, build_mail_sender
 from app.shared.ports import MailMessage
 
 KEY = "re_TestKeyNotReal_0123456789abcdef"
-GOOD = {"mail_provider": "resend", "mail_from": "dev-hub <invite@example.com>", "resend_api_key": KEY}
+GOOD = {"mail_provider": "resend", "mail_from": "DevHub <invite@example.com>", "resend_api_key": KEY}
 
 
 def settings(**values: object) -> Settings:

@@ -15,7 +15,7 @@ def sender(stub: ResendStub, **values: str) -> ResendSender:
     args = {
         "api_key": KEY,
         "api_url": stub.url,
-        "from_address": "dev-hub <invite@example.com>",
+        "from_address": "DevHub <invite@example.com>",
         "user_agent": "devhub-server/0.3.0",
     }
     return ResendSender(**{**args, **values})
@@ -29,7 +29,7 @@ def test_a_mail_is_one_post_with_the_headers_and_body_resend_needs(resend_stub: 
     assert call.headers["user-agent"] == "devhub-server/0.3.0"
     assert call.headers["content-type"] == "application/json"
     assert call.body == {
-        "from": "dev-hub <invite@example.com>",
+        "from": "DevHub <invite@example.com>",
         "to": ["chi@example.com"],
         "subject": "Hello",
         "text": "plain",
