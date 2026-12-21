@@ -61,7 +61,7 @@ until then the code still has machines (ADR 0006).
 
 | Term | Meaning |
 |---|---|
-| **DevHub** | The name people read in the web (ADR 0024): sentences, titles, the tab, the logo. One word. Comes from `PRODUCT_NAME` |
+| **DevHub** | The name people read in the web and in e-mails (ADR 0024): sentences, titles, the tab, the logo. One word. Comes from `PRODUCT_NAME` (web: `lib/product-name.ts`; e-mail: `invitations/mail_brand.py`) |
 | **`dev-hub`** | The repository, the folder, the MCP server name, `claude mcp add … dev-hub`, `/dev-hub:bind`, `.dev-hub.json`, the plugin and the domain: identifiers that users type or pick. `devhub` is the CLI. Never shown as the product's name |
 | **Baton** | The mark: an H whose legs run offset, with a baton between them |
 

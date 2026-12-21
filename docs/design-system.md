@@ -74,7 +74,10 @@ user keeps Tab for moving focus. Motion is in `styles/motion.css` (content rises
 - **Rail head:** the mark, then the name with the version line under it (`0.3.0 · <commit>` is never cut); the collapsed rail shows the mark only.
 - **Favicon** (`public/favicon.svg`): the same Baton with its own colours; a media query inside the SVG follows the browser's light or dark theme.
 - **Tab:** `DevHub - <page>` (`PageTitle`, EN and VI); never the project name.
-- **E-mail** (plan 008): no image and no web font are allowed there, so the name would be two bold words in the two colours, without the Baton.
+- **E-mail** (`server/app/modules/invitations/mail_brand.py`): no image and no web font are allowed there (plan 008), so the Baton is a
+  24 × 26 table of coloured cells, one per pixel run, and the name is "Dev" and "Hub" in the two colours, in a heavy system font, on one
+  baseline. A dark client gets the dark colours. Outlook on Windows gets the name only (it draws 1 px rows badly). Its edges are
+  slightly stepped; change the web mark and this bitmap together.
 
 ## Pages
 

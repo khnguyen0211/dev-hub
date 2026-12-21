@@ -58,6 +58,12 @@ Stop points (stop and ask the owner):
 - I10. `service_url_ok` refuses an unreadable port; `mail_checks.py` resolves relative imports and refuses other HTTP and SMTP clients outside
   `infra/mail_*.py`. Accepted as is: the toast region has both `aria-live` and item roles (a double announcement is possible; the live region
   is what keeps an open dialog from hiding it) and no pause on hover. Decided by: agent.
+- I11. The DevHub brand in the e-mail, before T12 (owner, 2026-12-21: the template still had the old format, icon and branding; ADR 0024,
+  `mockups/010-brand-presentation/HANDOFF.md` scope B). The handoff and mockup round 5 showed the name without the mark, saying the Baton
+  would need an image; it is drawn with table cells instead, so no image is loaded, and Outlook on Windows gets the name alone
+  (conditional comment). Files: `server/app/modules/invitations/mail_brand.py`, `server/app/modules/invitations/mail_content.py`,
+  `server/tests/unit/test_invitation_mail_brand.py`, `scripts/e2e_support/mail_stub.py`, `scripts/e2e_support/scenarios_mail.py`,
+  `.env.example`, `deploy/CLAUDE.md`. Not seen in a real mail client yet: T12 does it. Decided by: agent.
 
 ## 4. For a later plan
 - Plan 009: password reset and account verification (a token table, pages) — each is a message builder plus `ctx.mail.send`.

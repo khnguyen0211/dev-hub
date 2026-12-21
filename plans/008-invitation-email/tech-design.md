@@ -102,6 +102,9 @@ timeout). No retry, no idempotency key, no tags (D10.3).
 `build_invitation_mail(*, to, inviter_name, inviter_email, project, role, link, expires_at) -> MailMessage`:
 - Subject: `f"{inviter} invited you to {project} on dev-hub · {inviter} mời bạn vào {project}"`; `project` cut to 60 characters with
   `…`; control characters and line breaks removed from both names.
+- Changed: (2026-12-21, owner: the mail still carried the old brand; ADR 0024) the product is written **DevHub** in the subject, both
+  parts and the footer, and the head of the HTML part is the DevHub name with the Baton mark (`mail_brand.py`) instead of the three
+  blocks and `dev-hub`. Still no image and no web font (tasks.md I11).
 - Text: the plain layout of the mockup (EN, a rule line, VI, signature). HTML: the layout of
   `mockups/008-invitation-email/round-2/invitation-email.html` as inline-styled tables with a `prefers-color-scheme: dark`
   `<style>` and `<meta name="color-scheme" content="light dark">`; no image, no external font.

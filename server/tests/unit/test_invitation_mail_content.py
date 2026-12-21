@@ -24,7 +24,7 @@ def build(**values: str) -> MailMessage:
 def test_both_languages_and_both_parts_are_there() -> None:
     mail = build()
     assert mail.to == "chi@example.com" and mail.reply_to == "an@example.com"
-    assert mail.subject == "An Tran invited you to sample-project on dev-hub · An Tran mời bạn vào sample-project"
+    assert mail.subject == "An Tran invited you to sample-project on DevHub · An Tran mời bạn vào sample-project"
     assert "invited you to sample-project" in mail.text and "mời bạn vào sample-project" in mail.text
     assert mail.html is not None
     assert "Join sample-project" in mail.html and "Tham gia sample-project" in mail.html

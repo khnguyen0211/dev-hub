@@ -135,7 +135,7 @@ link). A mail that cannot be sent never fails an invitation: the web shows one r
    domain says **Verified** (Restart re-checks). Domains → the domain → Configuration: open and click tracking **off** (the default; a click
    tracker would rewrite the invitation link).
 2. **API Keys** → Create: permission **Sending access**, domain `dev-hub.cloud`. The key starts with `re_` and is shown once.
-3. On the VPS, `nano .env` (never paste the key in a chat): `DEVHUB_MAIL_PROVIDER=resend`, `DEVHUB_MAIL_FROM=dev-hub <invite@dev-hub.cloud>`,
+3. On the VPS, `nano .env` (never paste the key in a chat): `DEVHUB_MAIL_PROVIDER=resend`, `DEVHUB_MAIL_FROM=DevHub <invite@dev-hub.cloud>`,
    `DEVHUB_RESEND_API_KEY=re_…`. Then `sh scripts/prod/start.sh`.
 4. **Try it**: the web → a project → Users → invite a second address of yours. A green toast "Invitation e-mailed to …" and the mail arrives;
    in the mail client "show original" shows SPF, DKIM and DMARC as PASS.
@@ -145,7 +145,7 @@ link). A mail that cannot be sent never fails an invitation: the web shows one r
    `network` or `timeout` Resend cannot be reached. The invitation and its link exist anyway: copy the link from the page.
 6. **Off again**: empty `DEVHUB_MAIL_PROVIDER` in `.env`, `sh scripts/prod/start.sh`. No data to clean (the mail service keeps none).
 
-Before the domain is verified, `DEVHUB_MAIL_FROM=dev-hub <onboarding@resend.dev>` sends only to the e-mail of your own Resend account. On the
+Before the domain is verified, `DEVHUB_MAIL_FROM=DevHub <onboarding@resend.dev>` sends only to the e-mail of your own Resend account. On the
 owner's PC, `scripts/dev/start.ps1` copies the four `DEVHUB_MAIL_*` and `DEVHUB_RESEND_*` names from the repository `.env` into the dev
 server (a value is never printed); the e2e stack never uses them (it talks to its own stand-in inside the server container).
 

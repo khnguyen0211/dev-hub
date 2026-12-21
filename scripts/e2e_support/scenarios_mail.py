@@ -30,7 +30,8 @@ def s19_invitation_mail(w: World, stub: MailStub) -> None:
     call = sent[0]
     body = call["body"]
     expect(body["to"] == ["mia@example.com"] and body["from"] == FROM and body["reply_to"] == [w.admin_email], f"{body}")
-    expect(AN in body["subject"] and "mail-lab" in body["subject"], f"subject {body['subject']}")
+    subject = body["subject"]
+    expect(AN in subject and "mail-lab" in subject and "on DevHub" in subject, f"subject {subject}")
     expect(call["headers"]["authorization"] == f"Bearer {KEY}", "the key goes in the Authorization header")
     expect(call["headers"]["user-agent"].startswith("devhub-server/"), f"user agent {call['headers']['user-agent']}")
     expect(made["link"] in body["text"] and made["link"] in body["html"], "the link of the answer is in both parts")

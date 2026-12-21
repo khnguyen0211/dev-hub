@@ -3,13 +3,15 @@
 One fixed template, English then Vietnamese, HTML and plain text. Only the project name, the inviter's display name, the
 role, the link and the expiry are inserted; names are cleaned (no control characters, cut) and escaped in the HTML, and
 the inviter writes no text. The layout is the approved mockup (`mockups/008-invitation-email/round-2/`): inline styles,
-no image, no external font, no tracking. No I/O here: the caller passes every value in.
+no image, no external font, no tracking; the head is the DevHub brand (`mail_brand.py`). No I/O here: the caller passes
+every value in.
 """
 
 import html
 import unicodedata
 from datetime import UTC, datetime
 
+from app.modules.invitations.mail_brand import DARK_RULES, PRODUCT_NAME, mail_lockup
 from app.shared.ports import MailMessage
 
 PROJECT_MAX = 60
@@ -50,7 +52,7 @@ def build_invitation_mail(
     who, name = clean(inviter_name, NAME_MAX), clean(project, PROJECT_MAX)
     can_en, can_vi = ABILITY.get(role, ABILITY["member"])
     date_en, date_vi = _dates(expires_at)
-    subject = f"{who} invited you to {name} on dev-hub · {who} mời bạn vào {name}"
+    subject = f"{who} invited you to {name} on {PRODUCT_NAME} · {who} mời bạn vào {name}"
     return MailMessage(
         to=to,
         subject=subject,
@@ -63,7 +65,7 @@ def build_invitation_mail(
 def _text(
     to: str, who: str, name: str, role: str, link: str, can_en: str, can_vi: str, date_en: str, date_vi: str
 ) -> str:
-    return f"""{who} invited you to {name} on dev-hub.
+    return f"""{who} invited you to {name} on {PRODUCT_NAME}.
 
 You can join as a {role}: {can_en}.
 Claude Code on your computers will work on this project with the user you create.
@@ -81,7 +83,7 @@ If you did not expect this, ignore this e-mail: nothing happens until you create
 
 ----------------------------------------------------------------
 
-{who} mời bạn vào {name} trên dev-hub.
+{who} mời bạn vào {name} trên {PRODUCT_NAME}.
 
 Bạn tham gia với vai trò {role}: {can_vi}.
 Claude Code trên máy của bạn sẽ làm việc với project này bằng user bạn tạo.
@@ -93,7 +95,7 @@ Link dùng được một lần và chỉ cho {to}, hết hạn ngày {date_vi}.
 Nếu bạn không mong đợi e-mail này, hãy bỏ qua: sẽ không có gì xảy ra cho đến khi bạn tạo user.
 
 --
-Sent by dev-hub for {who}. Replies go to the person who invited you.
+Sent by {PRODUCT_NAME} for {who}. Replies go to the person who invited you.
 """
 
 
@@ -103,14 +105,8 @@ DARK = (
     "@media (prefers-color-scheme: dark){.bg{background:#0E0F11!important}"
     ".card{background:#1A1B1F!important;border-color:#2E3035!important}.ink{color:#ECEAE3!important}"
     ".muted{color:#8F8C84!important}.btn{background:#ECEAE3!important;color:#16171A!important}"
-    ".acc{color:#45C7C3!important}.rule{border-color:#2E3035!important}}"
-)
-MARK = (
-    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr>'
-    '<td width="6" height="11" bgcolor="#0A7C83" style="font-size:0;line-height:0">&nbsp;</td><td width="2"></td>'
-    '<td width="5" height="18" bgcolor="#16171A" style="font-size:0;line-height:0">&nbsp;</td><td width="2"></td>'
-    '<td width="6" height="11" bgcolor="#C24A17" style="font-size:0;line-height:0">&nbsp;</td>'
-    f'<td class="ink" style="padding-left:8px;font:bold 15px {MONO}">dev-hub</td></tr></table>'
+    ".acc{color:#45C7C3!important}.rule{border-color:#2E3035!important}"
+    f"{DARK_RULES}}}"
 )
 
 
@@ -183,9 +179,9 @@ def _html(
         '<table role="presentation" width="560" cellpadding="0" cellspacing="0" class="card" '
         f'style="max-width:560px;width:100%;background:#FBFAF6;border:{RULE}"><tr>'
         '<td class="ink" style="padding:24px 28px">'
-        f'{MARK}{english}<hr class="rule" style="border:0;border-top:{RULE};margin:22px 0">{vietnamese}'
+        f'{mail_lockup()}{english}<hr class="rule" style="border:0;border-top:{RULE};margin:22px 0">{vietnamese}'
         "</td></tr></table>"
         '<p class="muted" style="max-width:560px;margin:14px auto 0;font-size:12px;color:#6A6862;text-align:center">'
-        f"Sent by dev-hub for {e(who)}. Replies go to the person who invited you.</p>"
+        f"Sent by {PRODUCT_NAME} for {e(who)}. Replies go to the person who invited you.</p>"
         "</td></tr></table></body></html>"
     )

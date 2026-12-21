@@ -14,7 +14,7 @@ from typing import Any
 
 PORT = 8025
 KEY = "re_e2e_not_a_real_key_0000000000"  # shaped like a key, not one
-FROM = "dev-hub <invite@example.com>"
+FROM = "DevHub <invite@example.com>"
 URL = f"http://127.0.0.1:{PORT}"
 SCRIPT = Path(__file__).with_name("resend_stub.py")
 # argv: path, method, body. Runs in the container, which has only the standard library.
