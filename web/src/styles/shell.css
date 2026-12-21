@@ -4,7 +4,11 @@
 /* ---- Rail: one width everywhere (the IDE pages used to shrink it, which made the brand and version wrap) ---- */
 .app:has(> .rail.collapsed) { --rail-w: 60px; }
 .app { transition: grid-template-columns .18s ease; }
-.rail { overflow-x: hidden; }
+.rail { overflow-x: hidden; height: 100dvh; } /* dvh: a phone's toolbars must not cover the foot */
+/* The head (brand, project) and the foot (collapse, theme, user) stay put; only the menu between them scrolls (owner, 2026-12-21).
+   On a window too low even for that (under about 370 px) the whole rail scrolls again, so nothing is out of reach. */
+.rail > .brand, .rail > .ws, .rail > .rail-foot { flex: none; }
+.rail-scroll { flex: 1; min-height: 96px; overflow: hidden auto; }
 .brand { min-width: 0; white-space: nowrap; }
 .brand b { flex: none; }
 .brand .ver { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -49,7 +49,7 @@ Dark theme: the same names under `[data-theme="dark"]`; the theme follows the sy
 
 Layout (`components/layout/`): `AppShell` (rail + main; IDE pages fill the viewport and show the `StatusBar`),
 `Rail` (project picker, pages with counts, roadmap, theme and language, the signed-in owner; one width on every
-page, collapsible to icons (`dh-rail-collapsed`); signing out asks first, `SignOutDialog`), `TopBar` (breadcrumbs
+page; the brand and picker at the top and the foot are fixed and only the menu scrolls; collapsible to icons (`dh-rail-collapsed`); signing out asks first, `SignOutDialog`), `TopBar` (breadcrumbs
 and page actions; the menu button on narrow screens).
 
 Responsive (`styles/shell.css`): under 760 px the rail is a drawer (button in the top bar, scrim, Escape and a page

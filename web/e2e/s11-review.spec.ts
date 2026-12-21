@@ -157,3 +157,13 @@ test("S11 an owner reviews every page", async ({ page }) => {
 
   expect(errors, "no page errors and no failed API calls").toEqual([]);
 });
+
+test("S11 a low window keeps the head and the foot of the menu in place", async ({ page }) => {
+  await page.setViewportSize({ width: 1240, height: 600 });
+  const rail = page.getByRole("complementary", { name: "Main navigation" });
+  const last = rail.getByRole("link", { name: /Harness registry/ });
+  await last.scrollIntoViewIfNeeded(); // only the menu scrolls to it
+  await expect(last).toBeInViewport({ ratio: 1 });
+  const fixed = [rail.locator(".brand"), rail.getByRole("button", { name: "Switch project" }), rail.getByRole("button", { name: "Sign out" })];
+  for (const part of fixed) await expect(part).toBeInViewport({ ratio: 1 });
+});

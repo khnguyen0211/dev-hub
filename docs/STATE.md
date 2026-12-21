@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 10:36 (brand pushed; the sender name of the mail is still set in `.env`).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 11:00 (the menu's head and foot are fixed, only the pages scroll).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -15,6 +15,8 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - **DevHub brand** (ADR 0024): web (`df72803`) and the invitation e-mail (`invitations/mail_brand.py`, plan 008 I11: the Baton drawn with table
   cells, no image; Outlook on Windows shows the name only). Rendered in Chromium light, dark and 390 px; **no real mail client yet** (T12).
   **Not changed (owner: UI and web only):** server error prose, plugin `displayName`, the CLI sign-in page title (`loopback.py`).
+- **Menu (owner, 2026-12-21):** brand and picker fixed at the top, the foot at the bottom, only the pages between scroll (`rail-scroll`, `100dvh`);
+  checked from 360×640 to 3840×2160; not on a real phone or tablet. On a 27" screen the content pages keep a narrow left column (unchanged).
 - **Web fixes (owner, 2026-12-21):** a wide table in a stretched panel scrolls at the panel's bottom edge; with no build or run the command is in the middle
   section with a copy icon (`CopyField iconOnly`). `check.py --full` and `e2e.py` green.
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox test, image build) green on a push
@@ -30,10 +32,9 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-1. Owner: `main` is pushed (`886a7c7`) and invitations reach Gmail, but the sender still reads `dev-hub`: the name is `DEVHUB_MAIL_FROM` in the
-   server's `.env` (the agent may not edit `.env`). On the VPS in `~/dev-hub`: `sed -i '/^DEVHUB_MAIL_FROM=/s/dev-hub </DevHub </' .env`, then
-   `sh scripts/prod/start.sh`; the same line in the local `.env`, then restart the dev server.
-2. Owner: finish plan 008 T12 (runbook "E-mail (Resend)"): a new invitation shows `DevHub` as sender and the mark; AC-9.
+1. Owner: push `develop` and `main` (deploys the menu fix).
+2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new
+   invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.
 4. Owner: plan 005 T17 steps 6–7 (plugin 0.3.2, a push into `Logs/<ticket>/`, AC-10); plan 004 AC-5, AC-6, AC-8; then 004, 001, 002 `Done`.
 
@@ -54,7 +55,6 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; also remove the CI key and environment).
 
 ## Recent decisions
-- Owner 2026-12-21: the e-mail must carry the new brand too. Agent: the Baton as table cells (plan 008 I11).
-- Owner 2026-12-21: DevHub with the Baton mark and the T2 wordmark, web only for now, a handoff instead of a plan (ADR 0024). Agent: Syne 800 self-hosted,
+- Owner 2026-12-21: the e-mail too (agent: the Baton as table cells, plan 008 I11). DevHub with the Baton mark and the T2 wordmark, web only for now, a handoff instead of a plan (ADR 0024). Agent: Syne 800 self-hosted,
   the version line under the name in the rail, a title per route.
 - Earlier: plan 008 scope, mail only a sender (ADR 0023, 2026-12-20); backups and CI/CD (ADR 0017–0019, 2026-12-19).

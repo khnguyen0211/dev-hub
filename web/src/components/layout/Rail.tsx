@@ -1,5 +1,5 @@
 // Left rail: brand, project picker, the project pages with counts, my invitations and devices, the roadmap, theme
-// and language, the signed-in user.
+// and language, the signed-in user. The brand, the picker and the foot stay in place; only the menu scrolls.
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { useMyDevices } from "../../api/use-devices";
@@ -63,22 +63,24 @@ export function Rail({ projects, current }: { projects: ProjectSummary[]; curren
         <span className="brand-text"><Wordmark /><span className="ver" title={version?.title}>{version?.text ?? ""}</span></span>
       </a>
       <ProjectPicker projects={projects} current={current} />
-      <nav className="nav nav-group" aria-label={t("Pages", "Trang")}>
-        {items.map((item) => <RailItem key={item.to} item={item} />)}
-      </nav>
-      <nav className="nav nav-group" aria-label={t("You", "Bạn")}>
-        <div className="head"><span className="lbl">{t("You", "Bạn")}</span></div>
-        {mine.map((item) => <RailItem key={item.to} item={item} />)}
-      </nav>
-      <nav className="nav nav-group road" aria-label={t("Roadmap", "Lộ trình")}>
-        <div className="head"><span className="lbl">{t("Roadmap", "Lộ trình")}</span></div>
-        {[["2", "Team", "Nhóm"], ["3", "Apps & API", "Ứng dụng & API"], ["4", "Knowledge search", "Tìm tri thức"],
-          ["5", "Harness registry", "Kho harness"]].map(([n, en, vi]) => (
-          <NavLink key={n} to={`/roadmap#phase-${n}`} className="item" title={t(en!, vi!)}>
-            <span className="ph">{n}</span><b className="txt">{t(en!, vi!)}</b>
-          </NavLink>
-        ))}
-      </nav>
+      <div className="rail-scroll">
+        <nav className="nav nav-group" aria-label={t("Pages", "Trang")}>
+          {items.map((item) => <RailItem key={item.to} item={item} />)}
+        </nav>
+        <nav className="nav nav-group" aria-label={t("You", "Bạn")}>
+          <div className="head"><span className="lbl">{t("You", "Bạn")}</span></div>
+          {mine.map((item) => <RailItem key={item.to} item={item} />)}
+        </nav>
+        <nav className="nav nav-group road" aria-label={t("Roadmap", "Lộ trình")}>
+          <div className="head"><span className="lbl">{t("Roadmap", "Lộ trình")}</span></div>
+          {[["2", "Team", "Nhóm"], ["3", "Apps & API", "Ứng dụng & API"], ["4", "Knowledge search", "Tìm tri thức"],
+            ["5", "Harness registry", "Kho harness"]].map(([n, en, vi]) => (
+            <NavLink key={n} to={`/roadmap#phase-${n}`} className="item" title={t(en!, vi!)}>
+              <span className="ph">{n}</span><b className="txt">{t(en!, vi!)}</b>
+            </NavLink>
+          ))}
+        </nav>
+      </div>
       <div className="rail-foot">
         <button type="button" className="rail-toggle" aria-expanded={!collapsed}
           aria-label={collapsed ? t("Expand menu", "Mở rộng menu") : t("Collapse menu", "Thu gọn menu")} title={`${collapsed ? t("Expand menu", "Mở rộng menu") : t("Collapse menu", "Thu gọn menu")} (Tab)`} onClick={() => setCollapsed(!collapsed)}>
