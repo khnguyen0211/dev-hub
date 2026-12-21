@@ -35,8 +35,8 @@ Dark theme: the same names under `[data-theme="dark"]`; the theme follows the sy
 | `Input`, `Seg` | Fields (label, hint, icon) and one-of-few choices (filters, theme, language) |
 | `Chip`, `StatusChip` | Short facts; `sq` for counts and refusals; status uses pass/fail/wait |
 | `WhoTag`, `DeviceTag` | Who did it: the user's initials and name, then `@ device` with its square (teal for an owner's device, orange for a member's, dashed when revoked); splits the server's label `"An Tran @ dev-pc"` |
-| `CopyField` | A command or link to copy (invitation links, `claude mcp add`); stays selectable when the clipboard is unavailable |
-| `Panel`, `KeyValue`, `DataTable` | Sections, label/value lists, tables with keyboard row selection |
+| `CopyField` | A command or link to copy (invitation links, `claude mcp add`); stays selectable when the clipboard is unavailable; `iconOnly` for a command in an empty state (Builds and Runs with no record: in the middle section, never in the tree column) |
+| `Panel`, `KeyValue`, `DataTable` | Sections, label/value lists, tables with keyboard row selection; a `flush` panel stretched by its row gives the spare height to its body, so a wide table scrolls at the panel's bottom edge |
 | `Tree` | Files and runs explorers: folders first, keyboard reachable, filter by name |
 | `LineageChip` | files rN → build → run links in a viewer bar |
 | `CodeView` | Numbered text lines; marks ERROR/WARN, gap markers, highlight of a filter term; text only |

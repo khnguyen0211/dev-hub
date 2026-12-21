@@ -9,6 +9,7 @@ import { TopBar } from "../../components/layout/TopBar";
 import { StatusChip } from "../../components/ui/Chip";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import type { MenuEntry } from "../../components/ui/ContextMenu";
+import { CopyField } from "../../components/ui/CopyField";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { FileKindPanel } from "../../components/ui/FileKindPanel";
@@ -67,14 +68,17 @@ export function RunsPage() {
             onSelect={(n, name) => { if (name) openFile(n, name); else select(n); }}
             placeholder={runs.isPending ? <Skeleton lines={6} />
               : runs.isError ? <ErrorState error={runs.error} onRetry={() => runs.refetch()} />
-              : runs.data.runs.length === 0 ? (
-                <EmptyState icon="terminal" title={t("No runs", "Không có run")}>
-                  <code>devhub push-run smoke --build 1.0.0 service.log env.json</code>
-                </EmptyState>
-              ) : undefined} />
+              : runs.data.runs.length === 0 ? <p className="small muted" style={{ padding: "18px 14px" }}>{t("No runs", "Không có run")}</p>
+              : undefined} />
         </section>
         <section className="viewer" aria-label={t("Run", "Run")}>
-          {number === undefined ? null : detail.isPending ? <Skeleton lines={10} />
+          {number === undefined ? (runs.data?.runs.length === 0 && (show === "all" ? (
+              <EmptyState icon="terminal" title={t("No runs yet", "Chưa có run")}>
+                <p>{t("A run appears here once the test machine pushes one.", "Run sẽ hiện ở đây khi máy test push.")}</p>
+                <CopyField iconOnly label={t("Command", "Lệnh")} value="devhub push-run smoke --build 1.0.0 service.log env.json" />
+              </EmptyState>
+            ) : <EmptyState icon="terminal" title={t("No run matches this filter", "Không có run khớp bộ lọc")} />))
+            : detail.isPending ? <Skeleton lines={10} />
             : detail.isError ? <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
             : run && (
               <>

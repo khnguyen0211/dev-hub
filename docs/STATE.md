@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 01:36 (the web shows DevHub: Baton mark, T2 wordmark, a tab title per page; e2e green; the e-mail brand step is next).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 07:57 (two web fixes: panel scroll bar, commands of empty Builds and Runs; e2e green; the e-mail brand step is next).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -12,10 +12,10 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for owner check; T1–T11 done, T12 (production) is the owner's.
 
 ## Now
-- **DevHub brand** (ADR 0024; mockup `mockups/010-brand-presentation/`, instructions `HANDOFF.md`): the web shows **DevHub** (`PRODUCT_NAME`), the Baton mark
-  and the T2 wordmark (Syne 800, `@fontsource/syne` 5.3.1); the tab reads `DevHub - <page>`; the favicon follows the browser theme; the rail's version
-  line sits under the name. Built in `df72803`; `check.py --full` and `e2e.py` (S1–S19, 6 browser tests) green. **Not changed:** the invitation e-mail
-  (`mail_content.py` still says `dev-hub`), server prose, plugin `displayName`: handoff scopes B and D.
+- **DevHub brand** (ADR 0024; `mockups/010-brand-presentation/HANDOFF.md`): the web shows **DevHub** (Baton mark, T2 wordmark, tab title, favicon), `df72803`.
+  **Not changed:** the invitation e-mail (still `dev-hub` with the old mark), server prose, plugin `displayName`.
+- **Web fixes (owner, 2026-12-21):** a wide table in a stretched panel scrolls at the panel's bottom edge; with no build or run the command is in the middle
+  section with a copy icon (`CopyField iconOnly`). `check.py --full` and `e2e.py` green.
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox test, image build) green on a push
   to `main` → `deploy.yml` → `deploy_changes.py` (skips when nothing production runs changed) → forced command `devhub-ci-deploy` (= `ci_deploy.sh`) →
   the target commit's `update.sh` (ff, backup, build, start; previous images again when a start fails, schema unchanged) → `smoke_prod.py --commit`.
@@ -30,8 +30,8 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-1. Agent, **before the owner's plan 008 T12**: the e-mail step of `mockups/010-brand-presentation/HANDOFF.md` scope B (subject, text, footer, header words, the
-   unit test, `mail_stub.py:17`, runbook From name `DevHub <…>`), after the owner answers O2–O6 or accepts the defaults.
+1. Agent, **before plan 008 T12**: the e-mail step of the handoff (scope B), plus `.env.example:59-60` and the CLI sign-in page title (`loopback.py`, plugin
+   0.3.3), which the handoff misses. Wait for the owner on O2 (Baton image in the e-mail) and O4, or their go with the defaults.
 2. Owner: push `develop` and `main`. Then plan 008 T12: runbook `deploy/CLAUDE.md` "E-mail (Resend)" (domain Verified, key "Sending access", 3 lines in the
    VPS `.env` with the From name `DevHub <invite@dev-hub.cloud>`, `sh scripts/prod/start.sh`, invite your own address, AC-9).
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.

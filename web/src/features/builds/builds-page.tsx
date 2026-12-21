@@ -13,6 +13,7 @@ import { HelpPopover } from "../../components/ui/HelpPopover";
 import { Input } from "../../components/ui/Input";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { CopyField } from "../../components/ui/CopyField";
 import type { MenuEntry } from "../../components/ui/ContextMenu";
 import { InspectorPane, useInspector } from "../../components/ui/InspectorPane";
 import { KeyValue } from "../../components/ui/KeyValue";
@@ -86,12 +87,7 @@ export function BuildsPage() {
               {builds.isPending ? <Skeleton lines={6} />
                 : builds.isError ? <ErrorState error={builds.error} onRetry={() => builds.refetch()} />
                 : builds.data.length === 0 ? (
-                  <div style={{ padding: "18px 14px" }} className="small muted">
-                    <b style={{ color: "var(--ink)" }}>{t("No builds yet", "Chưa có build")}</b>
-                    <p className="xs" style={{ marginTop: 6 }}>{t("Publish one file, several files or a zip. A folder: zip it first.",
-                      "Publish một file, nhiều file hoặc một file zip. Folder: nén thành zip trước.")}</p>
-                    <pre className="code" style={{ marginTop: 6 }}>devhub publish-build 1.0.0 out/Setup.exe out/notes.md</pre>
-                  </div>
+                  <p className="small muted" style={{ padding: "18px 14px" }}>{t("No builds yet", "Chưa có build")}</p>
                 ) : (
                   <Tree label={t("Builds", "Build")} nodes={nodes} filter={filter} selectFolders onSelect={onSelect} menu={menu}
                     selected={selected ? `b:${selected}${file ? `/${file.name}` : ""}` : undefined} />
@@ -105,7 +101,14 @@ export function BuildsPage() {
         </section>
         <section className="viewer" aria-label="Build">
           {!selected ? (builds.data?.length === 0
-              ? <EmptyState icon="box" title={t("No builds yet", "Chưa có build")}>{t("A build appears here once the dev machine publishes one.", "Build sẽ hiện ở đây khi máy dev publish.")}</EmptyState>
+              ? (
+                <EmptyState icon="box" title={t("No builds yet", "Chưa có build")}>
+                  <p>{t("A build appears here once the dev machine publishes one.", "Build sẽ hiện ở đây khi máy dev publish.")}</p>
+                  <p>{t("Publish one file, several files or a zip. A folder: zip it first.",
+                    "Publish một file, nhiều file hoặc một file zip. Folder: nén thành zip trước.")}</p>
+                  <CopyField iconOnly label={t("Command", "Lệnh")} value="devhub publish-build 1.0.0 out/Setup.exe out/notes.md" />
+                </EmptyState>
+              )
               : <EmptyState icon="box" title={t("No build selected", "Chưa chọn build")}>{t("Pick a build on the left to see its files and runs.", "Chọn một build bên trái để xem tệp và run.")}</EmptyState>) : detail.isPending ? <Skeleton lines={8} />
             : detail.isError ? <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
             : build && (file

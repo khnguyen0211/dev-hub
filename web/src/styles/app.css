@@ -12,6 +12,14 @@
 .tbl td { white-space: nowrap; }
 .tbl td.wrap, .tbl td .wrap { white-space: normal; }
 .panel-flush { overflow-x: auto; }
+/* A panel stretched by its dashboard row gives the spare height to its flush body, so a wide table's scroll bar sits at
+   the bottom edge of the panel, not under its last row. */
+.panel:has(> .panel-flush) { display: flex; flex-direction: column; }
+.panel > .panel-flush { flex: 1 0 auto; }
+/* A command in an empty state: room for the whole line, wrapped rather than cut on a narrow screen */
+.empty .copy { max-width: 560px; margin: 14px auto 0; text-align: left; }
+.empty .copy code { color: var(--ink-2); overflow-wrap: anywhere; white-space: pre-wrap; }
+.empty .copy .btn { height: auto; width: 40px; }
 .tree .tree { padding: 0; }
 .flt > .with-icon, .flt > .input { flex: 1; }
 .shelf-h .sel { margin-left: auto; height: 22px; font: 500 11.5px var(--mono); }
