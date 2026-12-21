@@ -28,7 +28,10 @@ Items not yet in a plan, by phase. A plan takes items from here.
 - [ ] OAuth connector (ADR 0006).
 - [ ] Resumable uploads; rename of folders and files; realtime web updates.
 - [x] Sub-folders from agents (found on production 2026-12-18): plan 005 (ADR 0013).
-- [ ] Rename and move folders (plan 005 risk "folders created by typos"; today an owner deletes empty ones).
+- [ ] Rename and move folders (plan 005 risk "folders created by typos"; today an owner deletes empty ones). Production
+  needed one on 2026-12-21 (`fanatec-core` `Logs` → `Tickets`, done in SQL: `docs/journal/2026-12-21-1110-prod-rename-logs-to-tickets.md`).
+- [ ] Idea, not approved (owner 2026-12-21): server instructions and tool docstrings say what to do when the CLI is not
+  installed, instead of naming `devhub` commands only (contract change). Notes: `docs/journal/2026-12-21-1200-ideas-mcp-plugin-cli-and-harness-integration.md`.
 - [ ] Describe the error envelope (`cause`, `fix`, `details.problems`) in the OpenAPI document (plan 005 risk; the
   web types it by hand in `lib/api.ts`).
 - [x] Continuous deploy: plan 006 (ADR 0017). Later: images built by Actions to GHCR when VPS builds get slow.
@@ -48,6 +51,10 @@ Items not yet in a plan, by phase. A plan takes items from here.
 
 ### Phase 4: Knowledge
 - [ ] Index harness knowledge from git repositories; search across projects.
+- [ ] Ideas, not approved (owner 2026-12-21, "chỉ tham khảo, chưa triển khai"), from using dev-hub with the
+  `fanatec-harness`: an inbox for agents (runs and plans not yet pulled); a ticket key on runs; search across runs
+  for an error signature; review from a pushed brief. Notes and open questions (company data on a personal VPS,
+  hosting after the Akamai trial): `docs/journal/2026-12-21-1200-ideas-mcp-plugin-cli-and-harness-integration.md`.
 
 ### Phase 5: Harness registry
 - [ ] Harness templates catalog; fork into a new project.
