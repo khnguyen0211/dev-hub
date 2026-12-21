@@ -62,6 +62,12 @@ export function countOf(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** A git commit as people read it: the first 7 hex digits, like `git log --oneline` (the full id goes in a title).
+ *  The server keeps what the publisher sent, 4 to 64 hex digits, so a full 40-digit SHA is common. */
+export function shortCommit(commit: string): string {
+  return commit.slice(0, 7);
+}
+
 export function initials(name: string): string {
   const parts = name.split(/[-\s_]+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "")).toUpperCase();

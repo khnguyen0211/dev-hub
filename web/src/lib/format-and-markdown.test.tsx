@@ -1,7 +1,7 @@
 // Display helpers and the safe Markdown renderer (stored text never becomes HTML).
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { absoluteTime, countOf, formatSize, initials, relativeTime } from "./format";
+import { absoluteTime, countOf, formatSize, initials, relativeTime, shortCommit } from "./format";
 import { headings, Markdown } from "./markdown";
 
 afterEach(cleanup);
@@ -22,6 +22,11 @@ describe("format", () => {
     expect(countOf(1, "file", "files")).toBe("1 file");
     expect(countOf(0, "file", "files")).toBe("0 files");
     expect(countOf(3, "tệp", "tệp")).toBe("3 tệp");
+  });
+  it("shortens a git commit to 7 digits and keeps a short one whole", () => {
+    expect(shortCommit("32189b6d64846bdcb373dbe67090903a8afb8a1f")).toBe("32189b6");
+    expect(shortCommit("9f2c1ab")).toBe("9f2c1ab");
+    expect(shortCommit("abcd")).toBe("abcd");
   });
   it("makes initials from names", () => {
     expect(initials("sample-project")).toBe("SP");

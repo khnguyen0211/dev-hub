@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 11:00 (the menu's head and foot are fixed, only the pages scroll).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-21 13:58 (the build chain shows a short commit; no cell spills into the next).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -17,7 +17,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   **Not changed (owner: UI and web only):** server error prose, plugin `displayName`, the CLI sign-in page title (`loopback.py`).
 - **Menu (owner, 2026-12-21):** brand and picker fixed at the top, the foot at the bottom, only the pages between scroll (`rail-scroll`, `100dvh`);
   checked from 360×640 to 3840×2160; not on a real phone or tablet. On a 27" screen the content pages keep a narrow left column (unchanged).
-- **Web fixes (owner, 2026-12-21):** a wide table in a stretched panel scrolls at the panel's bottom edge; with no build or run the command is in the middle
+- **Web fixes (owner, 2026-12-21):** the build chain shows a 7-digit commit (`shortCommit`, full id on hover) and cuts long text; a wide table in a stretched panel scrolls at the panel's bottom edge; with no build or run the command is in the middle
   section with a copy icon (`CopyField iconOnly`). `check.py --full` and `e2e.py` green.
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox test, image build) green on a push
   to `main` → `deploy.yml` → `deploy_changes.py` (skips when nothing production runs changed) → forced command `devhub-ci-deploy` (= `ci_deploy.sh`) →
@@ -32,7 +32,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-1. Owner: push `develop` and `main` (deploys the menu fix).
+1. Owner: push `develop` and `main` (deploys the menu and build chain fixes).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new
    invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.

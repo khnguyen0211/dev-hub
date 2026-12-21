@@ -20,7 +20,7 @@ import { KeyValue } from "../../components/ui/KeyValue";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { Tree } from "../../components/ui/Tree";
-import { absoluteTime, countOf, formatSize, shortDate, shortTime } from "../../lib/format";
+import { absoluteTime, countOf, formatSize, shortCommit, shortDate, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { treeFromBuilds } from "../../lib/tree-model";
 import { BuildDetail } from "./build-detail";
@@ -134,7 +134,9 @@ export function BuildsPage() {
                 <KeyValue tight items={[
                   [t("Published by", "Publish bởi"), <WhoTag who={build.published_by} />],
                   [t("At", "Lúc"), <time className="mono small" title={absoluteTime(build.created_at, lang)}>{shortTime(build.created_at, lang)}</time>],
-                  ["Commit", <span className="mono small">{build.git_commit ?? "–"}</span>],
+                  ["Commit", build.git_commit
+                    ? <span className="mono small" title={build.git_commit}>{shortCommit(build.git_commit)}</span>
+                    : <span className="mono small">–</span>],
                   [t("Files", "Tệp"), <span className="mono small">{build.revision !== null ? `r${build.revision}` : "–"}</span>],
                   [t("Kept", "Giữ lại"), <span className="small">{build.pinned ? t("pinned", "đã ghim") : t("while among the newest", "khi còn trong nhóm mới nhất")}</span>],
                 ]} />

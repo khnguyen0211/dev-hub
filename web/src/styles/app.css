@@ -60,3 +60,7 @@
 .brand .brand-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .brand .brand-text .ver { margin-left: 0; }
 .rail.collapsed .brand .brand-text { display: none; }
+/* The build chain (Builds page): a cell never spills into the next one. The commit is already shortened (lib/format.ts
+   shortCommit); a long build version or run name is cut with an ellipsis, the full text stays in the DOM. */
+.chain > div > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chain > div > b > .link { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: left; }

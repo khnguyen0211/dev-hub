@@ -6,7 +6,7 @@ import { usePinBuild } from "../../api/use-builds-runs";
 import { WhoTag } from "../../components/ui/WhoTag";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
-import { absoluteTime, countOf, formatSize, shortTime } from "../../lib/format";
+import { absoluteTime, countOf, formatSize, shortCommit, shortTime } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { buildFileUrl } from "./build-file-view";
 import { kindLabel } from "../../components/ui/FileKindPanel";
@@ -40,7 +40,10 @@ export function BuildDetail({ project, build, runs, canPin, onFile }: {
       <div className="scroll">
         <div className="bview">
           <div className="chain dev-c">
-            <div><span className="lbl">Commit</span><b>{build.git_commit ?? "–"}</b></div>
+            <div>
+              <span className="lbl">Commit</span>
+              {build.git_commit ? <b title={build.git_commit}>{shortCommit(build.git_commit)}</b> : <b>–</b>}
+            </div>
             <div>
               <span className="lbl">{t("Files", "Tệp")}</span>
               {build.revision !== null ? (
@@ -51,13 +54,13 @@ export function BuildDetail({ project, build, runs, canPin, onFile }: {
               <span className="xs muted">{t("revision at publish time", "revision lúc publish")}</span>
             </div>
             <div>
-              <span className="lbl">Build</span><b>{build.version}</b>
+              <span className="lbl">Build</span><b title={build.version}>{build.version}</b>
               <span className="xs muted">{countOf(build.files.length, t("file", "tệp"), t("files", "tệp"))} ·{formatSize(build.files.reduce((n, f) => n + f.size, 0))}</span>
             </div>
             <div style={runs.length > 0 ? { boxShadow: "inset 0 3px var(--test)" } : undefined}>
               <span className="lbl">Runs</span>
               {runs.length === 0 ? <b>–</b> : runs.slice(0, 3).map((r) => (
-                <b key={r.number}><button type="button" className="link mono"
+                <b key={r.number} title={r.name}><button type="button" className="link mono"
                   onClick={() => navigate(`/p/${project}/runs?run=${r.number}`)}>{r.name}</button></b>
               ))}
             </div>
