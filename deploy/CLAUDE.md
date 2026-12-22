@@ -192,7 +192,7 @@ tags the running images `devhub-server:previous` and `devhub-proxy:previous` and
 images again (`DEVHUB_START_NO_BUILD=1 start.sh`) and still reports the failure. After a good deploy it removes tags
 of older versions (`devhub-server:0.1.0`). Migrations
 run at server start. The image carries the commit it was built from (`DEVHUB_COMMIT`, plan 005 FR-16): `start.sh`
-stops unless `/api/v1/meta` answers the commit just pulled, and the web rail shows `0.3.0 · <commit>`. After the
+stops unless `/api/v1/meta` answers the commit just pulled, and the web rail shows `0.3.1 · <commit>`. After the
 update, from the PC: `python scripts/smoke_prod.py https://dev-hub.cloud --commit <commit>`.
 
 | `update.sh` stops with | Then |

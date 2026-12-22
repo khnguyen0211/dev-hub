@@ -24,7 +24,7 @@ services:
       context: ./server
       args:
         DEVHUB_COMMIT: "${DEVHUB_COMMIT:-}"  # the git commit, set by start.sh, update.sh and e2e.py (plan 005 FR-16)
-    image: devhub-server:0.3.0
+    image: devhub-server:0.3.1
     restart: unless-stopped
     depends_on:
       db:
@@ -65,7 +65,7 @@ services:
 
   proxy:
     build: ./web
-    image: devhub-proxy:0.3.0
+    image: devhub-proxy:0.3.1
     restart: unless-stopped
     depends_on:
       server:
