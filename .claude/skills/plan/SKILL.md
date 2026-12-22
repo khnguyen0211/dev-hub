@@ -30,6 +30,9 @@ Rules: `docs/workflow.md` sections 1–3. Templates: [requirements](templates/re
      task that adds the check, before the code it governs;
    - runtime: every page or header the plan adds is covered by a browser or HTTP check that reads errors
      (console, CSP, status), not only by a build.
+   - harness: compare the plan with `CLAUDE.md` (rules, Definition of Done), `docs/workflow.md` and the `.claude/rules/`
+     files of the areas it touches. On a conflict keep the better side, change the other one in the same commit, and
+     list both in `tasks.md` §3 (owner, 2026-12-23).
 6. **Register.** Status `Waiting for approval` in `requirements.md` and the same word in the plan table of
    `docs/roadmap.md`. `python scripts/check.py` green.
 7. **Report** (Vietnamese): the folder, a short summary, the decisions the owner must make, open questions

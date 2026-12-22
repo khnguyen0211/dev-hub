@@ -17,6 +17,7 @@ The status word is copied from the first line of each plan's `requirements.md` (
 | 006 | [Continuous deploy of main to production](../plans/006-continuous-deploy/requirements.md) | 1 | Waiting for owner check |
 | 007 | [Daily backups with an encrypted off-site copy](../plans/007-off-site-backups/requirements.md) | 1 | Waiting for owner check |
 | 008 | [The mail service (Resend) and the invitation e-mail](../plans/008-invitation-email/requirements.md) | 2 | Waiting for owner check |
+| 009 | [Fix the known issues and technical debt, with a safety net](../plans/009-fix-issues-and-technical-debt/requirements.md) | 1 | Approved |
 
 ## Backlog
 
@@ -42,7 +43,7 @@ Items not yet in a plan, by phase. A plan takes items from here.
   name the CLI's argument forms (plan 005 T14, `agent-user` read).
 
 ### Phase 2: Team
-- [ ] Teams of users given to projects together, audit log, admin screens (users, deactivation), password reset (plan 009).
+- [ ] Teams of users given to projects together, audit log, admin screens (users, deactivation), password reset (a later plan).
 - [ ] E-mail delivery of invitations: plan 008 (Resend; owner 2026-12-20).
   (Users, project roles and invitations moved to phase 1, plan 003, ADR 0011.)
 
@@ -55,6 +56,10 @@ Items not yet in a plan, by phase. A plan takes items from here.
   `fanatec-harness`: an inbox for agents (runs and plans not yet pulled); a ticket key on runs; search across runs
   for an error signature; review from a pushed brief. Notes and open questions (company data on a personal VPS,
   hosting after the Akamai trial): `docs/journal/2026-12-21-1200-ideas-mcp-plugin-cli-and-harness-integration.md`.
+
+- [ ] Ideas, parked (owner 2026-12-23, "ok các idea này cứ để sau đi"): a test request a developer sends with a build
+  and a tester answers with a run in a fixed format; the analysis of a ticket pushed as shared context; a recording of
+  what led to a failure, from both devices. After plan 009.
 
 ### Phase 5: Harness registry
 - [ ] Harness templates catalog; fork into a new project.

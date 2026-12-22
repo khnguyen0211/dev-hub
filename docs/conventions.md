@@ -1,7 +1,6 @@
 # Conventions
 
-Rules for code and tests. Stack-specific tool versions and commands are completed by plan 001 when the code
-exists; a section marked "set by plan 001" is not yet binding.
+Rules for code and tests. Tool versions are in `server/pyproject.toml` and `web/package.json`.
 
 ## All code
 
@@ -27,7 +26,8 @@ exists; a section marked "set by plan 001" is not yet binding.
 ## TypeScript (web)
 
 - Strict mode, no `any` without a comment saying why.
-- Files `kebab-case.ts(x)`; components `PascalCase`.
+- Files `kebab-case.ts(x)`; the shared components in `components/ui/` and `components/layout/` are one `PascalCase.tsx` file
+  each, named as the component.
 - Server state only through TanStack Query with the generated API client; no hand-written fetch to the API.
 - Tools (versions in `web/package.json`): TypeScript 6 (`tsc --noEmit`), ESLint 10 with typescript-eslint and
   react-hooks, Vitest + Testing Library (jsdom), Storybook, Playwright. Commands: `web/CLAUDE.md`.
