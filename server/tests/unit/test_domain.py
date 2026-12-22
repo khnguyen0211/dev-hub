@@ -10,8 +10,9 @@ from app.modules.projects import domain as projects
 from app.modules.projects.domain import Permission, Role
 from app.modules.users import domain as users
 from app.shared.content import Origin, wrap_content
+from app.shared.error_lines import is_error_line
 from app.shared.errors import InvalidInput
-from app.shared.text import count_lines, grep_lines, is_error_line, slice_lines
+from app.shared.text import count_lines, grep_lines, slice_lines
 
 
 @pytest.mark.parametrize("path", ["../x", "/abs", "a//b", "a\\b", "a/", "a/./b", "x\x01y"])

@@ -208,8 +208,8 @@ The web has the same rule in `web/src/lib/error-line.ts` with four expressions j
 
 **D5.6 Text in other encodings.** `DETECTORS = (archive_signature, utf32_bom, text_bom, utf16_without_bom, nul_bytes,
 utf8_text, ansi_text, fallback_binary)`. `CONTROL` = bytes 0–31 without 9, 10, 12, 13, 27.
-- `utf16_without_bom`: head cut to an even length, at least 8 bytes. One half of the byte pairs has no zero and no
-  `CONTROL` byte, and at least 70 % of the other half are zero. High half second: `utf-16-le`; first: `utf-16-be`.
+- `utf16_without_bom`: head cut to an even length, at least 8 bytes. At least 70 % of one half of the byte pairs are
+  zero, and the other half has no zero and no `CONTROL` byte next to those zeros (changed, `tasks.md` §3 T14). High half second: `utf-16-le`; first: `utf-16-be`.
 - `ansi_text`: no zero, no `CONTROL`, no byte 127, at most 30 % of the bytes above 127. Encoding `cp1252`.
 
 Measured: right on German text in both encodings; 1 of 5,794 Windows binaries (`dll`, `exe`, fonts, images, sounds) was

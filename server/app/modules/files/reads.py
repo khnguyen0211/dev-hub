@@ -16,6 +16,7 @@ from app.modules.files.schemas import (
     SearchOut,
     TreeOut,
 )
+from app.modules.files.search_lines import best_lines, search_terms
 from app.modules.files.service import FilesService
 from app.modules.projects.schemas import ProjectRef
 from app.modules.projects.service import ProjectsService
@@ -24,13 +25,12 @@ from app.shared.content_kind import ContentKind
 from app.shared.errors import InvalidInput, NotFound
 from app.shared.paging import clamp_limit, decode_cursor, encode_cursor
 from app.shared.ports import RawFile
-from app.shared.text import slice_lines
+from app.shared.text import count_lines, slice_lines
 
 if TYPE_CHECKING:
     from app.services import AppContext
 
 MAX_SLICE = 400
-SEARCH_LINES_PER_FILE = 3
 
 
 class FileReadsService:
@@ -100,7 +100,7 @@ class FileReadsService:
             )
         size = max(1, min(limit, MAX_SLICE))
         picked = slice_lines(found.text_content, from_line, size)
-        total = found.line_count or 0
+        total = count_lines(found.text_content)  # not the stored count: older code counted ends differently
         last = picked[-1][0] if picked else from_line - 1
         return LinesOut(
             path=found.path,
@@ -136,10 +136,10 @@ class FileReadsService:
             )
         at = await self.files.resolve_revision(ref, revision, build)
         size = clamp_limit(limit, default=20, maximum=50)
-        words = [w.strip('"').lower() for w in query.split() if not w.startswith("-") and w.strip('"')]
+        terms = search_terms(query)
         hits: list[SearchHit] = []
         for found in await self.repo.search(ref.id, at, query, size):
-            hits.extend(_matching_lines(found, words))
+            hits.extend(_matching_lines(found, terms))
             if len(hits) >= size:
                 break
         return SearchOut(revision=at, query=query, hits=hits[:size])
@@ -191,14 +191,9 @@ def _entry(version: FileVersion, author: str) -> FileEntry:
     )
 
 
-def _matching_lines(found: FileVersion, words: list[str]) -> list[SearchHit]:
-    hits: list[SearchHit] = []
-    for number, line in enumerate((found.text_content or "").splitlines(), start=1):
-        lowered = line.lower()
-        if words and any(w in lowered for w in words):
-            hits.append(SearchHit(path=found.path, version=found.version, line=number, text=line.strip()[:300]))
-            if len(hits) >= SEARCH_LINES_PER_FILE:
-                break
-    if not hits:
-        hits.append(SearchHit(path=found.path, version=found.version, line=1, text="(matched words spread over lines)"))
-    return hits
+def _matching_lines(found: FileVersion, terms: list[str]) -> list[SearchHit]:
+    def hit(line: int, text: str) -> SearchHit:
+        return SearchHit(path=found.path, version=found.version, line=line, text=text)
+
+    lines = best_lines(found.text_content or "", terms)
+    return [hit(n, line.strip()[:300]) for n, line in lines] or [hit(1, "(matched words spread over lines)")]

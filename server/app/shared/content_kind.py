@@ -2,9 +2,9 @@
 another binary (plan 005 D5.4, D10.5; check R3).
 
 `sniff(head)` runs `DETECTORS` in order on the first `SNIFF_BYTES` of a file; the first detector that answers wins.
-Archives are known by their signature and never opened (ADR 0015). Text is UTF-8 (with or without BOM) or UTF-16
-with a BOM; UTF-16 without a BOM and UTF-32 are binary, as are files with NUL bytes. A new kind is a `ContentKind`
-member and a detector here, nothing else.
+Archives are known by their signature and never opened (ADR 0015). Text is UTF-8 or UTF-16 (each with or without
+a BOM) or, when no other rule fits and nothing speaks for a binary, ANSI text read as cp1252 (ADR 0027). UTF-32 and
+other files with NUL bytes are binary. A new kind is a `ContentKind` member and a detector here, nothing else.
 """
 
 import codecs
@@ -41,6 +41,7 @@ ARCHIVE_SIGNATURES = (
     b"Rar!\x1a\x07",  # RAR 4 and 5
     b"\x1f\x8b",  # gzip (also .tar.gz)
 )
+NOT_IN_TEXT = frozenset(range(32)) - {9, 10, 12, 13, 27}  # tab, ends, form feed and escape (colours) are in logs
 TEXT = Sniffed(ContentKind.TEXT, "utf-8")
 ARCHIVE = Sniffed(ContentKind.ARCHIVE)
 BINARY = Sniffed(ContentKind.BINARY)
@@ -63,6 +64,19 @@ def text_bom(head: bytes) -> Sniffed | None:
     return None
 
 
+def utf16_without_bom(head: bytes) -> Sniffed | None:
+    """Windows tools write it: of each pair of bytes one is a character, the other mostly zero."""
+    head = head[: len(head) // 2 * 2]
+    if len(head) < 8:
+        return None
+    for characters, high, encoding in ((head[::2], head[1::2], "utf-16-le"), (head[1::2], head[::2], "utf-16-be")):
+        # Only next to a zero is a byte an ASCII character: the dash U+2013 ends in 0x13 and is text.
+        ascii_part = {c for c, h in zip(characters, high, strict=True) if h == 0}
+        if high.count(0) >= 0.7 * len(high) and not NOT_IN_TEXT.intersection(ascii_part):
+            return Sniffed(ContentKind.TEXT, encoding)
+    return None
+
+
 def nul_bytes(head: bytes) -> Sniffed | None:
     return BINARY if b"\x00" in head else None
 
@@ -75,11 +89,28 @@ def utf8_text(head: bytes) -> Sniffed | None:
     return TEXT
 
 
+def ansi_text(head: bytes) -> Sniffed | None:
+    """Text of an older Windows program: no control byte, and mostly ASCII. Which code page it was cannot be known;
+    cp1252 is right for western European text, and the file itself is never changed."""
+    if NOT_IN_TEXT.intersection(head) or 127 in head or sum(b > 127 for b in head) > 0.3 * len(head):
+        return None
+    return Sniffed(ContentKind.TEXT, "cp1252")
+
+
 def fallback_binary(_head: bytes) -> Sniffed | None:
     return BINARY
 
 
-DETECTORS: tuple[Detector, ...] = (archive_signature, utf32_bom, text_bom, nul_bytes, utf8_text, fallback_binary)
+DETECTORS: tuple[Detector, ...] = (
+    archive_signature,
+    utf32_bom,
+    text_bom,
+    utf16_without_bom,
+    nul_bytes,
+    utf8_text,
+    ansi_text,
+    fallback_binary,
+)
 
 
 def sniff(head: bytes) -> Sniffed:

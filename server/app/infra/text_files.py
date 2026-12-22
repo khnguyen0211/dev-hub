@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.shared.content_kind import SNIFF_BYTES, ContentKind, Sniffed, sniff
-from app.shared.text import is_error_line
+from app.shared.error_lines import is_error_line
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,5 +60,5 @@ async def scan_text_file(path: Path) -> TextScan:
 
 
 async def read_line_slice(path: Path, from_line: int, limit: int, grep: str | None) -> list[tuple[int, str]]:
-    """Lines of a stored text file, read in the encoding its first bytes show (UTF-8, UTF-8 with BOM, UTF-16)."""
+    """Lines of a stored text file, read in the encoding its first bytes show."""
     return await asyncio.to_thread(_slice, path, max(from_line, 1), limit, grep)

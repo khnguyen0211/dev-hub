@@ -10,7 +10,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check; T1–T17 done, deployed as `503f624`.
 **Plan 007** `plans/007-off-site-backups/`: Waiting for owner check; T1–T9 done, `backup-check` green on GitHub.
 **Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for owner check; T1–T11 done, T12 (production) is the owner's.
-**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): In progress. T1–T11 done: **release 1 (0.3.1) is merged, not pushed**; next T12. The pushes are the owner's (`tasks.md` §2; D8.4 first).
+**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): In progress. T1–T16 done: **release 1 (0.3.1, `9c35182`) is merged, not pushed**; next T17. The pushes are the owner's (`tasks.md` §2; D8.4 first).
 
 ## Now
 - **DevHub brand** (ADR 0024): web (`df72803`) and the invitation e-mail (`invitations/mail_brand.py`, plan 008 I11: the Baton drawn with table

@@ -50,6 +50,8 @@ export const UI_CASES: UiCase[] = [
     act: async (page) => {
       await page.getByRole("button", { name: /^(Folder|Thư mục)$/ }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
+      // The click may have scrolled the page behind the dialog, a little more or less each time.
+      await page.evaluate(() => document.querySelectorAll("*").forEach((el) => { el.scrollTop = 0; }));
     } },
   ...each("invitations", "/invitations", ["normal", "empty", "long", "error"]),
   ...each("devices", "/devices", ["normal", "empty", "long", "error"]),

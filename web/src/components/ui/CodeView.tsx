@@ -1,10 +1,10 @@
 // Numbered text lines (files and logs), rendered as text only, never HTML (rule web.md). Error lines are
 // marked, grep matches highlighted. Mockup `.logv`.
 import type { ReactNode } from "react";
+import { isErrorLine } from "../../lib/error-line";
 
 export type CodeLine = { n: number; text: string };
 
-const ERROR = /\b(ERROR|FATAL|Exception|Traceback)\b/;
 const WARN = /\bWARN(ING)?\b/;
 
 function highlight(text: string, needle?: string): ReactNode {
@@ -32,7 +32,7 @@ export function CodeView({ lines, highlightText, markLevels = true, label }: {
         // A gap marker where the shown lines skip numbers (filtered or paged logs).
         const previous = index > 0 ? lines[index - 1]!.n : 0;
         const gap = previous > 0 && line.n > previous + 1;
-        const level = markLevels ? (ERROR.test(line.text) ? "err" : WARN.test(line.text) ? "warn" : undefined) : undefined;
+        const level = markLevels ? (isErrorLine(line.text) ? "err" : WARN.test(line.text) ? "warn" : undefined) : undefined;
         return (
           <div key={line.n} style={{ display: "contents" }}>
             {gap ? <div className="sep">⋯</div> : null}

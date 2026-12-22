@@ -66,7 +66,10 @@ def _expected(error: IntegrityError, expected: tuple[str, ...]) -> bool:
     """Whether the violation is one the caller handles (by SQLSTATE); logs the constraint either way."""
     code = getattr(error.orig, "sqlstate", None)
     constraint = getattr(getattr(error.orig, "__cause__", None), "constraint_name", None)
-    log.info("integrity violation", extra={"sqlstate": code, "constraint": constraint, "handled": code in expected})
+    log.info(
+        "integrity violation",
+        extra={"fields": {"sqlstate": code, "constraint": constraint, "handled": code in expected}},
+    )
     return code in expected
 
 

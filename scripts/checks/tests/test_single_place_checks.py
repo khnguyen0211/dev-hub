@@ -48,6 +48,34 @@ class CasefoldTest(unittest.TestCase):
         self.assertEqual(sp.check_casefold(sp.NAMES, "k = p.casefold()\n"), [])
 
 
+class LineAndErrorRuleTest(unittest.TestCase):
+    ELSEWHERE = "server/app/modules/files/reads.py"
+
+    def test_splitting_or_counting_lines_elsewhere_fails(self) -> None:
+        for source in ("x = t.splitlines()\n", 'x = t.count("\\n")\n'):
+            self.assertEqual(len(sp.check_line_split(self.ELSEWHERE, source)), 1, source)
+            self.assertEqual(sp.check_line_split(sp.TEXT, source), [])
+
+    def test_other_counts_pass(self) -> None:
+        self.assertEqual(sp.check_line_split(self.ELSEWHERE, 'x = p.count("/")\ny = split_lines(t)\n'), [])
+
+    def test_a_second_error_rule_fails(self) -> None:
+        source = 'E = re.compile(r"\\b(ERROR|FATAL)\\b")\n'
+        self.assertEqual(len(sp.check_error_rule(self.ELSEWHERE, source)), 1)
+        self.assertEqual(sp.check_error_rule(sp.ERROR_LINES, source), [])
+        self.assertEqual(sp.check_error_rule(self.ELSEWHERE, 'x = "an ERROR of the user"\n'), [])
+
+
+class LogExtraTest(unittest.TestCase):
+    def test_extra_without_fields_fails(self) -> None:
+        for extra in ('{"code": 1}', '{"fields": {}, "code": 1}', "values"):
+            self.assertEqual(len(sp.check_log_extra("server/app/infra/db.py", f'log.info("x", extra={extra})\n')), 1, extra)
+
+    def test_fields_and_calls_that_do_not_log_pass(self) -> None:
+        for source in ('log.info("x", extra={"fields": {"code": 1}})\n', 'log.info("x")\n', 'router.post("/x", extra=1)\n'):
+            self.assertEqual(sp.check_log_extra("server/app/infra/db.py", source), [], source)
+
+
 class TreeRoleTest(unittest.TestCase):
     def test_second_tree_fails(self) -> None:
         source = '<ul className="tree" role="tree" aria-label="Runs">\n'

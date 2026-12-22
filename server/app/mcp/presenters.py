@@ -14,7 +14,7 @@ from app.modules.builds.schemas import BuildFileOut, BuildOut
 from app.modules.files.schemas import SearchOut
 from app.modules.runs.schemas import RunFileOut, RunOut, RunPage
 from app.shared.content import Origin, wrap_content
-from app.shared.text import number_lines
+from app.shared.text import number_lines, split_lines
 
 
 class SearchHitRef(BaseModel):
@@ -98,7 +98,7 @@ def _run(project: str, run: RunOut) -> McpRun:
             at=run.created_at,
             run=run.number,
         )
-        details = wrap_content(origin, number_lines(enumerate(text.splitlines(), start=1)))
+        details = wrap_content(origin, number_lines(enumerate(split_lines(text), start=1)))
     return McpRun(
         number=run.number,
         name=run.name,
@@ -128,7 +128,7 @@ def builds(project: str, items: list[BuildOut]) -> list[McpBuild]:
                 at=build.created_at,
                 revision=build.revision,
             )
-            notes = wrap_content(origin, number_lines(enumerate(build.notes.splitlines(), start=1)))
+            notes = wrap_content(origin, number_lines(enumerate(split_lines(build.notes), start=1)))
         result.append(
             McpBuild(
                 version=build.version,

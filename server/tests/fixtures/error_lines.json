@@ -1,0 +1,35 @@
+{
+  "error": [
+    "12:00 [error] boom",
+    "Error: x",
+    "2 tests FAILED",
+    "[  FAILED  ] Suite.Case",
+    "System.NullReferenceException: a",
+    "EXCEPTION at",
+    "ERROR x",
+    "FATAL y",
+    "Traceback (most recent call last):",
+    "ValueError: bad",
+    "level=error msg=x",
+    "{\"level\":\"error\"}",
+    "10:00 | Error | motor",
+    "error: cannot open",
+    "0 errors before, then ERROR code 5",
+    "ERROR: 0x80070005",
+    "CRITICAL temp"
+  ],
+  "not_error": [
+    "0 ERROR found",
+    "no errors",
+    "Errors: 0",
+    "errors=0, failed: 0",
+    "0 failed, 12 passed",
+    "ErrorHandler registered",
+    "error handling is enabled",
+    "set terror level",
+    "INFO ok",
+    "No exceptions thrown",
+    "error_count=0",
+    ""
+  ]
+}

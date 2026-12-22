@@ -14,9 +14,11 @@ CASES = {
     "archive_signature": (b"PK\x03\x04rest", Sniffed(ARCHIVE), b"plain"),
     "utf32_bom": (codecs.BOM_UTF32_LE + "a".encode("utf-32-le"), Sniffed(BINARY), codecs.BOM_UTF16_LE + b"a\x00"),
     "text_bom": (codecs.BOM_UTF8 + b"x", Sniffed(TEXT, "utf-8-sig"), b"x"),
+    "utf16_without_bom": ("log line".encode("utf-16-le"), Sniffed(TEXT, "utf-16-le"), b"MZ\x90\x00\x03\x00\x00\x00"),
     "nul_bytes": (b"a\x00b", Sniffed(BINARY), b"ab"),
     # b"A\xe9x": a broken character near the end that is not cut by the head's end (old rule took it as text)
     "utf8_text": ("ăâ".encode(), Sniffed(TEXT, "utf-8"), b"A\xe9x"),
+    "ansi_text": ("Störung".encode("cp1252"), Sniffed(TEXT, "cp1252"), b"St\xf6rung\x01"),
     "fallback_binary": (b"\xe9x", Sniffed(BINARY), None),
 }
 
@@ -63,8 +65,39 @@ def test_utf32_with_bom_is_binary_in_both_byte_orders() -> None:
     assert sniff(codecs.BOM_UTF32_BE + "hi".encode("utf-32-be")).kind is BINARY
 
 
-def test_utf16_without_bom_is_binary() -> None:
-    assert sniff("log line".encode("utf-16-le")).kind is BINARY  # NUL bytes
+GERMAN = "Prüfstand läuft, Störung an Motor 2: Überlast – Größe falsch\r\nERROR Kühlung\r\n"
+
+
+@pytest.mark.parametrize("codec", ["utf-16-le", "utf-16-be"])
+def test_utf16_without_bom_is_text(codec: str) -> None:
+    """A log of a Windows tool; the last byte may be cut (plan 009 FR-6)."""
+    for data in (GERMAN.encode(codec), GERMAN.encode(codec)[:-1]):
+        assert sniff(data) == Sniffed(TEXT, codec)
+    assert decode(GERMAN.encode(codec), codec) == GERMAN
+    assert sniff("log".encode(codec)).kind is BINARY  # six bytes are too few to tell
+
+
+def test_ansi_text_is_read_as_cp1252() -> None:
+    data = GERMAN.encode("cp1252")
+    assert sniff(data) == Sniffed(TEXT, "cp1252") and decode(data, "cp1252") == GERMAN
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x04\x00\x00\x00\x03\x00\x08\x06\x00\x00\x00",
+        b"MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00\xb8\x00\x00\x00\x00\x00\x00\x00@\x00\x00\x00",
+        b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01",
+        bytes(range(256)) * 8,
+        bytes((n * 7919) % 256 for n in range(4096)),
+        bytes(range(128, 256)) * 8,
+        b"\x00" * 64,
+        b"\x01\x00" * 64,
+    ],
+    ids=["png", "exe", "jpeg", "all bytes", "mixed bytes", "high bytes", "zeros", "small numbers"],
+)
+def test_binaries_stay_binary(head: bytes) -> None:
+    assert sniff(head).kind is BINARY
 
 
 def test_utf8_bom_is_dropped_by_its_codec() -> None:
@@ -81,8 +114,9 @@ def test_a_character_cut_at_the_sniff_boundary_is_still_text() -> None:
     assert sniff(data).kind is TEXT
 
 
-def test_invalid_utf8_in_the_middle_is_binary() -> None:
-    assert sniff(b"abc\xff\xfedef" + b"x" * 20).kind is BINARY
+def test_invalid_utf8_in_the_middle_is_binary_only_with_control_bytes() -> None:
+    assert sniff(b"abc\xff\xfe\x01def" + b"x" * 20).kind is BINARY
+    assert sniff(b"abc\xff\xfedef" + b"x" * 20) == Sniffed(TEXT, "cp1252")
 
 
 def test_only_the_head_is_looked_at() -> None:

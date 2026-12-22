@@ -126,3 +126,20 @@ async def test_names_are_refused_with_every_problem_and_nothing_is_stored(hub: H
     assert build.status_code == 422 and build.json()["error"]["details"]["problems"][0]["code"] == "invalid_name"
     assert (await dev.get(f"{P}/runs")).json()["runs"] == []
     assert (await dev.get(f"{P}/builds")).json() == []
+
+
+async def test_a_run_with_logs_of_windows_tools_is_read_and_counted(hub: Hub) -> None:
+    """FR-6: UTF-16 without a BOM and ANSI text are text: counted, read by lines and filtered."""
+    _, dev, test, _, _ = await standard_project(hub)
+    log = "Prüfstand läuft\r\nERROR Störung an Motor 2\r\nfertig\r\n"
+    sent = await push_run(
+        test, "windows", None, {"wide.log": log.encode("utf-16-le"), "ansi.log": log.encode("cp1252")}
+    )
+    assert sent.status_code == 201, sent.text
+    assert {f["name"]: (f["kind"], f["error_count"]) for f in sent.json()["files"]} == {
+        "ansi.log": ("text", 1),
+        "wide.log": ("text", 1),
+    }
+    for name in ("wide.log", "ansi.log"):
+        found = await dev.get(f"{P}/runs/1/files/{name}/lines", params={"grep": "störung"})
+        assert found.json()["lines"] == [{"n": 2, "text": "ERROR Störung an Motor 2"}], found.text

@@ -1,20 +1,19 @@
-"""Text helpers shared by files and runs: numbered slices and error-line detection. Whether bytes are text, and in
-which encoding, is decided by `shared/content_kind.py`."""
+"""Lines of text, shared by files, builds and runs: what a line is, how many there are, numbered slices (plan 009 D5.4).
+Whether bytes are text, and in which encoding, is decided by `shared/content_kind.py`; what an error line is, by
+`shared/error_lines.py`."""
 
-import re
+import io
 from collections.abc import Iterable
 
-ERROR_LINE = re.compile(r"\b(ERROR|FATAL|Exception|Traceback)\b")
 
-
-def is_error_line(line: str) -> bool:
-    return ERROR_LINE.search(line) is not None
+def split_lines(text: str) -> list[str]:
+    """The lines without their ends. `\\n`, `\\r\\n` and `\\r` end a line, as in a file opened as text
+    (`infra/text_files.py`); a form feed or U+2028, where `str.splitlines` cuts too, does not."""
+    return [line.removesuffix("\n") for line in io.StringIO(text, newline=None)]
 
 
 def count_lines(text: str) -> int:
-    if not text:
-        return 0
-    return text.count("\n") + (0 if text.endswith("\n") else 1)
+    return len(split_lines(text))
 
 
 def number_lines(lines: Iterable[tuple[int, str]]) -> str:
@@ -24,7 +23,7 @@ def number_lines(lines: Iterable[tuple[int, str]]) -> str:
 
 def slice_lines(text: str, from_line: int, limit: int) -> list[tuple[int, str]]:
     """Lines `from_line` (1-based) to `from_line + limit - 1` of `text`."""
-    lines = text.splitlines()
+    lines = split_lines(text)
     start = max(from_line, 1) - 1
     return [(start + i + 1, line) for i, line in enumerate(lines[start : start + limit])]
 

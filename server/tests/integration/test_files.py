@@ -6,6 +6,7 @@ from app.config import Settings
 from app.main import build_context, create_app
 from tests.integration.conftest import Hub
 from tests.integration.helpers import P, push, set_creates_folders, standard_project
+from tests.integration.migration_support import sql
 
 FLOW_V1 = b"# Firmware update flow\n\nR1 Send DISPLAY_CLEAR and wait for the ack.\n"
 FLOW_V2 = FLOW_V1 + b"R4 Never flash while the display is on; report ClearDisplayFailed.\n"
@@ -117,6 +118,41 @@ async def test_owner_deletes_file_as_new_revision(hub: Hub) -> None:
     assert len((await dev.get(f"{P}/tree", params={"revision": 1})).json()["files"]) == 1
     raw = await dev.get(f"{P}/files/raw", params={"path": "knowledge/flow.md", "revision": 1})
     assert raw.content == FLOW_V1 and raw.headers["content-disposition"].startswith("attachment")
+
+
+async def test_every_line_of_a_file_with_unusual_ends_is_reached(hub: Hub) -> None:
+    """FR-5: the total, the slices and the search count lines the same way, also for rows stored with another total."""
+    _, dev, _, _, _ = await standard_project(hub)
+    content = "one\ftwo\nthree\u2028still three\r\nfour\rfive needle\n".encode()
+    assert (await push(dev, {"bench-notes/ends.txt": (content, None)})).status_code == 200
+    for stored in (None, 9, 1):  # as pushed now, and as older code may have counted
+        if stored is not None:
+            await sql(f"update file_versions set line_count = {stored}")  # noqa: S608
+        seen, at = [], 1
+        while at is not None:
+            page = (
+                await dev.get(f"{P}/files/lines", params={"path": "bench-notes/ends.txt", "from": at, "limit": 1})
+            ).json()
+            assert page["total_lines"] == 4
+            seen += [line["text"] for line in page["lines"]]
+            at = page["next_from_line"]
+        assert seen == ["one\ftwo", "three\u2028still three", "four", "five needle"]
+    hits = (await dev.get(f"{P}/search", params={"q": "needle"})).json()["hits"]
+    assert [h["line"] for h in hits] == [4]
+
+
+async def test_a_search_answers_the_lines_with_the_words(hub: Hub) -> None:
+    """FR-7: a phrase, and the best lines first; before, any line with a part of any word was answered."""
+    _, dev, _, _, _ = await standard_project(hub)
+    text = b"package one\npackage two\npackage three\nthe ack of clear display\nclear all\n"
+    assert (await push(dev, {"bench-notes/s.txt": (text, None)})).status_code == 200
+
+    async def lines(query: str) -> list[int]:
+        return [h["line"] for h in (await dev.get(f"{P}/search", params={"q": query})).json()["hits"]]
+
+    assert await lines("ack") == [4]
+    assert await lines('"clear display"') == [4]
+    assert await lines("clear -missing") == [4, 5]
 
 
 async def test_a_text_with_many_words_is_stored_and_found(settings: Settings) -> None:

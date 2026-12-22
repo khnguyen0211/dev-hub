@@ -1,6 +1,8 @@
 """write_or_conflict / commit_or_conflict (ADR 0007): only the expected violation is a conflict; others raise."""
 
 import asyncio
+import json
+import logging
 from typing import Any, cast
 
 import pytest
@@ -8,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.db import FOREIGN_KEY_VIOLATION, UNIQUE_VIOLATION, commit_or_conflict, write_or_conflict
+from app.infra.logging import JsonFormatter
 
 
 class FakeDriverError(Exception):
@@ -51,6 +54,22 @@ def test_unique_violation_is_a_conflict() -> None:
     session = FakeSession(UNIQUE_VIOLATION)
     assert run(write_or_conflict(cast(AsyncSession, session), written)) is None
     assert session.rollbacks == 1
+
+
+def test_the_log_line_names_the_constraint_and_no_value_of_the_row(caplog: pytest.LogCaptureFixture) -> None:
+    class Cause(Exception):
+        constraint_name = "uq_users_email"
+
+    async def write() -> None:
+        failed = FakeDriverError(UNIQUE_VIOLATION)
+        failed.__cause__ = Cause("Key (email)=(an@example.com) already exists.")
+        raise IntegrityError("insert into users", {"email": "an@example.com"}, failed)
+
+    with caplog.at_level(logging.INFO):
+        assert run(write_or_conflict(cast(AsyncSession, FakeSession()), write)) is None
+    line = json.loads(JsonFormatter().format(caplog.records[-1]))
+    assert (line["sqlstate"], line["constraint"], line["handled"]) == (UNIQUE_VIOLATION, "uq_users_email", "True")
+    assert "example.com" not in json.dumps(line)
 
 
 def test_other_integrity_errors_are_rolled_back_and_raised() -> None:
