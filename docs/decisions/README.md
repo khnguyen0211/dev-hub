@@ -52,8 +52,11 @@ Each with the reason it lost.
 | 0017 | [Deploy every push to main that passes CI, over a forced SSH command](0017-continuous-deploy-from-main-over-a-forced-ssh-command.md) | Accepted; amended by 0018, 0019 (`backup-status`) |
 | 0018 | [Continuous deploy: full CI gate, the target's own deploy steps, rollback when the schema is unchanged, alerting](0018-continuous-deploy-gate-rollback-and-alerting.md) | Accepted |
 | 0019 | [Back up production daily, with an encrypted off-site copy (restic to R2), checked every day](0019-daily-encrypted-off-site-backups-with-restic.md) | Accepted |
-| 0020 | [Move files and delete builds and runs (REST, owner only)](0020-move-files-and-delete-builds-and-runs-from-the-web.md) | Accepted |
+| 0020 | [Move files and delete builds and runs (REST, owner only)](0020-move-files-and-delete-builds-and-runs-from-the-web.md) | Accepted; the reuse of run numbers superseded by 0025 |
 | 0021 | [The agent merges tested develop into main; only the owner pushes, enforced in git](0021-agent-merges-develop-into-main-only-the-owner-pushes.md) | Accepted |
 | 0022 | [Send invitation e-mails through Resend after the commit, with a visible result and no new dependency](0022-send-invitation-e-mails-through-resend-after-the-commit.md) | Superseded by 0023 |
 | 0023 | [Send mail through one small, stateless mail service behind a provider port](0023-one-small-stateless-mail-service-behind-a-provider-port.md) | Accepted |
 | 0024 | [The product is shown as DevHub, with the Baton mark and a two-word wordmark; identifiers keep `dev-hub`](0024-the-product-is-shown-as-devhub-with-the-baton-mark.md) | Accepted |
+| 0025 | [Never give the number of a deleted run to another run](0025-run-numbers-are-never-reused.md) | Accepted |
+| 0026 | [Let only owners write folder descriptions](0026-only-owners-write-folder-descriptions.md) | Accepted |
+| 0027 | [Read ANSI and unmarked UTF-16 files as text, and count error lines by one rule](0027-ansi-text-and-one-rule-for-error-lines.md) | Accepted |

@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
+  testIgnore: "**/ui/**", // fixed data, four workers: playwright.ui.config.ts
   outputDir: "test-output/playwright-results",
   reporter: [["list"]],
   timeout: 60_000,

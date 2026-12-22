@@ -1,0 +1,18 @@
+{
+ "created_at": "<time>",
+ "created_by": "An Tran @ dev-pc",
+ "description": "",
+ "name": "sample-project",
+ "permissions": [
+  "delete_files",
+  "delete_records",
+  "manage_structure",
+  "pin_build",
+  "publish_build",
+  "push_run",
+  "read",
+  "write_files"
+ ],
+ "push_creates_folders": true,
+ "role": "owner"
+}

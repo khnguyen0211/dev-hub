@@ -1,0 +1,37 @@
+[
+ {
+  "allowed_extensions": [],
+  "created_at": "<time>",
+  "created_by": "An Tran @ dev-pc",
+  "created_revision": null,
+  "description": "Project root",
+  "id": "<id>",
+  "is_open": false,
+  "path": ""
+ },
+ {
+  "allowed_extensions": [
+   ".md",
+   ".txt"
+  ],
+  "created_at": "<time>",
+  "created_by": "An Tran @ dev-pc",
+  "created_revision": null,
+  "description": "Notes from the bench",
+  "id": "<id>",
+  "is_open": true,
+  "path": "bench-notes"
+ },
+ {
+  "allowed_extensions": [
+   ".md"
+  ],
+  "created_at": "<time>",
+  "created_by": "An Tran @ dev-pc",
+  "created_revision": null,
+  "description": "How the product works",
+  "id": "<id>",
+  "is_open": false,
+  "path": "knowledge"
+ }
+]

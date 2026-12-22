@@ -386,6 +386,8 @@ the web of commit `13f6b32`. When they are lost, the same is done again: `git ar
 pictures>` into a temporary folder, build, serve, write. After each web task the agent runs it, looks at each reported difference, and writes new pictures
 only for the intended ones, named in the evidence.
 
+Changed: two more rules, `clipped` and `overlap`, and the shape of the known defects (`tasks.md` §3 T5).
+
 **D9.4 Rehearsal.** `scripts/upgrade_rehearsal.py --from <commit>`, standard library only, compose project
 `devhub-rehearsal`, port `DEVHUB_REHEARSAL_PORT` (8091), environment as in `e2e.py` (no remote store, no mail). Steps,
 each PASS or FAIL, stops at the first FAIL, always removes its containers, volumes and folder at the end:

@@ -1,0 +1,24 @@
+{
+ "hits": [
+  {
+   "line": 2,
+   "path": "bench-notes/bench.txt",
+   "text": "motor warm",
+   "version": 1
+  },
+  {
+   "line": 3,
+   "path": "bench-notes/bench.txt",
+   "text": "calibration of the motor done",
+   "version": 1
+  },
+  {
+   "line": 3,
+   "path": "knowledge/protocol.md",
+   "text": "The motor starts with a calibration.",
+   "version": 2
+  }
+ ],
+ "query": "calibration motor",
+ "revision": 3
+}

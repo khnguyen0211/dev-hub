@@ -1,4 +1,4 @@
-**Status:** Approved — 2026-12-23 — by the owner, with every recommendation of §9; implementation starts at T1
+**Status:** In progress — 2026-12-23 — approved by the owner the same day with every recommendation of §9
 
 # Plan 009: Fix the known issues and technical debt, with a safety net — Requirements
 

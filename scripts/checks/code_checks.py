@@ -6,12 +6,14 @@ in web/, so the versions pinned in their lock files are the ones checked.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 from checks import architecture_checks as ac
 from checks import dependency_checks as dc
+from checks.integration_shards import run_sharded
 from checks import naming_checks as nc
 from checks import single_place_checks as spc
 from checks import mail_checks as mc
@@ -23,13 +25,13 @@ SERVER = ROOT / "server"
 WEB = ROOT / "web"
 
 
-def _run(args: list[str], cwd: Path, timeout: int = 900) -> list[str]:
+def _run(args: list[str], cwd: Path, timeout: int = 900, env: dict[str, str] | None = None) -> list[str]:
     executable = shutil.which(args[0])
     if executable is None:
         return [f"{args[0]} is not installed (needed for: {' '.join(args)})"]
     try:
         done = subprocess.run([executable, *args[1:]], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout)
+                              errors="replace", timeout=timeout, env={**os.environ, **(env or {})})
     except subprocess.TimeoutExpired:
         return [f"timed out after {timeout}s: {' '.join(args)}"]
     if done.returncode == 0:
@@ -57,7 +59,8 @@ def contracts() -> list[str]:
 
 def server_integration() -> list[str]:
     """Needs the test database: docker compose -f deploy/compose.test.yaml up -d --wait."""
-    return _run(["uv", "run", "pytest", "-q", "tests/integration"], SERVER)
+    return run_sharded(lambda paths, env: _run(["uv", "run", "pytest", "-q", *paths], SERVER, env=env),
+                       SERVER / "tests" / "integration")
 
 
 def web_static() -> list[str]:

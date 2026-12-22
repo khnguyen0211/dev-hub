@@ -1,6 +1,6 @@
 # 0020. Move files and delete builds and runs (REST, owner only), for the explorers' context menu
 
-- Status: Accepted
+- Status: Accepted; the reuse of a run's number superseded by 0025
 - Date: 2026-12-20
 - Decided by: owner ("Thêm API xoá Run và Build", "Thêm API move + kéo-thả", 2026-12-20, after the agent listed the
   options). The design by the agent under rule 4.

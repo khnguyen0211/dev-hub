@@ -1,0 +1,48 @@
+[
+ {
+  "created_at": "<time>",
+  "error_count": 0,
+  "failed_runs": 0,
+  "files": [
+   {
+    "kind": "binary",
+    "name": "Setup.msi",
+    "sha256": "41455d4b369cd2965d95460e30f6f64f971eb24f033cb8cacab3ac6da6b22946",
+    "size": 4
+   }
+  ],
+  "git_commit": "9f2c1ab",
+  "notes": "",
+  "pinned": false,
+  "published_by": "An Tran @ dev-pc",
+  "revision": 3,
+  "run_count": 0,
+  "version": "1.1.0"
+ },
+ {
+  "created_at": "<time>",
+  "error_count": 1,
+  "failed_runs": 1,
+  "files": [
+   {
+    "kind": "binary",
+    "name": "Setup.msi",
+    "sha256": "b2a78f2057a9e54b7ca5c10ed45b35c26f0e0e9515e842092c6cb9976f117133",
+    "size": 4
+   },
+   {
+    "kind": "text",
+    "name": "notes.txt",
+    "sha256": "c3f9c8c283a2b1f2f1896f27a01cbe3cddc0c9d93f752e4639035a0f5b36f6e8",
+    "size": 8
+   }
+  ],
+  "git_commit": "9f2c1ab",
+  "notes": "",
+  "pinned": false,
+  "published_by": "An Tran @ dev-pc",
+  "revision": 1,
+  "run_count": 2,
+  "version": "1.0.0"
+ }
+]

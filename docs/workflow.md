@@ -61,6 +61,8 @@ MCP tools, REST endpoints and the context packet (`docs/context-packet.md`) are 
 | Fast | Harness guardrails, hook tests, lint, types, unit tests | Every change (`python scripts/check.py`; the Stop hook runs it) |
 | Full | Fast + integration tests against Postgres, contract snapshots, API and MCP tests | Before closing a plan step (`--full`) |
 | E2E | The stack in Docker; browser tests of the web UI; two simulated machines exchanging through MCP | Before `Waiting for owner check` |
+| UI | Every page and state at four widths in both languages against layout rules (in `e2e.py`); on the PC also pictures compared pixel by pixel | A web change, every release |
+| Upgrade rehearsal | The production commit's data on the new code, the CLI of today, the way back (`scripts/upgrade_rehearsal.py`) | Before a release |
 | Scenario evals | A real Claude Code session with only the dev-hub MCP completes a scenario (`/scenario-eval`) | When an MCP tool or its description changed |
 
 Tests in a feature plan cover the happy path and the common failures; deeper suites (load, fault injection,

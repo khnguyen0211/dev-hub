@@ -1,0 +1,88 @@
+{
+ "next_cursor": null,
+ "runs": [
+  {
+   "build": null,
+   "build_revision": null,
+   "created_at": "<time>",
+   "environment": {
+    "device": "W30"
+   },
+   "error_count": 0,
+   "errors_counted": false,
+   "files": [
+    {
+     "error_count": 0,
+     "is_text": false,
+     "kind": "binary",
+     "line_count": null,
+     "name": "screen.png",
+     "sha256": "843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9",
+     "size": 9
+    }
+   ],
+   "name": "without a build",
+   "number": 3,
+   "pulled_by": [],
+   "pushed_by": "An Tran @ dev-pc",
+   "status": "pass",
+   "summary": ""
+  },
+  {
+   "build": "1.0.0",
+   "build_revision": 1,
+   "created_at": "<time>",
+   "environment": {
+    "device": "W30"
+   },
+   "error_count": 0,
+   "errors_counted": true,
+   "files": [
+    {
+     "error_count": 0,
+     "is_text": true,
+     "kind": "text",
+     "line_count": 1,
+     "name": "app.log",
+     "sha256": "92c8a7dbd2ff33475ed1d0eda7cec01a4739ea40533a42524f5c54429c9d6045",
+     "size": 11
+    }
+   ],
+   "name": "smoke again",
+   "number": 2,
+   "pulled_by": [],
+   "pushed_by": "Binh Le @ test-pc",
+   "status": "pass",
+   "summary": ""
+  },
+  {
+   "build": "1.0.0",
+   "build_revision": 1,
+   "created_at": "<time>",
+   "environment": {
+    "device": "W30"
+   },
+   "error_count": 1,
+   "errors_counted": true,
+   "files": [
+    {
+     "error_count": 1,
+     "is_text": true,
+     "kind": "text",
+     "line_count": 2,
+     "name": "app.log",
+     "sha256": "30e8eb44cfe9d7a43126b410459b4b5d5666dc4ba34be3e95427a0bf4f4e5242",
+     "size": 31
+    }
+   ],
+   "name": "smoke",
+   "number": 1,
+   "pulled_by": [
+    "An Tran @ dev-pc"
+   ],
+   "pushed_by": "Binh Le @ test-pc",
+   "status": "fail",
+   "summary": ""
+  }
+ ]
+}

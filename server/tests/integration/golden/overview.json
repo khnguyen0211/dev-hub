@@ -1,0 +1,278 @@
+{
+ "build_count": 2,
+ "file_count": 2,
+ "lineage": {
+  "builds": [
+   {
+    "created_at": "<time>",
+    "revision": 1,
+    "version": "1.0.0"
+   },
+   {
+    "created_at": "<time>",
+    "revision": 3,
+    "version": "1.1.0"
+   }
+  ],
+  "revisions": [
+   {
+    "author": "An Tran @ dev-pc",
+    "created_at": "<time>",
+    "file_count": 3,
+    "number": 1
+   },
+   {
+    "author": "An Tran @ dev-pc",
+    "created_at": "<time>",
+    "file_count": 1,
+    "number": 2
+   },
+   {
+    "author": "An Tran @ dev-pc",
+    "created_at": "<time>",
+    "file_count": 1,
+    "number": 3
+   }
+  ],
+  "runs": [
+   {
+    "build": "1.0.0",
+    "created_at": "<time>",
+    "error_count": 1,
+    "name": "smoke",
+    "number": 1,
+    "status": "fail"
+   },
+   {
+    "build": "1.0.0",
+    "created_at": "<time>",
+    "error_count": 0,
+    "name": "smoke again",
+    "number": 2,
+    "status": "pass"
+   },
+   {
+    "build": null,
+    "created_at": "<time>",
+    "error_count": 0,
+    "name": "without a build",
+    "number": 3,
+    "status": "pass"
+   }
+  ]
+ },
+ "newest_build": "1.1.0",
+ "project": {
+  "created_at": "<time>",
+  "created_by": "An Tran @ dev-pc",
+  "description": "",
+  "name": "sample-project",
+  "permissions": [
+   "delete_files",
+   "delete_records",
+   "manage_structure",
+   "pin_build",
+   "publish_build",
+   "push_run",
+   "read",
+   "write_files"
+  ],
+  "push_creates_folders": true,
+  "role": "owner"
+ },
+ "readiness": [
+  {
+   "detail": "r3",
+   "key": "files",
+   "label": "Project has files",
+   "state": "ok"
+  },
+  {
+   "detail": "Its users read, pull and push runs",
+   "key": "member",
+   "label": "The project is shared",
+   "state": "ok"
+  },
+  {
+   "detail": "1.1.0 → r3",
+   "key": "build",
+   "label": "Newest build records its revision",
+   "state": "ok"
+  },
+  {
+   "detail": "Push a run from the test machine",
+   "key": "run",
+   "label": "Newest build has a run",
+   "state": "todo"
+  }
+ ],
+ "recent_activity": [
+  {
+   "action": "pull_run",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 16,
+   "kind": "runs",
+   "outcome": "ok",
+   "summary": "#1 · app.log",
+   "via_device": true
+  },
+  {
+   "action": "push_files",
+   "actor": "Binh Le @ test-pc",
+   "created_at": "<time>",
+   "id": 15,
+   "kind": "files",
+   "outcome": "refused",
+   "summary": "refused: knowledge/tool.exe (type_not_allowed)",
+   "via_device": true
+  },
+  {
+   "action": "push_run",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 14,
+   "kind": "runs",
+   "outcome": "ok",
+   "summary": "#3 without a build · no build · pass · 0 error lines",
+   "via_device": true
+  },
+  {
+   "action": "publish_build",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 13,
+   "kind": "builds",
+   "outcome": "ok",
+   "summary": "1.1.0 · r3 · 1 file · 4 bytes",
+   "via_device": true
+  },
+  {
+   "action": "delete_files",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 12,
+   "kind": "files",
+   "outcome": "ok",
+   "summary": "r3 · deleted 1 file",
+   "via_device": true
+  },
+  {
+   "action": "push_run",
+   "actor": "Binh Le @ test-pc",
+   "created_at": "<time>",
+   "id": 11,
+   "kind": "runs",
+   "outcome": "ok",
+   "summary": "#2 smoke again · 1.0.0 · pass · 0 error lines",
+   "via_device": true
+  },
+  {
+   "action": "push_run",
+   "actor": "Binh Le @ test-pc",
+   "created_at": "<time>",
+   "id": 10,
+   "kind": "runs",
+   "outcome": "ok",
+   "summary": "#1 smoke · 1.0.0 · fail · 1 error lines",
+   "via_device": true
+  },
+  {
+   "action": "push_files",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 9,
+   "kind": "files",
+   "outcome": "ok",
+   "summary": "r2 · 1 file · knowledge/",
+   "via_device": true
+  }
+ ],
+ "recent_runs": [
+  {
+   "build": null,
+   "build_revision": null,
+   "created_at": "<time>",
+   "environment": {
+    "device": "W30"
+   },
+   "error_count": 0,
+   "errors_counted": false,
+   "files": [
+    {
+     "error_count": 0,
+     "is_text": false,
+     "kind": "binary",
+     "line_count": null,
+     "name": "screen.png",
+     "sha256": "843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9",
+     "size": 9
+    }
+   ],
+   "name": "without a build",
+   "number": 3,
+   "pulled_by": [],
+   "pushed_by": "An Tran @ dev-pc",
+   "status": "pass",
+   "summary": ""
+  },
+  {
+   "build": "1.0.0",
+   "build_revision": 1,
+   "created_at": "<time>",
+   "environment": {
+    "device": "W30"
+   },
+   "error_count": 0,
+   "errors_counted": true,
+   "files": [
+    {
+     "error_count": 0,
+     "is_text": true,
+     "kind": "text",
+     "line_count": 1,
+     "name": "app.log",
+     "sha256": "92c8a7dbd2ff33475ed1d0eda7cec01a4739ea40533a42524f5c54429c9d6045",
+     "size": 11
+    }
+   ],
+   "name": "smoke again",
+   "number": 2,
+   "pulled_by": [],
+   "pushed_by": "Binh Le @ test-pc",
+   "status": "pass",
+   "summary": ""
+  },
+  {
+   "build": "1.0.0",
+   "build_revision": 1,
+   "created_at": "<time>",
+   "environment": {
+    "device": "W30"
+   },
+   "error_count": 1,
+   "errors_counted": true,
+   "files": [
+    {
+     "error_count": 1,
+     "is_text": true,
+     "kind": "text",
+     "line_count": 2,
+     "name": "app.log",
+     "sha256": "30e8eb44cfe9d7a43126b410459b4b5d5666dc4ba34be3e95427a0bf4f4e5242",
+     "size": 31
+    }
+   ],
+   "name": "smoke",
+   "number": 1,
+   "pulled_by": [
+    "An Tran @ dev-pc"
+   ],
+   "pushed_by": "Binh Le @ test-pc",
+   "status": "fail",
+   "summary": ""
+  }
+ ],
+ "revision": 3,
+ "run_count": 3
+}

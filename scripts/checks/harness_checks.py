@@ -5,6 +5,7 @@ They turn rules of CLAUDE.md, docs/workflow.md and docs/harness.md into checks a
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -47,6 +48,15 @@ def _generated(path: Path, root: Path) -> bool:
     return path.relative_to(root).as_posix() in GENERATED
 
 
+def _code_files(root: Path) -> list[Path]:
+    """Code files below `root`. Skipped folders are never entered: walking node_modules took 25 s for nothing."""
+    found = []
+    for folder, folders, files in os.walk(root):
+        folders[:] = [name for name in folders if name not in SKIP_DIRS]
+        found += [Path(folder, name) for name in files if Path(name).suffix in CODE_SUFFIXES]
+    return found
+
+
 def check_sizes(root: Path) -> list[str]:
     problems = []
     if _lines(root / "CLAUDE.md") >= MAX_CLAUDE_MD:
@@ -56,11 +66,10 @@ def check_sizes(root: Path) -> list[str]:
         problems.append("docs/STATE.md is missing")
     elif _lines(state) > MAX_STATE:
         problems.append(f"docs/STATE.md has {_lines(state)} lines (limit {MAX_STATE})")
-    for path in root.rglob("*"):
-        if path.suffix in CODE_SUFFIXES and path.is_file() and not SKIP_DIRS.intersection(path.relative_to(root).parts):
-            count = _lines(path)
-            if count > MAX_CODE_LINES and not _generated(path, root):
-                problems.append(f"{path.relative_to(root).as_posix()} has {count} lines (limit {MAX_CODE_LINES})")
+    for path in _code_files(root):
+        count = _lines(path)
+        if count > MAX_CODE_LINES and not _generated(path, root):
+            problems.append(f"{path.relative_to(root).as_posix()} has {count} lines (limit {MAX_CODE_LINES})")
     return problems
 
 

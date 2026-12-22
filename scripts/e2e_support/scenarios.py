@@ -14,7 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from e2e_support.clients import Cli, McpClient, WebSession, cli_has_fix, expect
+from e2e_support.clients import PLUGIN, Cli, McpClient, WebSession, cli_has_fix, expect
 from e2e_support.oauth_client import cli_login, connect_mcp
 
 P = "/api/v1/projects/sample-project"
@@ -29,13 +29,13 @@ DEV, TEST = "dev-pc", "test-rig-1"
 class World:
     """State shared by the steps: both users' web sessions, their devices' CLIs and MCP tokens."""
 
-    def __init__(self, base: str, work: Path, admin_email: str, admin_password: str) -> None:
+    def __init__(self, base: str, work: Path, admin_email: str, admin_password: str, plugin: Path = PLUGIN) -> None:
         self.base, self.work = base, work
         self.admin_email, self.admin_password = admin_email, admin_password
         self.binh_email, self.binh_password = "binh@example.com", "e2e-" + uuid.uuid4().hex
         self.an, self.binh = WebSession(base), WebSession(base)
-        self.dev = Cli(base, work / DEV, work / "config" / DEV)
-        self.test = Cli(base, work / TEST, work / "config" / TEST)
+        self.dev = Cli(base, work / DEV, work / "config" / DEV, plugin)
+        self.test = Cli(base, work / TEST, work / "config" / TEST, plugin)
         self.mcp_tokens: dict[str, str] = {}
         self.commit: str | None = None  # the commit e2e.py built the image from, when it built it
 

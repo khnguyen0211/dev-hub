@@ -1,0 +1,86 @@
+{
+ "build": {
+  "created_at": "<time>",
+  "error_count": 1,
+  "failed_runs": 1,
+  "files": [
+   {
+    "kind": "binary",
+    "name": "Setup.msi",
+    "sha256": "b2a78f2057a9e54b7ca5c10ed45b35c26f0e0e9515e842092c6cb9976f117133",
+    "size": 4
+   },
+   {
+    "kind": "text",
+    "name": "notes.txt",
+    "sha256": "c3f9c8c283a2b1f2f1896f27a01cbe3cddc0c9d93f752e4639035a0f5b36f6e8",
+    "size": 8
+   }
+  ],
+  "git_commit": "9f2c1ab",
+  "notes": "",
+  "pinned": false,
+  "published_by": "An Tran @ dev-pc",
+  "revision": 1,
+  "run_count": 2,
+  "version": "1.0.0"
+ },
+ "runs": [
+  {
+   "build": "1.0.0",
+   "build_revision": 1,
+   "created_at": "<time>",
+   "environment": {
+    "device": "W30"
+   },
+   "error_count": 0,
+   "errors_counted": true,
+   "files": [
+    {
+     "error_count": 0,
+     "is_text": true,
+     "kind": "text",
+     "line_count": 1,
+     "name": "app.log",
+     "sha256": "92c8a7dbd2ff33475ed1d0eda7cec01a4739ea40533a42524f5c54429c9d6045",
+     "size": 11
+    }
+   ],
+   "name": "smoke again",
+   "number": 2,
+   "pulled_by": [],
+   "pushed_by": "Binh Le @ test-pc",
+   "status": "pass",
+   "summary": ""
+  },
+  {
+   "build": "1.0.0",
+   "build_revision": 1,
+   "created_at": "<time>",
+   "environment": {
+    "device": "W30"
+   },
+   "error_count": 1,
+   "errors_counted": true,
+   "files": [
+    {
+     "error_count": 1,
+     "is_text": true,
+     "kind": "text",
+     "line_count": 2,
+     "name": "app.log",
+     "sha256": "30e8eb44cfe9d7a43126b410459b4b5d5666dc4ba34be3e95427a0bf4f4e5242",
+     "size": 31
+    }
+   ],
+   "name": "smoke",
+   "number": 1,
+   "pulled_by": [
+    "An Tran @ dev-pc"
+   ],
+   "pushed_by": "Binh Le @ test-pc",
+   "status": "fail",
+   "summary": ""
+  }
+ ]
+}

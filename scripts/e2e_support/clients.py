@@ -131,13 +131,14 @@ def mcp_post(url: str, token: str, message: dict[str, Any]) -> tuple[int, Any]:
 
 class Cli:
     """The `devhub` CLI on one user's device: its own working folder and its own configuration folder, where
-    `devhub login` keeps the credentials file (APPDATA on Windows, XDG_CONFIG_HOME elsewhere)."""
+    `devhub login` keeps the credentials file (APPDATA on Windows, XDG_CONFIG_HOME elsewhere). `plugin` is the folder of
+    the plugin to run: the one of this repository, or an older one (scripts/upgrade_rehearsal.py)."""
 
-    def __init__(self, base: str, folder: Path, config: Path) -> None:
+    def __init__(self, base: str, folder: Path, config: Path, plugin: Path = PLUGIN) -> None:
         self.base = base
         self.folder, self.config = folder, config
         env = {k: v for k, v in os.environ.items() if k not in DROPPED_ENV + IO_ENV}
-        self.env = {**env, "APPDATA": str(config), "XDG_CONFIG_HOME": str(config), "PYTHONPATH": str(PLUGIN)}
+        self.env = {**env, "APPDATA": str(config), "XDG_CONFIG_HOME": str(config), "PYTHONPATH": str(plugin)}
         leaked = [k for k, v in self.env.items() if re.search(r"\bdh[akr]_", v)]
         expect(not leaked, f"a token is in the environment of the CLI: {leaked}")  # AC-5: the sign-in is the only way
         folder.mkdir(parents=True, exist_ok=True)

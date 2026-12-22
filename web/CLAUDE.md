@@ -28,9 +28,11 @@ Look and components: `docs/design-system.md`.
 | `npm run gen:api` | Regenerate `src/api/api-types.ts` after the OpenAPI snapshot changed |
 | `npm run storybook`, `npm run build-storybook` | Component workshop on :6006 / static build |
 | `npm run e2e` | Playwright S11 and S13 (`e2e/`, one worker: S11 reads what S13 changes); run through `python scripts/e2e.py`, which provides the data and the admin. `e2e/login-fit.spec.ts` (sign-in fits the viewport) needs only a running stack: `DEVHUB_E2E_URL=http://localhost:5173 npx playwright test e2e/login-fit.spec.ts` |
+| `npm run e2e:ui` | UI checks on fixed data, no server data needed (`playwright.ui.config.ts`): `e2e/ui/ui-layout.spec.ts` opens every page and state at four widths and applies the rules of `e2e/support/layout-checks.ts`. With `DEVHUB_UI_BASELINE=1` also pixel pictures against `test-output/ui-baseline/` (this PC only); look at each difference, then `-- --update-snapshots`. Quick server: `npm run build && npx vite preview --port 4173`, `DEVHUB_E2E_URL=http://localhost:4173` |
 
 ## Rules of this folder
 
+- A new page or state gets a row in `e2e/support/ui-pages.ts` and its data in `ui-fixtures.ts`; `known-defects.ts` only shrinks.
 - The name people read is `PRODUCT_NAME` (`DevHub`, ADR 0024): no visible string spells `dev-hub` by hand. Commands and ids keep their spelling
   (`claude mcp add … dev-hub`, `/mcp` → `dev-hub`, `devhub …`). Every route renders a `PageTitle` (EN and VI, no project name in the tab).
 

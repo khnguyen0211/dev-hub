@@ -1,0 +1,145 @@
+{
+ "entries": [
+  {
+   "action": "pull_run",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 16,
+   "kind": "runs",
+   "outcome": "ok",
+   "summary": "#1 · app.log",
+   "via_device": true
+  },
+  {
+   "action": "push_files",
+   "actor": "Binh Le @ test-pc",
+   "created_at": "<time>",
+   "id": 15,
+   "kind": "files",
+   "outcome": "refused",
+   "summary": "refused: knowledge/tool.exe (type_not_allowed)",
+   "via_device": true
+  },
+  {
+   "action": "push_run",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 14,
+   "kind": "runs",
+   "outcome": "ok",
+   "summary": "#3 without a build · no build · pass · 0 error lines",
+   "via_device": true
+  },
+  {
+   "action": "publish_build",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 13,
+   "kind": "builds",
+   "outcome": "ok",
+   "summary": "1.1.0 · r3 · 1 file · 4 bytes",
+   "via_device": true
+  },
+  {
+   "action": "delete_files",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 12,
+   "kind": "files",
+   "outcome": "ok",
+   "summary": "r3 · deleted 1 file",
+   "via_device": true
+  },
+  {
+   "action": "push_run",
+   "actor": "Binh Le @ test-pc",
+   "created_at": "<time>",
+   "id": 11,
+   "kind": "runs",
+   "outcome": "ok",
+   "summary": "#2 smoke again · 1.0.0 · pass · 0 error lines",
+   "via_device": true
+  },
+  {
+   "action": "push_run",
+   "actor": "Binh Le @ test-pc",
+   "created_at": "<time>",
+   "id": 10,
+   "kind": "runs",
+   "outcome": "ok",
+   "summary": "#1 smoke · 1.0.0 · fail · 1 error lines",
+   "via_device": true
+  },
+  {
+   "action": "push_files",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 9,
+   "kind": "files",
+   "outcome": "ok",
+   "summary": "r2 · 1 file · knowledge/",
+   "via_device": true
+  },
+  {
+   "action": "publish_build",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 8,
+   "kind": "builds",
+   "outcome": "ok",
+   "summary": "1.0.0 · r1 · 2 files · 12 bytes",
+   "via_device": true
+  },
+  {
+   "action": "push_files",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 7,
+   "kind": "files",
+   "outcome": "ok",
+   "summary": "r1 · 3 files · bench-notes/, knowledge/",
+   "via_device": true
+  },
+  {
+   "action": "init_structure",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 6,
+   "kind": "structure",
+   "outcome": "ok",
+   "summary": "2 folders",
+   "via_device": true
+  },
+  {
+   "action": "join_project",
+   "actor": "Binh Le",
+   "created_at": "<time>",
+   "id": 4,
+   "kind": "users",
+   "outcome": "ok",
+   "summary": "Binh Le joined as member",
+   "via_device": false
+  },
+  {
+   "action": "invite",
+   "actor": "An Tran",
+   "created_at": "<time>",
+   "id": 3,
+   "kind": "users",
+   "outcome": "ok",
+   "summary": "invited binh@example.com as member",
+   "via_device": false
+  },
+  {
+   "action": "create_project",
+   "actor": "An Tran @ dev-pc",
+   "created_at": "<time>",
+   "id": 2,
+   "kind": "project",
+   "outcome": "ok",
+   "summary": "created sample-project",
+   "via_device": true
+  }
+ ],
+ "next_cursor": null
+}

@@ -1,8 +1,10 @@
 """Integration fixtures: a real Postgres (deploy/compose.test.yaml), migrations once, tables emptied per test.
 
-DEVHUB_TEST_DATABASE_URL overrides the default test database URL.
+DEVHUB_TEST_DATABASE_URL overrides the default test database URL; a database that does not exist is created
+(scripts/checks/integration_shards.py gives each shard its own).
 """
 
+import asyncio
 import os
 import subprocess
 import sys
@@ -14,6 +16,7 @@ from pathlib import Path
 import httpx
 import pytest
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config import Settings
@@ -31,8 +34,24 @@ ADMIN_EMAIL = "an@example.com"
 PASSWORD = "correct-horse-battery-staple"
 
 
+async def _create_missing_database() -> None:
+    wanted = make_url(TEST_DB)
+    engine = create_async_engine(wanted.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    async with engine.connect() as conn:
+        if not await conn.scalar(text("select 1 from pg_database where datname = :name"), {"name": wanted.database}):
+            await conn.execute(text(f'create database "{wanted.database}"'))
+    await engine.dispose()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def migrated() -> None:
+    try:
+        asyncio.run(_create_missing_database())
+    except OSError as exc:
+        pytest.exit(
+            f"no test database at {make_url(TEST_DB).host} ({exc}): "
+            "docker compose -f deploy/compose.test.yaml up -d --wait"
+        )
     env = {
         **os.environ,
         "DEVHUB_DATABASE_URL": TEST_DB,

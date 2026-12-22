@@ -1,7 +1,7 @@
 """End-to-end run: plan 001 S1–S10 and S12 as two users with one device each (devhub CLI and MCP, both signed in
 through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
 and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), then the browser walks
-(Playwright: S11 review and S13 users, light and dark; `--no-browser` skips them).
+(Playwright: S11 review and S13 users, light and dark) and the UI layout check; `--no-browser` skips both.
 
   python scripts/e2e.py                 bring up the Docker stack (compose.yaml), run, leave it running
   python scripts/e2e.py --down          same, then remove the stack and its volumes
@@ -91,13 +91,27 @@ def browser_walk(base: str, password: str, mail: bool) -> int:
     return 0 if ok else 1
 
 
+def ui_check(base: str) -> int:
+    """The layout of every page on fixed data (plan 009 D9.3): four widths, two languages, on the built web behind Caddy."""
+    npm = shutil.which("npm")
+    if npm is None:  # browser_walk has said so
+        return 1
+    started = time.monotonic()
+    done = subprocess.run([npm, "run", "-s", "e2e:ui", "--", "--reporter=dot"], cwd=ROOT / "web",
+                          env={**os.environ, "DEVHUB_E2E_URL": base, "DEVHUB_UI_BASELINE": ""})
+    ok = done.returncode == 0
+    print(f"{'PASS' if ok else 'FAIL'}  UI layout, every page at four widths  ({time.monotonic() - started:.1f}s)"
+          + ("" if ok else "  pictures: test-output/ui/"))
+    return 0 if ok else 1
+
+
 def main() -> int:
     use_utf8_console()  # failure messages carry arrows and quoted answers
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url")
     parser.add_argument("--owner-command")
     parser.add_argument("--down", action="store_true")
-    parser.add_argument("--no-browser", action="store_true", help="skip S11 (Playwright)")
+    parser.add_argument("--no-browser", action="store_true", help="skip the browser walks and the UI check (Playwright)")
     parser.add_argument("--unreachable-remote", action="store_true", help="remote storage at a closed port")
     args = parser.parse_args()
     # scripts/dev and scripts/stg pass the password they show the owner; otherwise a fresh random one.
@@ -151,6 +165,7 @@ def main() -> int:
                 break
     if not failed and not args.no_browser:
         failed += browser_walk(base, password, stub is not None)
+        failed += ui_check(base)
     if args.down and not args.url:
         compose("down", "-v", env={**env, "POSTGRES_PASSWORD": "unused"})
     print("GREEN" if not failed else "RED")

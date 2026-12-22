@@ -1,0 +1,24 @@
+[
+ {
+  "devices": [
+   "dev-pc"
+  ],
+  "email": "an@example.com",
+  "is_you": true,
+  "last_active_at": "<time>",
+  "name": "An Tran",
+  "role": "owner",
+  "user_id": "<id>"
+ },
+ {
+  "devices": [
+   "test-pc"
+  ],
+  "email": "binh@example.com",
+  "is_you": false,
+  "last_active_at": "<time>",
+  "name": "Binh Le",
+  "role": "member",
+  "user_id": "<id>"
+ }
+]

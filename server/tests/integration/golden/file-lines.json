@@ -1,0 +1,20 @@
+{
+ "from_line": 2,
+ "lines": [
+  {
+   "n": 2,
+   "text": "motor warm"
+  },
+  {
+   "n": 3,
+   "text": "calibration of the motor done"
+  }
+ ],
+ "next_from_line": 4,
+ "path": "bench-notes/bench.txt",
+ "pushed_at": "<time>",
+ "pushed_by": "An Tran @ dev-pc",
+ "revision": 1,
+ "total_lines": 4,
+ "version": 1
+}

@@ -17,7 +17,7 @@ The status word is copied from the first line of each plan's `requirements.md` (
 | 006 | [Continuous deploy of main to production](../plans/006-continuous-deploy/requirements.md) | 1 | Waiting for owner check |
 | 007 | [Daily backups with an encrypted off-site copy](../plans/007-off-site-backups/requirements.md) | 1 | Waiting for owner check |
 | 008 | [The mail service (Resend) and the invitation e-mail](../plans/008-invitation-email/requirements.md) | 2 | Waiting for owner check |
-| 009 | [Fix the known issues and technical debt, with a safety net](../plans/009-fix-issues-and-technical-debt/requirements.md) | 1 | Approved |
+| 009 | [Fix the known issues and technical debt, with a safety net](../plans/009-fix-issues-and-technical-debt/requirements.md) | 1 | In progress |
 
 ## Backlog
 

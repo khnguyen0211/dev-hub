@@ -16,6 +16,7 @@ only (ADR 0001); other agents (Codex, Cursor) are a later extension.
 | Knowledge | `docs/`, `plans/`, `mockups/` | When read | Context |
 | Hard limits | `permissions.deny` + `.claude/hooks/guard.py` (fails closed) | Before every tool call | Guard |
 | Sensors | `scripts/check.py` (incl. architecture and plan conformance checks, `scripts/checks/`), tests, `check_on_stop.py` | On demand and at every stop with changed code | Check |
+| UI and upgrade sensors | `web/e2e/ui/` (layout rules on every page, pictures on request), `scripts/upgrade_rehearsal.py` (the upgrade and the way back on real data), `server/tests/integration/golden/` (answers that must not move) | `e2e.py`, before a release, `check.py --full` | Check |
 | State | `docs/STATE.md`, `docs/journal/`, git | SessionStart hook, `/resume` | State |
 | Git flow | ADR 0016 (all work on `develop`; `main` by `--ff-only`, run by the agent once `develop` is tested, ADR 0021; `.githooks/pre-push` refuses any agent push), `docs/workflow.md` §6, `CLAUDE.md` rule 12 | SessionStart warns when the branch is not `develop` | Instruction + sensor |
 

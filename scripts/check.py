@@ -2,6 +2,7 @@
 
   python scripts/check.py           fast: harness guardrails, hook tests, lint, types, unit tests, contracts
   python scripts/check.py --full    fast + integration tests against Postgres (deploy/compose.test.yaml)
+  python scripts/check.py --jobs 1  one step after another (default: three lanes, scripts/checks/lanes.py)
 
 Exit code 0 = green. Each step prints PASS or FAIL with its problems.
 """
@@ -18,6 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from checks import code_checks as cc  # noqa: E402
 from checks.console import use_utf8_console  # noqa: E402
 from checks import harness_checks as hc  # noqa: E402
+from checks.lanes import DEFAULT_JOBS, run_lanes  # noqa: E402
 from checks import naming_checks as nc  # noqa: E402
 
 
@@ -60,17 +62,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--full", action="store_true", help="also run integration, contract and e2e suites")
     parser.add_argument("--notes", action="store_true", help="show pending notes (rule globs with no folder yet)")
+    parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"lanes at the same time (default {DEFAULT_JOBS})")
     args = parser.parse_args()
     use_utf8_console()
 
     steps = harness_steps() + CODE_STEPS + (FULL_STEPS if args.full else [])
-    failed = 0
-    for label, step in steps:
-        problems = step()
-        print(f"{'PASS' if not problems else 'FAIL'}  {label}")
-        for problem in problems:
-            print(f"      - {problem}")
-        failed += bool(problems)
+    failed = run_lanes(steps, args.jobs)
     if args.full and not FULL_STEPS:
         print("NOTE  no full-level suites registered yet (plan 001 adds them)")
     if not nc.ENFORCE:
