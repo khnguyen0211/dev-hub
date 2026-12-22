@@ -69,7 +69,7 @@ async def test_move_is_refused_by_the_push_rules(hub: Hub) -> None:
     assert await _paths(dev) == ["bench-notes/a.md", "bench-notes/b.txt", "knowledge/a.md"]  # nothing moved
 
 
-async def test_owner_deletes_a_run_and_the_next_one_continues_after_the_newest(hub: Hub) -> None:
+async def test_owner_deletes_a_run_and_its_number_stays_taken(hub: Hub) -> None:
     _, dev, test, _, _ = await standard_project(hub)
     assert (await push_run(test, "first", None, {"a.log": b"ERROR x\n"})).status_code == 201
     denied = await test.delete(f"{P}/runs/1")
@@ -78,7 +78,7 @@ async def test_owner_deletes_a_run_and_the_next_one_continues_after_the_newest(h
     assert (await dev.get(f"{P}/runs/1")).status_code == 404
     assert (await dev.delete(f"{P}/runs/1")).status_code == 404
     second = await push_run(test, "second", None, {"a.log": b"ok\n"})
-    assert second.json()["number"] == 1  # numbers are the newest + 1: deleting the newest run frees its number
+    assert second.json()["number"] == 2  # ADR 0025: the number of a deleted run is never used again
     entries = (await dev.get(f"{P}/activity")).json()["entries"]
     assert any(e["action"] == "delete_run" for e in entries)
 

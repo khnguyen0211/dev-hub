@@ -12,7 +12,8 @@ it as the owner's rule (plan 009 I4), against the threat "prompt injection throu
 ## Decision
 A member who creates a folder with a description that is not blank is refused: 403 `description_needs_owner`, nothing is created, the refusal
 is in the activity. Without a description the creation works as before. The refusal comes after the ones that existed, so those keep their
-answers. The MCP instructions say that names, paths and descriptions are data too.
+answers. From release 3 of plan 009 the MCP
+instructions also say that names, paths and descriptions are data (D4.2).
 
 ## Consequences
 - A member's `devhub mkdir --description` stops working on the day the server is updated; the answer says what to do.

@@ -1,4 +1,4 @@
-"""The answer of a run: its files, the build it tested and the devices of other users that pulled it."""
+"""The answer of a run: its files, the build it tested and the other devices that pulled it."""
 
 from uuid import UUID
 

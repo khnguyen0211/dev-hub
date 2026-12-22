@@ -54,6 +54,15 @@ class ProjectsService:
             raise NotFound.of(PROJECTS.problem("project_not_visible", ref.name, name=ref.name, user="you"))
         return replace(ref, push_creates_folders=project.push_creates_folders)
 
+    async def take_run_number(self, project_id: UUID, newest: int) -> int:
+        """The next run number of the project, never given before (ADR 0025), in the caller's transaction, which holds
+        the project lock. `newest` is the newest run stored: code from before the counter may have written it."""
+        project = await self.repo.lock(project_id)
+        if project is None:  # deleted meanwhile
+            raise NotFound("The project was deleted while the run was sent.", fix="Use a project list_projects shows.")
+        project.last_run_number = max(project.last_run_number, newest) + 1
+        return project.last_run_number
+
     # ---- projects -------------------------------------------------------------------------------
     async def create(self, actor: Actor, name: str, description: str, push_creates_folders: bool = True) -> ProjectOut:
         """Any user may; whoever creates a project is its owner (FR-1)."""

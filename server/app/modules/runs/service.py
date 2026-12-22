@@ -79,10 +79,10 @@ class RunsService:
             )
             for s in staged
         ]
-        await self.projects.lock(ref.id)  # gap-free run numbers
+        await self.projects.lock(ref.id)  # one push at a time takes a number
         if done := await self._by_key(ref.id, meta.client_key):  # a retry that waited on the lock
             return await self._out(done)
-        number = await self.repo.newest_number(ref.id) + 1
+        number = await self.projects.take_run_number(ref.id, await self.repo.newest_number(ref.id))
         errors = sum(f.error_count for f in files)
         new = NewRun(
             project_id=ref.id,
@@ -187,7 +187,7 @@ class RunsService:
         return RawFile(await self.ctx.storage.local_path(ref.workspace_id, found.sha256), name, found.content_type)
 
     async def delete(self, actor: Actor, project: str, number: int) -> None:
-        """Removes a run and its files (owner). Numbers stay gap-free: the next run is the newest + 1."""
+        """Removes a run and its files (owner). Its number is not given again (ADR 0025)."""
         ref = await self.projects.require(actor, project, Permission.DELETE_RECORDS)
         run = await self._by_number(ref.id, number)
         await self.repo.delete(run)
@@ -202,8 +202,8 @@ class RunsService:
         return await self.repo.stats_by_build(project_id)
 
     async def _record_pull(self, actor: Actor, run: Run) -> None:
-        """A read from a device of a user other than the author marks the run pulled (D5.8, the 'not pulled' filter)."""
-        if actor.device_id is None or actor.user_id == run.user_id:
+        """A read from a device other than the one that pushed the run marks it pulled (the 'not pulled' filter)."""
+        if actor.device_id is None or actor.device_id == run.device_id:
             return
         await self.repo.mark_pulled(run.id, actor.device_id, self.ctx.clock.now())
         await self.session.commit()

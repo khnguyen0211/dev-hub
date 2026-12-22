@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.infra.db import FOREIGN_KEY_VIOLATION, commit_or_conflict, write_or_conflict
 from app.modules.activity.service import ActivityService
 from app.modules.projects import domain
-from app.modules.projects.domain import Permission
+from app.modules.projects.domain import Permission, Role
 from app.modules.projects.models import Folder
 from app.modules.projects.problems import PROJECTS
 from app.modules.projects.repository import ProjectsRepository
@@ -31,7 +31,11 @@ from app.shared.names import name_key
 from app.shared.problems import COMMON, FOLDER_WHERE_FILE, Problem
 
 # The class of each refusal of an explicit creation (D2.2 table); a name clash is a conflict.
-REFUSED_AS: dict[str, type[AppError]] = {"folder_creation_not_allowed": Forbidden, "too_many_new_folders": InvalidInput}
+REFUSED_AS: dict[str, type[AppError]] = {
+    "folder_creation_not_allowed": Forbidden,
+    "description_needs_owner": Forbidden,
+    "too_many_new_folders": InvalidInput,
+}
 
 
 class FoldersService:
@@ -60,7 +64,7 @@ class FoldersService:
     # ---- explicit changes -----------------------------------------------------------------------
     async def create_folder(self, actor: Actor, name: str, data: FolderIn) -> FolderOut:
         """The folder and its missing parents (FR-4): owners always, members when the project lets pushes create
-        folders (the table of D5.1). The answer is the folder asked for."""
+        folders (the table of D5.1). Only an owner describes it (ADR 0026). The answer is the folder asked for."""
         ref = await self.projects.require(actor, name)
         path = domain.normalize_folder_path(data.path)
         if path == "":
@@ -86,6 +90,8 @@ class FoldersService:
             problem = PROJECTS.problem(
                 "too_many_new_folders", path, action="folder creation", count=len(missing), limit=MAX_NEW_FOLDERS
             )
+        if problem is None and data.description.strip() and ref.role != Role.OWNER:
+            problem = PROJECTS.problem("description_needs_owner", path, project=ref.name, folder=path)
         if problem is not None:
             await self.activity.record_refusal(actor, ref.id, "create_folder", "structure", f"{path}/: {problem.code}")
             raise _refusal(problem)

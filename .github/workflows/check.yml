@@ -1,5 +1,5 @@
 # dev-hub CI (plan 004 D5.5, ADR 0012, 0018): the full checks (`check.py --full`: fast checks, server integration
-# tests and migrations against Postgres, web and Storybook builds), the end-to-end scenarios S1–S19 with the browser
+# tests and migrations against Postgres, web and Storybook builds), the end-to-end scenarios S1–S20, S24 with the browser
 # walks (`e2e.py`), shellcheck and actionlint, the production image build. Runs on every push and pull request; uses
 # no secret and never reaches the VPS. When every job passes on a push to main, deploy.yml deploys (ADR 0017): keep
 # the workflow name `check`, deploy.yml listens for it. The gate before production is this workflow (ADR 0018),
@@ -53,7 +53,7 @@ jobs:
         run: docker compose -f deploy/compose.test.yaml down -v
 
   e2e:
-    name: end-to-end (scripts/e2e.py, S1–S19, browser walks, UI layout)
+    name: end-to-end (scripts/e2e.py, S1–S20, S24, browser walks, UI layout)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

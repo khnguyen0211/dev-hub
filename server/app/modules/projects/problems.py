@@ -29,6 +29,11 @@ PROJECTS = Catalog(
         "Use an existing folder (get_project lists them), or ask a project owner to add {folder}/ or to turn on "
         '"Pushes create folders".',
     ),
+    ProblemSpec(  # ADR 0026: agents follow folder descriptions
+        "description_needs_owner",
+        "Only an owner of {project} writes folder descriptions; {folder}/ was not created.",
+        "Create it without a description, and ask an owner to describe it.",
+    ),
     ProblemSpec(
         "too_many_new_folders",
         "This {action} would create {count} folders; one push or one folder creation makes at most {limit}.",

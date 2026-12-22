@@ -19,6 +19,7 @@ class Project(Base):
     description: Mapped[str] = mapped_column(Text, default="", server_default="")
     # A push creates the folders a path needs (plan 005, ADR 0013); off: only owners add folders.
     push_creates_folders: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    last_run_number: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # ADR 0025: never given twice
     created_by: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = created_at_column()
 

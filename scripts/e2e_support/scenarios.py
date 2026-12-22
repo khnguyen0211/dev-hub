@@ -184,7 +184,7 @@ def s10_refusals(w: World) -> None:
     expect(code == 1 and "folder_creation_not_allowed" in err, f"member cannot add a folder: {err}")
     cli_has_fix(data, "a member's mkdir with the setting off")
     w.an.ok("PATCH", P, {"push_creates_folders": True})  # back on: members create folders again
-    w.test.run("mkdir", "bench-notes/wheel-w30", "--description", "W30 wheel")
+    w.test.run("mkdir", "bench-notes/wheel-w30")
     refused = w.an.ok("GET", f"{P}/activity?refused=true")
     expect(len(refused["entries"]) >= 3, f"refusals in activity: {refused}")
 

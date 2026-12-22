@@ -12,6 +12,17 @@ const longBuild = builds("long")[0]!;
 const longRun = runs("long").runs[0]!;
 const open = (path: string, query: Record<string, string>) => `${P}/${path}?${new URLSearchParams(query)}`;
 
+// The title each page sets (routes.tsx). An unknown route ends on the overview, so without this a lost page would pass.
+const TITLES: Record<string, [en: string, vi: string]> = {
+  login: ["Sign in", "Đăng nhập"], join: ["Join", "Tham gia"], connect: ["Connect", "Kết nối"], overview: ["Overview", "Tổng quan"],
+  files: ["Files", "Tệp"], "file-open": ["Files", "Tệp"], builds: ["Builds", "Build"], "build-archive": ["Builds", "Build"],
+  "build-file": ["Builds", "Build"], runs: ["Runs", "Run"], "run-log": ["Runs", "Run"], activity: ["Activity", "Hoạt động"],
+  projects: ["Projects", "Dự án"], "folder-dialog": ["Projects", "Dự án"], invitations: ["Invitations", "Lời mời"],
+  devices: ["My devices", "Thiết bị của tôi"], roadmap: ["Roadmap", "Lộ trình"],
+};
+// The causes mock-api.ts answers with, and what the join and connect pages say about a dead link.
+const FAILURE = /could not read the list|password is wrong|no longer valid|không còn hiệu lực|already used|đã dùng rồi/;
+
 const submitLogin = async (page: Page) => {
   await page.locator("input[type=email]").fill("an@example.com");
   await page.locator("input[type=password]").fill("not-the-password");
@@ -65,5 +76,8 @@ export async function openCase(page: Page, ui: UiCase, look: { lang: "en" | "vi"
   await expect(page.locator(".sk, .skeleton, [aria-busy=true]")).toHaveCount(0, { timeout: 15_000 });
   await page.evaluate(() => document.fonts.ready);
   if (ui.act) await ui.act(page);
+  await expect(page).toHaveTitle(`DevHub - ${TITLES[ui.page]?.[look.lang === "en" ? 0 : 1]}`);
+  expect(new URL(page.url()).pathname, "the page is the one asked for").toBe(new URL(ui.path, "http://x").pathname);
+  if (ui.state === "error") await expect(page.getByText(FAILURE).first(), "a failed request is shown").toBeVisible();
   return { unknown, errors };
 }

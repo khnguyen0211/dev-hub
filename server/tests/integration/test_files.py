@@ -1,5 +1,9 @@
 """S2, S4, S10: pushes as whole-or-nothing revisions, versions, reads at a revision, search, deletion."""
 
+import hashlib
+
+from app.config import Settings
+from app.main import build_context, create_app
 from tests.integration.conftest import Hub
 from tests.integration.helpers import P, push, set_creates_folders, standard_project
 
@@ -113,3 +117,19 @@ async def test_owner_deletes_file_as_new_revision(hub: Hub) -> None:
     assert len((await dev.get(f"{P}/tree", params={"revision": 1})).json()["files"]) == 1
     raw = await dev.get(f"{P}/files/raw", params={"path": "knowledge/flow.md", "revision": 1})
     assert raw.content == FLOW_V1 and raw.headers["content-disposition"].startswith("attachment")
+
+
+async def test_a_text_with_many_words_is_stored_and_found(settings: Settings) -> None:
+    """FR-1: 58,000 different words are more than one tsvector holds; the push must not fail for the search's sake."""
+    app = create_app(build_context(settings.model_copy(update={"text_max_bytes": 2**21, "max_file_bytes": 2**22})))
+    try:
+        _, dev, _, _, _ = await standard_project(Hub(app))
+        words = [hashlib.md5(str(n).encode()).hexdigest() for n in range(58_000)]  # noqa: S324  (not a secret)
+        pushed = await push(dev, {"bench-notes/words.txt": ("\n".join(words).encode(), None)})
+        assert pushed.status_code == 200, pushed.text
+        hits = (await dev.get(f"{P}/search", params={"q": words[0]})).json()["hits"]
+        assert [(h["path"], h["line"]) for h in hits] == [("bench-notes/words.txt", 1)]
+        end = await dev.get(f"{P}/files/lines", params={"path": "bench-notes/words.txt", "from": 58_000})
+        assert end.json()["lines"] == [{"n": 58_000, "text": words[-1]}]
+    finally:
+        await app.state.ctx.db.dispose()

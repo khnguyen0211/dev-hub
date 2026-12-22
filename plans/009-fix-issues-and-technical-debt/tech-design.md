@@ -294,7 +294,7 @@ with the owner's approval in the prompt.
 | # | What went wrong | What to do |
 |---|---|---|
 | 1 | The new version does not start; releases 2 and 3 | Nothing: `update.sh` starts the previous images again. Fix on `develop` |
-| 2 | The new version does not start; release 1 | When `select version_num from alembic_version` says 0006: `$C run --rm --no-deps server alembic downgrade 0005`. Then `git reset --hard <old commit>` and `sh scripts/prod/start.sh`. The rehearsal runs exactly this |
+| 2 | The new version does not start; release 1 | The runbook `deploy/CLAUDE.md`, "Back from schema 0006": stop the server first (a server that keeps restarting would migrate forward again), downgrade, check that the schema is 0005, then the old commit and `start.sh`. The rehearsal runs these steps |
 | 3 | It runs but behaves wrongly | `git revert` on `develop`, then a release. After release 1 the revert keeps `0006_run_counter_and_search_vector.py`: without the file the old code cannot start on schema 0006 |
 | 4 | Data is damaged | Restore the backup `update.sh` made before the deploy (runbook "Restore") |
 
@@ -405,6 +405,8 @@ each PASS or FAIL, stops at the first FAIL, always removes its containers, volum
 8. The way back: when the schema changed, `alembic downgrade` to the old revision with the new image; start the old
    code; ready; the answers of step 3 are all there.
 9. The new code again: ready.
+
+Changed: each case also says the title its page must have, and an error state must show an error (`tasks.md` §3 G1).
 
 **D9.5 Checks side by side.** `lanes.py`: `run_lanes(steps, jobs)`; the lane of a step follows its label: `web…` → web,
 `server…` and `contract…` → server, the rest → other. Lanes run at the same time, the steps of a lane one after another;

@@ -1,6 +1,6 @@
 // Left pane of Runs (mockup 005 round 2 runs.html): the project's runs as a tree rooted at the project, grouped by
 // the build they tested (builds newest first, then "no build"); each run a folder `#N name` with its device, its
-// error lines ("–" when no file was text) and its files, a marker on files nobody else has pulled yet.
+// error lines ("–" when no file was text) and its files, a marker on files no other device has pulled yet.
 import { useMemo } from "react";
 import type { Build, Run } from "../../api/types";
 import type { MenuEntry } from "../../components/ui/ContextMenu";

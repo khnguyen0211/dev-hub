@@ -94,12 +94,12 @@ class Rehearsal:
         data.expect_same(self.answers, data.answers(self.world), "after the way back")
         data.expect_same(self.files, data.downloads(self.world), "files after the way back")
         self.world.an.ok("GET", f"{P}/runs/5")
+        self.answers = data.answers(self.world)  # the downloads above are pulls: they are in the activity now
         return f"schema {schema} → {self.stack.schema(self.old)}, nothing lost"
 
     def forward_again(self) -> str:
         seconds = self.stack.up(ROOT, self.head)
-        data.expect_same(self.answers.copy() | {"/activity": data.answers(self.world)["/activity"]},
-                         data.answers(self.world), "forward again")
+        data.expect_same(self.answers, data.answers(self.world), "forward again")
         return f"ready after {seconds:.0f} s, schema {self.stack.schema(ROOT)}"
 
     def steps(self) -> list[tuple[str, Callable[[], str]]]:

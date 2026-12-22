@@ -23,8 +23,9 @@ ENV DEVHUB_COMMIT=$DEVHUB_COMMIT
 LABEL org.opencontainers.image.revision=$DEVHUB_COMMIT
 USER devhub
 EXPOSE 8000
-HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
+HEALTHCHECK --interval=10s --timeout=3s --start-period=120s --retries=5 \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+# The start period leaves time for a long migration (plan 009 D8).
 # Migrations first; a failed migration stops the container instead of serving an old schema.
 # Only the proxy reaches this port (internal network), so its forwarded headers are trusted.
 CMD ["sh", "-c", "mkdir -p /data/tmp && alembic upgrade head && exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --no-server-header"]

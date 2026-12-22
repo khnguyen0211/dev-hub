@@ -38,7 +38,7 @@ def split(files: list[Path], shards: int, cost: Callable[[Path], int] = weight) 
 
 def run_sharded(run: Callable[[list[str], dict[str, str]], list[str]], folder: Path, shards: int = SHARDS) -> list[str]:
     """`run(pytest arguments, environment)` answers the problems of one shard; all of them are returned."""
-    files = sorted(folder.glob("test_*.py"))
+    files = sorted(folder.rglob("test_*.py"))
     if not files:
         return [f"{folder}: no integration tests found"]
     base = os.environ.get("DEVHUB_TEST_DATABASE_URL", DEFAULT_URL)

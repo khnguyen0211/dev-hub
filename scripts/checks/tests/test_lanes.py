@@ -37,12 +37,13 @@ class LanesTest(unittest.TestCase):
         self.assertEqual((failed, lines), (2, ["FAIL  server a", "PASS  server b", "FAIL  web c"]))
 
     def test_a_step_that_raises_is_a_failure_and_does_not_stop_its_lane(self):
-        def broken() -> list[str]:
-            raise RuntimeError("no such tool")
+        for error in (RuntimeError("no such tool"), SystemExit(2)):
+            def broken(error=error) -> list[str]:
+                raise error
 
-        for jobs in (1, 3):
-            failed, lines = run([("web a", broken), ("web b", lambda: [])], jobs)
-            self.assertEqual((failed, lines), (1, ["FAIL  web a", "PASS  web b"]))
+            for jobs in (1, 3):
+                failed, lines = run([("web a", broken), ("web b", lambda: [])], jobs)
+                self.assertEqual((failed, lines), (1, ["FAIL  web a", "PASS  web b"]))
 
     def test_two_steps_of_one_lane_never_run_at_the_same_time(self):
         running, most, lock = 0, 0, threading.Lock()

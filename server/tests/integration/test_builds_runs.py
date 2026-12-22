@@ -55,6 +55,25 @@ async def test_not_pulled_filter_and_pull_record(hub: Hub) -> None:
     assert (await dev.get(f"{P}/runs/1")).json()["pulled_by"] == ["An Tran @ dev-pc"]
 
 
+async def test_a_pull_by_another_device_of_the_same_user_counts(hub: Hub) -> None:
+    """FR-3: the usual case is one person with two devices, one that builds and one that tests."""
+    an, dev, test, _, _ = await standard_project(hub)
+    laptop, _ = await hub.device(an, "laptop")
+    await push_run(dev, "mine", None, {"smoke.log": b"INFO ok\n"}, status="pass")
+
+    async def waiting() -> list[int]:
+        return [r["number"] for r in (await dev.get(f"{P}/runs", params={"not_pulled": True})).json()["runs"]]
+
+    for reader in (dev, an):  # the device that pushed it, and the web: neither is a pull
+        assert (await reader.get(f"{P}/runs/1/files/smoke.log")).status_code == 200
+        assert (await reader.get(f"{P}/runs/1/files/smoke.log/lines")).status_code == 200
+    assert await waiting() == [1]
+    assert (await laptop.get(f"{P}/runs/1/files/smoke.log/lines")).status_code == 200
+    assert await waiting() == []
+    assert (await test.get(f"{P}/runs/1/files/smoke.log")).status_code == 200
+    assert (await dev.get(f"{P}/runs/1")).json()["pulled_by"] == ["An Tran @ laptop", "Binh Le @ test-pc"]
+
+
 async def test_overview_composes_lineage_and_readiness(hub: Hub) -> None:
     _, dev, test, _, _ = await standard_project(hub)
     await push(dev, {"knowledge/flow.md": (b"# v1\n", None)})

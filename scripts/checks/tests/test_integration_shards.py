@@ -17,10 +17,12 @@ class ShardsTest(unittest.TestCase):
         self.folder.mkdir(parents=True)
         for n in range(7):
             (self.folder / f"test_{n}.py").write_text("async def test_a() -> None: ...\n" * (n + 1), encoding="utf-8")
+        (self.folder / "deeper").mkdir()
+        (self.folder / "deeper" / "test_7.py").write_text("def test_a(): ...\n", encoding="utf-8")
         (self.folder / "helpers.py").write_text("def test_not_a_test_file(): ...\n", encoding="utf-8")
 
     def test_every_file_is_in_exactly_one_shard(self):
-        files = sorted(self.folder.glob("test_*.py"))
+        files = sorted(self.folder.rglob("test_*.py"))
         groups = split(files, 3)
         self.assertEqual(sorted(f for g in groups for f in g), files)
         loads = [sum(weight(f) for f in g) for g in groups]
@@ -38,7 +40,8 @@ class ShardsTest(unittest.TestCase):
 
         problems = run_sharded(run, self.folder, 3)
         self.assertEqual(len(seen), 3)
-        self.assertEqual(sorted(p for paths in seen.values() for p in paths), [f"tests/integration/test_{n}.py" for n in range(7)])
+        self.assertEqual(sorted(p for paths in seen.values() for p in paths),
+                         ["tests/integration/deeper/test_7.py", *(f"tests/integration/test_{n}.py" for n in range(7))])
         self.assertEqual(sorted(problems), ["failed tests/integration/test_0.py", "failed tests/integration/test_6.py"])
 
     def test_an_empty_folder_is_a_problem_not_a_pass(self):

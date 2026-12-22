@@ -25,7 +25,7 @@ def _outcome(step: Callable[[], list[str]]) -> list[str]:
     """The problems of one step. A step that raises is a problem, never a lost result."""
     try:
         return list(step())
-    except Exception as exc:  # noqa: BLE001 — a broken check must be red, and the other steps must still run
+    except BaseException as exc:  # noqa: BLE001 — also SystemExit: a result never set would be waited for forever; a broken check must be red, and the other steps must still run
         return [f"the step itself failed: {type(exc).__name__}: {exc}\n{traceback.format_exc()[-1500:]}"]
 
 
