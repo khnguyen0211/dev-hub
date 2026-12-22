@@ -10,6 +10,7 @@ from devhub_cli import __version__, auth
 from devhub_cli import commands_builds_runs as br
 from devhub_cli import commands_files as cf
 from devhub_cli.build_exists import BuildExists
+from devhub_cli.command_pull import cmd_pull
 from devhub_cli.config import CliError
 from devhub_cli.http import ApiError, Client
 from devhub_cli.output import Out
@@ -116,8 +117,7 @@ def dispatch(args: argparse.Namespace, out: Out, cwd: Path) -> int:
         case "push":
             return cf.cmd_push(client, out, cwd, args.paths, args.message, args.dry_run, args.restore)
         case "pull":
-            return cf.cmd_pull(client, out, cwd, args.folder, args.revision, args.build, args.force,
-                               args.prune)
+            return cmd_pull(client, out, cwd, args.folder, args.revision, args.build, args.force, args.prune)
         case "mkdir":
             return cf.cmd_mkdir(client, out, cwd, args.path, args.description, args.types)
         case "publish-build":

@@ -160,6 +160,10 @@ Issue to test, so no fix is without one:
 | (T17) | `summary` of `plan_local` gains `removed`, so `test_plan_marks_add_update_unchanged_and_stale` names it (an added key, D4.3). A test of 0.3.0 pushed twice from one folder and would have passed without looking at its second answer; each push starts clean now |
 | (T18) | Names are compared by `name_key`: when only the letter case changed on the server, `--prune` on Windows would have deleted the file it had just synced |
 | (T19) | Found by the tests: `read(size)` answers a download cut short like a whole one, so without a SHA-256 it was kept; an upload that broke off kept its file open, so Windows could not delete it. Both fixed |
+| (T22) | Review of release 2 (`9c35182..dd7a23f`): 2 blockers, 8 to fix before the release, 3 small ones; all 13 fixed, each with a test that failed before. **D5.2 changed**: the state file is no proof that a file left the server, so `left_server` asks `GET /files/versions` for each candidate; without that a state of another project let `--prune` delete the whole folder (shown by the review) |
+| (T22) | **D5.5 changed**: `0 ERROR` counted as none also in `Axis 0 ERROR: stalled`, so real errors were lost. Now only when nothing or another counter follows; 20 examples added to the shared list; two lines of 2 MB more in the time test, limit 0.1 s |
+| (T22) | **D5.3 changed**: one key file per upload in `pending/` instead of `pending.json` (two commands at once lost keys). A refusal before the end of an upload is asked for again without the body: on Windows the broken connection swallows it. **D5.7**: the search picks lines in a thread, tests a plain word first and looks at 16 terms at most (73 terms on 2 MB took 10.9 s and stopped every other request) |
+| (T22) | The plugin suite ran on Python 3.10 and 3.13 on Windows and 3.10 on Linux; CI has a step for 3.10 now |
 
 ## 4. For a later plan
 

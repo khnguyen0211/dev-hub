@@ -9,11 +9,12 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from devhub_cli.commands_files import cmd_init, cmd_push, cmd_status
+from devhub_cli.commands_files import cmd_bind, cmd_init, cmd_push, cmd_status
 from devhub_cli.config import load_binding, write_binding
-from devhub_cli.listing import list_files, sha256_of
+from devhub_cli.http import ApiError
+from devhub_cli.listing import sha256_of
 from devhub_cli.output import Out
-from devhub_cli.push_plan import plan_local
+from devhub_cli.push_plan import left_server
 
 
 class Folder(unittest.TestCase):
@@ -24,14 +25,22 @@ class Folder(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.remote: dict[str, dict[str, Any]] = {}
+        self.history: dict[str, list[dict[str, Any]]] = {}  # newest first, as the server answers
         self.client = mock.Mock(url="https://hub.example.com")
         self.client.get.side_effect = self.answer
         self.client.multipart.side_effect = self.store
         self.sent: list[dict[str, Any]] = []
         write_binding(self.root, "sample-project")
 
-    def answer(self, path: str, **_: Any) -> Any:
-        if path.endswith("/tree"):
+    def versions(self, path: str) -> list[dict[str, Any]]:
+        if path not in self.history:
+            raise ApiError(404, "not_found", f"{path} has never existed.")
+        return self.history[path]
+
+    def answer(self, route: str, /, **query: Any) -> Any:
+        if route.endswith("/files/versions"):
+            return self.versions(query["path"])
+        if route.endswith("/tree"):
             files = [{"path": p, **entry} for p, entry in self.remote.items()]
             return {"revision": 5, "files": files, "next_cursor": None}
         return {"name": "An Tran", "device": {"name": "dev-pc"}, "server_version": "0.3.2", "role": "owner"}
@@ -42,6 +51,7 @@ class Folder(unittest.TestCase):
         return {"revision": 6, "files": files, "created_folders": []}
 
     def write(self, path: str, content: str, synced: bool = False, on_server: bool = False) -> None:
+        """A local file; `synced`: as this folder last had it, and deleted on the server unless `on_server`."""
         target = self.root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
@@ -49,6 +59,9 @@ class Folder(unittest.TestCase):
             binding = load_binding(self.root)
             binding.remember(path, 1, sha256_of(target))
             binding.save_state()
+            stored = {"version": 1, "sha256": sha256_of(target), "deleted": False}
+            gone = {"version": 2, "sha256": None, "deleted": True}
+            self.history[path] = [stored] if on_server else [gone, stored]
         if on_server:
             self.remote[path] = {"version": 1, "sha256": sha256_of(target)}
 
@@ -100,15 +113,36 @@ class PushTest(Folder):
 
     def test_a_folder_bound_to_another_project_sends_everything(self) -> None:
         self.write("a.md", "x", synced=True)
-        write_binding(self.root, "other-project")
+        state = self.root / ".dev-hub/state.json"
+        for named in (True, False):  # plugins before 0.4.0 wrote no project into the state
+            files = {"a.md": {"version": 1, "sha256": sha256_of(self.root / "a.md")}}
+            state.write_text(json.dumps({"files": files, **({"project": "sample-project"} if named else {})}))
+            with redirect_stdout(io.StringIO()):
+                cmd_bind(self.client, Out(True), "other-project", str(self.root))
+            self.assertEqual(load_binding(self.root).files, {})
+            self.push()
+            self.assertEqual(self.paths_sent(), ["a.md"])
+            write_binding(self.root, "sample-project")
+
+    def test_a_state_of_another_server_or_a_new_project_sends_everything(self) -> None:
+        for path in ("a.md", "b.md"):
+            self.write(path, "x", synced=True)
+        self.history.clear()  # this server never had them
+        code, data, said = self.push()
+        self.assertEqual((code, self.paths_sent(), data["removed_on_server"], said), (0, ["a.md", "b.md"], [], ""))
+
+    def test_a_path_that_held_other_content_there_is_sent(self) -> None:
+        self.write("a.md", "x", synced=True)
+        self.history["a.md"][1]["sha256"] = "f" * 64
         self.push()
         self.assertEqual(self.paths_sent(), ["a.md"])
 
-    def test_a_name_whose_letter_case_changed_on_the_server_is_not_removed(self) -> None:
+    def test_two_spellings_of_one_file_are_not_a_removed_file(self) -> None:
         self.write("Notes/a.md", "x", synced=True)
         self.remote["notes/a.md"] = {"version": 2, "sha256": "f" * 64}
-        plan = plan_local(load_binding(self.root), list_files(self.root).files, self.remote)
-        self.assertEqual([i["action"] for i in plan["items"]], ["add"])  # the server refuses it and names the spelling
+        one_file = (self.root / "notes/a.md").exists()  # Windows and macOS; on Linux the old spelling did leave
+        left = left_server(self.client, load_binding(self.root), ["Notes/a.md"], self.remote)
+        self.assertEqual(left, set() if one_file else {"Notes/a.md"})
 
 
 class OtherCommandsTest(Folder):

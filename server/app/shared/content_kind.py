@@ -89,6 +89,16 @@ def utf8_text(head: bytes) -> Sniffed | None:
     return TEXT
 
 
+def damaged_utf8(head: bytes) -> Sniffed | None:
+    """UTF-8 with a few bad bytes (a log cut in the middle, raw bytes from a device). In a text of an ANSI code page
+    hardly any two bytes above 127 happen to form a UTF-8 character, so more good ones than bad ones tell them apart."""
+    if NOT_IN_TEXT.intersection(head) or 127 in head:
+        return None
+    beyond_ascii = [c for c in head.decode("utf-8", errors="replace") if ord(c) > 127]
+    bad = beyond_ascii.count("\ufffd")
+    return TEXT if len(beyond_ascii) - bad > bad else None
+
+
 def ansi_text(head: bytes) -> Sniffed | None:
     """Text of an older Windows program: no control byte, and mostly ASCII. Which code page it was cannot be known;
     cp1252 is right for western European text, and the file itself is never changed."""
@@ -108,6 +118,7 @@ DETECTORS: tuple[Detector, ...] = (
     utf16_without_bom,
     nul_bytes,
     utf8_text,
+    damaged_utf8,
     ansi_text,
     fallback_binary,
 )

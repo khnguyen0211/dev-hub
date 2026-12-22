@@ -12,7 +12,8 @@ from unittest import mock
 from devhub_cli import auth
 from devhub_cli import main as cli
 from devhub_cli.http import Client
-from devhub_cli.record_files import collect_record_files, name_key, zip_command
+from devhub_cli.names import name_key
+from devhub_cli.record_files import collect_record_files, zip_command
 
 
 class CollectTest(unittest.TestCase):
@@ -65,6 +66,19 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(problems[0].fix, "Leave it out. Only when the user says it holds no secret: add "
                                           "--allow-secret-name credentials.txt.")
         self.assertEqual([f.name for f in files], ["setup.msi", ".env.example"])
+
+    def test_a_file_in_a_folder_of_secrets_is_refused_as_push_does(self) -> None:
+        for folder in ("secrets", ".ssh", "secrets-far-above/app"):
+            (self.root / folder).mkdir(parents=True)
+            (self.root / folder / "plain.txt").write_bytes(b"x")
+        here = self.root / "logs"
+        for given in ("../secrets/plain.txt", str(self.root / ".ssh" / "plain.txt")):
+            _, problems = collect_record_files([given], "run", here)
+            self.assertEqual([p.code for p in problems], ["secret_name"], given)
+            files, _ = collect_record_files([given], "run", here, allowed=["plain.txt"])
+            self.assertEqual(len(files), 1)
+        _, problems = collect_record_files(["../secrets-far-above/app/plain.txt"], "run", here)
+        self.assertEqual(problems, [])
 
     def test_a_secret_looking_name_is_allowed_one_by_one(self) -> None:
         for name in ("credentials.txt", ".env"):

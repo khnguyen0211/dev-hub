@@ -16,7 +16,18 @@
     "error: cannot open",
     "0 errors before, then ERROR code 5",
     "ERROR: 0x80070005",
-    "CRITICAL temp"
+    "CRITICAL temp",
+    "Axis 0 ERROR: stalled",
+    "12:00:00.0 ERROR motor stalled",
+    "2026-12-23 12:00:00.0 FATAL x",
+    "core 0 FATAL panic",
+    "channel 0 Exception in ISR",
+    "code=0 ERROR lost",
+    "ERROR: 0 bytes received",
+    "core 0 ERROR, motor failed",
+    "CPU 0 CRITICAL temperature",
+    "ERROR: 0, motor stalled",
+    "12:00:00.0 ERROR"
   ],
   "not_error": [
     "0 ERROR found",
@@ -30,6 +41,15 @@
     "INFO ok",
     "No exceptions thrown",
     "error_count=0",
-    ""
+    "",
+    "0 FAILED, 12 PASSED",
+    "ERROR: 0",
+    "ERROR: 0, WARN: 2",
+    "ERROR=0 WARNING=3 TOTAL=3",
+    "summary (0 ERROR)",
+    "0 ERROR(S), 3 WARNING(S)",
+    "FATAL: 0 | ERROR: 0",
+    "0 ERROR / 3 WARNING",
+    "CRITICAL: 0."
   ]
 }

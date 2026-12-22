@@ -2,8 +2,9 @@
 repeated after a lost connection must send the key of the first try; a command repeated on purpose, after an answer, must
 send a new one.
 
-`pending.json` next to the credentials: `{"<fingerprint>": {"key": "cli-…", "at": <epoch seconds>}}`. It holds hashes and
-random keys, no secret. When it cannot be read or written the upload goes on with a new key.
+One small file per upload, `pending/<fingerprint>` next to the credentials, holding the key: commands that run at the same
+time never write the same file. It holds hashes and random keys, no secret. When it cannot be read or written the upload
+goes on with a new key.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -20,10 +22,11 @@ from typing import Any
 from devhub_cli.credentials import credentials_path
 
 KEEP_SECONDS = 7 * 24 * 3600
+KEY = re.compile(r"cli-[0-9a-f]{32}")
 
 
-def pending_path() -> Path:
-    return credentials_path().with_name("pending.json")
+def pending_folder() -> Path:
+    return credentials_path().with_name("pending")
 
 
 def fingerprint(server: str, project: str, meta: dict[str, Any], files: list[Path]) -> str:
@@ -32,48 +35,54 @@ def fingerprint(server: str, project: str, meta: dict[str, Any], files: list[Pat
     return hashlib.sha256(json.dumps([server, project, meta, stats], sort_keys=True).encode()).hexdigest()
 
 
-def take(print_of_upload: str) -> str:
+def take(upload: str) -> str:
     """The key of an earlier try of this upload that got no answer, else a new key, remembered until `done`."""
-    entries = _load()
-    known = entries.get(print_of_upload)
-    if known:
-        return str(known["key"])
+    path = pending_folder() / upload
+    _drop_old()
+    try:
+        known = path.read_text(encoding="utf-8")
+        if KEY.fullmatch(known):
+            return known
+        _warn(f"{path} is damaged and starts anew")
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError) as exc:
+        _warn(f"{path} cannot be read ({exc})")
     key = "cli-" + uuid.uuid4().hex
-    _save({**entries, print_of_upload: {"key": key, "at": time.time()}})
+    _write(path, key)
     return key
 
 
-def done(print_of_upload: str) -> None:
+def done(upload: str) -> None:
     """The server answered (stored or refused): the next command is a new upload."""
-    entries = _load()
-    if entries.pop(print_of_upload, None) is not None:
-        _save(entries)
-
-
-def _load() -> dict[str, dict[str, Any]]:
-    path = pending_path()
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        oldest = time.time() - KEEP_SECONDS
-        return {k: v for k, v in raw.items() if isinstance(v["key"], str) and float(v["at"]) > oldest}
-    except FileNotFoundError:
-        return {}
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        _warn(f"{path} is damaged and starts anew")
-        return {}
+        (pending_folder() / upload).unlink(missing_ok=True)
+    except OSError as exc:
+        print(f"warning: the key of this upload cannot be removed ({exc}): the same command on the same files gives this "
+              f"record again. Delete {pending_folder() / upload}.", file=sys.stderr)
 
 
-def _save(entries: dict[str, dict[str, Any]]) -> None:
-    path = pending_path()
+def _write(path: Path, key: str) -> None:
     temp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         descriptor = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            json.dump(entries, handle, indent=1)
+            handle.write(key)
         os.replace(temp, path)
     except OSError as exc:
         _warn(f"{path} cannot be written ({exc})")
+
+
+def _drop_old() -> None:
+    """After a week nobody repeats the command; a server that stored it says so in its list of runs."""
+    oldest = time.time() - KEEP_SECONDS
+    try:
+        for path in pending_folder().iterdir():
+            if path.stat().st_mtime < oldest:
+                path.unlink(missing_ok=True)
+    except OSError:
+        pass  # no folder yet, or another command removed a file first
 
 
 def _warn(what: str) -> None:

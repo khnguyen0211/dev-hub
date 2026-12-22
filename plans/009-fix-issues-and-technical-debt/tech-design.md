@@ -130,7 +130,7 @@ reads the row with `repo.lock` (it refreshes the object), sets `last_run_number 
 returns it. `newest` covers runs written by the old code after a rollback. The counter commits with the run, so a
 refused or repeated push takes no number.
 
-**D5.2 Push and pull of a folder (S21).** `plan_local` gets one more action:
+**D5.2 Push and pull of a folder (S21).** (Changed in the review of release 2, `tasks.md` §3 T22.) `plan_local` gets one more action:
 
 | Server has the file | Synced here before (`binding.synced(path)[0]`) | Action |
 |---|---|---|
@@ -151,7 +151,7 @@ forgets it; a changed one is kept and listed. A gone path that does not exist he
 taken as it is. `init` starts with an empty state. Without this, binding a folder to another project would mark every
 file `removed`.
 
-**D5.3 An upload that survives a lost answer (S21).**
+**D5.3 An upload that survives a lost answer (S21).** (Changed in the review of release 2, `tasks.md` §3 T22.)
 1. `http.request` raises `Unreachable(CliError)` for connection errors. When sending breaks (`BrokenPipeError`,
    `ConnectionResetError`, `ConnectionAbortedError`), it first tries `getresponse()`: a refusal sent before the end of
    the body is shown instead of "Cannot reach".
@@ -176,7 +176,8 @@ and `\r` end a line; form feed and U+2028 do not. It is what `infra/text_files.p
 mode, so project files, builds and runs agree. `count_lines(text) = len(split_lines(text))`. `FileReadsService.lines`
 takes `total_lines` from the text, not from the stored `line_count`, so rows stored before need no migration.
 
-**D5.5 An error line.** Verbatim (17 examples that count and 11 that do not: all right, measured):
+**D5.5 An error line.** (Changed in the review of release 2: the `0 ERROR` part, `tasks.md` §3 T22; the code is the rule.) Verbatim at
+approval:
 
 ```python
 HINTS = ("error", "fatal", "critical", "exception", "failed", "traceback")
@@ -215,7 +216,7 @@ utf8_text, ansi_text, fallback_binary)`. `CONTROL` = bytes 0–31 without 9, 10,
 Measured: right on German text in both encodings; 1 of 5,794 Windows binaries (`dll`, `exe`, fonts, images, sounds) was
 taken for text. Such a file can still be downloaded byte for byte, since the blob is never changed.
 
-**D5.7 Lines of a search hit.** `search_terms(query)`: each quoted phrase is one term, each other word is one; words and
+**D5.7 Lines of a search hit.** (Changed in the review of release 2, `tasks.md` §3 T22.) `search_terms(query)`: each quoted phrase is one term, each other word is one; words and
 phrases after `-` and the word `or` are left out; lower case. A term matches a line where it is not glued to a letter or
 digit: `(?<![^\W_])` + `re.escape(term)` + `(?![^\W_])` (an underscore separates words, as in PostgreSQL). Of the
 matching lines, the three that hold the most different terms are taken (ties: earlier first) and answered in line order.

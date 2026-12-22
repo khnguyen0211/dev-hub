@@ -1,7 +1,6 @@
 """HTTP client tests against a local stdlib server: multipart body and length, error mapping, verified downloads."""
 
 import hashlib
-import http.client
 import io
 import json
 import tempfile
@@ -15,6 +14,7 @@ from unittest import mock
 
 from devhub_cli.config import CliError
 from devhub_cli.http import ApiError, Client, Unreachable, Upload
+from devhub_cli.multipart import multipart_body
 from tests.fake_hub import ScriptedHub
 
 PAYLOAD = b"MZ installer bytes\n" * 1000
@@ -169,23 +169,45 @@ class LostConnectionTest(unittest.TestCase):
             self.assertEqual(len(self.hub.keys), 1, status)
 
     def test_a_refusal_sent_before_the_end_of_the_upload_is_shown(self) -> None:
-        real = http.client.HTTPConnection.request
-
-        def broken_pipe(connection: Any, method: str, path: str, body: Any, headers: Any) -> None:
-            real(connection, method, path, None, headers)  # the server has the head, answers and closes
-            raise BrokenPipeError("Broken pipe")
-
-        self.hub.script = ["early 413"]
-        with mock.patch.object(http.client.HTTPConnection, "request", broken_pipe), self.assertRaises(ApiError) as caught:
-            self.upload()
-        self.assertIn("too large", str(caught.exception))
-
-    def test_an_upload_that_breaks_off_does_not_keep_the_file_open(self) -> None:
+        """Over a real socket: the server answers and closes with most of the body unsent, which Windows reports as an
+        aborted connection without the answer. It is asked once more without the body, never sent three times."""
         self.file.write_bytes(b"x" * 40_000_000)
-        self.hub.script = ["early 413"] * 3  # closes with most of the body unread
-        with self.assertRaises(CliError):
+        self.hub.script = ["early 413"] * 6
+        with self.assertRaises(ApiError) as caught:
             self.upload()
-        self.file.unlink()  # Windows refuses this while the file is open
+        self.assertEqual(caught.exception.status, 413)
+        self.assertLessEqual(len(self.hub.paths), 2)
+        self.assertEqual(self.pauses, [])
+        self.file.unlink()  # Windows refuses this while the upload still holds the file open
+
+    def test_a_file_that_cannot_be_read_is_not_a_lost_connection(self) -> None:
+        self.hub.script = ["lost"] * 3
+        with mock.patch.object(Path, "open", side_effect=PermissionError(13, "Permission denied")):
+            with self.assertRaises(CliError) as caught:
+                self.upload()
+        self.assertEqual(str(caught.exception), f"Cannot read {self.file}: Permission denied. Nothing was stored.")
+        self.assertEqual(self.pauses, [])
+        self.file.unlink()
+        with self.assertRaises(CliError) as caught:
+            self.upload()
+        self.assertIn("Cannot read", str(caught.exception))
+
+    def test_a_log_that_grows_between_two_tries_is_sent_whole(self) -> None:
+        self.hub.script = ["lost", (201, {"number": 1})]
+        self.client.sleep = lambda _: self.file.write_bytes(PAYLOAD + b"one more line")
+        self.assertEqual(self.upload(), {"number": 1})
+        self.assertIn(b"one more line", self.hub.bodies[-1])
+
+    def test_what_is_written_while_the_body_is_sent_stays_out(self) -> None:
+        body, headers = multipart_body("devhub-x", "meta", b"{}", [Upload("file0", "a.log", self.file)])
+        self.file.write_bytes(PAYLOAD + b"later")
+        sent = b"".join(body)
+        self.assertEqual(len(sent), int(headers["Content-Length"]))
+        self.assertNotIn(b"later", sent)
+        body, _ = multipart_body("devhub-x", "meta", b"{}", [Upload("file0", "a.log", self.file)])
+        self.file.write_bytes(b"")
+        with self.assertRaises(CliError):
+            b"".join(body)
 
     def test_a_post_without_a_key_is_sent_once(self) -> None:
         self.hub.script = ["lost", (201, {})]

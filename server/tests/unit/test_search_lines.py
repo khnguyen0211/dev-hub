@@ -1,5 +1,7 @@
 """The lines a search answers (plan 009 D5.7): the ones that hold the searched words, best first, in line order."""
 
+import time
+
 import pytest
 
 from app.modules.files.search_lines import best_lines, search_terms
@@ -60,3 +62,13 @@ def test_a_part_of_a_word_is_found_when_nothing_else_is() -> None:
 
 def test_vietnamese_words() -> None:
     assert numbers("chuẩn") == [7]
+
+
+def test_a_large_file_and_many_terms_take_little_time() -> None:
+    text = "2026-12-23 12:00:00.123 INFO motor a b c d e f value 17 and more words of a log\n" * 25_000  # 2 MB
+    many = search_terms(" ".join(f"{a}{b}" for a in "abcdefgh" for b in "0123456789")[:200])
+    assert len(many) == 16
+    for terms in (["motor", "calibration"], many, ["motor value", "log"]):
+        started = time.perf_counter()
+        best_lines(text, terms)
+        assert time.perf_counter() - started < 1, terms

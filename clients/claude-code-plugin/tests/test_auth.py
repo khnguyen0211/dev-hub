@@ -14,7 +14,8 @@ from unittest import mock
 from devhub_cli import auth
 from devhub_cli import credentials as store
 from devhub_cli.config import CliError, check_url
-from devhub_cli.http import Client, Upload
+from devhub_cli.http import Client
+from devhub_cli.multipart import Upload
 from devhub_cli.loopback import CallbackListener
 from devhub_cli.main import main
 from tests.fake_hub import FakeHub, private_home

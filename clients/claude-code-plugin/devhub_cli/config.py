@@ -3,8 +3,9 @@
 - Binding: `.dev-hub.json` in the bound folder, `{"project": "<name>"}`; found by walking up from the current
   folder, like git finds `.git`. Holds no secret, so it may be committed.
 - Sync state: `.dev-hub/state.json` next to the binding, `{"project": "<name>", "files": {path: {"version": n, "sha256":
-  h}}}`; the state of another project is ignored: the version of each file this folder last pushed or pulled, used as the push's base version.
-  Local to this copy; the CLI never uploads it.
+  h}}}`: the version of each file this folder last pushed or pulled, used as the push's base version. Local to this copy;
+  the CLI never uploads it. Binding the folder to another project starts an empty one. That a file was synced is not
+  proof that it was synced with today's server: before anything is deleted the server is asked (`push_plan.py`).
 """
 
 from __future__ import annotations
@@ -100,12 +101,25 @@ def load_binding(root: Path) -> Binding:
         raw = state.get("files") if isinstance(state, dict) else None
         if not isinstance(raw, dict):
             raise CliError(f"{state_path} has no \"files\" map; delete it and run `devhub pull` to rebuild it.")
-        if state.get("project", project) != project:  # the folder was bound to another project; plugins before 0.4.0
-            return Binding(root=root, project=project)  # wrote no name, their state is taken as it is
+        if state.get("project", project) != project:  # the binding file was replaced, by a git checkout for example
+            return Binding(root=root, project=project)
         files = {k: v for k, v in raw.items() if isinstance(k, str) and isinstance(v, dict)}
     return Binding(root=root, project=project, files=files)
 
 
 def write_binding(root: Path, project: str) -> Binding:
-    (root / BINDING_FILE).write_text(json.dumps({"project": project}, indent=2) + "\n", encoding="utf-8")
+    path = root / BINDING_FILE
+    before = _bound_project(path)
+    path.write_text(json.dumps({"project": project}, indent=2) + "\n", encoding="utf-8")
+    if before is not None and before != project:  # said here, since plugins before 0.4.0 wrote no name into the state
+        (root / STATE_DIR / STATE_FILE).unlink(missing_ok=True)
     return load_binding(root)
+
+
+def _bound_project(path: Path) -> str | None:
+    try:
+        return str(json.loads(path.read_text(encoding="utf-8"))["project"])
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""  # it was bound to something that cannot be read any more: another project, to be safe

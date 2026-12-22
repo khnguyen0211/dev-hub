@@ -9,10 +9,14 @@ from unittest import mock
 
 from devhub_cli import auth
 from devhub_cli import main as cli
-from devhub_cli.commands_files import cmd_pull
+from devhub_cli.command_pull import cmd_pull
 from devhub_cli.config import CliError, load_binding
+from devhub_cli.listing import sha256_of
 from devhub_cli.output import Out
+from devhub_cli.remote_tree import remote_tree
 from tests.test_push_plan import Folder
+
+DELETED = {"version": 2, "sha256": None, "deleted": True}
 
 
 class PruneTest(Folder):
@@ -54,12 +58,38 @@ class PruneTest(Folder):
         self.assertEqual(self.pull("notes", prune=True)["pruned"], ["notes/a.md"])
         self.assertTrue((self.root / "notes-old/b.md").is_file() and (self.root / "c.md").is_file())
 
-    def test_a_changed_letter_case_on_the_server_deletes_nothing(self) -> None:
+    def test_a_changed_letter_case_on_the_server_is_taken_over_and_later_deleted(self) -> None:
         self.write("Notes/a.md", "x", synced=True, on_server=True)
+        stored = self.history["Notes/a.md"][0]
         self.remote = {"notes/a.md": self.remote["Notes/a.md"]}
+        self.history = {"Notes/a.md": [DELETED, stored], "notes/a.md": [stored]}
         self.client.download.side_effect = lambda _r, target, sha, **_: target.write_text("x", encoding="utf-8")
-        self.assertEqual(self.pull(prune=True)["pruned"], [])
-        self.assertTrue((self.root / "Notes/a.md").is_file())
+        self.pull(prune=True)
+        self.assertEqual([p.relative_to(self.root).as_posix() for p in self.root.rglob("a.md")], ["notes/a.md"])
+        self.assertEqual(list(load_binding(self.root).files), ["notes/a.md"])
+        self.remote, self.history["notes/a.md"] = {}, [DELETED, stored]
+        self.assertEqual(self.pull(prune=True)["pruned"], ["notes/a.md"])
+        self.assertEqual(load_binding(self.root).files, {})
+
+    def test_nothing_is_deleted_when_the_server_never_had_the_files(self) -> None:
+        """Another server with a project of this name, a project made again, a server restored from a backup."""
+        for path in ("a.md", "b.md"):
+            self.write(path, "x", synced=True)
+        for history in ({}, {p: [DELETED, {"version": 1, "sha256": "f" * 64, "deleted": False}] for p in ("a.md", "b.md")}):
+            self.history = history
+            data = self.pull(prune=True)
+            self.assertEqual((data["gone"], data["pruned"]), ([], []))
+            self.assertTrue((self.root / "a.md").is_file() and (self.root / "b.md").is_file())
+
+    def test_every_page_of_the_tree_is_of_one_revision(self) -> None:
+        asked = []
+        pages = [{"revision": 7, "files": [{"path": "a.md", "version": 1}], "next_cursor": "c"},
+                 {"revision": 7, "files": [{"path": "z.md", "version": 1}], "next_cursor": None}]
+        client = mock.Mock()
+        client.get.side_effect = lambda _path, **query: (asked.append(query), pages[len(asked) - 1])[1]
+        self.assertEqual(sorted(remote_tree(client, "sample-project", build="1.0.0")[1]), ["a.md", "z.md"])
+        self.assertEqual([(q.get("build"), q.get("revision"), q["cursor"]) for q in asked],
+                         [("1.0.0", None, None), (None, 7, "c")])
 
     def test_a_gone_file_that_is_not_here_is_forgotten(self) -> None:
         self.write("a.md", "x", synced=True)
@@ -72,7 +102,8 @@ class PruneTest(Folder):
         outside.write_text("x", encoding="utf-8")
         self.addCleanup(outside.unlink)
         binding = load_binding(self.root)
-        binding.remember(f"../{outside.name}", 1, "ab" * 32)
+        binding.remember(f"../{outside.name}", 1, sha256_of(outside))
+        self.history[f"../{outside.name}"] = [DELETED, {"version": 1, "sha256": sha256_of(outside), "deleted": False}]
         binding.save_state()
         with self.assertRaises(CliError):
             self.pull(prune=True)

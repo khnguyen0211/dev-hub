@@ -48,6 +48,9 @@ jobs:
         run: docker compose -f deploy/compose.test.yaml up -d --wait
       - name: Full checks
         run: python scripts/check.py --full
+      - name: Plugin tests on the oldest Python it promises
+        working-directory: clients/claude-code-plugin
+        run: uv run --no-project --python 3.10 python -m unittest discover -s tests
       - name: Remove the test database
         if: always()
         run: docker compose -f deploy/compose.test.yaml down -v

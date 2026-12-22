@@ -18,6 +18,7 @@ CASES = {
     "nul_bytes": (b"a\x00b", Sniffed(BINARY), b"ab"),
     # b"A\xe9x": a broken character near the end that is not cut by the head's end (old rule took it as text)
     "utf8_text": ("ăâ".encode(), Sniffed(TEXT, "utf-8"), b"A\xe9x"),
+    "damaged_utf8": ("Prüfstand ü ü".encode() + b"\xff ok", Sniffed(TEXT, "utf-8"), "Prüfstand".encode("cp1252")),
     "ansi_text": ("Störung".encode("cp1252"), Sniffed(TEXT, "cp1252"), b"St\xf6rung\x01"),
     "fallback_binary": (b"\xe9x", Sniffed(BINARY), None),
 }
@@ -117,6 +118,12 @@ def test_a_character_cut_at_the_sniff_boundary_is_still_text() -> None:
 def test_invalid_utf8_in_the_middle_is_binary_only_with_control_bytes() -> None:
     assert sniff(b"abc\xff\xfe\x01def" + b"x" * 20).kind is BINARY
     assert sniff(b"abc\xff\xfedef" + b"x" * 20) == Sniffed(TEXT, "cp1252")
+
+
+def test_utf8_with_a_few_bad_bytes_keeps_its_letters() -> None:
+    for text in ("Prüfstand läuft, Störung behoben\n", "Hiệu chuẩn động cơ xong\n"):
+        data = text.encode() + b"raw \xfe\xff\n" + text.encode()
+        assert decode(data, sniff(data).encoding or "").startswith(text)
 
 
 def test_only_the_head_is_looked_at() -> None:

@@ -1,5 +1,6 @@
 """File read use cases: tree at a revision, versions, numbered line slices, raw bytes, search, revisions."""
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -139,7 +140,8 @@ class FileReadsService:
         terms = search_terms(query)
         hits: list[SearchHit] = []
         for found in await self.repo.search(ref.id, at, query, size):
-            hits.extend(_matching_lines(found, terms))
+            # In a thread: 50 files of 2 MB take seconds, and this process answers every other request too.
+            hits.extend(await asyncio.to_thread(_matching_lines, found, terms))
             if len(hits) >= size:
                 break
         return SearchOut(revision=at, query=query, hits=hits[:size])

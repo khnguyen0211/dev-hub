@@ -1,4 +1,4 @@
-"""Project file commands: bind, status, init, push, pull, mkdir (requirements FR-14, tech design D5.2, D5.6)."""
+"""Project file commands: bind, status, init, push, mkdir; pull is in `command_pull.py` (requirements FR-14, tech design D5.2, D5.6)."""
 
 from __future__ import annotations
 
@@ -8,24 +8,10 @@ from typing import Any
 
 from devhub_cli.config import Binding, CliError, find_binding, require_binding, write_binding
 from devhub_cli.http import ApiError, Client, Upload, segment
-from devhub_cli.listing import LocalFile, folders_of, list_files, sha256_of
+from devhub_cli.listing import LocalFile, folders_of, list_files
 from devhub_cli.output import Out
 from devhub_cli.push_plan import left_server, plan_local, removed_note
-from devhub_cli.safe_paths import safe_target
-
-
-def remote_tree(client: Client, project: str, **at: Any) -> tuple[int, dict[str, dict[str, Any]]]:
-    """All files of a project at a revision (default newest), following the cursor."""
-    files: dict[str, dict[str, Any]] = {}
-    cursor: str | None = None
-    revision = 0
-    while True:
-        page = client.get(f"/api/v1/projects/{segment(project)}/tree", cursor=cursor, limit=1000, **at)
-        revision = page["revision"]
-        files.update({f["path"]: f for f in page["files"]})
-        cursor = page.get("next_cursor")
-        if not cursor:
-            return revision, files
+from devhub_cli.remote_tree import relative_to_root, remote_tree
 
 
 def cmd_bind(client: Client, out: Out, project: str, folder: str) -> int:
@@ -49,7 +35,8 @@ def cmd_status(client: Client, out: Out, cwd: Path) -> int:
         lines.append("This folder is not bound to a project (`devhub bind <project>`).")
     else:
         revision, remote = remote_tree(client, binding.project)
-        changes = plan_local(binding, list_files(binding.root).files, remote)
+        local = list_files(binding.root).files
+        changes = plan_local(binding, local, remote, left_server(client, binding, [f.path for f in local], remote))
         data.update(project=binding.project, root=str(binding.root), revision=revision, changes=changes["summary"])
         lines.append(f"Folder {binding.root} → project {binding.project}, newest revision r{revision}.")
         lines.append("Local changes: " + (", ".join(f"{v} {k}" for k, v in changes["summary"].items() if v)
@@ -63,7 +50,8 @@ def cmd_status(client: Client, out: Out, cwd: Path) -> int:
 def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile], message: str, dry_run: bool,
                client_key: str | None = None, restore: bool = False) -> dict[str, Any] | None:
     _, remote = remote_tree(client, binding.project)
-    plan = plan_local(binding, local, remote, restore)
+    gone = set() if restore else left_server(client, binding, [f.path for f in local], remote)
+    plan = plan_local(binding, local, remote, gone)
     removed = [i["path"] for i in plan["items"] if i["action"] == "removed"]
     if removed:
         out.note(removed_note(removed))
@@ -109,7 +97,7 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
 def cmd_push(client: Client, out: Out, cwd: Path, paths: list[str], message: str, dry_run: bool,
              restore: bool = False) -> int:
     binding = require_binding(cwd)
-    within = [_relative_to_root(binding.root, cwd, p) for p in paths]
+    within = [relative_to_root(binding.root, cwd, p) for p in paths]
     listing = list_files(binding.root, within)
     for secret in listing.secrets:
         out.note(f"skipped (secret pattern): {secret}")
@@ -156,76 +144,6 @@ def cmd_init(client: Client, out: Out, project: str, source: str, description: s
     return 0
 
 
-def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: int | None, build: str | None,
-             force: bool, prune: bool = False) -> int:
-    if prune and (revision is not None or build):
-        raise CliError("--prune compares with the newest files: use it without --revision and --build.", 2)
-    binding = require_binding(cwd)
-    at = {"revision": revision, "build": build}
-    rev, remote = remote_tree(client, binding.project, **at)
-    prefix = _relative_to_root(binding.root, cwd, folder) if folder else ""
-    gone = _gone_files(binding, remote, prefix) if revision is None and not build else {}
-    pulled, kept, same = [], [], 0
-    for path, entry in sorted(remote.items()):
-        if not _below(path, prefix):
-            continue
-        target = safe_target(binding.root, path)
-        if target.is_file():
-            local_sha = sha256_of(target)
-            if local_sha == entry["sha256"]:
-                binding.remember(path, entry["version"], local_sha)
-                same += 1
-                continue
-            _, synced_sha = binding.synced(path)
-            if synced_sha != local_sha and not force:
-                kept.append(path)  # changed here since the last sync: never overwrite silently
-                continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        client.download(f"/api/v1/projects/{segment(binding.project)}/files/raw", target, entry["sha256"],
-                        path=path, version=entry["version"])
-        binding.remember(path, entry["version"], entry["sha256"])
-        pulled.append(path)
-    pruned = _prune(binding, gone) if prune else []
-    left = [p for p in gone if p not in pruned]
-    binding.save_state()
-    lines = [f"Revision r{rev}: {len(pulled)} downloaded, {same} already equal, {len(kept)} kept (changed here)."]
-    lines += [f"  downloaded {p}" for p in pulled[:50]]
-    lines += [f"  kept       {p} (local changes; push them, or pull with --force to overwrite)" for p in kept]
-    lines += [f"  removed    {p} (deleted or moved on the server)" for p in pruned]
-    why = "changed here, so kept" if prune else "pull with --prune to remove it here"
-    lines += [f"  gone       {p} (deleted or moved on the server; {why})" for p in left]
-    out.done("\n".join(lines), {"revision": rev, "downloaded": pulled, "kept": kept, "unchanged": same, "gone": left,
-                                "pruned": pruned})
-    return 0
-
-
-def _below(path: str, prefix: str) -> bool:
-    return not prefix or path == prefix or path.startswith(prefix + "/")
-
-
-def _gone_files(binding: Binding, remote: dict[str, dict[str, Any]], prefix: str) -> dict[str, Path]:
-    """The files below `prefix` that left the server and are still here; those that are not here either are forgotten."""
-    gone: dict[str, Path] = {}
-    for path in sorted(left_server(binding, [p for p in binding.files if _below(p, prefix)], remote)):
-        target = safe_target(binding.root, path)  # the state file is on this disk, but a path is never trusted
-        if target.is_file():
-            gone[path] = target
-        else:
-            binding.files.pop(path)
-    return gone
-
-
-def _prune(binding: Binding, gone: dict[str, Path]) -> list[str]:
-    """Deletes each gone file that is still what the server had; a changed one stays. Folders are never deleted."""
-    pruned = []
-    for path, target in gone.items():
-        if sha256_of(target) == binding.synced(path)[1]:
-            target.unlink()
-            binding.files.pop(path)
-            pruned.append(path)
-    return pruned
-
-
 def cmd_mkdir(client: Client, out: Out, cwd: Path, path: str, description: str, types: str) -> int:
     """A nested path creates its missing parents on a 0.3.0 server (FR-4); an older one asks for the parent first."""
     binding = require_binding(cwd)
@@ -234,12 +152,3 @@ def cmd_mkdir(client: Client, out: Out, cwd: Path, path: str, description: str, 
                          {"path": path, "description": description, "allowed_extensions": extensions})
     out.done(f"Created folder {folder['path']}/ in {binding.project}.", folder)
     return 0
-
-
-def _relative_to_root(root: Path, cwd: Path, given: str) -> str:
-    candidate = (cwd / given).resolve()
-    try:
-        relative = candidate.relative_to(root).as_posix()
-    except ValueError as exc:
-        raise CliError(f"{given} is outside the bound folder {root}.", 2) from exc
-    return "" if relative == "." else relative

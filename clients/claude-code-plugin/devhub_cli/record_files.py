@@ -1,14 +1,11 @@
 """The files of a build or a run, checked before any request (plan 005 D4.4, ADR 0015): files only, every path
-present, no name of a file with secrets, no two names that differ only in letter case. Every problem is listed at once and nothing is uploaded.
-
-The plugin keeps its own texts and its own copy of the server's name comparison (`name_key`): it never imports
-server code.
+present, no name of a file with secrets, no two names that differ only in letter case. Every problem is listed at
+once and nothing is uploaded.
 """
 
 from __future__ import annotations
 
 import os
-import unicodedata
 from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,13 +13,9 @@ from typing import Any
 
 from devhub_cli.config import CliError
 from devhub_cli.listing import is_secret
+from devhub_cli.names import name_key
 
 MAX_PROBLEM_LINES = 20
-
-
-def name_key(name: str) -> str:
-    """The server's comparison of names (shared/names.py): letter case ignored, Unicode normalized."""
-    return unicodedata.normalize("NFC", name).casefold()
 
 
 @dataclass(frozen=True)
@@ -74,6 +67,17 @@ def _folder_example(folder: Path, given: str) -> str:
     return " ".join(shown) or "the files inside it"
 
 
+def _looks_secret(path: Path, cwd: Path) -> bool:
+    """By its name and its folder, as `push` decides (`secrets/prod.txt`). Of a path outside `cwd` only the last folder
+    counts: how somebody named a folder far above says nothing about the file."""
+    whole = Path(os.path.abspath(path))
+    try:
+        shown = whole.relative_to(os.path.abspath(cwd)).as_posix()
+    except ValueError:
+        shown = "/".join(whole.parts[-2:])
+    return is_secret(shown)
+
+
 def collect_record_files(
     paths: list[str], record: str, cwd: Path, os_name: str = os.name, allowed: Collection[str] = ()
 ) -> tuple[list[Path], list[CliProblem]]:
@@ -94,7 +98,7 @@ def collect_record_files(
             problems.append(CliProblem(given, "path_not_found", f"{given} does not exist.",
                                        f"Check the path (it is relative to {cwd})."))
             continue
-        if is_secret(path.name) and path.name not in allowed:
+        if _looks_secret(path, cwd) and path.name not in allowed:
             fix = ("Leave it out. Only when the user says it holds no secret: add "
                    f"--allow-secret-name {path.name}.")
             problems.append(CliProblem(given, "secret_name", f"{path.name} looks like a file with secrets.", fix))

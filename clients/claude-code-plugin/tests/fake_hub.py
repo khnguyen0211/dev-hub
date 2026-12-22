@@ -108,6 +108,7 @@ class ScriptedHub:
         self.script: list[Any] = []
         self.keys: list[str] = []
         self.paths: list[str] = []
+        self.bodies: list[bytes] = []
         hub = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -127,6 +128,7 @@ class ScriptedHub:
                 if step == "early 413":
                     return self.answer(413, {"error": {"code": "too_large", "message": "The file is too large."}})
                 body = self.rfile.read(int(self.headers["Content-Length"] or 0))
+                hub.bodies.append(body)
                 if found := re.search(rb'"client_key": "([^"]+)"', body):
                     hub.keys.append(found.group(1).decode())
                 if step == "lost":

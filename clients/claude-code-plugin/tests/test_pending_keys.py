@@ -1,8 +1,9 @@
 """`devhub push-run` after a lost answer stores one run; after an answer it stores another (plan 009 D5.3, FR-8)."""
 
 import io
-import json
 import os
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -47,7 +48,7 @@ class PushRunTest(unittest.TestCase):
         self.assertEqual(len(set(self.hub.keys)), 1)
         self.push()  # and later pushes another run with the same words
         self.assertEqual(len(set(self.hub.keys)), 2)
-        self.assertEqual(json.loads(pending_keys.pending_path().read_text()), {})
+        self.assertEqual(list(pending_keys.pending_folder().iterdir()), [])
 
     def test_another_run_or_a_changed_file_has_another_key(self) -> None:
         self.hub.script = [*LOST, *LOST, *LOST]
@@ -65,33 +66,50 @@ class PushRunTest(unittest.TestCase):
             self.push()
             self.assertEqual(len(set(self.hub.keys)), keys, status)
 
-    def test_a_damaged_file_warns_and_the_upload_goes_on(self) -> None:
-        path = pending_keys.pending_path()
-        path.parent.mkdir(parents=True)
-        for damaged in ("{broken", "[]", '{"a": 1}', '{"a": {"key": "k"}}'):
-            path.write_text(damaged)
+    def test_a_damaged_key_warns_and_the_upload_goes_on(self) -> None:
+        folder = pending_keys.pending_folder()
+        self.hub.script = [*LOST]
+        with self.assertRaises(Unreachable):
+            self.push()
+        (kept,) = folder.iterdir()
+        for damaged in (b"", b"cli-short", b"\xff\xfe", b"dha_something-else"):
+            kept.write_bytes(damaged)
             self.hub.script = [(201, RUN)]
             self.push()
-            self.assertIn("is damaged and starts anew", self.said, damaged)
-            self.assertEqual(json.loads(path.read_text()), {})
+            self.assertIn("warning:", self.said, damaged)
+            self.assertNotIn("dha_", self.said)
+            self.assertEqual(list(folder.iterdir()), [])
+            self.assertRegex(self.hub.keys[-1], r"^cli-[0-9a-f]{32}$")
 
     def test_a_folder_that_cannot_be_written_warns_and_the_upload_goes_on(self) -> None:
-        pending_keys.pending_path().parent.write_text("a file where the folder should be")
+        pending_keys.pending_folder().parent.write_text("a file where the folder should be")
         self.hub.script = [(201, RUN)]
         self.push()
         self.assertIn("warning:", self.said)
         self.assertEqual(len(self.hub.keys), 1)
 
-    def test_keys_older_than_a_week_are_dropped_and_no_secret_is_kept(self) -> None:
-        path = pending_keys.pending_path()
-        path.parent.mkdir(parents=True)
-        path.write_text(json.dumps({"old": {"key": "cli-old", "at": time.time() - 8 * 86400}}))
-        self.hub.script = [*LOST]
-        with self.assertRaises(Unreachable):
-            self.push()
-        kept = json.loads(path.read_text())
-        self.assertEqual([entry["key"] for entry in kept.values()], [self.hub.keys[0]])
-        self.assertNotIn("dha_", path.read_text())
+    def test_keys_older_than_a_week_are_dropped(self) -> None:
+        folder = pending_keys.pending_folder()
+        folder.mkdir(parents=True)
+        for name, age in (("old", 8), ("young", 6)):
+            (folder / name).write_text("cli-" + "0" * 32)
+            os.utime(folder / name, (time.time() - age * 86400,) * 2)
+        pending_keys.take("new")
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["new", "young"])
+
+    def test_commands_at_the_same_time_keep_every_key(self) -> None:
+        code = ("import sys; from devhub_cli import pending_keys as k\n"
+                "for n in range(25): print(n, k.take(f'{sys.argv[1]}-{n}'))\n"
+                "for n in range(0, 25, 2): k.done(f'{sys.argv[1]}-{n}')")
+        running = [subprocess.Popen([sys.executable, "-c", code, str(p)], cwd=Path(__file__).parents[1], text=True,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE) for p in range(6)]
+        for number, process in enumerate(running):
+            printed, said = process.communicate(timeout=60)
+            self.assertEqual((process.returncode, said), (0, ""))
+            for line in printed.splitlines():
+                n, key = line.split()
+                kept = pending_keys.pending_folder() / f"{number}-{n}"
+                self.assertEqual(kept.read_text() if kept.exists() else None, key if int(n) % 2 else None)
 
 
 if __name__ == "__main__":

@@ -15,18 +15,19 @@ import ssl
 import sys
 import time
 import uuid
-from collections.abc import Callable, Generator, Iterator
-from dataclasses import dataclass
+from collections.abc import Callable, Generator
 from pathlib import Path
 from typing import Any, Protocol, TypeVar
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import SplitResult, quote, urlencode, urlsplit
 
 from devhub_cli import __version__
 from devhub_cli.config import CliError
+from devhub_cli.multipart import Upload, multipart_body
 
 T = TypeVar("T")
 CHUNK = 1024 * 1024
 TIMEOUT_SECONDS = 600
+EARLY_ANSWER_SECONDS = 10
 
 MAX_PROBLEM_LINES = 20
 PAUSES = (2.0, 10.0)  # seconds before the second and the third try
@@ -80,15 +81,6 @@ class ApiError(CliError):
                 "problems": self.problems, "details": self.details}
 
 
-@dataclass(frozen=True)
-class Upload:
-    """One file part: the name the server stores and the local file it streams from."""
-
-    field: str
-    filename: str
-    path: Path
-
-
 def segment(value: str) -> str:
     """Quote one path segment of a URL (project names, versions, file names)."""
     return quote(value, safe="")
@@ -108,21 +100,47 @@ def request(url: str, method: str, path: str, body: Any, headers: dict[str, str]
             ) -> http.client.HTTPResponse:
     """One request on its own connection; redirects are not followed, so a token never goes to another address."""
     parts = urlsplit(url)
-    host = parts.hostname or ""
-    connection = (
-        http.client.HTTPSConnection(host, parts.port, timeout=timeout, context=ssl.create_default_context())
-        if parts.scheme == "https" else http.client.HTTPConnection(host, parts.port, timeout=timeout))
+    connection = _connect(parts, timeout)
+    whole_path = parts.path.rstrip("/") + path
+    headers = {"User-Agent": f"devhub-cli/{__version__}", "Accept": "application/json", **headers}
+    sent = False
     try:
-        try:
-            connection.request(method, parts.path.rstrip("/") + path, body=body, headers={
-                "User-Agent": f"devhub-cli/{__version__}", "Accept": "application/json", **headers})
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-            # The server may refuse an upload before its end and close: its answer says more than the broken pipe.
-            return connection.getresponse()
+        connection.request(method, whole_path, body=body, headers=headers)
+        sent = True
         return connection.getresponse()
     except (OSError, http.client.HTTPException) as exc:
         connection.close()
+        broke_off = not sent and isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError))
+        if broke_off and body is not None and (refusal := _early_refusal(parts, method, whole_path, headers)):
+            return refusal
         raise Unreachable(f"Cannot reach {url}: {exc}") from exc
+    except CliError:  # a file of the body cannot be read
+        connection.close()
+        raise
+
+
+def _connect(parts: SplitResult, timeout: float) -> http.client.HTTPConnection:
+    host = parts.hostname or ""
+    if parts.scheme == "https":
+        return http.client.HTTPSConnection(host, parts.port, timeout=timeout, context=ssl.create_default_context())
+    return http.client.HTTPConnection(host, parts.port, timeout=timeout)
+
+
+def _early_refusal(parts: SplitResult, method: str, path: str, headers: dict[str, str]
+                   ) -> http.client.HTTPResponse | None:
+    """Why the server closed an upload before its end. It may have refused it by its headers (too large, no permission)
+    and closed; what it said is lost when the connection breaks (always so on Windows). The same headers without the body
+    get the same refusal at once; a server that accepts them waits for the body, which is the answer "none"."""
+    connection = _connect(parts, EARLY_ANSWER_SECONDS)
+    try:
+        connection.request(method, path, headers=headers)
+        response = connection.getresponse()
+        if response.status >= 400:
+            return response
+    except (OSError, http.client.HTTPException):
+        pass
+    connection.close()
+    return None
 
 
 def _read(response: http.client.HTTPResponse, size: int | None = None) -> bytes:
@@ -150,14 +168,15 @@ class Client:
         clean = {k: _query_value(v) for k, v in (query or {}).items() if v is not None}
         return path + (("?" + urlencode(clean)) if clean else "")
 
-    def _send(self, method: str, url: str, body: Callable[[], Any] | None = None, headers: dict[str, str] | None = None
+    def _send(self, method: str, url: str, body: Callable[[], tuple[Any, dict[str, str]]] | None = None
               ) -> http.client.HTTPResponse:
-        """`body` makes the content anew for each try: a refused token is renewed and the request sent once more."""
+        """`body` makes the content and its headers anew for each try: a refused token is renewed and the request sent
+        once more."""
         token = self.session.access_token()
         for last in (False, True):
-            content = body() if body else None
+            content, headers = body() if body else (None, {})
             try:
-                response = request(self.url, method, url, content, {"Authorization": f"Bearer {token}", **(headers or {})})
+                response = request(self.url, method, url, content, {"Authorization": f"Bearer {token}", **headers})
             finally:
                 if isinstance(content, Generator):
                     content.close()  # an upload that broke off must not keep its file open
@@ -199,16 +218,13 @@ class Client:
 
     def post(self, path: str, payload: dict[str, Any]) -> Any:
         """Sent once: these requests carry no key, so a second one could do the thing twice."""
-        body = json.dumps(payload).encode()
-        return self._json(self._send("POST", self._url(path), lambda: body, {"Content-Type": "application/json"}))
+        body = json.dumps(payload).encode(), {"Content-Type": "application/json"}
+        return self._json(self._send("POST", self._url(path), lambda: body))
 
     def multipart(self, path: str, field: str, meta: dict[str, Any], uploads: list[Upload]) -> Any:
-        boundary = "devhub-" + uuid.uuid4().hex
-        meta_bytes = json.dumps(meta).encode()
-        length, _ = _multipart_body(boundary, field, meta_bytes, uploads)
-        headers = {"Content-Type": f"multipart/form-data; boundary={boundary}", "Content-Length": str(length)}
-        return self._again(lambda: self._send(
-            "POST", self._url(path), lambda: _multipart_body(boundary, field, meta_bytes, uploads)[1], headers), self._json)
+        boundary, meta_bytes = "devhub-" + uuid.uuid4().hex, json.dumps(meta).encode()
+        return self._again(
+            lambda: self._send("POST", self._url(path), lambda: multipart_body(boundary, field, meta_bytes, uploads)), self._json)
 
     # -- downloads -----------------------------------------------------------------------------------------
     def download(self, route: str, target: Path, expected_sha256: str | None, /, **query: Any) -> str:
@@ -261,31 +277,3 @@ def _api_error(status: int, raw: bytes) -> ApiError:
     except (ValueError, KeyError, TypeError):
         text = raw.decode("utf-8", "replace").strip()[:300]
         return ApiError(status, "http_error", text or "The server answered with an error")
-
-
-def _part_header(boundary: str, field: str, filename: str | None, content_type: str) -> bytes:
-    disposition = f'form-data; name="{field}"'
-    if filename is not None:
-        safe = filename.replace('"', "_").replace("\r", "_").replace("\n", "_")
-        disposition += f'; filename="{safe}"'
-    return (f"--{boundary}\r\nContent-Disposition: {disposition}\r\n"
-            f"Content-Type: {content_type}\r\n\r\n").encode()
-
-
-def _multipart_body(boundary: str, field: str, meta: bytes, uploads: list[Upload]) -> tuple[int, Iterator[bytes]]:
-    head = _part_header(boundary, field, None, "application/json") + meta + b"\r\n"
-    headers = [_part_header(boundary, u.field, u.filename, "application/octet-stream") for u in uploads]
-    tail = f"--{boundary}--\r\n".encode()
-    length = len(head) + len(tail) + sum(len(h) + u.path.stat().st_size + 2 for h, u in zip(headers, uploads))
-
-    def chunks() -> Iterator[bytes]:
-        yield head
-        for header, upload in zip(headers, uploads):
-            yield header
-            with upload.path.open("rb") as handle:
-                while chunk := handle.read(CHUNK):
-                    yield chunk
-            yield b"\r\n"
-        yield tail
-
-    return length, chunks()

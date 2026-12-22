@@ -50,7 +50,7 @@ class PullTest(unittest.TestCase):
     def test_pull_refuses_a_path_that_leaves_the_bound_folder(self) -> None:
         from unittest import mock
 
-        from devhub_cli.commands_files import cmd_pull
+        from devhub_cli.command_pull import cmd_pull
         from devhub_cli.config import write_binding
         from devhub_cli.output import Out
 
@@ -60,7 +60,7 @@ class PullTest(unittest.TestCase):
             write_binding(root, "sample-project")
             client = mock.Mock()
             remote = {"../escaped.txt": {"sha256": "0" * 64, "version": 1}}
-            with mock.patch("devhub_cli.commands_files.remote_tree", return_value=(1, remote)), \
+            with mock.patch("devhub_cli.command_pull.remote_tree", return_value=(1, remote)), \
                     self.assertRaises(CliError):
                 cmd_pull(client, Out(as_json=True), root, None, None, None, force=False)
             client.download.assert_not_called()
