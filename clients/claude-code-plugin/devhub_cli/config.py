@@ -2,8 +2,8 @@
 
 - Binding: `.dev-hub.json` in the bound folder, `{"project": "<name>"}`; found by walking up from the current
   folder, like git finds `.git`. Holds no secret, so it may be committed.
-- Sync state: `.dev-hub/state.json` next to the binding, `{"files": {path: {"version": n, "sha256": h}}}`:
-  the version of each file this folder last pushed or pulled, used as the push's base version.
+- Sync state: `.dev-hub/state.json` next to the binding, `{"project": "<name>", "files": {path: {"version": n, "sha256":
+  h}}}`; the state of another project is ignored: the version of each file this folder last pushed or pulled, used as the push's base version.
   Local to this copy; the CLI never uploads it.
 """
 
@@ -63,7 +63,7 @@ class Binding:
     def save_state(self) -> None:
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         temp = self.state_path.with_suffix(".tmp")
-        temp.write_text(json.dumps({"files": self.files}, indent=1, sort_keys=True), encoding="utf-8")
+        temp.write_text(json.dumps({"project": self.project, "files": self.files}, indent=1, sort_keys=True), encoding="utf-8")
         temp.replace(self.state_path)
 
 
@@ -100,6 +100,8 @@ def load_binding(root: Path) -> Binding:
         raw = state.get("files") if isinstance(state, dict) else None
         if not isinstance(raw, dict):
             raise CliError(f"{state_path} has no \"files\" map; delete it and run `devhub pull` to rebuild it.")
+        if state.get("project", project) != project:  # the folder was bound to another project; plugins before 0.4.0
+            return Binding(root=root, project=project)  # wrote no name, their state is taken as it is
         files = {k: v for k, v in raw.items() if isinstance(k, str) and isinstance(v, dict)}
     return Binding(root=root, project=project, files=files)
 

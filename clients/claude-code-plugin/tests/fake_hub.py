@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -96,6 +97,64 @@ class FakeHub:
             threading.Thread(target=call_back, args=(query["redirect_uri"], answer | {"state": query["state"]})).start()
             return True
         return open_address
+
+
+class ScriptedHub:
+    """Answers each request with the next step of `script`: `(status, body[, retry_after])`, `"lost"` (the request is taken,
+    the connection closes without an answer), `"half"` (closes inside the answer) or `"early 413"` (refuses an upload
+    before its end). `keys` holds the `client_key` of every upload that arrived."""
+
+    def __init__(self) -> None:
+        self.script: list[Any] = []
+        self.keys: list[str] = []
+        self.paths: list[str] = []
+        hub = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args: Any) -> None:
+                pass
+
+            def do_GET(self) -> None:  # noqa: N802
+                self.take()
+
+            def do_POST(self) -> None:  # noqa: N802
+                self.take()
+
+            def take(self) -> None:
+                hub.paths.append(f"{self.command} {self.path}")
+                step = hub.script.pop(0)
+                self.close_connection = True
+                if step == "early 413":
+                    return self.answer(413, {"error": {"code": "too_large", "message": "The file is too large."}})
+                body = self.rfile.read(int(self.headers["Content-Length"] or 0))
+                if found := re.search(rb'"client_key": "([^"]+)"', body):
+                    hub.keys.append(found.group(1).decode())
+                if step == "lost":
+                    return None
+                if step == "half":
+                    self.send_response(200)
+                    self.send_header("Content-Length", "500")
+                    self.end_headers()
+                    self.wfile.write(b'{"number"')
+                    return None
+                return self.answer(*step)
+
+            def answer(self, status: int, data: Any, retry_after: str | None = None) -> None:
+                content = json.dumps(data).encode()
+                self.send_response(status)
+                if retry_after:
+                    self.send_header("Retry-After", retry_after)
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                self.wfile.write(content)
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
 
 
 def call_back(redirect_uri: str, query: dict[str, str]) -> None:

@@ -2,6 +2,23 @@
 
 Every change users must receive bumps `version` in `.claude-plugin/plugin.json` and adds a line here.
 
+## 0.4.0 — 2026-12-23
+
+Released with server 0.3.2 (plan 009). Works with server 0.2.0 and newer. `--json` answers only gain keys.
+
+- `devhub push` leaves out a file that was deleted or moved on the server since this folder's last sync, and names it
+  (`removed_on_server`). Before, the next push of the folder brought it back. `--restore` sends it again.
+- `devhub pull` names the files that left the server (`gone`); `--prune` removes those not changed here (`pruned`).
+- A lost connection, and the answers 502, 503 and 504, are tried again twice for reads, downloads and uploads.
+  Repeating `push-run` after a lost answer stores one run, not two.
+- `devhub publish-build` asks first whether the version exists: the same files are a success (`already_published`),
+  other files are refused before anything is sent.
+- `publish-build` and `push-run` refuse a file whose name looks like a file with secrets (`.env`, `credentials*`, keys);
+  `--allow-secret-name NAME` sends it.
+- A download cut short is reported and tried again, also when the server names no SHA-256.
+- Binding a folder to another project starts with an empty sync state.
+- On a server from 0.3.1 only owners write folder descriptions: a member's `devhub mkdir --description` is refused.
+
 ## 0.3.2 — 2026-12-19
 
 Works with server 0.2.0 and newer.

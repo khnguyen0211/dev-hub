@@ -10,7 +10,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check; T1–T17 done, deployed as `503f624`.
 **Plan 007** `plans/007-off-site-backups/`: Waiting for owner check; T1–T9 done, `backup-check` green on GitHub.
 **Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for owner check; T1–T11 done, T12 (production) is the owner's.
-**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): In progress. T1–T16 done: **release 1 (0.3.1, `9c35182`) is merged, not pushed**; next T17. The pushes are the owner's (`tasks.md` §2; D8.4 first).
+**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): In progress. T1–T21 done: **release 1 (0.3.1, `9c35182`) is merged, not pushed**; next T22, release 2. The pushes are the owner's (`tasks.md` §2; D8.4 first).
 
 ## Now
 - **DevHub brand** (ADR 0024): web (`df72803`) and the invitation e-mail (`invitations/mail_brand.py`, plan 008 I11: the Baton drawn with table
@@ -29,7 +29,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   DNS at PA Việt Nam, Let's Encrypt via Caddy, R2 `devhub/prod/`. Runs **`503f624`, server 0.3.0** (CI deploy 2026-12-20 00:00).
 - Repository: **public** `khnguyen0211/dev-hub`; ruleset on `main` (no force push, no deletion), Actions pinned by SHA. Git flow ADR 0016, 0021: all work on
   `develop`, the agent merges tested `develop` into `main` (`--ff-only`), the owner pushes. `docs/developer-guide/` is not the agent's.
-- Plugin 0.3.2 on `main`, devices on 0.3.0. This PC: MCP `dev-hub` → prod, `dev-hub-local` → :5173/mcp; hooks off. Dev: `scripts/dev/start.cmd` →
+- Plugin 0.4.0 on `develop` (0.3.2 on GitHub's `main`), devices on 0.3.0. This PC: MCP `dev-hub` → prod, `dev-hub-local` → :5173/mcp; hooks off. Dev: `scripts/dev/start.cmd` →
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next

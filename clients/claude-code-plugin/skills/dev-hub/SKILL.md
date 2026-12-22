@@ -50,7 +50,9 @@ user asking for that specific action.
 
 Never send: secrets (tokens, passwords, keys, `.env`, credentials), personal data, or whole source files
 of the user's code base unless the user explicitly asks for that file. dev-hub holds knowledge (notes,
-specs, decisions, findings), builds and test evidence. The CLI also drops secret-looking files by itself.
+specs, decisions, findings), builds and test evidence. The CLI also drops
+secret-looking files by itself, and `publish-build` and `push-run` refuse them (`secret_name`). Never add
+`--allow-secret-name` on your own: only when the user, asked about that file, says it holds no secret.
 
 Choosing where a file goes:
 1. Read the folder descriptions with `get_project`. Put the file where its intent fits (a finding from a
@@ -59,12 +61,17 @@ Choosing where a file goes:
    `push_creates_folders` is true (`get_project` shows it; a new folder takes the file types of its parent), so
    a typo makes a stray folder: check the `created_folders` of the dry run with the user. When it is false,
    files go into existing folders and only an owner adds folders.
+   Only an owner writes a folder's description: as a member, create the folder without one and tell the user.
    Names ignore letter case: write a folder exactly as `get_project` shows it (`Logs/`, not `logs/`).
 3. Always show a dry run first: `push_files` defaults to `dry_run: true`; `devhub push --dry-run`. Show the
    plan to the user, then repeat with `dry_run: false` (MCP) or without `--dry-run` (CLI).
 4. When you change an existing file, pass the version you read as `base_version`. A `stale_base` refusal
    means someone pushed a newer version: read it again, merge, and retry.
-5. Reuse the same `client_key` when you retry the same write, so it is not stored twice.
+5. Reuse the same `client_key` when you retry the same write, so it is not stored twice. With the CLI, repeat the same
+   command: after a lost connection it finds out by itself what was stored.
+6. `devhub push` names files that were "deleted or moved on the server" and leaves them out. Tell the user. Usually
+   someone removed them on purpose: `devhub pull --prune` removes them here too (files changed here stay). Use
+   `--restore` only when the user wants them back.
 
 Every error states its cause and a `Fix:` line, and a refused push lists every problem with its own fix
 (letter-case clash, folder and file with one name, type not allowed, too large, stale). Do what each fix says,

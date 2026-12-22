@@ -12,21 +12,30 @@ import http.client
 import json
 import os
 import ssl
+import sys
+import time
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeVar
 from urllib.parse import quote, urlencode, urlsplit
 
 from devhub_cli import __version__
 from devhub_cli.config import CliError
 
+T = TypeVar("T")
 CHUNK = 1024 * 1024
 TIMEOUT_SECONDS = 600
 
-
 MAX_PROBLEM_LINES = 20
+PAUSES = (2.0, 10.0)  # seconds before the second and the third try
+MAX_PAUSE = 60.0
+TRY_AGAIN = (502, 503, 504)  # the proxy or the database is away; nothing says the request is wrong
+
+
+class Unreachable(CliError):
+    """No answer: the server cannot be reached, or the connection broke. The request may have been carried out."""
 
 
 class ApiError(CliError):
@@ -104,18 +113,37 @@ def request(url: str, method: str, path: str, body: Any, headers: dict[str, str]
         http.client.HTTPSConnection(host, parts.port, timeout=timeout, context=ssl.create_default_context())
         if parts.scheme == "https" else http.client.HTTPConnection(host, parts.port, timeout=timeout))
     try:
-        connection.request(method, parts.path.rstrip("/") + path, body=body, headers={
-            "User-Agent": f"devhub-cli/{__version__}", "Accept": "application/json", **headers})
+        try:
+            connection.request(method, parts.path.rstrip("/") + path, body=body, headers={
+                "User-Agent": f"devhub-cli/{__version__}", "Accept": "application/json", **headers})
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # The server may refuse an upload before its end and close: its answer says more than the broken pipe.
+            return connection.getresponse()
         return connection.getresponse()
     except (OSError, http.client.HTTPException) as exc:
         connection.close()
-        raise CliError(f"Cannot reach {url}: {exc}") from exc
+        raise Unreachable(f"Cannot reach {url}: {exc}") from exc
+
+
+def _read(response: http.client.HTTPResponse, size: int | None = None) -> bytes:
+    """Bytes of an answer; a connection that breaks while they come is `Unreachable`, like one that breaks before."""
+    try:
+        return response.read(size)
+    except (OSError, http.client.HTTPException) as exc:
+        raise Unreachable(f"The connection broke while the answer came: {exc}") from exc
+
+
+def _pause(response: http.client.HTTPResponse, usual: float) -> float:
+    """`Retry-After` in seconds when the server names it, at most a minute."""
+    given = response.getheader("Retry-After") or ""
+    return min(float(given), MAX_PAUSE) if given.isdigit() else usual
 
 
 class Client:
-    def __init__(self, session: TokenSource) -> None:
+    def __init__(self, session: TokenSource, sleep: Callable[[float], None] = time.sleep) -> None:
         self.session = session
         self.url = session.url
+        self.sleep = sleep
 
     # -- plumbing -------------------------------------------------------------------------------------------
     def _url(self, path: str, query: dict[str, Any] | None = None) -> str:
@@ -127,16 +155,38 @@ class Client:
         """`body` makes the content anew for each try: a refused token is renewed and the request sent once more."""
         token = self.session.access_token()
         for last in (False, True):
-            response = request(self.url, method, url, body() if body else None,
-                               {"Authorization": f"Bearer {token}", **(headers or {})})
+            content = body() if body else None
+            try:
+                response = request(self.url, method, url, content, {"Authorization": f"Bearer {token}", **(headers or {})})
+            finally:
+                if isinstance(content, Generator):
+                    content.close()  # an upload that broke off must not keep its file open
             if response.status != 401 or last:
                 return response
             response.close()
             token = self.session.renew(token)
         raise AssertionError("unreachable")
 
+    def _again(self, send: Callable[[], http.client.HTTPResponse], receive: Callable[[http.client.HTTPResponse], T]) -> T:
+        """Sends and reads the answer, up to three times when the connection breaks or the server is away. Only for a
+        request that may be carried out twice: a read, or an upload with a `client_key`."""
+        for number, usual in enumerate((*PAUSES, None), start=2):
+            try:
+                response = send()
+                if response.status not in TRY_AGAIN or usual is None:
+                    return receive(response)
+                reason, pause = f"the server answered {response.status}", _pause(response, usual)
+                response.close()
+            except Unreachable:
+                if usual is None:
+                    raise
+                reason, pause = "connection lost", usual
+            print(f"{reason}, trying again ({number} of {len(PAUSES) + 1})…", file=sys.stderr)
+            self.sleep(pause)
+        raise AssertionError("unreachable")
+
     def _json(self, response: http.client.HTTPResponse) -> Any:
-        raw = response.read()
+        raw = _read(response)
         if response.status >= 400:
             raise _api_error(response.status, raw)
         if response.status == 204 or not raw:
@@ -145,9 +195,10 @@ class Client:
 
     # -- JSON calls ----------------------------------------------------------------------------------------
     def get(self, route: str, /, **query: Any) -> Any:  # positional-only: `path` may be a query key
-        return self._json(self._send("GET", self._url(route, query)))
+        return self._again(lambda: self._send("GET", self._url(route, query)), self._json)
 
     def post(self, path: str, payload: dict[str, Any]) -> Any:
+        """Sent once: these requests carry no key, so a second one could do the thing twice."""
         body = json.dumps(payload).encode()
         return self._json(self._send("POST", self._url(path), lambda: body, {"Content-Type": "application/json"}))
 
@@ -156,23 +207,28 @@ class Client:
         meta_bytes = json.dumps(meta).encode()
         length, _ = _multipart_body(boundary, field, meta_bytes, uploads)
         headers = {"Content-Type": f"multipart/form-data; boundary={boundary}", "Content-Length": str(length)}
-        return self._json(self._send(
-            "POST", self._url(path), lambda: _multipart_body(boundary, field, meta_bytes, uploads)[1], headers))
+        return self._again(lambda: self._send(
+            "POST", self._url(path), lambda: _multipart_body(boundary, field, meta_bytes, uploads)[1], headers), self._json)
 
     # -- downloads -----------------------------------------------------------------------------------------
     def download(self, route: str, target: Path, expected_sha256: str | None, /, **query: Any) -> str:
         """Stream a download into `target`; returns its SHA-256. A mismatch removes the file and raises."""
-        response = self._send("GET", self._url(route, query))
+        return self._again(lambda: self._send("GET", self._url(route, query)),
+                           lambda response: self._save(response, target, expected_sha256))
+
+    def _save(self, response: http.client.HTTPResponse, target: Path, expected_sha256: str | None) -> str:
         if response.status >= 400:
-            raise _api_error(response.status, response.read())
+            raise _api_error(response.status, _read(response))
         target.parent.mkdir(parents=True, exist_ok=True)
         temp = target.with_name(target.name + ".devhub-part")
         digest = hashlib.sha256()
         try:
             with temp.open("wb") as handle:
-                while chunk := response.read(CHUNK):
+                while chunk := _read(response, CHUNK):
                     digest.update(chunk)
                     handle.write(chunk)
+            if response.length:  # read(size) answers a short body like a complete one
+                raise Unreachable(f"The connection broke with {response.length} bytes of {target.name} still to come.")
             actual = digest.hexdigest()
             if expected_sha256 and actual != expected_sha256:
                 raise CliError(f"SHA-256 mismatch for {target.name}: expected {expected_sha256}, got {actual}. "

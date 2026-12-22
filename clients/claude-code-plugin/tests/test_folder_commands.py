@@ -31,6 +31,7 @@ class PushOutputTest(unittest.TestCase):
         self.temp.cleanup()
 
     def _push(self, result: dict[str, Any], dry_run: bool = False) -> str:
+        self.binding.files.clear()  # each push is the first one
         client = mock.Mock()
         client.get.return_value = {"revision": 0, "files": [], "next_cursor": None}
         client.multipart.return_value = result

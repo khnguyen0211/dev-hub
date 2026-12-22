@@ -9,6 +9,7 @@ from pathlib import Path
 from devhub_cli import __version__, auth
 from devhub_cli import commands_builds_runs as br
 from devhub_cli import commands_files as cf
+from devhub_cli.build_exists import BuildExists
 from devhub_cli.config import CliError
 from devhub_cli.http import ApiError, Client
 from devhub_cli.output import Out
@@ -45,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("paths", nargs="*", help="folders or files to push (default: everything)")
     p.add_argument("-m", "--message", default="")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--restore", action="store_true", help="also send files that were deleted or moved on the server")
 
     p = sub.add_parser("pull", help="download project files (newest, or as of a revision or build)")
     p.add_argument("folder", nargs="?", help="only this folder")
@@ -52,6 +54,8 @@ def build_parser() -> argparse.ArgumentParser:
     at.add_argument("--revision", type=int)
     at.add_argument("--build", help="files as they were when this build was published")
     p.add_argument("--force", action="store_true", help="overwrite files changed locally")
+    p.add_argument("--prune", action="store_true",
+                   help="remove unchanged local files that were deleted or moved on the server")
 
     p = sub.add_parser("mkdir", help="create a folder in the project structure")
     p.add_argument("path")
@@ -65,6 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--notes", default="")
     p.add_argument("--revision", type=int, help="project revision (default: newest)")
     p.add_argument("--project", help="project (default: the bound one)")
+    _allow_secret_name(p)
 
     p = sub.add_parser("pull-build", help="download a build (default: newest) and verify SHA-256")
     p.add_argument("version", nargs="?")
@@ -79,12 +84,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--summary", default="")
     p.add_argument("--env", action="append", default=[], metavar="KEY=VALUE")
     p.add_argument("--project")
+    _allow_secret_name(p)
 
     p = sub.add_parser("pull-run", help="download a run's files (default: newest run)")
     p.add_argument("number", nargs="?", type=int)
     p.add_argument("--dest", default="devhub-runs")
     p.add_argument("--project")
     return parser
+
+
+def _allow_secret_name(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--allow-secret-name", action="append", default=[], metavar="NAME",
+                        help="send this file although its name looks like a file with secrets (repeatable)")
 
 
 def dispatch(args: argparse.Namespace, out: Out, cwd: Path) -> int:
@@ -103,19 +114,20 @@ def dispatch(args: argparse.Namespace, out: Out, cwd: Path) -> int:
         case "init":
             return cf.cmd_init(client, out, args.project, args.source, args.description, args.yes)
         case "push":
-            return cf.cmd_push(client, out, cwd, args.paths, args.message, args.dry_run)
+            return cf.cmd_push(client, out, cwd, args.paths, args.message, args.dry_run, args.restore)
         case "pull":
-            return cf.cmd_pull(client, out, cwd, args.folder, args.revision, args.build, args.force)
+            return cf.cmd_pull(client, out, cwd, args.folder, args.revision, args.build, args.force,
+                               args.prune)
         case "mkdir":
             return cf.cmd_mkdir(client, out, cwd, args.path, args.description, args.types)
         case "publish-build":
             return br.cmd_publish_build(client, out, cwd, args.project, args.version, args.files, args.commit,
-                                        args.notes, args.revision)
+                                        args.notes, args.revision, args.allow_secret_name)
         case "pull-build":
             return br.cmd_pull_build(client, out, cwd, args.project, args.version, args.dest)
         case "push-run":
             return br.cmd_push_run(client, out, cwd, args.project, args.name, args.build, args.status, args.summary,
-                                   args.env, args.files)
+                                   args.env, args.files, args.allow_secret_name)
         case "pull-run":
             return br.cmd_pull_run(client, out, cwd, args.project, args.number, args.dest)
     raise CliError(f"unknown command {args.command}", 2)
@@ -137,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     out = Out(args.json)
     try:
         return dispatch(args, out, Path.cwd())
-    except (ApiError, RecordFilesRefused) as exc:
+    except (ApiError, RecordFilesRefused, BuildExists) as exc:
         out.error("\n".join(exc.lines()), exc.data())
         return exc.code
     except CliError as exc:

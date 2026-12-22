@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 
 from devhub_cli.commands_builds_runs import parse_env
-from devhub_cli.commands_files import plan_local
 from devhub_cli.config import CliError, find_binding, load_binding, write_binding
 from devhub_cli.listing import folders_of, is_secret, list_files, sha256_of
+from devhub_cli.push_plan import plan_local
 
 
 class SecretFilterTest(unittest.TestCase):
@@ -84,6 +84,24 @@ class BindingTest(unittest.TestCase):
                 load_binding(root)
 
 
+    def test_the_state_of_another_project_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            binding = write_binding(root, "one")
+            binding.remember("a.md", 2, "ab" * 32)
+            binding.save_state()
+            self.assertEqual(load_binding(root).synced("a.md")[0], 2)
+            self.assertEqual(write_binding(root, "two").synced("a.md"), (None, None))
+
+    def test_a_state_of_an_older_plugin_without_the_project_is_kept(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_binding(root, "one")
+            (root / ".dev-hub").mkdir()
+            (root / ".dev-hub" / "state.json").write_text('{"files": {"a.md": {"version": 4, "sha256": "x"}}}', encoding="utf-8")
+            self.assertEqual(load_binding(root).synced("a.md"), (4, "x"))
+
+
 class PlanTest(unittest.TestCase):
     def test_plan_marks_add_update_unchanged_and_stale(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -103,7 +121,7 @@ class PlanTest(unittest.TestCase):
             actions = {i["path"]: (i["action"], i["base_version"]) for i in plan["items"]}
             self.assertEqual(actions, {"same.md": ("unchanged", 3), "new.md": ("add", None),
                                        "mine.md": ("update", 1), "theirs.md": ("stale", 1)})
-            self.assertEqual(plan["summary"], {"add": 1, "update": 1, "unchanged": 1, "stale": 1})
+            self.assertEqual(plan["summary"], {"add": 1, "update": 1, "unchanged": 1, "stale": 1, "removed": 0})
 
 
 class EnvTest(unittest.TestCase):

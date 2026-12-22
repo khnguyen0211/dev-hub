@@ -1,5 +1,5 @@
 """End-to-end run: plan 001 S1–S10 and S12 as two users with one device each (devhub CLI and MCP, both signed in
-through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 009 S20 and S24 (`scenarios_plan009.py`), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
+through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 009 S20, S21 and S24 (`scenarios_plan009.py`), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
 and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), then the browser walks
 (Playwright: S11 review and S13 users, light and dark) and the UI layout check; `--no-browser` skips both.
 

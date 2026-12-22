@@ -4,11 +4,14 @@ build or run are checked by `record_files.py` before any request (plan 005 D4.4)
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
+from devhub_cli import pending_keys
+from devhub_cli.build_exists import published_build
 from devhub_cli.config import CliError, require_binding
-from devhub_cli.http import Client, Upload, segment
+from devhub_cli.http import ApiError, Client, Upload, segment
 from devhub_cli.output import Out
 from devhub_cli.record_files import record_files
 from devhub_cli.safe_paths import safe_target
@@ -19,9 +22,13 @@ def _project(cwd: Path, project: str | None) -> str:
 
 
 def cmd_publish_build(client: Client, out: Out, cwd: Path, project: str | None, version: str, files: list[str],
-                      commit: str | None, notes: str, revision: int | None) -> int:
+                      commit: str | None, notes: str, revision: int | None, allowed: Collection[str] = ()) -> int:
     name = _project(cwd, project)
-    paths = record_files(files, "build", cwd)
+    paths = record_files(files, "build", cwd, allowed=allowed)
+    if (published := published_build(client, name, version, paths)) is not None:
+        out.done(f"Build {version} is already published with the same files; nothing was sent.",
+                 {**published, "already_published": True})
+        return 0
     meta: dict[str, Any] = {"version": version, "client_key": "cli-" + uuid.uuid4().hex, "git_commit": commit,
                             "notes": notes, "revision": revision}
     out.note(f"Uploading {len(paths)} file(s), {sum(p.stat().st_size for p in paths)} bytes…")
@@ -64,13 +71,21 @@ def parse_env(pairs: list[str]) -> dict[str, str]:
 
 
 def cmd_push_run(client: Client, out: Out, cwd: Path, project: str | None, name: str, build: str | None,
-                 status: str, summary: str, env: list[str], files: list[str]) -> int:
+                 status: str, summary: str, env: list[str], files: list[str], allowed: Collection[str] = ()) -> int:
     project_name = _project(cwd, project)
-    paths = record_files(files, "run", cwd)
-    meta = {"name": name, "client_key": "cli-" + uuid.uuid4().hex, "build": build, "status": status,
-            "summary": summary, "environment": parse_env(env)}
-    run = client.multipart(f"/api/v1/projects/{segment(project_name)}/runs", "meta", meta,
-                           [Upload(f"file{n}", p.name, p) for n, p in enumerate(paths)])
+    paths = record_files(files, "run", cwd, allowed=allowed)
+    meta: dict[str, Any] = {"name": name, "build": build, "status": status, "summary": summary,
+                            "environment": parse_env(env)}
+    upload = pending_keys.fingerprint(client.url, project_name, meta, paths)
+    meta["client_key"] = pending_keys.take(upload)  # the key of a try whose answer was lost, so a run is stored once
+    try:
+        run = client.multipart(f"/api/v1/projects/{segment(project_name)}/runs", "meta", meta,
+                               [Upload(f"file{n}", p.name, p) for n, p in enumerate(paths)])
+    except ApiError as exc:
+        if exc.status < 500:
+            pending_keys.done(upload)
+        raise
+    pending_keys.done(upload)
     lines = [f"Run #{run['number']} {run['name']} ({run['status']}) on build {run['build'] or '-'}: "
              f"{run['error_count']} error line(s)."]
     lines += [f"  {f['name']}  {f['size']} bytes" + (f", {f['error_count']} errors" if f["is_text"] else "")

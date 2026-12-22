@@ -1,16 +1,21 @@
 """HTTP client tests against a local stdlib server: multipart body and length, error mapping, verified downloads."""
 
 import hashlib
+import http.client
+import io
 import json
 import tempfile
 import threading
 import unittest
+from contextlib import redirect_stderr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from devhub_cli.config import CliError
-from devhub_cli.http import ApiError, Client, Upload
+from devhub_cli.http import ApiError, Client, Unreachable, Upload
+from tests.fake_hub import ScriptedHub
 
 PAYLOAD = b"MZ installer bytes\n" * 1000
 
@@ -110,9 +115,90 @@ class ClientTest(unittest.TestCase):
             self.assertEqual(list(Path(tmp).glob("*.devhub-part")), [])
 
     def test_unreachable_server_is_a_cli_error(self) -> None:
-        client = Client(FixedToken("http://127.0.0.1:1"))
-        with self.assertRaises(CliError):
+        pauses: list[float] = []
+        client = Client(FixedToken("http://127.0.0.1:1"), sleep=pauses.append)
+        with redirect_stderr(io.StringIO()) as stderr, self.assertRaises(CliError) as caught:
             client.get("/api/v1/meta")
+        self.assertIn("Cannot reach http://127.0.0.1:1", str(caught.exception))
+        self.assertEqual(pauses, [2, 10])
+        self.assertEqual(stderr.getvalue().splitlines(), ["connection lost, trying again (2 of 3)…",
+                                                          "connection lost, trying again (3 of 3)…"])
+
+
+class LostConnectionTest(unittest.TestCase):
+    """Plan 009 D5.3: what may be repeated is, three times at most; the rest is sent once."""
+
+    def setUp(self) -> None:
+        self.hub = ScriptedHub()
+        self.addCleanup(self.hub.close)
+        self.pauses: list[float] = []
+        self.client = Client(FixedToken(self.hub.url), sleep=self.pauses.append)
+        quiet = redirect_stderr(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = Path(folder.name) / "a.log"
+        self.file.write_bytes(PAYLOAD)
+
+    def upload(self) -> Any:
+        return self.client.multipart("/runs", "meta", {"client_key": "k1"}, [Upload("file0", "a.log", self.file)])
+
+    def test_an_upload_whose_answer_is_lost_is_sent_again_with_its_key(self) -> None:
+        self.hub.script = ["lost", "half", (201, {"number": 1})]
+        self.assertEqual(self.upload(), {"number": 1})
+        self.assertEqual((self.hub.keys, self.pauses), (["k1"] * 3, [2, 10]))
+
+    def test_retry_after_is_used_up_to_a_minute(self) -> None:
+        self.hub.script = [(503, {}, "7"), (503, {}, "3600"), (201, {"number": 1})]
+        self.upload()
+        self.assertEqual(self.pauses, [7, 60])
+
+    def test_the_third_503_is_the_answer(self) -> None:
+        error = {"error": {"code": "unavailable", "message": "The database is away.", "details": {}}}
+        self.hub.script = [(503, error)] * 3
+        with self.assertRaises(ApiError) as caught:
+            self.upload()
+        self.assertEqual((caught.exception.status, len(self.hub.keys)), (503, 3))
+
+    def test_a_refusal_is_not_repeated(self) -> None:
+        for status in (400, 409, 413, 422, 500):
+            self.hub.script, self.hub.keys = [(status, {"error": {"code": "x", "message": "No."}})], []
+            with self.assertRaises(ApiError):
+                self.upload()
+            self.assertEqual(len(self.hub.keys), 1, status)
+
+    def test_a_refusal_sent_before_the_end_of_the_upload_is_shown(self) -> None:
+        real = http.client.HTTPConnection.request
+
+        def broken_pipe(connection: Any, method: str, path: str, body: Any, headers: Any) -> None:
+            real(connection, method, path, None, headers)  # the server has the head, answers and closes
+            raise BrokenPipeError("Broken pipe")
+
+        self.hub.script = ["early 413"]
+        with mock.patch.object(http.client.HTTPConnection, "request", broken_pipe), self.assertRaises(ApiError) as caught:
+            self.upload()
+        self.assertIn("too large", str(caught.exception))
+
+    def test_an_upload_that_breaks_off_does_not_keep_the_file_open(self) -> None:
+        self.file.write_bytes(b"x" * 40_000_000)
+        self.hub.script = ["early 413"] * 3  # closes with most of the body unread
+        with self.assertRaises(CliError):
+            self.upload()
+        self.file.unlink()  # Windows refuses this while the file is open
+
+    def test_a_post_without_a_key_is_sent_once(self) -> None:
+        self.hub.script = ["lost", (201, {})]
+        with self.assertRaises(Unreachable):
+            self.client.post("/folders", {"path": "a"})
+        self.assertEqual(self.pauses, [])
+
+    def test_a_download_that_breaks_starts_again_and_leaves_no_part(self) -> None:
+        self.hub.script = ["half", (200, {"whole": True})]
+        target = self.file.with_name("b.json")
+        self.client.download("/file", target, None)
+        self.assertEqual(json.loads(target.read_text()), {"whole": True})
+        self.assertEqual(list(self.file.parent.glob("*.devhub-part")), [])
 
 
 if __name__ == "__main__":

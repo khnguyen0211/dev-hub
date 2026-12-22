@@ -54,6 +54,24 @@ class CollectTest(unittest.TestCase):
         self.assertEqual((problem.code, problem.cause), ("path_not_found", "nope.log does not exist."))
         self.assertEqual(problem.fix, f"Check the path (it is relative to {self.root}).")
 
+    def test_a_name_that_looks_like_a_secret_is_refused_with_the_other_problems(self) -> None:
+        for name in ("credentials.txt", ".env", ".env.example"):
+            (self.root / name).write_bytes(b"x")
+        given = ["credentials.txt", "nope.log", ".env", "setup.msi", ".env.example"]
+        files, problems = collect_record_files(given, "run", self.root)
+        self.assertEqual([(p.path, p.code) for p in problems],
+                         [("credentials.txt", "secret_name"), ("nope.log", "path_not_found"), (".env", "secret_name")])
+        self.assertEqual(problems[0].cause, "credentials.txt looks like a file with secrets.")
+        self.assertEqual(problems[0].fix, "Leave it out. Only when the user says it holds no secret: add "
+                                          "--allow-secret-name credentials.txt.")
+        self.assertEqual([f.name for f in files], ["setup.msi", ".env.example"])
+
+    def test_a_secret_looking_name_is_allowed_one_by_one(self) -> None:
+        for name in ("credentials.txt", ".env"):
+            (self.root / name).write_bytes(b"x")
+        files, problems = collect_record_files(["credentials.txt", ".env"], "run", self.root, allowed=["credentials.txt"])
+        self.assertEqual(([f.name for f in files], [p.path for p in problems]), (["credentials.txt"], [".env"]))
+
     def test_names_that_differ_only_in_letter_case_clash(self) -> None:
         _, (problem,) = collect_record_files(["logs/Bench.log", "bench.log"], "run", self.root)
         self.assertEqual(problem.code, "name_case_clash")

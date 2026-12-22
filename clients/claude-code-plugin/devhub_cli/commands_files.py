@@ -10,6 +10,7 @@ from devhub_cli.config import Binding, CliError, find_binding, require_binding, 
 from devhub_cli.http import ApiError, Client, Upload, segment
 from devhub_cli.listing import LocalFile, folders_of, list_files, sha256_of
 from devhub_cli.output import Out
+from devhub_cli.push_plan import left_server, plan_local, removed_note
 from devhub_cli.safe_paths import safe_target
 
 
@@ -59,32 +60,17 @@ def cmd_status(client: Client, out: Out, cwd: Path) -> int:
     return 0
 
 
-def plan_local(binding: Binding, local: list[LocalFile], remote: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Compare local files with the server: add, update, unchanged, or stale (server moved on since our base)."""
-    items: list[dict[str, Any]] = []
-    summary = {"add": 0, "update": 0, "unchanged": 0, "stale": 0}
-    for file in local:
-        current = remote.get(file.path)
-        if current and current["sha256"] == file.sha256:
-            action, base = "unchanged", current["version"]
-        elif current is None:
-            action, base = "add", None
-        else:
-            synced_version, _ = binding.synced(file.path)
-            base = synced_version
-            action = "update" if synced_version == current["version"] else "stale"
-        summary[action] += 1
-        items.append({"path": file.path, "action": action, "base_version": base, "file": file})
-    return {"items": items, "summary": summary}
-
-
 def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile], message: str, dry_run: bool,
-               client_key: str | None = None) -> dict[str, Any] | None:
+               client_key: str | None = None, restore: bool = False) -> dict[str, Any] | None:
     _, remote = remote_tree(client, binding.project)
-    plan = plan_local(binding, local, remote)
-    changed = [i for i in plan["items"] if i["action"] != "unchanged"]
+    plan = plan_local(binding, local, remote, restore)
+    removed = [i["path"] for i in plan["items"] if i["action"] == "removed"]
+    if removed:
+        out.note(removed_note(removed))
+    changed = [i for i in plan["items"] if i["action"] not in ("unchanged", "removed")]
     if not changed:
-        out.done("Nothing to push: every file equals the newest revision.", {"revision": None, "files": []})
+        same = "no other file changed" if removed else "every file equals the newest revision"
+        out.done(f"Nothing to push: {same}.", {"revision": None, "files": [], "removed_on_server": removed})
         return None
     manifest = {
         "client_key": client_key or "cli-" + uuid.uuid4().hex,
@@ -116,11 +102,12 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
     created = result.get("created_folders") or []  # a server older than 0.3.0 sends none
     if created:
         lines.append(f"{'folders to create' if dry_run else 'created folders'}: {', '.join(created)}")
-    out.done("\n".join(lines), result)
+    out.done("\n".join(lines), {**result, "removed_on_server": removed})
     return result
 
 
-def cmd_push(client: Client, out: Out, cwd: Path, paths: list[str], message: str, dry_run: bool) -> int:
+def cmd_push(client: Client, out: Out, cwd: Path, paths: list[str], message: str, dry_run: bool,
+             restore: bool = False) -> int:
     binding = require_binding(cwd)
     within = [_relative_to_root(binding.root, cwd, p) for p in paths]
     listing = list_files(binding.root, within)
@@ -128,7 +115,7 @@ def cmd_push(client: Client, out: Out, cwd: Path, paths: list[str], message: str
         out.note(f"skipped (secret pattern): {secret}")
     if not listing.files:
         raise CliError("No files to push under " + (", ".join(within) or str(binding.root)) + ".")
-    push_files(client, out, binding, listing.files, message, dry_run)
+    push_files(client, out, binding, listing.files, message, dry_run, restore=restore)
     return 0
 
 
@@ -161,6 +148,7 @@ def cmd_init(client: Client, out: Out, project: str, source: str, description: s
         client.post(f"/api/v1/projects/{segment(project)}/folders:init",
                     {"folders": [{"path": f} for f in folders]})
     binding = write_binding(root, project)
+    binding.files.clear()  # a new project: what this folder had in sync with an earlier one of this name is over
     if listing.files:
         push_files(client, out, binding, listing.files, "Initial files from devhub init", dry_run=False)
     else:
@@ -169,14 +157,17 @@ def cmd_init(client: Client, out: Out, project: str, source: str, description: s
 
 
 def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: int | None, build: str | None,
-             force: bool) -> int:
+             force: bool, prune: bool = False) -> int:
+    if prune and (revision is not None or build):
+        raise CliError("--prune compares with the newest files: use it without --revision and --build.", 2)
     binding = require_binding(cwd)
     at = {"revision": revision, "build": build}
     rev, remote = remote_tree(client, binding.project, **at)
     prefix = _relative_to_root(binding.root, cwd, folder) if folder else ""
+    gone = _gone_files(binding, remote, prefix) if revision is None and not build else {}
     pulled, kept, same = [], [], 0
     for path, entry in sorted(remote.items()):
-        if prefix and not (path == prefix or path.startswith(prefix + "/")):
+        if not _below(path, prefix):
             continue
         target = safe_target(binding.root, path)
         if target.is_file():
@@ -194,12 +185,45 @@ def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: 
                         path=path, version=entry["version"])
         binding.remember(path, entry["version"], entry["sha256"])
         pulled.append(path)
+    pruned = _prune(binding, gone) if prune else []
+    left = [p for p in gone if p not in pruned]
     binding.save_state()
     lines = [f"Revision r{rev}: {len(pulled)} downloaded, {same} already equal, {len(kept)} kept (changed here)."]
     lines += [f"  downloaded {p}" for p in pulled[:50]]
     lines += [f"  kept       {p} (local changes; push them, or pull with --force to overwrite)" for p in kept]
-    out.done("\n".join(lines), {"revision": rev, "downloaded": pulled, "kept": kept, "unchanged": same})
+    lines += [f"  removed    {p} (deleted or moved on the server)" for p in pruned]
+    why = "changed here, so kept" if prune else "pull with --prune to remove it here"
+    lines += [f"  gone       {p} (deleted or moved on the server; {why})" for p in left]
+    out.done("\n".join(lines), {"revision": rev, "downloaded": pulled, "kept": kept, "unchanged": same, "gone": left,
+                                "pruned": pruned})
     return 0
+
+
+def _below(path: str, prefix: str) -> bool:
+    return not prefix or path == prefix or path.startswith(prefix + "/")
+
+
+def _gone_files(binding: Binding, remote: dict[str, dict[str, Any]], prefix: str) -> dict[str, Path]:
+    """The files below `prefix` that left the server and are still here; those that are not here either are forgotten."""
+    gone: dict[str, Path] = {}
+    for path in sorted(left_server(binding, [p for p in binding.files if _below(p, prefix)], remote)):
+        target = safe_target(binding.root, path)  # the state file is on this disk, but a path is never trusted
+        if target.is_file():
+            gone[path] = target
+        else:
+            binding.files.pop(path)
+    return gone
+
+
+def _prune(binding: Binding, gone: dict[str, Path]) -> list[str]:
+    """Deletes each gone file that is still what the server had; a changed one stays. Folders are never deleted."""
+    pruned = []
+    for path, target in gone.items():
+        if sha256_of(target) == binding.synced(path)[1]:
+            target.unlink()
+            binding.files.pop(path)
+            pruned.append(path)
+    return pruned
 
 
 def cmd_mkdir(client: Client, out: Out, cwd: Path, path: str, description: str, types: str) -> int:

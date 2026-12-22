@@ -1,5 +1,5 @@
 """The files of a build or a run, checked before any request (plan 005 D4.4, ADR 0015): files only, every path
-present, no two names that differ only in letter case. Every problem is listed at once and nothing is uploaded.
+present, no name of a file with secrets, no two names that differ only in letter case. Every problem is listed at once and nothing is uploaded.
 
 The plugin keeps its own texts and its own copy of the server's name comparison (`name_key`): it never imports
 server code.
@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import os
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from devhub_cli.config import CliError
+from devhub_cli.listing import is_secret
 
 MAX_PROBLEM_LINES = 20
 
@@ -73,9 +75,10 @@ def _folder_example(folder: Path, given: str) -> str:
 
 
 def collect_record_files(
-    paths: list[str], record: str, cwd: Path, os_name: str = os.name
+    paths: list[str], record: str, cwd: Path, os_name: str = os.name, allowed: Collection[str] = ()
 ) -> tuple[list[Path], list[CliProblem]]:
-    """The files to upload, or the problems of every argument (a folder, a missing path, a letter-case clash)."""
+    """The files to upload, or the problems of every argument: a folder, a missing path, a name that looks like a file
+    with secrets (unless it is in `allowed`), a letter-case clash."""
     files: list[Path] = []
     problems: list[CliProblem] = []
     seen: dict[str, str] = {}
@@ -91,6 +94,11 @@ def collect_record_files(
             problems.append(CliProblem(given, "path_not_found", f"{given} does not exist.",
                                        f"Check the path (it is relative to {cwd})."))
             continue
+        if is_secret(path.name) and path.name not in allowed:
+            fix = ("Leave it out. Only when the user says it holds no secret: add "
+                   f"--allow-secret-name {path.name}.")
+            problems.append(CliProblem(given, "secret_name", f"{path.name} looks like a file with secrets.", fix))
+            continue
         other = seen.setdefault(name_key(path.name), path.name)
         if other != path.name or any(f.name == path.name for f in files):
             cause = (f"{path.name} and {other} differ only in letter case; dev-hub treats them as one name."
@@ -101,9 +109,10 @@ def collect_record_files(
     return files, problems
 
 
-def record_files(paths: list[str], record: str, cwd: Path, os_name: str = os.name) -> list[Path]:
+def record_files(paths: list[str], record: str, cwd: Path, os_name: str = os.name,
+                 allowed: Collection[str] = ()) -> list[Path]:
     """The files to upload; RecordFilesRefused (exit 2) listing every problem when there is one."""
-    files, problems = collect_record_files(paths, record, cwd, os_name)
+    files, problems = collect_record_files(paths, record, cwd, os_name, allowed)
     if problems:
         raise RecordFilesRefused(record, len(paths), problems)
     return files

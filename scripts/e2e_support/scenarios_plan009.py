@@ -1,6 +1,7 @@
-"""Plan 009 scenarios: S20 records keep their identity, S24 folder descriptions.
+"""Plan 009 scenarios: S21 the CLI is safe to repeat, S20 records keep their identity, S24 folder descriptions.
 
-They run after S18 on the same world: An (owner) on `dev-pc`, Binh (member) on `test-rig-1`, `sample-project`.
+They run after S18 on the same world: An (owner) on `dev-pc`, Binh (member) on `test-rig-1`, `sample-project`. S20 comes
+last: S11 looks for the folder that the newest revision created.
 """
 
 from __future__ import annotations
@@ -22,6 +23,44 @@ def _push_run(w: World, name: str) -> int:
     log = w.write(f"runs-009/{name}.log", "INFO start\nERROR no ack\n", w.test.folder)
     _, run, _ = w.test.run("push-run", name, str(log), "--project", PROJECT, "--status", "fail")
     return int(run["number"])
+
+
+def s21_the_cli_is_safe_to_repeat(w: World) -> None:
+    w.write("notes/old.md", "# Old\n")
+    w.write("notes/kept.md", "# Kept\n")
+    w.dev.run("push", "notes", "-m", "two notes")
+    w.test.run("pull", "notes")
+    w.an.ok("POST", f"{P}/files:delete", {"paths": ["notes/old.md"], "client_key": "s21-delete"})
+    w.write("notes/new.md", "# New\n", w.test.folder)
+    _, pushed, said = w.test.run("push", "notes")
+    expect([f["path"] for f in pushed["files"]] == ["notes/new.md"], f"only the new note is sent {pushed}")
+    expect(pushed["removed_on_server"] == ["notes/old.md"] and "devhub pull --prune" in said, f"left out and named {said}")
+    paths = {f["path"] for f in w.an.ok("GET", f"{P}/tree")["files"]}
+    expect("notes/old.md" not in paths, "the deleted note did not come back")
+    _, listed, _ = w.test.run("pull", "notes")
+    expect((listed["gone"], listed["pruned"]) == (["notes/old.md"], []), f"named, not removed {listed}")
+    _, pruned, _ = w.test.run("pull", "notes", "--prune")
+    expect(pruned["pruned"] == ["notes/old.md"] and not (w.test.folder / "notes/old.md").exists(), f"pruned {pruned}")
+    expect((w.test.folder / "notes/kept.md").is_file(), "the other note stays")
+    _, restored, _ = w.dev.run("push", "notes", "--restore")  # An still has it and wants it back
+    expect([(f["path"], f["action"]) for f in restored["files"]] == [("notes/old.md", "add")], f"restored {restored}")
+
+    secret = w.write("runs-009/credentials.txt", "user=sample\n", w.test.folder)
+    run = ("push-run", "with-a-secret-name", str(secret), "--project", PROJECT)
+    code, data, err = w.test.run(*run, ok=False)
+    expect(code == 2 and "secret_name" in err and "--allow-secret-name credentials.txt" in err, f"secret name {code} {err}")
+    cli_has_fix(data, "a file with a secret-looking name")
+    w.test.run(*run, "--allow-secret-name", "credentials.txt")
+
+    setup = w.write("out-009/Setup.msi", "MZ one\n")
+    build = ("publish-build", "1.4.9", str(setup), "--project", PROJECT)
+    _, first, _ = w.dev.run(*build)
+    _, again, _ = w.dev.run(*build)
+    expect("already_published" not in first and again["already_published"] is True, f"the same build again {again}")
+    w.write("out-009/Setup.msi", "MZ two\n")
+    code, data, err = w.dev.run(*build, ok=False)
+    expect(code == 1 and "already with other files" in err and "Uploading" not in err, f"other files {code} {err}")
+    cli_has_fix(data, "a version taken by other files")
 
 
 def s20_records_keep_their_identity(w: World) -> None:
@@ -60,6 +99,7 @@ def s24_folder_descriptions(w: World) -> None:
 
 
 SCENARIOS: list[tuple[str, Callable[[World], Any]]] = [
+    ("S21 the CLI is safe to repeat", s21_the_cli_is_safe_to_repeat),
     ("S20 records keep their identity", s20_records_keep_their_identity),
     ("S24 folder descriptions", s24_folder_descriptions),
 ]
