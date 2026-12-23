@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: what one machine learns, every machine knows</title>
+<meta name="description" content="DevHub is shared memory for a team and its Claude Code agents: notes, builds and test runs of a project in one place, on every machine.">
+<meta name="theme-color" content="#0B0D0F">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/h-board.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/h-board.js"></script>
+</head>
+<body data-reveal="words">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com">Contact</a>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="board big" aria-hidden="true"><canvas></canvas></div>
+  <div class="grid"><h1>What one machine learns, every machine knows</h1><p class="lead">DevHub is shared memory for a team and its Claude Code agents. Notes, builds and test runs of a project live in one place, and every device reads the same thing.</p></div>
+</section>
+
+<section class="gap grid" id="why">
+  <h2>Projects forget at the handover</h2>
+  <div><p class="body">The machine where you write the code knows why it works the way it does. The machine where you test it knows how it broke. Between the two there is a chat message, a screenshot and somebody’s memory.</p><p class="body">Agents make the gap wider. Each one starts with an empty head, on one machine, and asks you to explain the project again.</p></div>
+</section>
+
+<section class="story" id="how">
+  <div class="board" aria-hidden="true"><canvas></canvas></div>
+  <article class="grid" data-show="notes"><h2>Write it down once</h2><div><p class="body">Tell your agent what changed and why. It writes the note and puts it in the project, in the folder where your team expects it. The version before it is kept, so the history of a decision stays readable.</p><div class="sheet"><p class="name">update-flow.md</p><p>The controller restarts during an update.</p><p class="key">The updater waits 2&nbsp;s for it to come back.</p></div></div></article>
+  <article class="grid" data-show="build"><h2>Hand over more than a file</h2><div><p class="body">A build in DevHub knows the notes it was made from. Whoever picks it up gets the package and the reasoning together, on any machine they have connected.</p><div class="sheet"><p class="name">Build 1.4.2-rc4</p><p>Made from the notes of this morning.</p><p>Pulled by test-rig-1, arrived whole.</p></div></div></article>
+  <article class="grid" data-show="failed"><h2>Let it fail in full view</h2><div><p class="body">The test machine sends back the result and the complete log, tied to the build it tested. Nothing is trimmed to fit a chat window, and nobody has to remember which build it was.</p><div class="sheet"><p>controller restarting</p><p class="key hot">WARN no answer after 2000 ms, restore skipped</p><p>online after 3140 ms</p></div></div></article>
+  <article class="grid" data-show="cause"><h2>Get the reason, with its proof</h2><div><p class="body">Ask why. Your agent reads the log next to the notes of that very build, even if the notes have changed since, and shows you both lines.</p><div class="sheet"><p class="name">Why did the test fail?</p><p class="key">The updater waits 2&nbsp;s. The controller needed 3.1&nbsp;s.</p></div></div></article>
+</section>
+
+<section class="sides grid" id="who">
+  <h2>Made for both of you</h2>
+  <div class="col"><h3 class="dev">For people</h3><p>Browse notes, builds and runs in the web app.</p><p>Decide the folders and what belongs in them.</p><p>Invite a teammate and choose their role.</p><p>See every connected device, and cut one off.</p></div>
+  <div class="col"><h3 class="test">For agents</h3><p>Look up the project before touching the code.</p><p>Search notes and logs in plain words.</p><p>Read a file as it was for a given build.</p><p>Work with the role of their person, never more.</p></div>
+</section>
+
+<section class="own grid" id="own">
+  <h2>Your server. Your rules.</h2>
+  <p class="body">DevHub runs on a server you control, and your files, builds and logs are stored there. Every device signs in through the browser under its own name.</p>
+  <p class="body">What one agent writes reaches the next one marked as data. It can inform an agent. It cannot give it orders.</p>
+</section>
+
+<section class="end" id="contact">
+  <div class="board" aria-hidden="true"><canvas></canvas></div>
+  <div class="grid"><h2>Tell us where your project forgets</h2><div><p class="body">Write a few lines about your team, your machines and what gets lost between them.</p><a class="contact big" href="mailto:contact@example.com">Contact</a></div></div>
+</section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p></footer>
+</body>
+</html>

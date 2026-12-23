@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: the second nobody could explain</title>
+<meta name="description" content="DevHub is shared memory for a team and its Claude Code agents: notes, builds and test runs of a project in one place, on every machine.">
+<meta name="theme-color" content="#0B0D0F">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/j-missing-second.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/j-missing-second.js"></script>
+</head>
+<body data-reveal="pen">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com">Contact</a>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="grid"><h1>The second nobody could explain</h1><p class="lead">A test fails at night. The cause is split between two machines. DevHub, the shared memory of your team and its Claude Code agents, puts it back together.</p></div>
+  <figure class="chart" data-still role="img" aria-label="The controller goes offline when the update starts. The updater gives up after 2 seconds. The controller is back after 3.1 seconds.">
+    <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><g class="lines"><path d="M125 0V300"/><path d="M250 0V300"/><path d="M375 0V300"/><path d="M500 0V300"/><path d="M625 0V300"/><path d="M750 0V300"/><path d="M875 0V300"/><path d="M0 75H1000"/><path d="M0 150H1000"/><path d="M0 225H1000"/></g><rect class="miss" x="500" y="0" width="275" height="300"/><path class="mark" d="M500 0V300"/><path class="mark back" d="M775 0V300"/></svg><svg class="ink" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><path class="trace" d="M0 58.8L4 58.3L8 59.5L12 58.5L16 58.1L20 59.6L24 61.8L28 61.3L32 61.2L36 58.8L40 60.2L44 59.0L48 58.6L52 58.3L56 58.7L60 61.9L64 61.4L68 61.3L72 61.3L76 58.7L80 59.2L84 60.6L88 61.0L92 61.6L96 61.7L100 58.2L104 60.5L108 86.6L112 120.2L116 153.2L120 188.9L124 221.6L128 233.9L132 233.6L136 232.2L140 231.1L144 233.8L148 232.3L152 233.7L156 233.5L160 232.0L164 231.6L168 232.4L172 231.7L176 230.5L180 231.1L184 233.4L188 230.0L192 230.0L196 232.6L200 231.0L204 232.2L208 231.9L212 231.3L216 234.2L220 230.7L224 231.6L228 230.7L232 232.6L236 231.0L240 231.4L244 233.1L248 231.2L252 232.3L256 233.8L260 230.2L264 230.1L268 230.8L272 233.2L276 232.5L280 230.8L284 231.3L288 230.6L292 231.8L296 230.0L300 232.9L304 233.7L308 234.0L312 233.0L316 234.0L320 229.9L324 231.1L328 234.1L332 233.2L336 231.6L340 234.0L344 232.5L348 233.4L352 231.1L356 230.6L360 231.8L364 230.4L368 231.5L372 234.0L376 231.3L380 229.8L384 230.0L388 230.5L392 233.2L396 231.4L400 231.1L404 230.2L408 234.1L412 231.7L416 230.7L420 230.1L424 230.0L428 230.5L432 232.8L436 230.5L440 230.0L444 232.0L448 230.9L452 234.2L456 230.3L460 232.1L464 233.2L468 231.6L472 234.1L476 231.9L480 230.9L484 231.6L488 230.0L492 231.7L496 230.9L500 233.7L504 233.5L508 232.0L512 229.9L516 230.9L520 230.9L524 230.7L528 230.8L532 233.6L536 230.4L540 230.0L544 233.9L548 232.3L552 234.2L556 231.6L560 233.8L564 232.7L568 233.3L572 233.1L576 232.0L580 230.2L584 230.7L588 233.6L592 233.8L596 233.9L600 231.3L604 232.7L608 233.3L612 232.6L616 233.4L620 232.1L624 232.7L628 228.6L632 242.1L636 238.6L640 237.1L644 237.2L648 238.8L652 224.8L656 233.0L660 236.7L664 228.8L668 237.4L672 236.6L676 235.9L680 240.0L684 239.0L688 233.8L692 238.3L696 232.7L700 223.6L704 231.7L708 238.5L712 226.0L716 236.2L720 223.3L724 239.4L728 231.0L732 236.7L736 226.4L740 240.3L744 223.3L748 239.5L752 230.9L756 238.6L760 237.0L764 227.1L768 232.1L772 227.3L776 225.0L780 187.6L784 153.1L788 120.2L792 85.1L796 60.2L800 61.8L804 60.9L808 57.8L812 59.2L816 60.2L820 59.9L824 60.9L828 59.9L832 58.1L836 58.9L840 61.5L844 59.4L848 61.2L852 62.1L856 60.6L860 60.8L864 60.5L868 59.2L872 61.8L876 59.9L880 61.8L884 59.1L888 61.6L892 61.3L896 60.5L900 59.7L904 58.4L908 61.2L912 59.4L916 60.7L920 58.4L924 58.2L928 58.4L932 61.4L936 58.6L940 61.8L944 59.4L948 60.3L952 59.3L956 60.5L960 58.2L964 59.6L968 61.9L972 58.6L976 60.7L980 59.2L984 59.1L988 57.9L992 57.9L996 62.0L1000 61.5"/></svg>
+    <span class="tag" style="left:1.2%;top:5%">controller online</span><span class="tag" style="left:13%;top:83%">restarting</span><span class="tag test" style="left:50%;top:5%">2.0 s, updater gives up</span><span class="tag dev" style="left:77.5%;top:83%">3.1 s, back</span>
+  </figure>
+</section>
+
+<section class="saw" id="saw">
+  <h2>Everybody was right</h2>
+  <div class="cols">
+    <article><h3>The tester saw a door</h3><p class="body">After the update the door had lost its lock state. The tester wrote that down, saved the log and went home. From the test bench there was nothing more to see.</p></article>
+    <article><h3>The log saw a timeout</h3><p class="body">Somewhere in thousands of lines it says that nobody answered after 2000 ms. It does not say whether that is long or short. A log never does.</p></article>
+    <article><h3>The developer knew a rule</h3><p class="body">The updater waits two seconds. There was a reason for it, and a note about it, on a machine in another room.</p></article>
+  </div>
+  <p class="so">Three true statements, on two machines. None of them is the cause.</p>
+</section>
+
+<section class="sum" id="sum">
+  <h2>Put them on one scale</h2>
+  <div class="bars">
+    <div class="bar need"><p class="n">3.1&nbsp;s</p><p class="t">The controller needed, says the log</p></div>
+    <div class="bar gave"><p class="n">2.0&nbsp;s</p><p class="t">The updater allowed, says the note</p></div>
+    <div class="bar miss"><p class="n">1.1&nbsp;s</p><p class="t">Missing. This is the cause.</p></div>
+  </div>
+</section>
+
+<section class="how grid" id="how">
+  <h2>How DevHub had it ready</h2>
+  <p class="body intro">Nobody prepared for this failure. The pieces were kept as part of the normal work, and they were kept connected.</p>
+  <article><div class="sheet"><p class="name">update-flow.md</p><p class="key">The updater waits 2&nbsp;s.</p></div><h3>The note, as it was</h3><p class="body">The developer’s agent wrote it that morning. The note may change tomorrow. DevHub still shows the version this build was made from.</p></article>
+  <article><div class="sheet"><p class="name">Build 1.4.2-rc4</p><p>made from the notes of 09:10</p></div><h3>The build, in between</h3><p class="body">It went from one machine to the other and carried the link to its notes. That link is what makes the two halves comparable.</p></article>
+  <article><div class="sheet"><p class="name">smoke-update, failed</p><p class="key hot">no answer after 2000 ms</p></div><h3>The run, in full</h3><p class="body">The tester’s agent sent the result and the whole log, tied to the build. In the morning the developer’s agent searched it and found the line.</p></article>
+</section>
+
+<section class="terms" id="terms">
+  <h2>The terms are yours</h2>
+  <table><tbody>
+    <tr><th scope="row">Where it runs</th><td>On a server you control. Files, builds and logs are stored there.</td></tr>
+    <tr><th scope="row">Who gets in</th><td>People you invite, each with a role in each project.</td></tr>
+    <tr><th scope="row">What agents may do</th><td>What their person may do, and no more. Text from other agents reaches them marked as data.</td></tr>
+    <tr><th scope="row">When a device is lost</th><td>You cut it off by name. The other devices keep working.</td></tr>
+  </tbody></table>
+</section>
+
+<section class="end" id="contact">
+  <h2>What is your team missing?</h2>
+  <div class="grid"><p class="body">Describe the last failure that took too long to explain. We will show you where DevHub would have kept the pieces.</p><a class="contact big" href="mailto:contact@example.com">Contact</a></div>
+</section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p></footer>
+</body>
+</html>

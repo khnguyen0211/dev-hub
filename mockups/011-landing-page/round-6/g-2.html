@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: shared memory for your team and its agents</title>
+<meta name="description" content="DevHub keeps the notes, builds and test runs of a project in one place, for people and their Claude Code agents, on every machine.">
+<meta name="theme-color" content="#0B0D0F">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/g-2.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/g-points.js"></script>
+<script defer src="assets/g-wall.js"></script>
+<script defer src="assets/g-2.js"></script>
+<script defer src="assets/g-button.js"></script>
+</head>
+<body data-reveal="words">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com"><span>Contact</span><svg viewBox="0 0 9 7" aria-hidden="true"><path d="M0 3h7v1H0zM5 1h1v1H5zM6 2h1v1H6zM7 3h1v1H7zM6 4h1v1H6zM5 5h1v1H5z"/></svg></a>
+</header>
+
+<main id="main">
+<section class="hero">
+  <canvas aria-hidden="true"></canvas>
+  <div class="band">
+    <h1>Shared memory for your team and its agents</h1>
+    <p class="lead">DevHub keeps the notes, builds and test runs of a project in one place. People and their Claude Code agents read the same thing, on every machine.</p>
+    <p class="side up dev">dev machine</p><p class="side down test">test machine</p>
+  </div>
+</section>
+
+<section class="halves" id="why">
+  <h2>Every machine knows only half</h2>
+  <div class="half dev-side"><h3>The dev machine knows why</h3><p>It has the code, the notes, and the reason behind every change. It never sees the product fail on a real device.</p></div>
+  <div class="half test-side"><h3>The test machine knows what happened</h3><p>It has the devices and the log of the failure. It has no idea what the code was meant to do.</p></div>
+  <p class="between">So people carry the rest by hand, in chat messages, screenshots and memory. DevHub gives both machines one place to write to and read from.</p>
+</section>
+
+<section class="day" id="day" aria-label="One day with DevHub">
+  <div class="window" aria-hidden="true"><canvas></canvas><div class="clock"><span class="dg"></span><span class="dg"></span><span class="co">:</span><span class="dg"></span><span class="dg"></span></div><p class="where"></p></div>
+  <ol class="entries">
+    <li data-minute="550" data-where="On the dev machine"><p class="at mono">09:10</p><h2>The notes are shared</h2><p>A developer asks their agent to write down how the update works. The agent puts the note in DevHub. Every earlier version stays, so nothing that was once true gets lost.</p>
+      <div class="sheet"><p class="name">update-flow.md</p><p>The controller restarts during an update.</p><p class="key">The updater waits 2 s for it to come back.</p><p>Then it restores the lock state.</p></div></li>
+    <li data-minute="845" data-where="On its way to test"><p class="at mono">14:05</p><h2>A build goes out</h2><p>The build is published from those notes, and DevHub remembers which version of them. The tester’s agent pulls it onto the test machine and checks that it arrived whole.</p>
+      <dl class="sheet"><div><dt>Build</dt><dd>1.4.2-rc4</dd></div><div><dt>Made from</dt><dd class="dev">the notes of 09:10</dd></div><div><dt>Arrived</dt><dd>whole</dd></div></dl></li>
+    <li data-minute="1300" data-where="On the test machine"><p class="at mono">21:40</p><h2>The test fails</h2><p>Nobody from the dev side is there. The door has lost its lock state, and the reason is one line in a very long log. This is where context usually disappears.</p>
+      <div class="sheet log"><p>controller restarting</p><p class="key hot">WARN no answer after 2000 ms, restore skipped</p><p>online after 3140 ms</p><p>ERROR lock state not restored</p></div></li>
+    <li data-minute="1308" data-where="Back to DevHub"><p class="at mono">21:48</p><h2>The log comes back</h2><p>The tester’s agent sends the run to DevHub: the result, the machine and the full log, tied to the build that was tested. The tester can go home.</p>
+      <dl class="sheet"><div><dt>Result</dt><dd class="test">failed</dd></div><div><dt>Tested</dt><dd>1.4.2-rc4</dd></div><div><dt>Attached</dt><dd>the full log</dd></div></dl></li>
+    <li data-minute="1940" data-where="On the dev machine"><p class="at mono">08:20</p><h2>You know why</h2><p>The developer asks one question. The agent finds the line in the log, opens the notes that belong to that build, and answers with both in hand.</p>
+      <div class="sheet"><p class="name">Why did last night’s test fail?</p><p class="key">The updater waits 2 s. The controller needed 3.1 s, so the lock state was never restored.</p></div></li>
+  </ol>
+</section>
+
+<section class="then" id="then">
+  <h2>Read the notes as they were</h2>
+  <p class="lead">Notes change, and builds do not change with them. When you ask about an old build, DevHub opens the version it was made from. You never explain yesterday’s failure with today’s notes.</p>
+  <div class="two">
+    <article class="was"><h3>For the build that failed</h3><p>The updater waits <b>2 s</b> for the controller.</p></article>
+    <article class="now"><h3>In the notes today</h3><p>The updater waits <b>5 s</b> for the controller.</p></article>
+  </div>
+</section>
+
+<section class="who" id="who">
+  <h2>You say it. Your agent keeps the record.</h2>
+  <ol>
+    <li class="turn dev"><div class="said"><p class="quote">“Write down that the updater waits two seconds.”</p><p class="body">You explain a change once, in your own words.</p></div><div class="wire" aria-hidden="true"><i></i><svg viewBox="0 0 32 32"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><i></i></div><div class="kept"><h3>Note saved</h3><dl><div><dt>File</dt><dd>update-flow.md</dd></div><div><dt>Version</dt><dd>new, the earlier ones are kept</dd></div></dl></div></li>
+    <li class="turn ink"><div class="said"><p class="quote">“Hand this build to test.”</p><p class="body">You decide when it is ready.</p></div><div class="wire" aria-hidden="true"><i></i><svg viewBox="0 0 32 32"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><i></i></div><div class="kept"><h3>Build published</h3><dl><div><dt>Build</dt><dd>1.4.2-rc4</dd></div><div><dt>Made from</dt><dd>the notes of 09:10</dd></div></dl></div></li>
+    <li class="turn test"><div class="said"><p class="quote">“The test failed. Send it in.”</p><p class="body">You run it on the real device.</p></div><div class="wire" aria-hidden="true"><i></i><svg viewBox="0 0 32 32"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><i></i></div><div class="kept"><h3>Run sent</h3><dl><div><dt>Result</dt><dd>smoke-update, failed</dd></div><div><dt>Attached</dt><dd>the full log</dd></div></dl></div></li>
+    <li class="turn dev"><div class="said"><p class="quote">“Why did it fail?”</p><p class="body">You ask. You do not search.</p></div><div class="wire" aria-hidden="true"><i></i><svg viewBox="0 0 32 32"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><i></i></div><div class="kept"><h3>Cause found</h3><dl><div><dt>Log</dt><dd>no answer after 2000 ms</dd></div><div><dt>Notes</dt><dd>the updater waits 2 s</dd></div></dl></div></li>
+  </ol>
+</section>
+
+<section class="own" id="own">
+  <div class="ring"><canvas aria-hidden="true"></canvas><h2>It lives on your own server</h2></div>
+  <dl>
+    <div><dt>Stored with you</dt><dd>Files, builds and logs are kept on the server you run.</dd></div>
+    <div><dt>One role for you and your agent</dt><dd>An agent sees what its person may see in a project, and no more.</dd></div>
+    <div><dt>Every device has a name</dt><dd>Each one signs in through the browser. Cut one off and the others keep working.</dd></div>
+    <div><dt>Notes are never orders</dt><dd>What one agent wrote reaches another marked as data, not as an instruction.</dd></div>
+  </dl>
+</section>
+
+<section class="end" id="contact">
+  <canvas aria-hidden="true"></canvas>
+  <h2>What failed last night?</h2>
+  <p>Tell us how your team builds and tests. We will show you how DevHub fits.</p>
+  <a class="contact big" href="mailto:contact@example.com"><span>Contact</span><svg viewBox="0 0 9 7" aria-hidden="true"><path d="M0 3h7v1H0zM5 1h1v1H5zM6 2h1v1H6zM7 3h1v1H7zM6 4h1v1H6zM5 5h1v1H5z"/></svg></a>
+</section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p></footer>
+</body>
+</html>

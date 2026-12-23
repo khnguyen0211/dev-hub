@@ -41,7 +41,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 4. Owner: plan 005 T17 steps 6–7 (plugin 0.3.2, a push into `Logs/<ticket>/`, AC-10); plan 004 AC-5, AC-6, AC-8; then 004, 001, 002 `Done`.
 
 ## Waiting for the owner
-- **Landing page of dev-hub.cloud:** score D, E and F of round 2, `mockups/011-landing-page/round-2/index.html` (opens from disk); which address does Contact open? Questions in its `README.md`.
+- **Landing page of dev-hub.cloud:** approve or correct G-3, `mockups/011-landing-page/round-6/g-3.html` (opens from disk); all further versions are new files in `round-6/`; which address does Contact open? Rules and feedback in its `README.md`.
 - Brand, optional: a crisp image of the Baton in the e-mail instead of cells (needs plan 008's no-image rule lifted); plugin `displayName` and the CLI sign-in page title (both need plugin 0.3.3); server error prose; a version bump to 0.3.1.
 - **Later (owner, 2026-12-19): copy `~/.config/devhub/backup-password` off the VPS** from a terminal outside Claude; without it a lost VPS means
   unreadable R2 backups (plan 007 AC-6).

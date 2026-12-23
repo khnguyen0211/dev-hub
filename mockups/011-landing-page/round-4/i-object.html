@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: the piece between your machines</title>
+<meta name="description" content="DevHub is shared memory for a team and its Claude Code agents: notes, builds and test runs of a project in one place, on every machine.">
+<meta name="theme-color" content="#0B0D0F">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/i-object.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/i-object.js"></script>
+</head>
+<body data-reveal="focus">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com">Contact</a>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="grid"><h1>The piece between your machines</h1><p class="lead">DevHub is shared memory for a team and its Claude Code agents. It keeps the notes, builds and test runs of a project together.</p></div>
+  <div class="plate" data-pose="whole" aria-hidden="true"><canvas></canvas></div>
+</section>
+
+<section class="apart" id="why">
+  <h2>Without it, they stand apart</h2>
+  <div class="plate" data-pose="apart" aria-hidden="true"><canvas></canvas></div>
+  <div class="grid"><div class="l"><h3 class="dev">Where you build</h3><p class="body">Here is the code, and here are the reasons. You know what you changed yesterday and what you were afraid of. You do not know how it behaves on the real device.</p></div><div class="r"><h3 class="test">Where you test</h3><p class="body">Here are the devices, and here is the log of what went wrong. Whoever stands here sees the failure in detail, and has to guess at the intention.</p></div></div>
+</section>
+
+<section class="joined grid" id="how">
+  <div class="plate" data-pose="join" aria-hidden="true"><canvas></canvas></div>
+  <div class="text"><h2>One piece holds both</h2><p class="body">DevHub sits between the machines and remembers for both. A test run points to the build it tested. The build points to the notes it was made from. Start anywhere and you can walk to the other end.</p><p class="body">Your agents walk the same path. They look things up before they ask you, and they leave a record when they are done.</p></div>
+</section>
+
+<section class="parts" id="parts">
+  <h2>Three things worth keeping</h2>
+  <ul>
+    <li class="grid"><div class="plate" data-pose="dev" aria-hidden="true"><canvas></canvas></div><div class="text"><h3>Notes</h3><p class="body">How the product works, what was decided, and why. Your team sets the folders, and agents file things where they belong. A new version never erases the one before.</p><div class="sheet"><p class="key">The updater waits 2&nbsp;s for the controller.</p></div></div></li>
+    <li class="grid flip"><div class="plate" data-pose="baton" aria-hidden="true"><canvas></canvas></div><div class="text"><h3>Builds</h3><p class="body">The thing you hand over. It carries the exact notes it was made from, so a question about an old build gets an answer from its own time, not from today.</p><div class="sheet"><p>1.4.2-rc4, made from the notes of 09:10</p></div></div></li>
+    <li class="grid"><div class="plate" data-pose="test" aria-hidden="true"><canvas></canvas></div><div class="text"><h3>Runs</h3><p class="body">What happened on the device: the result, the machine and the complete log. A long log is no trouble. Your agent searches it and brings back the line that matters.</p><div class="sheet"><p class="key hot">WARN no answer after 2000 ms</p></div></div></li>
+  </ul>
+</section>
+
+<section class="answer grid" id="answer">
+  <h2>So the answer is short</h2>
+  <p class="q">“Why did last night’s test fail?”</p>
+  <p class="a">The updater waits <b>2&nbsp;s</b> for the controller. Last night the controller needed <b>3.1&nbsp;s</b>, so the lock state was never restored.</p>
+  <p class="body">Two facts from two machines, found and put side by side by an agent that was not there when either was written.</p>
+</section>
+
+<section class="own grid" id="own">
+  <h2>Kept in your house</h2>
+  <dl><div><dt>On your server</dt><dd>DevHub runs where you decide. Files, builds and logs are stored there.</dd></div><div><dt>By role</dt><dd>You choose who joins a project. An agent has the role of its person, and no more.</dd></div><div><dt>By device</dt><dd>Each device signs in under its own name. Cut one off and the others go on.</dd></div><div><dt>As data</dt><dd>Text from another agent arrives marked as data, so it is read and never obeyed.</dd></div></dl>
+</section>
+
+<section class="end grid" id="contact">
+  <div class="text"><h2>Put it between yours</h2><p class="body">Tell us which machines your team works on and what gets lost between them.</p><a class="contact big" href="mailto:contact@example.com">Contact</a></div>
+  <div class="plate" data-pose="rest" aria-hidden="true"><canvas></canvas></div>
+</section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p></footer>
+</body>
+</html>
