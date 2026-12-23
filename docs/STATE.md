@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 02:55 (plan 009, release 1 ready).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 09:41 (plan 009, release 2 done and merged; next T23).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -10,7 +10,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check; T1–T17 done, deployed as `503f624`.
 **Plan 007** `plans/007-off-site-backups/`: Waiting for owner check; T1–T9 done, `backup-check` green on GitHub.
 **Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for owner check; T1–T11 done, T12 (production) is the owner's.
-**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): In progress. T1–T21 done: **release 1 (0.3.1, `9c35182`) is merged, not pushed**; next T22, release 2. The pushes are the owner's (`tasks.md` §2; D8.4 first).
+**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): In progress. T1–T22 done: **release 1 (0.3.1, `9c35182`) and release 2 (0.3.2 + plugin 0.4.0) are merged into the local `main`, not pushed**. T23–T36 (release 3) open. The pushes are the owner's, one at a time (`tasks.md` §2; D8.4 first).
 
 ## Now
 - **DevHub brand** (ADR 0024): web (`df72803`) and the invitation e-mail (`invitations/mail_brand.py`, plan 008 I11: the Baton drawn with table
@@ -33,7 +33,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-1. Agent: plan 009, the first row of `tasks.md` without a tick. New feature ideas are parked (owner, 2026-12-23).
+1. Agent: plan 009 T23–T28 (server speed, contracts, MCP) from the drafts in `test-output/handoff-009/` (git-ignored; 293 integration tests passed on a copy with them), then T29–T35. S23 and the eval scenario are not written. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new
    invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.
