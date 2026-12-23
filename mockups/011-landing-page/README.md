@@ -1,7 +1,7 @@
 # Mockups: the landing page of dev-hub.cloud
 
 Status: **Approved** (2026-12-23): round 6, version **G-8**, `round-6/g-8.html`. Owner: "tôi chốt lại sẽ dùng version này. nó khá hay và phù hợp, sẽ chốt phần này để cho landing
-page của project". Plan: `plans/011-landing-page/`. The other versions stay for comparison.
+page của project". Plan: `plans/011-landing-page/`; built with the app's typefaces and a thank-you behind Contact (its `requirements.md` §9). The other versions stay for comparison.
 
 The pictures taken while checking (`screenshots/`) are not kept in git (owner, 2026-12-23); where a round below names them, they were local.
 

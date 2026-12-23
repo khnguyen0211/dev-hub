@@ -4,24 +4,21 @@
 
 Branch `develop`, one commit for each group with `/checkpoint`. Order: T1, then the page (T2 to T5), the rule (T6, T7), the release (T8, T9).
 
-Stop and ask the owner:
-1. Before T2: status `Approved`, and answers to `requirements.md` §9.2 to §9.4 (without them the recommendation counts only for §9.4; §9.2 is left out).
-2. Before T8 ends: the address of §9.1. The test "contact address is real" stays red without it.
-3. T9 changes production: the owner does it, or approves each command.
-4. Something in G-8 that cannot be ported as it looks.
+The owner approved the plan and answered its questions on 2026-12-23 (`requirements.md` §9): build first, test after it. T9 changes production: the owner does it, or
+approves each command.
 
 ## 1. Tasks
 
 | # | Task | Files | Design | Check | Status | Evidence |
 |---|---|---|---|---|---|---|
-| T1 | A second reader attacks this plan (`/attack design plans/011-landing-page`), findings are fixed, a row goes to the reviews | `plans/011-landing-page/tech-design.md`, `docs/reviews.md` | D1, D8 | No open blocker | [ ] | |
-| T2 | Second Vite entry, the import rule, the markup of G-8 with canonical and Open Graph tags | `web/landing.html`, `web/vite.config.ts`, `web/eslint.config.js`, `web/public/landing-live.js` | D2 | `npm run build` gives `dist/landing.html`; `dist/index.html` loads the same files as before | [ ] | |
-| T3 | Styles and fonts of G-8 | `web/src/landing/{landing.css,sections.css,night.css}`, `web/src/landing/fonts/OFL.txt` | D2 | The still page (reduced motion) beside the mockup | [ ] | |
-| T4 | Scripts of G-8 as typed modules | `web/src/landing/{main.ts,motion.ts,play.ts,night.ts,points.ts,sky.ts,clock.ts,day.ts}` | D2, D7 | `npm run typecheck`, `npm run lint`; pictures at 1522x698, 1440x900, 390x844 beside the mockup | [ ] | |
-| T5 | Unit and UI tests, picture for shared links, robots | `web/src/landing/landing.test.ts`, `web/e2e/ui/landing.spec.ts`, `web/public/og.png`, `web/public/robots.txt` | D9, D6 | `python scripts/check.py`; `npm run e2e:ui` | [ ] | |
-| T6 | The rule for `/` and its variable | `deploy/Caddyfile`, `compose.yaml`, `.env.example` | D8 | `caddy validate` in the proxy image | [ ] | |
-| T7 | Scenario S25, the stack of e2e runs with `on`, one run over HTTP/2 with TLS | `scripts/e2e_support/scenarios_landing.py`, `scripts/e2e.py` | D9 | `python scripts/e2e.py` green, S25 in the list | [ ] | |
-| T8 | Documents and the review of the change | `web/CLAUDE.md`, `deploy/CLAUDE.md`, `docs/architecture.md`, `docs/security.md`, `CLAUDE.md`, `docs/reviews.md` | D6, D8 | `check.py --full` and `e2e.py` green, `reviewer` without a blocker, then `python scripts/to_main.py` | [ ] | |
+| T1 | A second reader attacks this plan, findings are fixed, a row goes to the reviews | `plans/011-landing-page/tech-design.md`, `docs/reviews.md` | D1, D8 | No open blocker | [x] | A new session that had not written it, with a trial build behind Caddy: 6 findings, §3 |
+| T2 | Second Vite entry, the markup of G-8 with canonical and Open Graph tags and the thank-you | `web/landing.html`, `web/vite.config.ts`, `web/public/landing-live.js` | D2 | `npm run build` gives `dist/landing.html`; the app's pages do not change | [x] | 108 pictures of the app's pages equal to the accepted ones, 0 pixels differ |
+| T3 | Styles of G-8 on the app's tokens, typefaces and wordmark | `web/src/landing/{landing.css,sections.css,night.css}`, `web/src/styles/{fonts.css,wordmark.css}` | D2 | Pictures beside the mockup | [x] | Looked at 1522x698 and 390x844, eight places of the page each |
+| T4 | Scripts of G-8 as typed modules | `web/src/landing/{main.ts,motion.ts,stage.ts,night.ts,night-shader.ts,points.ts,sky.ts,clock.ts,day.ts}` | D2, D7 | `npm run typecheck`, `npm run lint` | [x] | Both clean; the scenes play, rest and play again (`landing.spec.ts`) |
+| T5 | Unit and UI tests, picture for shared links, robots | `web/src/landing/landing.test.tsx`, `web/e2e/ui/landing.spec.ts`, `web/public/og.png`, `web/public/robots.txt` | D9, D6 | `python scripts/check.py`; `npm run e2e:ui` | [x] | 8 unit tests, 16 UI tests |
+| T6 | The rule for `/` and its variable | `deploy/Caddyfile`, `compose.yaml`, `.env.example` | D8 | `caddy validate` in the proxy image | [x] | "Valid configuration" |
+| T7 | Scenario S25, the stack of e2e runs with `on`, one run over HTTP/2 with TLS | `scripts/e2e_support/scenarios_landing.py`, `scripts/e2e.py` | D9 | `python scripts/e2e.py` green, S25 in the list | [x] | GREEN, S1 to S25 and the UI check; HTTP/2 with TLS by hand: none → landing, one cookie, cookies in pieces → app, look-alike → landing |
+| T8 | Documents and the review of the change | `web/CLAUDE.md`, `deploy/CLAUDE.md`, `docs/architecture.md`, `docs/security.md`, `CLAUDE.md`, `docs/reviews.md` | D6, D8 | `check.py --full` and `e2e.py` green, `reviewer` without a blocker | [ ] | `check.py --full` GREEN, `e2e.py` GREEN (2026-12-23); the review follows the commit |
 | T9 | Production: push (owner), `DEVHUB_LANDING=on` in `.env`, `sh scripts/prod/start.sh`, smoke test | `plans/011-landing-page/tasks.md` | D8 | `python scripts/smoke_prod.py https://dev-hub.cloud`, AC-4, AC-5 | [ ] | |
 
 ## 2. Verification
@@ -31,9 +28,22 @@ Stop and ask the owner:
 
 ## 3. Decided during implementation
 
-Nothing yet.
+Findings of T1 (2026-12-23), 1, 3 and 5 shown in a trial build, the others read, and what became of them:
+
+| # | Finding | Done |
+|---|---|---|
+| 1 | The page's script does not load, or a driver refuses a shader: the first text, Contact and about 30 more texts stay hidden (in the mockup too) | `landing-live.js` gives up after 3 s, `stage.ts` treats every WebGL failure as "no WebGL"; two UI tests |
+| 2 | The test for a real Contact address would have been red from T5 on, while every commit must be green | Gone with the address |
+| 3 | Syne from the package makes both pages load common files, against "separate from the app" | The owner wants them shared (`requirements.md` §9.3) |
+| 4 | The weight cannot be measured in a unit test: no build exists then | Measured in the UI test on the served files |
+| 5 | `/landing.html` showed the page also where it is off | The proxy answers the app there |
+| 6 | Contents of `og.png` and `robots.txt` were not said | D2, D6 |
+
+- The text at the end of the page had 4.2 to 1 on the sun: the picture there is at 80 %. Decided by: agent.
+- The words of the thank-you, and the sentence that replaces "Tell us how your team builds and tests …". Decided by: agent; the owner looks.
+- Weight 600 where the mockup had 500 (mono) and 700: two font files less. Decided by: agent.
 
 ## 4. For a later plan
 
 - Vietnamese (`/vi`), if the owner wants it.
-- A contact form, once mail programs turn out to be a hurdle.
+- A way to really write to us (a form or an address), if the owner wants one.

@@ -1,0 +1,78 @@
+/* The landing page: ground, type, header, Contact and how text arrives. Colours and fonts are the app's tokens; `landing.html` is always dark. */
+*, *::before, *::after { box-sizing: border-box; }
+:root { --pad: clamp(20px, 4.4vw, 72px); --ease: cubic-bezier(.2, .8, .2, 1); }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 18px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font-weight: 500; letter-spacing: -.04em; line-height: 1; text-wrap: balance; }
+h2 { font-size: clamp(38px, 5.2vw, 88px); }
+h3 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+p { text-wrap: pretty; }
+a { color: inherit; }
+canvas { display: block; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+.defs { position: absolute; }
+.lead { font-size: clamp(18px, 1.5vw, 23px); line-height: 1.45; color: var(--ink-2); max-width: 31em; }
+.mono { font-family: var(--mono); }
+.dev { color: var(--dev); }
+.test { color: var(--test); }
+.skip { position: fixed; left: 16px; top: 12px; z-index: 50; padding: 14px 18px; background: var(--ink); color: var(--on-ink); transform: translateY(-300%); }
+.skip:focus { transform: none; }
+
+.nav { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 18px var(--pad); pointer-events: none; transition: background-color .25s; }
+.nav > * { pointer-events: auto; }
+.past .nav, html:not(.live) .nav { background: var(--bg); }
+.lockup { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; }
+.lockup svg { width: 30px; height: 30px; display: block; }
+
+/* Contact: a capsule, the shape of the mark, and the only thing that answers to the mouse. An outline in the header, solid where the page asks for it. */
+.contact {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border: 1.5px solid var(--ink); border-radius: 99px;
+  background: transparent; color: var(--ink); font: 600 17px/1.5 var(--sans); cursor: pointer; transition: background-color .2s, color .2s;
+}
+.contact:hover, .contact.solid { background: var(--ink); color: var(--on-ink); }
+.contact.solid { min-height: 58px; padding: 0 38px; font-size: 20px; }
+.contact.solid:hover { background: transparent; color: var(--ink); }
+.contact:active { transform: translateY(1px); }
+.contact.big { min-height: 84px; margin-top: 10px; padding: 0 64px; font-size: 30px; letter-spacing: -.02em; }
+/* One Contact at a time: the one in the header arrives when the opening is left. */
+.live .nav .contact { transition: background-color .2s, color .2s, opacity .25s, visibility .25s; }
+.live:not(.past) .nav .contact { opacity: 0; visibility: hidden; }
+
+/* What Contact opens */
+.thanks { inset: 0; margin: auto; width: min(520px, calc(100vw - 40px)); height: fit-content; max-height: calc(100dvh - 40px); overflow: auto; padding: clamp(28px, 5vw, 44px); border: 1px solid var(--line-strong); border-top: 6px solid var(--dev); background: var(--surface); color: var(--ink); }
+.thanks::backdrop { background: rgba(6, 7, 8, .72); }
+.thanks > svg { width: 44px; height: 44px; display: block; }
+.thanks h2 { margin-top: 24px; font-size: clamp(30px, 4vw, 40px); line-height: 1.08; letter-spacing: -.03em; }
+.thanks p { margin-top: 14px; color: var(--ink-2); }
+.thanks .contact { margin-top: 28px; min-height: 50px; padding: 0 32px; font-size: 18px; }
+.live .thanks { transition: opacity .25s ease-out, transform .3s var(--ease); }
+@starting-style { .live .thanks:popover-open { opacity: 0; transform: translateY(12px); } }
+
+.foot { position: relative; padding: 22px var(--pad); font-size: 15px; color: var(--ink-2); }
+
+/* A piece of the product, readable: a note, a log, a record. The line that matters is marked as if with a highlighter. */
+.sheet { margin-top: 14px; max-width: 640px; padding: 22px 26px; background: var(--surface); border: 1px solid var(--line); font: 17px/1.5 var(--mono); display: grid; gap: 10px; align-content: start; color: var(--ink-2); }
+.sheet .name { color: var(--ink); font-weight: 600; }
+.sheet > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 16px; }
+.sheet dd:not(.dev, .test) { color: var(--ink); }
+.key { --k: rgba(69, 199, 195, .16); margin: 0 -26px; padding: 9px 26px 9px 22px; border-left: 4px solid var(--dev); color: var(--ink); background: linear-gradient(var(--k), var(--k)) no-repeat 0 0 / 100% 100%; }
+.key.hot { --k: rgba(255, 128, 72, .18); border-color: var(--test); }
+
+/* How text arrives (motion.ts, `reveal`): once, softly, in about a second. Only with `.live`; else everything is simply there. */
+.live .rv { opacity: 0; transform: translateY(12px); transition: opacity .7s ease-out, transform .8s var(--ease); transition-delay: calc(var(--n, 0) * 80ms); }
+.live .rv.in { opacity: 1; transform: none; }
+.live .key { background-size: 0 100%; transition: background-size .9s cubic-bezier(.3, .7, .2, 1) .45s; }
+.live .in .key { background-size: 100% 100%; }
+.w { display: inline-block; }
+.live .rh .w { opacity: 0; transform: translateY(.22em); transition: opacity .6s ease-out, transform .7s var(--ease); transition-delay: calc(var(--i) * 45ms); }
+.live .rh.in .w { opacity: 1; transform: none; }
+
+@media (max-width: 860px) {
+  .sheet { font-size: 15px; padding: 18px; }
+  .sheet > div { grid-template-columns: 6em 1fr; }
+  .key { margin: 0 -18px; padding: 8px 14px; }
+  .contact.big { width: 100%; }
+}

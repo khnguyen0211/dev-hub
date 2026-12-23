@@ -1,0 +1,8 @@
+# Only the landing page is for search engines; the app and invitation links are not.
+User-agent: *
+Allow: /$
+Allow: /assets/
+Allow: /favicon.svg
+Allow: /landing-live.js
+Allow: /og.png
+Disallow: /

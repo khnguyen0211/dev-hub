@@ -1,4 +1,4 @@
-**Status:** Waiting for approval — 2026-12-23 — mockup G-8 chosen; §9 waits for the owner; no attack by a second reader yet (T1)
+**Status:** In progress — 2026-12-23 — approved by the owner (§9: "… mà triển khai"); T1 to T8 built and tested, T9 (production) is the owner's
 
 # Plan 011: The landing page of dev-hub.cloud — Requirements
 
@@ -22,7 +22,7 @@ Owner, 2026-12-23:
 
 ## 2. Goals
 
-- A visitor who is not signed in and opens `https://dev-hub.cloud/` sees the page of the mockup, and can write to us.
+- A visitor who is not signed in and opens `https://dev-hub.cloud/` sees the page of the mockup.
 - A signed-in user who opens `/` still lands in their project, as today.
 - An installation of somebody else does not show our marketing page.
 
@@ -30,7 +30,7 @@ Owner, 2026-12-23:
 
 | # | Who | Does |
 |---|---|---|
-| S1 | A visitor, no session | Opens `/`, reads, presses Contact; their mail program opens |
+| S1 | A visitor, no session | Opens `/`, reads, presses Contact; a short thank-you opens on the page |
 | S2 | A signed-in user | Opens `/` and gets the first project's overview, or the invitations |
 | S3 | A user whose session ended | Opens `/`: with the old cookie the app sends them to `/login`; without a cookie they see the landing page |
 | S4 | An admin of another installation | Does not set the variable: `/` is the app, as today |
@@ -40,18 +40,18 @@ Owner, 2026-12-23:
 
 | # | Requirement | Scenario |
 |---|---|---|
-| FR-1 | The page is the mockup G-8, section for section and word for word, except the address behind Contact and the answers of §9 | S1 |
+| FR-1 | The page has the layout, structure, words and motion of the mockup G-8, in the app's colours and typefaces (§9.3). One sentence differs: "Tell us how your team builds and tests …" promised a channel that §9.1 took away | S1 |
 | FR-2 | With `DEVHUB_LANDING=on`, a GET or HEAD of `/` without the cookie `devhub_session` answers the landing page; with the cookie it answers the app | S1, S2, S3 |
 | FR-3 | With the variable missing, empty or any other value, `/` answers the app | S4 |
 | FR-4 | Every other address answers as today: `/login`, `/join/…`, `/connect`, `/p/…`, `/api`, `/mcp`, the OAuth paths | S2 |
-| FR-5 | Contact opens `mailto:` with the address of §9.1, in the header, the opening and the end | S1 |
+| FR-5 | Contact, in the header, the opening and the end, opens a thank-you over the page and leads nowhere else. It does not say that a message was received, because none was sent | S1 |
 | FR-6 | Without JavaScript, without WebGL and with reduced motion all text and Contact are there, and nothing moves | S5 |
 | FR-7 | A shared link shows a title, a text and a picture (Open Graph); `robots.txt` lets search engines read `/` and nothing of the app | S1 |
 
 ## 5. Non-functional requirements
 
-- **Separate from the app:** the page loads none of the app's scripts and styles (React, IBM Plex), and the app loads none of the page's.
-- **Weight:** HTML, scripts and styles at most 40 KB gzipped together (a trial build: 14 KB), fonts at most 80 KB (73 KB).
+- **One look, two pages:** the page takes tokens, typefaces and the wordmark from `web/src/styles/`, so a change there reaches both; it loads none of the app's scripts (React).
+- **Weight:** HTML, scripts and styles at most 40 KB gzipped together (18 KB), fonts at most 150 KB (139 KB, most of them the files the app uses too).
 - **No third party:** no analytics, no font or script from another host. The CSP in `deploy/Caddyfile` is not changed.
 - **Sizes:** no sideways scroll from 360x640 to 1920x1080; text contrast 4.5, large text 3; targets 44 px; no console message.
 - **Dependencies:** no new package.
@@ -80,7 +80,7 @@ The full text of every round is in `mockups/011-landing-page/README.md` ("The ru
 |---|---|
 | "landing page chỉ là giới thiệu mà thôi, ko có button Sign In hay Set up server gì cả. Nên chỉ có nút contact thôi là đc" | Introduction only. The one action is Contact; no sign-in button, no install commands |
 | "đừng nói rõ Ten tools for the agent … sau này update thêm tools thì sửa landing page à ??" | Nothing a release makes stale: no number of tools, no limits, no version of the product |
-| On C: "version matching với VIBE của dự án nhất"; and "Enhance luôn cả phần background" | Dark ground, teal and orange, Chivo |
+| On C: "version matching với VIBE của dự án nhất"; and "Enhance luôn cả phần background" | Dark ground, teal and orange; Chivo in the mockup, the app's IBM Plex on the page (§9.3) |
 | "animation chỉ nên chiếm 30-40% còn lại nên focus vào bố cục và nội dung" | An effect stays in its own frame, plays, and rests |
 | Effects "khi hover chuột, làm quá nhiều thứ thay đổi làm mất tập trung" (D, E) | The mouse changes nothing but Contact |
 | "background nó hơi gây mất tập trung, animation cũng ko ấn tượng, nội dung & text hơi ít" (F) | Plain ground behind text; do not shorten the copy |
@@ -99,15 +99,16 @@ The full text of every round is in `mockups/011-landing-page/README.md` ("The ru
 |---|---|---|
 | AC-1 | FR-2, FR-3 and FR-4 hold on the real proxy image | e2e S25 |
 | AC-2 | The page passes the sizes, contrast, console and no-motion checks of §5 and FR-6 | `web/e2e/ui/landing.spec.ts` |
-| AC-3 | Beside the mockup, at 1522x698, 1440x900 and 390x844, the page looks the same | The agent compares pictures, then the owner looks |
-| AC-4 | On production: signed out → the page; signed in → the project; Contact reaches a mailbox somebody reads | Owner |
+| AC-3 | Beside the mockup the page has the same layout, structure and motion (typeface and sizes may differ, §9.3) | The agent compares pictures at 1522x698 and 390x844, then the owner looks |
+| AC-4 | On production: signed out → the page; signed in → the project; Contact shows the thank-you | Owner |
 | AC-5 | `claude mcp` and the `devhub` CLI still work on production after the release | `scripts/smoke_prod.py`, one push by the owner |
 
-## 9. Decisions waiting for the owner
+## 9. Decisions of the owner (2026-12-23, after the second reading of the plan)
 
-1. **Which address does Contact open?** It is public, in a public repository. Recommended: `contact@dev-hub.cloud`, forwarded to your mailbox, instead of a personal address. The
-   domain only sends mail today (Resend), so receiving needs a mail forwarding service and its MX records at PA Việt Nam. Without an answer the page is built but not released (T9).
-2. **How does an existing user find the sign-in?** Today `/` leads there; afterwards a signed-out user must know `/login`. Recommended: a quiet text link "Sign in" in the footer
-   only. You said "ko có button Sign In", so without your yes it is left out.
-3. **Off by default, one line in `.env` (D8)?** Recommended: yes. The other way, always on, needs nothing on the VPS but shows our page and our address on every other installation.
-4. **Vietnamese?** The app has both languages. Recommended: English now, Vietnamese as a later step.
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which address does Contact open? | None: "Contact tôi ko muốn linked đến đâu cả, show 1 pop up thanks you for reaching us" |
+| 2 | A sign-in link for users who are signed out? | "ko cần thêm sign in vào đâu". They open `/login` by hand |
+| 3 | What do the app and the page share? | "dùng chung của app & landing pages đi cho mọi thứ đồng bộ. layout, structure, animation,.. giống như mockup là đc. đừng so sánh quá tiểu tiết đến từng font size, font chữ" |
+| 4 | Order of work | "sau khi dev xong rồi test sau" |
+| 5 | Everything else (off by default, English only) | "cứ theo best practice, những gì theo bạn là tốt nhất, mà triển khai": the recommendations stand |

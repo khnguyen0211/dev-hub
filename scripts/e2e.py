@@ -1,6 +1,6 @@
 """End-to-end run: plan 001 S1–S10 and S12 as two users with one device each (devhub CLI and MCP, both signed in
 through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 009 S20 to S24 (`scenarios_plan009.py`), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
-and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), then the browser walks
+and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), plan 011 S25 (which page "/" answers), then the browser walks
 (Playwright: S11 review, S13 users and S22 many pages, light and dark) and the UI layout check; `--no-browser` skips both.
 
   python scripts/e2e.py                 bring up the Docker stack (compose.yaml), run, leave it running
@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from e2e_support.clients import ROOT, StepFailed  # noqa: E402
 from e2e_support.mail_stub import MailStub, mail_env  # noqa: E402
 from e2e_support.paging_data import s22_a_project_with_many_pages  # noqa: E402
+from e2e_support.scenarios_landing import s25_landing_page  # noqa: E402
 from e2e_support.scenarios_mail import s19_invitation_mail  # noqa: E402
 from checks.console import use_utf8_console  # noqa: E402
 from e2e_support.scenarios import SCENARIOS, World  # noqa: E402
@@ -131,7 +132,7 @@ def main() -> int:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, check=True, capture_output=True,
                                 text=True).stdout.strip()  # baked into the image; S1 asserts it (plan 005 FR-16)
         stack_env = {**env, "POSTGRES_PASSWORD": env.get("POSTGRES_PASSWORD", "e2e-" + secrets.token_hex(12)),
-                     "DEVHUB_COMMIT": commit, **storage_env(args.unreachable_remote), **mail_env()}
+                     "DEVHUB_COMMIT": commit, "DEVHUB_LANDING": "on", **storage_env(args.unreachable_remote), **mail_env()}
         compose("down", "-v", env=stack_env)
         compose("up", "-d", "--build", "--wait", env=stack_env)
         wait_ready(base)
@@ -147,7 +148,7 @@ def main() -> int:
         # After S13, which looks at every project An and Binh have.
         steps.append(("S22 a project with many pages", s22_a_project_with_many_pages))
         if args.url:
-            print("SKIP  S16 database down and S19 invitation e-mail (need the stack this script starts)")
+            print("SKIP  S16 database down, S19 invitation e-mail and S25 landing page (need the stack this script starts)")
         else:  # stop and start the e2e stack's own database container
             def database(up: bool) -> None:
                 compose("start" if up else "stop", "db", env=stack_env)
@@ -156,6 +157,7 @@ def main() -> int:
             assert stub is not None
             mail_stub = stub
             steps.insert(len(steps) - 1, ("S19 invitation e-mail", lambda w: s19_invitation_mail(w, mail_stub)))
+            steps.insert(0, ("S25 landing page", s25_landing_page))
         for label, step in steps:
             started = time.monotonic()
             try:

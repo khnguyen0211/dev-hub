@@ -1,9 +1,5 @@
 // Every story renders in the app's styles, with toolbar switches for light/dark and EN/VI.
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-sans-condensed/600.css";
-import "@fontsource/syne/800.css";
+import "../src/styles/fonts.css";
 import "../src/styles/main.css";
 import type { Preview } from "@storybook/react-vite";
 import { useEffect } from "react";

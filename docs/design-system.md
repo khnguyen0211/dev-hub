@@ -72,7 +72,7 @@ user keeps Tab for moving focus. Motion is in `styles/motion.css` (content rises
 - **Name:** `DevHub`, one word, from `lib/product-name.ts`. Commands and ids keep `dev-hub` / `devhub`.
 - **Mark** (`BrandMark`, 22 px): the Baton, an H whose legs run offset, the dev leg `--dev`, the test leg `--test`, an `--ink` baton between them
   (viewBox 32, round caps). It draws with the theme tokens, so light and dark follow.
-- **Wordmark** (`Wordmark`, rules in `styles/app.css`): Syne ExtraBold, `-.035em`, 17 px in the rail and 19 px on the sign-in pages, one line. "Dev" in
+- **Wordmark** (`Wordmark`, rules in `styles/wordmark.css`, shared with the landing page): Syne ExtraBold, `-.035em`, 17 px in the rail and 19 px on the sign-in pages, one line. "Dev" in
   `--dev` sits `.12em` high, "Hub" in `--test` `.12em` low; no space between them. Contrast: 4.7 to 1 in the rail and 4.3 on the sign-in page in light
   (19 px bold is large text), 7.2 to 9.3 in dark. The accessible name is the one word.
 - **Rail head:** the mark, then the name with the version line under it (`0.3.0 · <commit>` is never cut); the collapsed rail shows the mark only.

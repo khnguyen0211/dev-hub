@@ -1,4 +1,4 @@
-// Vite build and dev server. In dev, the backend paths go to a local server (DEVHUB_DEV_API, default :8765).
+// Vite build and dev server. Two pages: the app (index.html) and the landing page (landing.html, plan 011), which share styles and fonts. In dev, the backend paths go to a local server (DEVHUB_DEV_API, default :8765).
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
@@ -13,6 +13,7 @@ export default defineConfig({
   server: { port: 5173, proxy: Object.fromEntries(BACKEND.map((path) => [`^${path.replace(".", "\\.")}(/|\\?|$)`, api])) },
   build: {
     sourcemap: false,
+    rollupOptions: { input: { app: "index.html", landing: "landing.html" } },
     chunkSizeWarningLimit: 900,
     // Fonts are never inlined as data: URLs: the proxy's CSP allows fonts from 'self' only (deploy/Caddyfile).
     assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),

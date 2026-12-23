@@ -9,7 +9,7 @@ owner's approval in the prompt.
 | File | What |
 |---|---|
 | `../compose.yaml` | `db` (postgres:18.7-alpine, volume `pgdata`), `server` (`server/Dockerfile`, volume `blobs` at `/data`), `proxy` (`web/Dockerfile`: web app + Caddy) |
-| `Caddyfile` | Proxy: security headers, `/api/*`, `/mcp` and the OAuth paths (`/.well-known/*`, `/register`, `/authorize`, `/token`, `/revoke`) to `server:8000`, the web app with SPA fallback; TLS when `DEVHUB_SITE_ADDRESS` is a domain |
+| `Caddyfile` | Proxy: security headers, `/api/*`, `/mcp` and the OAuth paths (`/.well-known/*`, `/register`, `/authorize`, `/token`, `/revoke`) to `server:8000`, the web app with SPA fallback, `/` as the landing page for visitors without a session when `DEVHUB_LANDING=on`; TLS when `DEVHUB_SITE_ADDRESS` is a domain |
 | `compose.prod.yaml` | Production override: publishes 80/443 only, requires `DEVHUB_PUBLIC_URL` and `DEVHUB_SITE_ADDRESS` |
 | `compose.test.yaml` | Postgres on 127.0.0.1:55432 (tmpfs) for integration tests and local development |
 | `../.env.example` | Every variable with a comment; copy to `.env` (never committed) |
@@ -89,6 +89,13 @@ Upkeep: unattended upgrades install Ubuntu's security fixes but never reboot, an
 Once a month: `sudo apt-get update && sudo apt-get -y upgrade`, then `sudo reboot` when
 `/var/run/reboot-required` exists (the containers start again by themselves).
 
+## The landing page (plan 011)
+
+`/` shows the landing page of dev-hub.cloud to a browser without a session cookie when `.env` says `DEVHUB_LANDING=on`; it is off by default, because the page is
+about our own installation. On the VPS, once a release that has the page runs: add the line, then `sh scripts/prod/start.sh` (a changed variable makes the
+proxy container again). Check: a private window at `https://<domain>/` shows the page, the signed-in browser its project. Off again: `DEVHUB_LANDING=off` and
+`start.sh`; no release is needed. Signed-out users sign in at `https://<domain>/login`; the page has no link to it (owner).
+
 ## Remote storage (Cloudflare R2 or any S3-compatible service)
 
 Files go to the bucket first and stay on the disk when it fails (ADR 0008). Without
@@ -151,7 +158,7 @@ server (a value is never printed); the e2e stack never uses them (it talks to it
 
 ## Continuous deploy (ADR 0017, 0018, plan 006)
 
-A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S24 with the browser walks and the UI layout check,
+A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S25 with the browser walks and the UI layout check,
 shellcheck, actionlint, the deploy sandbox test, the image build) → `.github/workflows/deploy.yml` (environment
 `production`) asks `scripts/deploy_changes.py` whether anything production runs changed since the commit the server
 answers (docs, plans, mockups, evals, plugin, CI and harness files do not count; a manual run skips this check) → runs

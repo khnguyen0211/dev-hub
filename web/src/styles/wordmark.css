@@ -1,0 +1,12 @@
+/* The name "DevHub" (mockup 010, T2): two words offset in height like the legs of the mark. Shared by the app (`Wordmark.tsx`) and the
+   landing page (`landing.html`). `.brand b.wordmark` is more specific than `.brand b` (components-core.css) and `.login-brand b`
+   (login.css), so it wins in the same layer. The colours are the theme's own tokens, so light and dark follow. */
+.brand b.wordmark, .login-brand b.wordmark, .lockup b.wordmark {
+  display: inline-flex; align-items: baseline; flex: none; white-space: nowrap;
+  font-family: "Syne", var(--sans); font-weight: 800; font-size: 17px; line-height: 1; letter-spacing: -.035em; color: var(--ink);
+}
+.login-brand b.wordmark { font-size: 19px; }
+.lockup b.wordmark { font-size: 22px; }
+.wordmark .wm-dev { color: var(--dev); transform: translateY(-.12em); }
+.wordmark .wm-hub { color: var(--test); transform: translateY(.12em); }
+.wordmark .wm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
