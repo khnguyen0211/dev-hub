@@ -45,7 +45,7 @@ for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [1440, 900],
 
 test("Contact says thank you, by mouse and by keyboard", async ({ page }) => {
   await open(page);
-  const thanks = page.getByRole("dialog", { name: "Thank you for reaching out" });
+  const thanks = page.getByRole("dialog", { name: "Thank you for your interest" });
   await expect(thanks).toBeHidden();
   await page.locator(".hero .contact").click();
   await expect(thanks).toBeVisible();
@@ -72,7 +72,7 @@ test("reads without motion", async ({ browser }) => {
     const page = await context.newPage();
     const said = await open(page);
     if (!("javaScriptEnabled" in options)) expect(await unseen(page)).toEqual([]);
-    for (const text of ["Contact", "You ask, and you know why"]) await expect(page.getByText(text).last()).toBeVisible();
+    for (const text of ["Contact", "Your agent finds the cause"]) await expect(page.getByText(text).last()).toBeVisible();
     await expect(page.locator(".hero .contact")).toHaveCSS("opacity", "1");
     await page.locator(".hero .contact").click();
     await expect(page.locator("#thanks")).toBeVisible();
@@ -104,7 +104,7 @@ for (const [name, webgl] of [["there is no WebGL", false], ["the driver refuses 
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(page.locator(".pitch")).toHaveCSS("opacity", "1");
     await page.evaluate(() => document.getElementById("day")!.scrollIntoView());
-    await expect(page.locator(".where")).toHaveText("On the dev machine");
+    await expect(page.locator(".where")).toHaveText("On the development machine");
     expect(said).toEqual([]);
   });
 }
@@ -144,7 +144,7 @@ test("the clock turns to the entry being read", async ({ page }) => {
   await expect.poll(() => page.locator(".dg > span:first-child").allTextContents(), { timeout: 10_000 }).toEqual(["2", "1", "4", "0"]);
 });
 
-/** The lowest contrast of a text against the brightest point behind it, measured on the drawn picture. */
+/** The lowest contrast of a text against the brightest point behind it, measured on the drawn picture; 0 when a point was not painted (no scene draws pure black). */
 async function contrast(page: Page, selector: string): Promise<number> {
   const el = page.locator(selector).first();
   const box = (await el.boundingBox())!;
@@ -163,6 +163,7 @@ async function contrast(page: Page, selector: string): Promise<number> {
     pen.drawImage(image, 0, 0);
     const { data } = pen.getImageData(0, 0, image.width, image.height);
     let brightest = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i]! + data[i + 1]! + data[i + 2]! === 0) return 0;
     for (let i = 0; i < data.length; i += 4) brightest = Math.max(brightest, light(data[i]!, data[i + 1]!, data[i + 2]!));
     const [r, g, b] = color!.match(/[\d.]+/g)!.map(Number);
     return (light(r!, g!, b!) + 0.05) / (brightest + 0.05);

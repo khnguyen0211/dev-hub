@@ -9,7 +9,7 @@
 .test-side { grid-column: 7 / 13; margin-top: 9svh; --c: var(--test); }
 .half h3 { font-size: clamp(25px, 2.5vw, 42px); line-height: 1.1; font-weight: 500; letter-spacing: -.03em; }
 .half p { margin-top: 18px; max-width: 25em; font-size: clamp(18px, 1.4vw, 21px); color: var(--ink-2); }
-.between { grid-column: 4 / 12; margin-top: 13svh; font-size: clamp(24px, 2.7vw, 44px); line-height: 1.25; letter-spacing: -.02em; }
+.between { grid-column: 4 / 12; max-width: 30em; margin-top: 13svh; font-size: clamp(24px, 2.7vw, 44px); line-height: 1.25; letter-spacing: -.02em; }
 
 /* One day: the clock and its sky stay on the left while the entries scroll on the right */
 .day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -65,14 +65,14 @@ html:not(.live) .day { grid-template-columns: minmax(0, 1fr); }
 .ring { position: relative; display: grid; place-items: center; aspect-ratio: 1; max-height: calc(100svh - 124px); width: 100%; text-align: center; }
 .ring canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .ring h2 { font-size: clamp(32px, 3.9vw, 66px); max-width: 6em; }
-.own dl > div { padding: 24px 0; border-top: 1px solid var(--line); }
+.own dl > div { padding: min(24px, 2.6svh) 0; border-top: 1px solid var(--line); }
 .own dt { font-size: clamp(22px, 1.8vw, 29px); font-weight: 600; letter-spacing: -.015em; }
 .own dd { margin-top: 6px; color: var(--ink-2); max-width: 27em; }
 
 /* The end, at dawn */
-.end { position: relative; display: grid; align-content: center; justify-items: start; gap: 32px; min-height: 100svh; padding: 110px var(--pad); overflow: hidden; }
+.end { position: relative; display: grid; align-content: center; justify-items: start; gap: 32px; min-height: 100svh; padding: 104px var(--pad) 84px; overflow: hidden; }
 .end > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: .8; } /* the text stands on the sun: 4.5 to 1 */
-.end h2 { font-size: clamp(50px, 10vw, 180px); letter-spacing: -.055em; max-width: 5.6em; }
+.end h2 { font-size: clamp(50px, min(10vw, 18svh), 180px); letter-spacing: -.055em; max-width: 5.6em; }
 .end p { font-size: clamp(19px, 1.7vw, 26px); max-width: 24em; }
 
 @media (max-width: 860px) {
@@ -97,6 +97,14 @@ html:not(.live) .day { grid-template-columns: minmax(0, 1fr); }
   .wire svg { width: 34px; height: 34px; }
   .kept { padding: 18px; }
   .kept dl { font-size: 15px; }
+  .kept dl > div { grid-template-columns: 5.4em 1fr; gap: 10px; }
+}
+@media (min-width: 861px) and (max-width: 1100px) {
+  .turn { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1.15fr); }
+  .wire { padding: 0; gap: 6px; }
+  .kept { padding: 18px; }
+  .kept dl { font-size: 15px; }
+  .kept dl > div { grid-template-columns: 5.4em 1fr; gap: 10px; }
 }
 
 /* What arrives with the text: the rules are drawn toward each other, the wire runs from what you say to what is kept, the old note opens beside the new */

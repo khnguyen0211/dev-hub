@@ -2,13 +2,12 @@
 *, *::before, *::after { box-sizing: border-box; }
 :root { --pad: clamp(20px, 4.4vw, 72px); --ease: cubic-bezier(.2, .8, .2, 1); }
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
-body { margin: 0; color: var(--ink); font: 18px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+body { margin: 0; color: var(--ink); font: 18px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; text-wrap: balance; /* every text here is short: even lines, no lone last word */ }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-h1, h2 { font-weight: 500; letter-spacing: -.04em; line-height: 1; text-wrap: balance; }
+h1, h2 { font-weight: 500; letter-spacing: -.04em; line-height: 1; }
 h2 { font-size: clamp(38px, 5.2vw, 88px); }
 h3 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
-p { text-wrap: pretty; }
 a { color: inherit; }
 canvas { display: block; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
@@ -23,7 +22,8 @@ canvas { display: block; }
 
 .nav { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 18px var(--pad); pointer-events: none; transition: background-color .25s; }
 .nav > * { pointer-events: auto; }
-.past .nav, html:not(.live) .nav { background: var(--bg); }
+/* A hair under opaque: headless Chromium leaves as much of a canvas unpainted at its foot as an opaque layer covers at its head; Chrome and Brave do not. */
+.past .nav, html:not(.live) .nav { background: color-mix(in srgb, var(--bg) 99.6%, transparent); }
 .lockup { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; }
 .lockup svg { width: 30px; height: 30px; display: block; }
 

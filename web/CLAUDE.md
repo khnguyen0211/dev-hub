@@ -35,6 +35,7 @@ Look and components: `docs/design-system.md`.
 
 - The landing page takes only styles from the app, never its scripts, and `landing.html` repeats the mark and the wordmark of `components/layout/` (a test compares them).
   Nothing in its text may go stale with a release; every text must be readable when `src/landing/` does not run.
+  Its lines are balanced by CSS (`text-wrap: balance`): `e2e/ui/landing-text.spec.ts` finds a lone last word, a lopsided heading or a cut word at 20 sizes; shorten the text, never add a `<br>`.
 - A new page or state gets a row in `e2e/support/ui-pages.ts` and its data in `ui-fixtures.ts`; `known-defects.ts` is empty: fix a new defect.
 - The long lists (runs, builds, activity) are infinite queries: `data` is every loaded row, `more` goes to `LoadMore`, `failed` is the
   first page's error. The tree and the revisions load all pages up to a limit and say `truncated` (`api/use-files.ts`).

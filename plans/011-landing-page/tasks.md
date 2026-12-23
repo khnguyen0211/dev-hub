@@ -15,7 +15,7 @@ approves each command.
 | T2 | Second Vite entry, the markup of G-8 with canonical and Open Graph tags and the thank-you | `web/landing.html`, `web/vite.config.ts`, `web/public/landing-live.js` | D2 | `npm run build` gives `dist/landing.html`; the app's pages do not change | [x] | 108 pictures of the app's pages equal to the accepted ones, 0 pixels differ |
 | T3 | Styles of G-8 on the app's tokens, typefaces and wordmark | `web/src/landing/{landing.css,sections.css,night.css}`, `web/src/styles/{fonts.css,wordmark.css}` | D2 | Pictures beside the mockup | [x] | Looked at 1522x698 and 390x844, eight places of the page each |
 | T4 | Scripts of G-8 as typed modules | `web/src/landing/{main.ts,motion.ts,stage.ts,night.ts,night-shader.ts,points.ts,sky.ts,clock.ts,day.ts}` | D2, D7 | `npm run typecheck`, `npm run lint` | [x] | Both clean; the scenes play, rest and play again (`landing.spec.ts`) |
-| T5 | Unit and UI tests, picture for shared links, robots | `web/src/landing/landing.test.tsx`, `web/e2e/ui/landing.spec.ts`, `web/public/og.png`, `web/public/robots.txt` | D9, D6 | `python scripts/check.py`; `npm run e2e:ui` | [x] | 9 unit tests, 17 UI tests |
+| T5 | Unit and UI tests, picture for shared links, robots | `web/src/landing/landing.test.tsx`, `web/e2e/ui/landing.spec.ts`, `landing-text.spec.ts`, `web/public/og.png`, `web/public/robots.txt` | D9, D6 | `python scripts/check.py`; `npm run e2e:ui` | [x] | 9 unit tests, 18 UI tests |
 | T6 | The rule for `/` and its variable | `deploy/Caddyfile`, `compose.yaml`, `.env.example` | D8 | `caddy validate` in the proxy image | [x] | "Valid configuration" |
 | T7 | Scenario S25, the stack of e2e runs with `on`, one run over HTTP/2 with TLS | `scripts/e2e_support/scenarios_landing.py`, `scripts/e2e.py` | D9 | `python scripts/e2e.py` green, S25 in the list | [x] | GREEN, S1 to S25 and the UI check; HTTP/2 with TLS by hand: none → landing, one cookie, cookies in pieces → app, look-alike → landing |
 | T8 | Documents and the review of the change | `web/CLAUDE.md`, `deploy/CLAUDE.md`, `docs/architecture.md`, `docs/security.md`, `CLAUDE.md`, `docs/reviews.md` | D6, D8 | `check.py --full` and `e2e.py` green, `reviewer` without a blocker | [x] | `reviewer`: no blocker, 9 findings settled (§3); `check.py --full` and `e2e.py` GREEN on `c9ac9e4` |
@@ -55,6 +55,16 @@ Findings of the review of `175569d` (2026-12-23, no blocker) and what became of 
 | 6 | Tab went from Close to a button behind the backdrop | Tab stays on Close; Escape and a click beside it close as before |
 | 7 | On paper most texts were missing | A print style; a PDF looked at, 9 sheets |
 | 8 | The smoke test no longer saw the app at `/` | It asks `/login` as well |
+
+After the first push of 0.5.0 (2026-12-23): `check` on GitHub was red, so nothing was deployed, and the owner asked for a more professional text whose lines
+break well on every screen, fit for search engines. Decided by: agent; the owner looks at the text.
+
+| # | Finding | Done |
+|---|---|---|
+| 1 | CI: "21:40 …" on a phone had 3.7 to 1 on a lit window behind it. Where the lit windows are depends on the graphics card, so this PC was green | No point of the scene behind a text is brighter than .15, on any card. With every window lit, 32 sizes: lowest 8.0 (texts), 5.6 (hours) |
+| 2 | OP-19, the unpainted band, reproduced: the headless shell of the tests leaves a strip of a canvas unpainted when an opaque layer covers its head; Chrome and Brave 159 paint it. The contrast was measured on that black strip | The header's ground is a hair under opaque; the contrast check fails on an unpainted point |
+| 3 | The text told a story but did not say what DevHub is ("It failed at night …"), with colloquial lines | Rewritten: the h1 names the product ("Shared project memory for your team and its agents"), plain headings, the product's own words |
+| 4 | 40 bad line breaks at 26 sizes: lone last words, the h1 on four lines at 1920, cut words in the records from 861 to 1024 px | `text-wrap: balance`, widths, a layout for 861 to 1100 px, shorter texts; `landing-text.spec.ts` keeps it |
 
 ## 4. For a later plan
 

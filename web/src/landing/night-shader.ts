@@ -40,5 +40,7 @@ void main(){
   if(p.y>sea) c=scene(p,0.); else { float d=(sea-p.y)/sea, w=(noise(vec2(p.x*5.,p.y*150.-run*1.3))-.5)*(.012+.07*d); c=scene(vec2(p.x+w,sea+(sea-p.y)*1.55),1.)*(.78-.42*d); c+=(TEAL*dawn()+ORANGE*dusk()*.6)*.05*step(.72,noise(vec2(p.x*9.,p.y*210.-run))); }
   vec2 at=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y), q=max(box.xy-at,at-box.zw), l=max(low.xy-at,at-low.zw);
   c=mix(vec3(.036,.044,.052),c,.16+.84*smoothstep(-.02*res.y,.62*res.y,length(max(q,0.)*vec2(1.,q.y>0.&&at.y>box.w?5.:1.)))); c*=.3+.7*smoothstep(0.,.05*res.y,length(max(l,0.)));
+  // no window, wire or star behind a text is brighter than .15 (two of the nine steps below), wherever this GPU's hash puts it: contrast AA
+  c=min(c,vec3(.15+3.*smoothstep(0.,.05*res.y,min(length(max(q,0.)),length(max(l,0.))))));
   float n=9.; c=floor(pow(max(c,0.),vec3(.8))*n+bayer(px))/n; o=vec4(pow(c,vec3(1.25))*.97+vec3(.02,.026,.03),1.);
 }`;

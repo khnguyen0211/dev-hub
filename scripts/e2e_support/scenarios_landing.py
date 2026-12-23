@@ -30,7 +30,7 @@ def ask(base: str, path: str = "/", method: str = "GET", **headers: str) -> tupl
         connection.request(method, path, headers={k.replace("_", "-"): v for k, v in headers.items()})
         answer = connection.getresponse()
         body = answer.read().decode("utf-8", "replace")
-        page = LANDING if "It failed at night." in body else APP if '<div id="root">' in body else "neither"
+        page = LANDING if "Shared project memory for your team and its agents</h1>" in body else APP if '<div id="root">' in body else "neither"
         return answer.status, page, answer.headers
     finally:
         connection.close()

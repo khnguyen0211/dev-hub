@@ -26,7 +26,7 @@ describe("landing.html", () => {
   });
 
   it("tells a member whose session ended where to go, as text", () => {
-    expect(page.querySelector("#thanks")!.textContent).toContain("Already a member? Open dev-hub.cloud/login");
+    expect(page.querySelector("#thanks")!.textContent).toContain("Already have access? Go to dev-hub.cloud/login");
   });
 
   it("says nothing that a release makes wrong", () => {

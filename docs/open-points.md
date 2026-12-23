@@ -8,7 +8,7 @@ Ideas and features do not belong here; they are in the backlog of `docs/roadmap.
 `to_main.py` shows it, and from that day it blocks until it is asked again), `accepted` (the owner knows and lives with it; the reason
 is in the row). A point that is done is deleted; git keeps it, and its number never comes back:
 
-Next number: OP-20
+Next number: OP-21
 
 | # | Since | What | What happens if it stays | Due |
 |---|---|---|---|---|
@@ -27,4 +27,4 @@ Next number: OP-20
 | OP-16 | 2026-12-23 | The manual restore in `deploy/CLAUDE.md` takes no deploy lock and does not say to stop deploys and backups first. Read | A push during a restore starts the server on half the data | 2027-01-31 |
 | OP-17 | 2026-12-23 | "Run workflow" on `deploy` after only the `.env` on the VPS changed answers "nothing to deploy" and is green: `ci_deploy.sh` compares commits only. Read | The owner believes a new setting is live; `start.sh` by hand is needed | 2027-01-31 |
 | OP-18 | 2026-12-23 | The exported harness was tried in a copy of one real project (Rust and TypeScript, Windows), its hooks also in live Claude Code sessions there. Not in daily work on a real project; not on macOS or Linux, where `python` may be missing and the guard then blocks every call | The first real project finds out | 2027-01-31 |
-| OP-19 | 2026-12-23 | Landing page on a phone: one picture of 77 (headless Chromium, emulated Pixel 7, a busy PC) had a white band over the ring of "It lives on your own server". Not seen again in 76 tries, 24 of them in real Chrome; the page draws no white. Never tried on a real phone | A visitor may see a white box over a heading | 2027-01-31 |
+| OP-20 | 2026-12-24 | The landing page was never opened on a real phone, in Safari or in Firefox; only Chromium, Chrome and Brave on a PC, phones emulated | A scene or a line break looks wrong there and nobody of us sees it | 2027-01-31 |
