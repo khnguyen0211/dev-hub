@@ -3,6 +3,8 @@
 import io
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -13,6 +15,7 @@ from unittest import mock
 from devhub_cli import main as cli
 from devhub_cli.command_pull import cmd_pull
 from devhub_cli.commands_builds_runs import cmd_pull_build, cmd_pull_run
+from devhub_cli.http import ApiError
 from devhub_cli.output import Out
 from devhub_cli.tool_files import NotOneName
 from tests.test_push_plan import Folder
@@ -20,10 +23,12 @@ from tests.test_push_plan import Folder
 HOOKS = ".claude/settings.json"
 OBEYED = [HOOKS, ".claude/hooks/x.py", "CLAUDE.md", "docs/claude.md", "sub/.CLAUDE/skills/a/SKILL.md", "AGENTS.md",
           ".mcp.json", ".vscode/tasks.json", ".cursor/rules/a.mdc", ".github/copilot-instructions.md", ".envrc",
-          ".husky/pre-commit", ".claude./settings.json", "CLAUDE.md.", ".cla\u200bude/settings.json"]
+          ".husky/pre-commit", "lefthook.toml", ".lefthook-local.yml", "sub/a.code-workspace", "QWEN.md",
+          ".claude./settings.json", "CLAUDE.md.", ".cla\u200bude/settings.json"]
 OF_GIT = [".git/hooks/pre-commit", ".GIT/config", "sub/.git", ".git./hooks/post-checkout", ".dev-hub/state.json",
-          ".dev-hub.json"]
-PLAIN = ["knowledge/claude.md.txt", "docs/claude-notes.md", "git/a.md", ".gitignore", "claude/settings.json", "a.md"]
+          ".dev-hub.json", "HEAD", "notes/head"]  # HEAD: without it no folder is a repository for git
+PLAIN = ["knowledge/claude.md.txt", "docs/claude-notes.md", "git/a.md", ".gitignore", "claude/settings.json", "HEAD/a.md",
+         "docs/head.md", "docs/lefthook.md.txt", "a.md"]
 
 
 class Pull(Folder):
@@ -71,6 +76,14 @@ class Pull(Folder):
                 self.pull(allowed=(everything,))
         self.assertEqual(refused.exception.code, 2)
         self.assertIn("--allow-tool-file CLAUDE.md", refused.exception.data()["fix"])
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_no_pulled_folder_is_a_repository_that_runs_a_command(self) -> None:
+        self.serve("notes/HEAD", "notes/config", "notes/objects/a.md", "notes/refs/a.md")
+        self.assertEqual(self.pull()["left_out"], ["notes/HEAD"])
+        asked = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=self.root / "notes", capture_output=True, text=True,
+                               env={**os.environ, "GIT_CEILING_DIRECTORIES": str(self.root.parent)})
+        self.assertNotEqual(asked.returncode, 0, asked.stdout)
 
     def test_a_file_already_here_is_not_changed_and_an_equal_one_is_unchanged(self) -> None:
         self.write("CLAUDE.md", "mine", synced=True, on_server=True)
@@ -142,6 +155,29 @@ class Arguments(unittest.TestCase):
         for command in ("pull", "pull-build", "pull-run"):
             args = cli.build_parser().parse_args([command, "--allow-tool-file", "CLAUDE.md", "--allow-tool-file", ".vscode"])
             self.assertEqual(args.allow_tool_file, ["CLAUDE.md", ".vscode"])
+
+
+class PushAfterTest(Folder):
+    """A pull left the newer CLAUDE.md out: that must not stop the push of the other files."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("CLAUDE.md", "v1", synced=True, on_server=True)
+        self.remote["CLAUDE.md"] = {"version": 2, "sha256": "0" * 64}
+        self.write("notes.md", "new")
+
+    def test_an_unchanged_one_is_left_out_and_named(self) -> None:
+        _, data, said = self.push()
+        self.assertEqual((self.paths_sent(), data["left_out"]), (["notes.md"], ["CLAUDE.md"]))
+        self.assertIn("--allow-tool-file", said)
+
+    def test_one_changed_here_is_sent_and_the_refusal_says_how_to_go_on(self) -> None:
+        self.write("CLAUDE.md", "mine")
+        problem = {"path": "CLAUDE.md", "code": "stale_base", "message": "newer", "fix": "read it"}
+        self.client.multipart.side_effect = ApiError(409, "conflict", "stale", {"problems": [problem]})
+        with self.assertRaises(ApiError) as refused:
+            self.push()
+        self.assertIn("leaves out CLAUDE.md", refused.exception.hints[-1])
 
 
 if __name__ == "__main__":

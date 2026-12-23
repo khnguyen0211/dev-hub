@@ -17,16 +17,21 @@ from devhub_cli.safe_paths import safe_target
 
 # Written as `_plain` returns a name. A folder counts with all that is below it, at any depth of the project.
 NEVER = {".git", ".dev-hub", ".dev-hub.json"}
+# Any folder that holds HEAD, config, objects/ and refs/ is a repository for git, whose config can name a command that
+# `git status` runs. Without this one file it is none.
+HEAD_OF_GIT = "head"
 OBEYED_FOLDERS = {
     ".agents", ".amazonq", ".augment", ".claude", ".claude-plugin", ".clinerules", ".codex", ".continue", ".cursor",
-    ".devcontainer", ".fleet", ".gemini", ".github", ".husky", ".idea", ".junie", ".kiro", ".opencode", ".roo", ".vs",
-    ".vscode", ".windsurf", ".zed",
+    ".devcontainer", ".factory", ".fleet", ".gemini", ".github", ".husky", ".idea", ".junie", ".kiro", ".opencode",
+    ".qwen", ".roo", ".trae", ".vs", ".vscode", ".windsurf", ".zed",
 }
 OBEYED_NAMES = {
-    ".aider.conf.yml", ".cursorrules", ".envrc", ".goosehints", ".lefthook.yaml", ".lefthook.yml", ".mcp.json",
-    ".pre-commit-config.yaml", ".windsurfrules", "agents.md", "agents.override.md", "claude.local.md", "claude.md",
-    "gemini.md", "lefthook.yaml", "lefthook.yml", "opencode.json", "opencode.jsonc",
+    ".aider.conf.yml", ".bash_profile", ".bashrc", ".cursorrules", ".devcontainer.json", ".envrc", ".exrc", ".goosehints",
+    ".mcp.json", ".nvim.lua", ".nvimrc", ".pre-commit-config.yaml", ".profile", ".rules", ".windsurfrules", ".zshenv",
+    ".zshrc", "agent.md", "agents.md", "agents.override.md", "claude.local.md", "claude.md", "gemini.md", "opencode.json",
+    "opencode.jsonc", "qwen.md",
 }
+OBEYED_PATTERN = re.compile(r"\.?lefthook(-local)?\.\w+|.+\.code-workspace")
 SHORT_NAME_OF_GIT = re.compile(r"git~\d+")  # what Windows may call `.git`
 SAFE_TO_TYPE = re.compile(r"[\w./-]+")
 SHOWN = 50
@@ -43,12 +48,19 @@ def _names(path: str) -> list[str]:
 
 
 def _is_never(path: str) -> bool:
-    return any(name in NEVER or SHORT_NAME_OF_GIT.fullmatch(name) for name in _names(path))
+    names = _names(path)
+    return names[-1] == HEAD_OF_GIT or any(name in NEVER or SHORT_NAME_OF_GIT.fullmatch(name) for name in names)
 
 
 def _is_obeyed(path: str) -> bool:
     names = _names(path)
-    return names[-1] in OBEYED_NAMES or any(name in OBEYED_FOLDERS for name in names)
+    return (names[-1] in OBEYED_NAMES or OBEYED_PATTERN.fullmatch(names[-1]) is not None
+            or any(name in OBEYED_FOLDERS for name in names))
+
+
+def is_tool_file(path: str) -> bool:
+    """Whether a pull leaves this name out unless the user names it."""
+    return _is_never(path) or _is_obeyed(path)
 
 
 class NotOneName(CliError):

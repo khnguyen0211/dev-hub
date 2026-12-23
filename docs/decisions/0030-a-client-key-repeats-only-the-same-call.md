@@ -13,13 +13,18 @@ different runs with one key, the second got 201 with the first one's run, and th
 A used key answers with the first result only when the same user sends the same thing again: from any of their devices, the same fields and
 the same contents by SHA-256. Everything else is refused: 409 `conflict`, `details.reason: "client_key_used"`, the fix says to take a new
 key, nothing is stored. It holds for pushes, moves, deletes, builds and runs. The rule is in `server/app/shared/repeated_key.py`; what "the same"
-means is next to each kind of write (`files/repeating.py`, `records/repeating.py`). The key stays unique per project and kind in the database.
+means is next to each kind of write (`files/repeating.py`, `records/repeating.py`): of a push also the versions it was based on, since going back
+to an old content over a newer version sends the same bytes; of a move also which file went where. The key stays unique per project and kind in the database.
 
 ## Consequences
 - No schema change; clients that make a key per call (the CLI, the web) see no difference.
 - An agent that reuses a key for another content gets a refusal where it got a false success. This is the point of the change, and why
   the server is 0.5.0 and not 0.4.1.
 - A repeated upload is read again to compare it: the cost of one hash, only for a key that is already used.
+- Two calls that are equal in everything are one call: a delete of a file that was pushed again meanwhile, sent with the key of the first
+  delete, answers with the first one. A new action needs a new key, as the skill and the tool descriptions say.
+- A run sent again after its build was deleted is refused ("differs (build)"), because the stored run no longer says which build it had. The
+  fix in the answer is right: do nothing, it is stored.
 - Undo: remove the call of `check_repeat`.
 
 ## Alternatives considered

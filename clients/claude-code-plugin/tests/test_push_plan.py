@@ -98,7 +98,7 @@ class PushTest(Folder):
     def test_only_removed_files_is_a_success_that_says_so(self) -> None:
         self.write("a.md", "x", synced=True)
         code, data, _ = self.push()
-        self.assertEqual((code, data), (0, {"revision": None, "files": [], "removed_on_server": ["a.md"]}))
+        self.assertEqual((code, data), (0, {"revision": None, "files": [], "removed_on_server": ["a.md"], "left_out": []}))
 
     def test_restore_sends_it_again_as_a_new_file(self) -> None:
         self.write("a.md", "x", synced=True)

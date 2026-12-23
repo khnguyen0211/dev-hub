@@ -26,19 +26,40 @@ async def first_result(
     message = data.message
     match data:
         case PushManifest():
-            sent = {f.path: f.sha256.lower() for f in data.files}
-            rest = [path for path in sent if path not in changed]
-            before = await service.repo.contents_at(ref.id, rest, done.number)
-            same = sent == {**changed, **before}
+            same = await _same_push(service, ref, data, done.number, changed)
         case DeleteIn():
             same = changed == dict.fromkeys(data.paths)
             message = message or "delete"
         case MoveIn():
-            left = {path for path, sha256 in changed.items() if sha256 is None}
-            same = left == {m.from_path for m in data.moves} and changed.keys() - left == {
-                m.to_path for m in data.moves
-            }
+            sources = [m.from_path for m in data.moves]
+            before = await service.repo.contents_at(ref.id, sources, done.number - 1)
+            moved = {m.to_path: before[m.from_path][1] for m in data.moves if m.from_path in before}
+            same = changed == {**dict.fromkeys(sources), **moved}
             message = message or "move"
     equal = {"files": same, "message": done.message == message}
     check_repeat(actor, done.user_id, f"revision r{done.number}", done.actor_label, equal)
     return await service.stored_result(done)
+
+
+async def _same_push(
+    service: "FilesService", ref: ProjectRef, data: PushManifest, number: int, changed: dict[str, str | None]
+) -> bool:
+    """Whether revision `number` is what this push stored: the same contents, on the versions they were based on.
+    An agent that goes back to an old content over a newer version sends the same bytes, and means another push."""
+    sent = {f.path: f for f in data.files}
+    then = await service.repo.contents_at(ref.id, list(sent), number)
+    if not changed.keys() <= sent.keys() or {p: f.sha256.lower() for p, f in sent.items()} != {
+        path: sha256 for path, (_, sha256) in then.items()
+    }:
+        return False
+    before = await service.repo.contents_at(ref.id, list(changed), number - 1)
+    for path, file in sent.items():
+        version = then[path][0]
+        if path in changed:
+            old = before.get(path)
+            # The version it replaced, or the one it made: somebody who looked first repeats it with that one.
+            if file.base_version not in (old[0] if old and old[1] else None, version):
+                return False
+        elif file.base_version is not None and file.base_version > version:
+            return False
+    return True

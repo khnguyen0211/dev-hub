@@ -98,6 +98,38 @@ async def test_a_push_under_a_used_key(hub: Hub) -> None:
     assert "(message)" in _refused(await dev.post(f"{P}/pushes", files=renamed), "revision r2")
 
 
+async def test_the_same_content_over_a_newer_version_is_another_push(hub: Hub) -> None:
+    _, dev, _, _, _ = await standard_project(hub)
+    path = "knowledge/a.md"
+    await push(dev, {path: (b"start", None), "knowledge/same.md": (b"S", None)})
+    assert (await push(dev, {path: (b"A", 1)}, client_key=KEY)).json()["revision"] == 2
+    looked_first = await push(dev, {path: (b"A", 2)}, client_key=KEY)  # it read the file and found its own content
+    assert looked_first.json()["revision"] == 2
+    await push(dev, {path: (b"B", 2)})
+    assert "(files)" in _refused(await push(dev, {path: (b"A", 3)}, client_key=KEY), "revision r2")
+    assert (await push(dev, {path: (b"A", 1)}, client_key=KEY)).json()["revision"] == 2  # late, but the first call
+
+    mixed = {"knowledge/new.md": (b"N", None), "knowledge/same.md": (b"S", 1)}
+    assert (await push(dev, mixed, client_key="bench-note-2")).json()["revision"] == 4
+    await push(dev, {"knowledge/same.md": (b"T", 1)})
+    back = {"knowledge/new.md": (b"N", None), "knowledge/same.md": (b"S", 2)}
+    _refused(await push(dev, back, client_key="bench-note-2"), "revision r4")
+
+
+async def test_a_move_with_its_targets_swapped_is_another_move(hub: Hub) -> None:
+    _, dev, _, _, _ = await standard_project(hub)
+    await push(dev, {f"knowledge/{n}.md": (n.encode(), None) for n in "ab"})
+
+    async def move(a: str, b: str) -> httpx.Response:
+        pairs = (("a", a), ("b", b))
+        moves = [{"from_path": f"knowledge/{s}.md", "to_path": f"bench-notes/{t}.md"} for s, t in pairs]
+        return await dev.post(f"{P}/files:move", json={"moves": moves, "client_key": KEY})
+
+    assert (await move("x", "y")).json()["revision"] == 2
+    assert (await move("x", "y")).json()["revision"] == 2
+    _refused(await move("y", "x"), "revision r2")
+
+
 async def test_a_move_and_a_delete_under_a_used_key(hub: Hub) -> None:
     an, dev, _, _, _ = await standard_project(hub)
     chi = await hub.user("chi@example.com", "Chi Pham")

@@ -121,7 +121,7 @@ class PlanTest(unittest.TestCase):
             actions = {i["path"]: (i["action"], i["base_version"]) for i in plan["items"]}
             self.assertEqual(actions, {"same.md": ("unchanged", 3), "new.md": ("add", None),
                                        "mine.md": ("update", 1), "theirs.md": ("stale", 1)})
-            self.assertEqual(plan["summary"], {"add": 1, "update": 1, "unchanged": 1, "stale": 1, "removed": 0})
+            self.assertEqual(plan["summary"], {"add": 1, "update": 1, "unchanged": 1, "stale": 1, "removed": 0, "outdated": 0})
 
 
 class EnvTest(unittest.TestCase):

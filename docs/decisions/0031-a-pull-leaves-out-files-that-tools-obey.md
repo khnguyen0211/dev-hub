@@ -15,8 +15,11 @@ whoever pulls (OP-10), against the threat "prompt injection through stored conte
 - **Obeyed files** (agent and editor folders and files, hooks of git tools, `.envrc`; the list is `devhub_cli/tool_files.py`), at any depth, are
   written only when the user names the file or its folder: `--allow-tool-file CLAUDE.md`. "Everything" (`.`) is refused; `--force` does not
   count. Letter case, trailing dots, invisible characters and Windows short names do not get around it.
-- **Never**, also when named: `.git`, and this CLI's own `.dev-hub/` and `.dev-hub.json`.
+- **Never**, also when named: `.git`, this CLI's own `.dev-hub/` and `.dev-hub.json`, and a file called `HEAD`: git takes any folder with `HEAD`,
+  `config`, `objects/` and `refs/` for a repository, and its config can name a command that `git status` runs (found by the review).
 - A file here that already equals the server's is `unchanged`. A different one here is left as it is.
+- `devhub push` leaves out, and names, such a file when it is unchanged here and newer on the server; otherwise the pull that skipped it would
+  make every later push of the folder stale.
 - The skill tells agents never to add the option on their own.
 
 The filter is in the client: the server still stores the files, since a team may want to share them.

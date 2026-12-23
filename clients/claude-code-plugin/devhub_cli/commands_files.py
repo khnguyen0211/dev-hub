@@ -10,8 +10,9 @@ from devhub_cli.config import Binding, CliError, find_binding, require_binding, 
 from devhub_cli.http import ApiError, Client, Upload, segment
 from devhub_cli.listing import LocalFile, folders_of, list_files
 from devhub_cli.output import Out
-from devhub_cli.push_plan import left_server, plan_local, removed_note, server_spelling
+from devhub_cli.push_plan import left_server, outdated_note, plan_local, removed_note, server_spelling
 from devhub_cli.remote_tree import relative_to_root, remote_tree
+from devhub_cli.tool_files import is_tool_file
 
 
 def cmd_bind(client: Client, out: Out, project: str, folder: str) -> int:
@@ -56,10 +57,14 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
     removed = [i["path"] for i in plan["items"] if i["action"] == "removed"]
     if removed:
         out.note(removed_note(removed))
-    changed = [i for i in plan["items"] if i["action"] not in ("unchanged", "removed")]
+    outdated = [i["path"] for i in plan["items"] if i["action"] == "outdated"]
+    if outdated:
+        out.note(outdated_note(outdated))
+    named = {"removed_on_server": removed, "left_out": outdated}
+    changed = [i for i in plan["items"] if i["action"] not in ("unchanged", "removed", "outdated")]
     if not changed:
-        same = "no other file changed" if removed else "every file equals the newest revision"
-        out.done(f"Nothing to push: {same}.", {"revision": None, "files": [], "removed_on_server": removed})
+        same = "no other file changed" if removed or outdated else "every file equals the newest revision"
+        out.done(f"Nothing to push: {same}.", {"revision": None, "files": [], **named})
         return None
     manifest = {
         "client_key": client_key or "cli-" + uuid.uuid4().hex,
@@ -73,8 +78,11 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
     try:
         result = client.multipart(f"/api/v1/projects/{segment(binding.project)}/pushes", "manifest", manifest, uploads)
     except ApiError as exc:
-        if any(p.get("code") == "stale_base" for p in exc.problems):
+        stale = [str(p.get("path")) for p in exc.problems if p.get("code") == "stale_base"]
+        if stale:
             exc.hints.append("Run `devhub pull` to get the newest versions, merge your change, then push again.")
+        if tools := [path for path in stale if is_tool_file(path)]:
+            exc.hints.append(f"A pull leaves out {', '.join(tools)}: ask the user, who takes one with --allow-tool-file NAME.")
         raise
     if not dry_run:
         by_path = {i["path"]: i["file"] for i in plan["items"]}
@@ -91,7 +99,7 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
     created = result.get("created_folders") or []  # a server older than 0.3.0 sends none
     if created:
         lines.append(f"{'folders to create' if dry_run else 'created folders'}: {', '.join(created)}")
-    out.done("\n".join(lines), {**result, "removed_on_server": removed})
+    out.done("\n".join(lines), {**result, **named})
     return result
 
 
