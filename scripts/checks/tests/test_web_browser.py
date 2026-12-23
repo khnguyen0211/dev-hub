@@ -67,6 +67,14 @@ class KnownTest(unittest.TestCase):
             for part in ("features/search is missing", "'run-log' of web/e2e/support/ui-pages.ts is gone", "'search-open' of web/e2e/support/ui-pages.ts is missing"):
                 self.assertIn(part, " | ".join(found))
 
+    def test_a_walk_that_no_release_would_run_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "e2e" / "ui").mkdir(parents=True)
+            for name in ("s1-a.spec.ts", "s2-b.spec.ts", "ui/page.spec.ts"):
+                (Path(tmp) / "e2e" / name).write_text("", encoding="utf-8")
+            found = wb.check_walks(Path(tmp), ["web/e2e/s1-a.spec.ts"])
+            self.assertEqual([problem.split()[-1] for problem in found], ["web/e2e/s2-b.spec.ts"])
+
 
 if __name__ == "__main__":
     unittest.main()

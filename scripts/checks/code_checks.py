@@ -15,6 +15,7 @@ from pathlib import Path
 from checks import architecture_checks as ac
 from checks import contract_checks as ctc
 from checks import dependency_checks as dc
+from checks.harness_config import config
 from checks.harness_rehearsal import check_rehearsal
 from checks.integration_shards import run_sharded
 from checks import naming_checks as nc
@@ -93,6 +94,11 @@ def web_client_matches_contract() -> list[str]:
     return []
 
 
+def web_tests_are_known() -> list[str]:
+    groups = config(ROOT).get("tests_by_path", {}).get("complete_before_release", [])
+    return wb.check_known(WEB) + wb.check_walks(WEB, [path for group in groups for path in group["paths"]])
+
+
 def web_unit() -> list[str]:
     return _run(["npm", "run", "-s", "test"], WEB)
 
@@ -121,7 +127,7 @@ def code_steps() -> list[tuple[str, object]]:
         steps.append(("plugin unit tests", plugin_unit))
     if (WEB / "package.json").is_file():
         steps += [("web counts use countOf", lambda: ac.check_web_counts(ROOT)),
-                  ("web pages are known to the browser check", lambda: wb.check_known(WEB)),
+                  ("web pages and walks are known to the checks", web_tests_are_known),
                   ("web client matches the OpenAPI snapshot", web_client_matches_contract),
                   ("web typecheck and lint", web_static), ("web unit tests", web_unit)]
     return steps

@@ -78,6 +78,12 @@ def check_known(web: Path) -> list[str]:
         [f"{here}: the page {name!r} of web/e2e/support/ui-pages.ts is {'missing' if name in cases else 'gone'}" for name in sorted(cases ^ named)]
 
 
+def check_walks(web: Path, named: list[str]) -> list[str]:
+    """A walk on the real server runs in scripts/e2e.py only: one that `complete_before_release` does not name could change and never run."""
+    return [f".claude/harness.json: `complete_before_release` does not name web/e2e/{walk.name}" for walk in sorted((web / "e2e").glob("*.spec.ts"))
+            if f"web/e2e/{walk.name}" not in named]
+
+
 def tests_for(landing: bool, pages: set[str] | None) -> str:
     """The expression for Playwright's --grep, which sees `<file> <title>`."""
     parts = [r"landing[a-z-]*\.spec\.ts "] if landing else []

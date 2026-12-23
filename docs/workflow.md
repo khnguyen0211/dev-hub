@@ -139,7 +139,8 @@ This is the one place of the git rule; everything else points here. The names ar
 
 - No other branch is created. Start any work with `git checkout develop` (the SessionStart hook prints the branch).
 - Release: at a checkpoint with what section 4 asks for before the release branch green and no task group half done, the agent runs
-  `python scripts/to_main.py`. It refuses while a risky commit has no review, an open point is due, or `main` has a commit of its own;
+  `python scripts/to_main.py`. It refuses while a risky commit has no review, an open point is due, the complete tests that section 4
+  asks for are not said to be green (`--tested`), or `main` has a commit of its own;
   else it merges and stays on `main`. The agent reports, and runs `git checkout develop` before the next work.
 - **Only the owner pushes.** An agent never pushes, amends, rebases, resets, forces or uses `--no-verify`
   (deny rules, `guard.py`, `.githooks/pre-push`). What a push starts (checks, a deploy): the project's `CLAUDE.md`.

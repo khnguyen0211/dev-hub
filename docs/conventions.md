@@ -58,8 +58,8 @@ How the slower ones work:
   only and not in git: look at each difference before accepting it. When they are lost, build the web of the last accepted commit in a
   temporary folder and write them again.
 - `server/tests/integration/golden/` holds answers that must not move.
-- `upgrade_rehearsal.py --from <commit production runs>` before every release that changes `server/` or `compose.yaml` (it does not run on
-  GitHub; `to_main.py` asks for it): `/api/v1/meta` names the commit.
+- `upgrade_rehearsal.py --from <commit production runs>` before every release that changes the server's code, its tables or
+  its start (the paths are in `complete_before_release`; it does not run on GitHub, `to_main.py` asks for it): `/api/v1/meta` names the commit.
 
 ## Review points
 

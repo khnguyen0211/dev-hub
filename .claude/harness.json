@@ -36,16 +36,16 @@
     "no_slow_step": ["docs/", "plans/", "mockups/", "CLAUDE.md", "README.md", "cspell.json"],
     "runs_everything": [
       ".claude/harness.json", "scripts/check.py", "scripts/checks/changed_paths.py", "scripts/checks/code_checks.py",
-      "scripts/checks/integration_shards.py", "scripts/checks/lanes.py", "scripts/checks/web_browser.py"
+      "scripts/checks/harness_config.py", "scripts/checks/integration_shards.py", "scripts/checks/lanes.py", "scripts/checks/web_browser.py"
     ],
     "complete_before_release": [
       {
         "about": "Hard to take back or open to others: stored data, sign-in and access, contracts, what the VPS runs, the checks on GitHub. The plugin: users get it from main itself, no deploy stands before it.",
         "paths": [
-          "server/migrations/", "server/alembic.ini", "server/app/infra/", "server/app/modules/devices/", "server/app/modules/invitations/",
-          "server/app/modules/oauth/", "server/app/modules/projects/", "server/app/modules/storage/", "server/app/modules/users/",
-          "server/app/api/deps.py", "server/app/api/downloads.py", "server/app/api/uploads.py", "server/app/api/routes/connect.py",
-          "server/app/api/routes/me.py", "server/app/mcp/oauth_provider.py", "server/app/mcp/server.py", "server/app/config.py", "server/app/main.py",
+          "server/migrations/", "server/alembic.ini", "server/app/infra/", "server/app/modules/builds/", "server/app/modules/devices/", "server/app/modules/invitations/",
+          "server/app/modules/oauth/", "server/app/modules/projects/", "server/app/modules/runs/", "server/app/modules/storage/", "server/app/modules/users/",
+          "server/app/api/deps.py", "server/app/api/downloads.py", "server/app/api/uploads.py", "server/app/api/routes/",
+          "server/app/mcp/oauth_provider.py", "server/app/mcp/server.py", "server/app/config.py", "server/app/main.py",
           "server/app/shared/actor.py", "server/app/shared/secret_tokens.py", "contracts/", "server/Dockerfile", "server/pyproject.toml",
           "server/uv.lock", "web/Dockerfile", "web/package.json", "web/package-lock.json", "compose.yaml", "deploy/Caddyfile",
           "deploy/compose.prod.yaml", "scripts/prod/", "scripts/deploy_changes.py", ".github/workflows/", "clients/claude-code-plugin/", ".claude-plugin/"
@@ -61,7 +61,7 @@
       {
         "about": "The data of production on the new code, and the way back. GitHub never runs it.",
         "paths": ["server/app/", "server/migrations/", "server/alembic.ini", "server/Dockerfile", "server/uv.lock", "compose.yaml",
-          "scripts/upgrade_rehearsal.py", "scripts/rehearsal_support/"],
+          "scripts/upgrade_rehearsal.py", "scripts/rehearsal_support/", "scripts/e2e_support/"],
         "commands": ["python scripts/upgrade_rehearsal.py --from <commit of production>"]
       }
     ]

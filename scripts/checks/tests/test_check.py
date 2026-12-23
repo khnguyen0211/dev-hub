@@ -13,7 +13,8 @@ class NarrowedTest(unittest.TestCase):
         return {label for label, _ in steps}, " | ".join(notes)
 
     def test_a_page_of_the_web_runs_the_web_and_opens_that_page(self) -> None:
-        steps, notes = self.narrowed("web/src/features/runs/runs-page.tsx")
+        with mock.patch.object(check.cc.wb, "users_of", return_value={}):  # else this test would read the web, and a change there not run it
+            steps, notes = self.narrowed("web/src/features/runs/runs-page.tsx")
         self.assertIn("web pages in a browser (run-log, runs)", steps)
         self.assertFalse({"plugin unit tests", "check tests", "server integration tests (Postgres)"} & steps)
         self.assertIn("plugin unit tests", notes)
@@ -27,7 +28,8 @@ class NarrowedTest(unittest.TestCase):
     def test_what_a_green_run_on_github_does_not_make_safe_is_named(self) -> None:
         for path, command in (("clients/claude-code-plugin/devhub_cli/http.py", "e2e.py"), (".claude-plugin/marketplace.json", "e2e.py"),
                               ("web/e2e/s11-review.spec.ts", "e2e.py"), ("scripts/e2e_support/scenarios.py", "e2e.py"),
-                              ("server/app/modules/projects/domain.py", "check.py --full"), ("server/migrations/versions/0099_x.py", "upgrade_rehearsal.py"),
+                              ("server/app/modules/projects/domain.py", "check.py --full"),
+                              ("server/app/api/routes/project_users.py", "e2e.py"), ("server/app/modules/runs/service.py", "e2e.py"), ("server/migrations/versions/0099_x.py", "upgrade_rehearsal.py"),
                               ("server/app/modules/runs/service.py", "upgrade_rehearsal.py")):
             self.assertIn(command, self.narrowed(path)[1], path)
 
