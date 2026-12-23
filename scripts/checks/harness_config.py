@@ -65,7 +65,7 @@ def check_config(root: Path) -> list[str]:
         "open_points_from_journal (the first characters of a journal name)": isinstance(found.get("open_points_from_journal"), str),
     }
     wanted["older_files (a list of paths from before the harness), or without it"] = _texts(found.get("older_files", []))
-    wanted["tests_by_path as {steps: {label: [paths]}, no_slow_step: [paths], complete_before_release: {paths, commands}}, or without it"] = (
+    wanted["tests_by_path as {steps: {label: [paths]}, no_slow_step: [paths], runs_everything: [paths], complete_before_release: [{paths, commands}]}, or without it"] = (
         "tests_by_path" not in found or _tests_by_path(found["tests_by_path"]))
     if isinstance(code, dict):
         wanted["code.folders and code.suffixes with at least one entry (else no change would ever be checked)"] = bool(
@@ -81,9 +81,9 @@ def check_config(root: Path) -> list[str]:
 def _tests_by_path(value: object) -> bool:
     if not isinstance(value, dict) or not isinstance(value.get("steps"), dict) or not _texts(value.get("no_slow_step")):
         return False
-    release = value.get("complete_before_release", {"paths": [], "commands": []})
-    return all(_texts(paths) and paths for paths in value["steps"].values()) and isinstance(release, dict) \
-        and _texts(release.get("paths")) and _texts(release.get("commands"))
+    groups = value.get("complete_before_release", [])
+    return all(_texts(paths) and paths for paths in value["steps"].values()) and _texts(value.get("runs_everything", [])) \
+        and isinstance(groups, list) and all(isinstance(g, dict) and _texts(g.get("paths")) and _texts(g.get("commands")) for g in groups)
 
 
 def _expression(value: object) -> bool:

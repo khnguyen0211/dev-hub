@@ -12,7 +12,7 @@ from pathlib import Path
 HOOKS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HOOKS))
 
-from check_on_stop import changed_paths, code_changed, decide  # noqa: E402
+from check_on_stop import changed_paths, check_command, code_changed, decide  # noqa: E402
 from session_context import branch_warning, build, newest_journal, state_is_stale  # noqa: E402
 
 
@@ -47,6 +47,14 @@ class StopDecision(unittest.TestCase):
         for path in ("src/Dockerfile", "scripts/check.py", "package.json"):
             self.assertTrue(code_changed(["docs/a.md", path], CODE), path)
         self.assertFalse(code_changed(["docs/a.md", "mockups/001/index.html"], CODE))
+
+    def test_a_check_of_the_project_that_does_not_know_changed_is_run_without_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            check = Path(tmp) / "check.py"
+            check.write_text('parser.add_argument("--full")', encoding="utf-8")
+            self.assertEqual(check_command(check)[1:], [str(check)])
+            check.write_text('parser.add_argument("--changed")', encoding="utf-8")
+            self.assertEqual(check_command(check)[1:], [str(check), "--changed"])
 
     def test_without_a_configuration_every_change_is_checked(self):
         self.assertTrue(code_changed(["docs/a.md"], {}))

@@ -73,17 +73,17 @@ What each level runs in this project: `docs/conventions.md` section Tests. A pro
 | Fast | Harness guardrails, lint, types, unit tests | Every change: `python scripts/check.py --changed` (the Stop hook runs it) |
 | Full | Fast + tests against the real parts next to the code (database, broker, device, browser) | Before closing a plan step and before the release branch: `--changed --full` |
 | End to end | The product as it is delivered, used the way its users use it | Every push, on the machine that stands before a release; here first when the table below says so |
-| Upgrade | What is in use today with its real data, moved to the new version and back | Before a release, once there are users |
+| Upgrade | What is in use today with its real data, moved to the new version and back | Before a release that changes what holds or reads that data, once there are users |
 | Agent | When agents are users: one of them does a job with only what the product gives it | When what an agent reads or calls changed |
 
 **What runs where.** `--changed` runs what the change can break: everything that is not released yet is compared with `tests_by_path` in
 `.claude/harness.json`, and what was left out is printed. In doubt nothing is left out. The complete run belongs to the machine that
-tests every push (CI) and lets no red commit through to the users.
+tests every push (CI). What reaches users without waiting for it is in `complete_before_release`.
 
 | The change | On this computer, before the release branch |
 |---|---|
 | Any | `python scripts/check.py --changed --full`, and every test you wrote or changed, whatever level it is |
-| Touches `complete_before_release` (stored data, access, contracts, deploy) | Also the complete commands that it names; `check.py --changed` and `to_main.py` print them |
+| Touches `complete_before_release` (stored data, access, contracts, deploy, what CI does not stop or does not run) | Also the commands that it names. `check.py --changed` prints them, and `to_main.py` refuses until it is told `--tested`: say it only after you saw them green on these commits |
 | A project without such a machine | The complete levels, before every release |
 
 A red run there is evidence like any other (below): find out why this computer was green. When the map missed a path, correct the map.

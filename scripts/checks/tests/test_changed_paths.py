@@ -9,7 +9,8 @@ from checks.tests.test_ledger_checks import CONFIG, Repo
 RULES = {
     "steps": {"unit": ["src/", "shared/cases.json"], "page": ["web/", "shared/"]},
     "no_slow_step": ["docs/", "README.md"],
-    "complete_before_release": {"paths": ["src/data/"], "commands": ["all"]},
+    "runs_everything": ["src/run.py"],
+    "complete_before_release": [{"paths": ["src/data/"], "commands": ["all", "walk"]}, {"paths": ["src/data/", "walks/"], "commands": ["walk", "old data"]}],
 }
 LABELS = ["form", "unit tests", "page tests"]
 
@@ -55,6 +56,7 @@ class ChangedPathsTest(Repo):
     def test_in_doubt_everything_runs(self) -> None:
         self.assertIn("does not know new/x.py", cp.everything_because(self.root, ["docs/c.md", "new/x.py"]) or "")
         self.assertIn("does not know README.md.bak", cp.everything_because(self.root, ["README.md.bak"]) or "")  # a file entry is one file
+        self.assertIn("src/run.py decides", cp.everything_because(self.root, ["docs/c.md", "src/run.py"]) or "")
         self.assertIn("git cannot", cp.everything_because(self.root, None) or "")
         self.rules(None)
         self.assertIn("has no", cp.everything_because(self.root, []) or "")
@@ -62,7 +64,14 @@ class ChangedPathsTest(Repo):
     def test_without_a_released_branch_git_cannot_say(self) -> None:
         self.git("branch", "-D", "main")
         self.assertIsNone(cp.changed(self.root))
-        self.assertEqual(cp.release_needs(self.root, None), ["all"])
+        self.assertEqual(cp.release_needs(self.root, None), ["all", "walk", "old data"])
+
+    def test_what_is_merged_here_and_not_pushed_is_not_released(self) -> None:
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.commit("src/data/2.sql")
+        for branch in ("develop", "main"):
+            self.git("branch", "-f", "main", "develop") if branch == "develop" else self.git("checkout", "-q", "main")
+            self.assertEqual(cp.changed(self.root), ["src/data/2.sql"], branch)
 
     def test_with_one_branch_the_pushed_commit_is_the_released_one(self) -> None:
         self.rules(RULES, git={"work_branch": "main", "release_branch": "main"})
@@ -73,7 +82,8 @@ class ChangedPathsTest(Repo):
         self.assertIn("src/new.py", cp.changed(self.root) or [])
 
     def test_the_complete_tests_are_asked_for_where_they_are_named(self) -> None:
-        self.assertEqual(cp.release_needs(self.root, ["src/data/1.sql"]), ["all"])
+        self.assertEqual(cp.release_needs(self.root, ["src/data/1.sql"]), ["all", "walk", "old data"])
+        self.assertEqual(cp.release_needs(self.root, ["walks/a.ts"]), ["walk", "old data"])
         self.assertEqual(cp.release_needs(self.root, ["src/a.py"]), [])
         self.rules(None)
         self.assertEqual(cp.release_needs(self.root, None), [])

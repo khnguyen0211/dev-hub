@@ -1,6 +1,6 @@
 # 0016. Work on develop only; main takes develop when it is tested
 
-- Status: Accepted
+- Status: Accepted (which tests come before `main`: ADR 0033)
 - Date: 2026-12-19
 - Decided by: owner ("develop -> là nơi develop mọi feature, mọi plan … không tạo branch mới / sau khi dev, test
   xong, sẽ merge từ develop vào main. sau này có cicd cũng sẽ trigger khi main đc merge/push code … project này chỉ

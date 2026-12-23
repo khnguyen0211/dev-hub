@@ -21,7 +21,7 @@
     "server": ["server", "contract"]
   },
   "tests_by_path": {
-    "about": "check.py --changed: the slow steps by the first words of their label, each with every path it reads (measured 2026-12-24 by recording the files it opens). A folder ends with /. A step not named here always runs; a changed path not named here runs everything.",
+    "about": "check.py --changed: the slow steps by the first words of their label, each with every path it reads (measured 2026-12-24 by recording the files it opens). A folder ends with /. A step not named here always runs; a changed path not named here runs everything, and so does what decides or starts the steps.",
     "steps": {
       "check tests": ["scripts/", ".claude/", ".githooks/", "docs/workflow.md", "docs/harness.md", "docs/context-packet.md", "docs/open-points.md", "docs/reviews.md", "docs/decisions/README.md"],
       "harness in an empty repository": ["scripts/", ".claude/", ".githooks/", "docs/workflow.md", "docs/harness.md", "docs/context-packet.md", "docs/open-points.md", "docs/reviews.md", "docs/decisions/README.md"],
@@ -34,16 +34,37 @@
       "web build and Storybook build": ["web/"]
     },
     "no_slow_step": ["docs/", "plans/", "mockups/", "CLAUDE.md", "README.md", "cspell.json"],
-    "complete_before_release": {
-      "about": "Hard to take back or open to others: stored data, sign-in and access, contracts, what the VPS runs.",
-      "paths": [
-        "server/migrations/", "server/app/modules/oauth/", "server/app/modules/users/", "server/app/modules/devices/", "server/app/modules/invitations/",
-        "server/app/api/deps.py", "server/app/mcp/oauth_provider.py", "server/app/shared/actor.py", "server/app/shared/secret_tokens.py",
-        "contracts/", "server/Dockerfile", "server/pyproject.toml", "server/uv.lock", "web/Dockerfile", "web/package.json", "web/package-lock.json",
-        "compose.yaml", "deploy/Caddyfile", "deploy/compose.prod.yaml", "scripts/prod/", "scripts/deploy_changes.py"
-      ],
-      "commands": ["python scripts/check.py --full", "python scripts/e2e.py --down"]
-    }
+    "runs_everything": [
+      ".claude/harness.json", "scripts/check.py", "scripts/checks/changed_paths.py", "scripts/checks/code_checks.py",
+      "scripts/checks/integration_shards.py", "scripts/checks/lanes.py", "scripts/checks/web_browser.py"
+    ],
+    "complete_before_release": [
+      {
+        "about": "Hard to take back or open to others: stored data, sign-in and access, contracts, what the VPS runs, the checks on GitHub. The plugin: users get it from main itself, no deploy stands before it.",
+        "paths": [
+          "server/migrations/", "server/alembic.ini", "server/app/infra/", "server/app/modules/devices/", "server/app/modules/invitations/",
+          "server/app/modules/oauth/", "server/app/modules/projects/", "server/app/modules/storage/", "server/app/modules/users/",
+          "server/app/api/deps.py", "server/app/api/downloads.py", "server/app/api/uploads.py", "server/app/api/routes/connect.py",
+          "server/app/api/routes/me.py", "server/app/mcp/oauth_provider.py", "server/app/mcp/server.py", "server/app/config.py", "server/app/main.py",
+          "server/app/shared/actor.py", "server/app/shared/secret_tokens.py", "contracts/", "server/Dockerfile", "server/pyproject.toml",
+          "server/uv.lock", "web/Dockerfile", "web/package.json", "web/package-lock.json", "compose.yaml", "deploy/Caddyfile",
+          "deploy/compose.prod.yaml", "scripts/prod/", "scripts/deploy_changes.py", ".github/workflows/", "clients/claude-code-plugin/", ".claude-plugin/"
+        ],
+        "commands": ["python scripts/check.py --full", "python scripts/e2e.py --down"]
+      },
+      {
+        "about": "The end-to-end tests themselves: no other command runs them.",
+        "paths": ["scripts/e2e.py", "scripts/e2e_support/", "web/playwright.config.ts", "web/e2e/login-fit.spec.ts", "web/e2e/s11-review.spec.ts",
+          "web/e2e/s13-users.spec.ts", "web/e2e/s22-paging.spec.ts"],
+        "commands": ["python scripts/e2e.py --down"]
+      },
+      {
+        "about": "The data of production on the new code, and the way back. GitHub never runs it.",
+        "paths": ["server/app/", "server/migrations/", "server/alembic.ini", "server/Dockerfile", "server/uv.lock", "compose.yaml",
+          "scripts/upgrade_rehearsal.py", "scripts/rehearsal_support/"],
+        "commands": ["python scripts/upgrade_rehearsal.py --from <commit of production>"]
+      }
+    ]
   },
   "risky": {
     "server and its data": [
@@ -80,6 +101,9 @@
       "scripts/check.py",
       "scripts/checks/changed_paths.py",
       "scripts/checks/harness_config.py",
+      "scripts/checks/integration_shards.py",
+      "scripts/checks/lanes.py",
+      "scripts/checks/web_browser.py",
       "scripts/checks/ledger_checks.py",
       "scripts/checks/plan_checks.py",
       "scripts/checks/contract_checks.py",

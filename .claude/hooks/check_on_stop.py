@@ -53,9 +53,15 @@ def decide(stop_hook_active: bool, code_has_changed: bool, run_checks, state_sta
     return None
 
 
+def check_command(check: Path) -> list[str]:
+    """A project that keeps a check.py of its own may not know `--changed`."""
+    known = check.is_file() and "--changed" in check.read_text(encoding="utf-8", errors="replace")
+    return [sys.executable, str(check), *(["--changed"] if known else [])]
+
+
 def run_checks(root: Path):
     try:
-        done = subprocess.run([sys.executable, str(root / "scripts" / "check.py"), "--changed"], cwd=root, capture_output=True,
+        done = subprocess.run(check_command(root / "scripts" / "check.py"), cwd=root, capture_output=True,
                               text=True, encoding="utf-8", errors="replace", timeout=CHECK_TIMEOUT)
     except subprocess.TimeoutExpired:
         return False, f"check.py did not finish within {CHECK_TIMEOUT} s"

@@ -58,13 +58,21 @@ class ToMainTest(Repo):
         self.assertEqual((code, self.head("main")), (1, before))
         self.assertIn("Waits for the owner (name them in the report):\n      OP-10", out)
 
-    def test_a_change_that_is_hard_to_take_back_names_the_complete_tests(self) -> None:
-        rules = {"steps": {}, "no_slow_step": ["docs/"], "complete_before_release": {"paths": ["data/"], "commands": ["make all-tests"]}}
-        self.write(".claude/harness.json", json.dumps({**CONFIG, "tests_by_path": rules, "risky": {}}))
-        self.commit("docs/b.md")
+    def test_a_change_that_is_hard_to_take_back_waits_until_its_tests_are_said_to_be_green(self) -> None:
+        rules = {"steps": {}, "no_slow_step": ["docs/"], "complete_before_release": [{"paths": ["data/"], "commands": ["make all-tests"]}]}
+        self.write(".claude/harness.json", json.dumps({**CONFIG, "tests_by_path": rules}))
+        base, last = self.git("rev-parse", "--short", "HEAD"), self.commit("docs/b.md")
+        self.write("docs/reviews.md", (self.root / "docs/reviews.md").read_text(encoding="utf-8") + f"| 2026-12-24 | `{base}..{last}` | change | r | nothing |\n")
+        self.commit("docs/c.md")
         self.assertNotIn("make all-tests", self.run_main("--look")[1])
         self.commit("data/0002.sql")
-        self.assertIn("complete tests on this computer first: make all-tests", self.run_main("--look")[1])
+        before = self.head("main")
+        code, out = self.run_main()
+        self.assertEqual((code, self.head("main")), (1, before))
+        self.assertIn("make all-tests", out)
+        code, out = self.run_main("--tested")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.head("main"), self.head("develop"))
 
     def test_another_branch_is_refused_whatever_its_name(self) -> None:
         self.git("checkout", "-qb", "docs/x")

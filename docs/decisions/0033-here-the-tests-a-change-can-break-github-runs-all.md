@@ -12,25 +12,29 @@ break. GitHub runs both suites again on every push, and `deploy.yml` deploys `ma
 2026-12-23 and nothing was deployed.
 
 ## Decision
-1. **`check.py --changed`** compares everything that is not released (commits since `main`, staged, changed and new files) with `tests_by_path`
+1. **`check.py --changed`** compares everything that is not released (commits since `main`, pushed or not, staged, changed and new files) with `tests_by_path`
    in `.claude/harness.json` and leaves out the slow steps that read none of it. It prints what it left out. `--full` adds the slow steps.
 2. **Only slow steps are in the map.** The others take under two seconds each and always run, so there is less to keep right.
 3. **In doubt everything runs:** a path or a step that the map does not know, no `main` to compare with, no map. An entry that names nothing
-   is an error.
+   is an error. What decides or starts the steps (`runs_everything`) leaves out nothing either.
 4. **The web pages a change reaches** are opened in a browser (`scripts/checks/web_browser.py`), found through the imports between the page
    folders, on a build of their own without Docker. Shared code opens every page.
-5. **`complete_before_release`** names what is hard to take back or opens access: stored data, sign-in, contracts, what the VPS runs. There
-   `check.py --full` and `e2e.py` still come before `main` on this computer; `check.py --changed` and `to_main.py` say so.
-6. `check.py`, `check.py --full`, `e2e.py` and the workflows on GitHub stay as they are.
+5. **`complete_before_release`** names what a green run here and a red one on GitHub would not make safe, each with its commands: stored data,
+   access, contracts and what the VPS runs (hard to take back); the plugin (users get it from `main` itself, no deploy stands before it);
+   the end-to-end tests themselves; and for the server the upgrade rehearsal, which GitHub never runs. `check.py --changed` names the
+   commands, and `to_main.py` refuses until it is told `--tested`.
+6. `check.py`, `e2e.py` and the jobs on GitHub stay as they are; `check.py --full` now starts the test database itself when it is not up,
+   and leaves it running (its data is in memory).
 
 ## Consequences
 - The map was made from the files that each step opened in a recorded run, not from the folder names. That showed that a unit test of the web
   reads a file of the server.
 - A fault that only `e2e.py` sees is now found on GitHub, some four minutes after the push: production keeps its version, and the fix is
-  another push. Pushing `develop` first and `main` after its check is green keeps such a commit off `main`.
+  another push. This holds for what `deploy.yml` deploys, so not for the plugin (decision 5). Pushing `develop` first and `main` after its check is green keeps such a commit off `main`.
 - Trying the map with deliberate faults showed one that no test of the server saw, only the walk S22: a lost cursor repeats the first page.
   It has an integration test now.
-- `upgrade_rehearsal.py` does not run on GitHub, so it stays a duty of this computer, for a release that changes what it tries.
+- The review of this change found the plugin, the unpushed merge that counted as released, and the steps that a change of their own code left
+  out. `--tested` is a word, not a proof: it stops forgetting, not a false claim.
 - Undo: remove `tests_by_path`; `--changed` then runs everything.
 
 ## Alternatives considered

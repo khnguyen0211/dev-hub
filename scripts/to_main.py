@@ -2,12 +2,12 @@
 
   python scripts/to_main.py            refuses, or runs the fast-forward merge and stays on the release branch for the owner's push
   python scripts/to_main.py --look     only shows what stands in the way
+  python scripts/to_main.py --tested   the complete tests that it asked for are green
 
 The branches are `git` in `.claude/harness.json` (`develop` and `main` by default); with one branch for both there is nothing to
 merge and this is the question before a push. It refuses when: the work is not on a clean work branch; the release branch has a
 commit of its own; a commit touches a risky path and no row of `docs/reviews.md` covers it; a point of `docs/open-points.md` is
-due. The tests are not run here: they are green before (section 4 says which; it names the complete ones when the change needs them).
-It never pushes.
+due; the change needs complete tests on this computer (section 4) and nobody said that they are green. It runs no test and never pushes.
 """
 
 from __future__ import annotations
@@ -83,15 +83,16 @@ def merge(root: Path) -> int:
 def main(arguments: list[str] | None = None, root: Path = ROOT) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--look", action="store_true", help="show what stands in the way, change nothing")
+    parser.add_argument("--tested", action="store_true", help="the complete tests that this change needs were run on these commits and are green")
     args = parser.parse_args(arguments)
     use_utf8_console()
     found = obstacles(root, date.today())
+    if not args.tested and not check_config(root) and (needs := cp.release_needs(root, cp.changed(root))):
+        found.append("needs the complete tests on this computer; when they are green, say so with --tested:\n      " + "\n      ".join(needs))
     if waiting := lc.for_the_owner(root):
         print("Waits for the owner (name them in the report):\n      " + "\n      ".join(waiting))
     for item in found:
         print(f"  - {item}")
-    if not check_config(root) and (needs := cp.release_needs(root, cp.changed(root))):
-        print(f"This change needs the complete tests on this computer first: {', '.join(needs)}")
     if found or args.look:
         print("NOT READY" if found else "READY")
         return 1 if found else 0

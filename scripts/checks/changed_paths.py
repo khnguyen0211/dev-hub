@@ -22,7 +22,8 @@ def under(path: str, entries: list[str]) -> bool:
 def _base(root: Path) -> str | None:
     """The commit that is released: what is compared with it is not tested as a whole yet."""
     work, release = branches(root)
-    for ref in ([f"refs/heads/{release}"] if work != release else []) + [f"refs/remotes/origin/{release}"]:
+    # The pushed branch first: what is merged here and not pushed is not released, and nobody has tested it as a whole.
+    for ref in [f"refs/remotes/origin/{release}"] + ([f"refs/heads/{release}"] if work != release else []):
         code, commit = git(root, "merge-base", "HEAD", ref)
         if code == 0 and commit:
             return commit
@@ -47,10 +48,9 @@ def changed(root: Path) -> list[str] | None:
 
 def release_needs(root: Path, paths: list[str] | None) -> list[str]:
     """The commands that must be green on this computer before the release, because the change is hard to take back. [] for none."""
-    rules = config(root).get(KEY, {}).get("complete_before_release")
-    if not rules or (paths is not None and not any(under(path, rules["paths"]) for path in paths)):
-        return []
-    return rules["commands"]
+    groups = config(root).get(KEY, {}).get("complete_before_release", [])
+    wanted = [command for group in groups if paths is None or any(under(path, group["paths"]) for path in paths) for command in group["commands"]]
+    return list(dict.fromkeys(wanted))
 
 
 def everything_because(root: Path, paths: list[str] | None) -> str | None:
@@ -60,6 +60,8 @@ def everything_because(root: Path, paths: list[str] | None) -> str | None:
         return f"{FILE} has no `{KEY}`"
     if paths is None:
         return "git cannot compare with what is released"
+    if deciding := [path for path in paths if under(path, rules.get("runs_everything", []))]:
+        return f"{deciding[0]} decides or starts the steps"
     known = [*rules["no_slow_step"], *(entry for entries in rules["steps"].values() for entry in entries)]
     unknown = [path for path in paths if not under(path, known)]
     return f"`{KEY}` does not know {', '.join(unknown[:3])}{' …' if len(unknown) > 3 else ''}" if unknown else None
@@ -84,7 +86,8 @@ def check_tests_by_path(root: Path, labels: list[str]) -> list[str]:
     problems = [f"{FILE}: {KEY}.steps names {name!r}, and no step of check.py starts so" for name in rules["steps"]
                 if not any(label.startswith(name) for label in labels)]
     groups = {**rules["steps"], "no_slow_step": rules["no_slow_step"],
-              "complete_before_release": rules.get("complete_before_release", {}).get("paths", [])}
+              "runs_everything": rules.get("runs_everything", []),
+              "complete_before_release": [path for group in rules.get("complete_before_release", []) for path in group["paths"]]}
     return problems + [f"{FILE}: {KEY}, {group}: {path} does not exist" + ("" if path.endswith("/") or not (root / path).is_dir()
                        else " as a file (a folder ends with `/`)")
                        for group, entries in groups.items() for path in entries

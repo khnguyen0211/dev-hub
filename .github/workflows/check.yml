@@ -3,7 +3,7 @@
 # walks (`e2e.py`), shellcheck and actionlint, the production image build. Runs on every push and pull request; uses
 # no secret and never reaches the VPS. When every job passes on a push to main, deploy.yml deploys (ADR 0017): keep
 # the workflow name `check`, deploy.yml listens for it. The gate before production is this workflow (ADR 0018),
-# not only the local `check.py --full` and `e2e.py` of the release step (ADR 0016).
+# not the local checks of the release step: those run only what a change can break (ADR 0033), so every job here counts.
 # Actions are pinned to the commit of their release tag (checked with `git ls-remote` on 2026-12-18).
 name: check
 

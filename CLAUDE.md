@@ -100,9 +100,9 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 | `python scripts/check.py` | Fast checks: harness guardrails, hook tests, lint, types and unit tests of server, plugin and web, contract snapshots |
 | `python scripts/check.py --changed [--full]` | Only what the change can break (`tests_by_path` in `.claude/harness.json`), with `--full` also the web pages it reaches; the daily command. The complete ones run on GitHub at every push |
 | `python scripts/check.py --full` | Fast checks plus server integration tests against Postgres (`deploy/compose.test.yaml`), web and Storybook builds, the harness in an empty repository |
-| `python scripts/to_main.py [--look]` | Brings tested `develop` into `main`, or says what is not reviewed or due |
+| `python scripts/to_main.py [--look] [--tested]` | Brings tested `develop` into `main`, or says what is not reviewed or due, or which complete tests it needs first (`--tested`: they are green) |
 | `python scripts/harness_export.py <folder> --name <project>` | Takes the harness to another repository, or updates it there (`docs/harness.md` section 7) |
-| `python scripts/upgrade_rehearsal.py --from <commit>` | The upgrade from that commit's data to this code and back, on throwaway volumes (:8091); before a release that changes `server/`, `clients/` or `compose.yaml` |
+| `python scripts/upgrade_rehearsal.py --from <commit>` | The upgrade from that commit's data to this code and back, on throwaway volumes (:8091); before a release that changes `server/` or `compose.yaml` |
 | `python scripts/extract_transcript.py --list` | Lists recent sessions of this project (used by `/recover`) |
 | `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S26 with CLI, MCP and Playwright, then the UI layout check (S16 stops the database; `DEVHUB_HTTP_PORT` if 8080 is taken) |
 | `docker compose up -d --build --wait` | Local stack on :8080 (`.env` from `.env.example`); runbook `deploy/CLAUDE.md` |

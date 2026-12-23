@@ -80,10 +80,11 @@ def narrowed(steps: list[tuple[str, callable]], full: bool) -> tuple[list[tuple[
     """(the steps that the change needs, what to say at the end)."""
     paths = cp.changed(ROOT)
     needs = cp.release_needs(ROOT, paths)
-    notes = [f"Before the release also: {', '.join(needs)} (`complete_before_release`)"] if needs else []
+    notes = [f"Not run here, and needed before the release: {', '.join(needs)}"] if needs else []
     # A project may open or run only what the change reaches; the complete run of it is a command of its own.
-    own = cc.changed_steps(paths) if full and hasattr(cc, "changed_steps") else []
-    if why := cp.everything_because(ROOT, paths):
+    why = cp.everything_because(ROOT, paths)
+    own = cc.changed_steps(None if why else paths) if full and hasattr(cc, "changed_steps") else []
+    if why:
         return steps + own, [f"Nothing was left out: {why}", *notes]
     out = cp.left_out(ROOT, [label for label, _ in steps], paths)
     if out:
