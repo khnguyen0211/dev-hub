@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 10:53 (plan 009, release 3; waiting for the owner).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 11:48 (plan 009 runs in production; waiting for the owner's working day).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -10,7 +10,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check; T1–T17 done, deployed as `503f624`.
 **Plan 007** `plans/007-off-site-backups/`: Waiting for owner check; T1–T9 done, `backup-check` green on GitHub.
 **Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for owner check; T1–T11 done, T12 (production) is the owner's.
-**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): Waiting for owner check. All tasks done but the owner's part of T36. **Three releases are in the local `main`, not pushed**: 0.3.1 (`9c35182`, schema 0006), 0.3.2 + plugin 0.4.0 (`f43e1ab`), 0.4.0 + plugin 0.4.1 (the commit "release 0.4.0"). The pushes are the owner's, one at a time (`tasks.md` §2; D8.4 first).
+**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): Waiting for owner check: only AC-10 (one working day on production) is open. **In production since 2026-12-23 11:46 as `c0409a7`** (server 0.4.0, schema 0006, plugin 0.4.1), checked there read-only (`tasks.md` §3 T36).
 
 ## Now
 - **DevHub brand** (ADR 0024): web (`df72803`) and the invitation e-mail (`invitations/mail_brand.py`, plan 008 I11: the Baton drawn with table
@@ -26,14 +26,14 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - Backups (ADR 0019): cron 19:30 UTC `scripts/prod/offsite_backup.sh run` → restic 0.19.1 to R2 `devhub-backups/prod` (encrypted, 7/4/6), status via forced
   command `backup-status` → `backup-check.yml` 02:00 UTC. Set up on prod 2026-12-19 (restore drilled).
 - Production: Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only; the agent reaches it with the owner's key), `devhub-fw` + ufw,
-  DNS at PA Việt Nam, Let's Encrypt via Caddy, R2 `devhub/prod/`. Runs **`503f624`, server 0.3.0** (CI deploy 2026-12-20 00:00).
+  DNS at PA Việt Nam, Let's Encrypt via Caddy, R2 `devhub/prod/`. Runs **`c0409a7`, server 0.4.0** (CI deploy 2026-12-23 11:46).
 - Repository: **public** `khnguyen0211/dev-hub`; ruleset on `main` (no force push, no deletion), Actions pinned by SHA. Git flow ADR 0016, 0021: all work on
   `develop`, the agent merges tested `develop` into `main` (`--ff-only`), the owner pushes. `docs/developer-guide/` is not the agent's.
-- Plugin 0.4.1 on `develop` (0.3.2 on GitHub's `main`), devices on 0.3.0. This PC: MCP `dev-hub` → prod, `dev-hub-local` → :5173/mcp; hooks off. Dev: `scripts/dev/start.cmd` →
+- Plugin 0.4.1 on GitHub's `main`, devices on 0.3.0. This PC: MCP `dev-hub` → prod, `dev-hub-local` → :5173/mcp; hooks off. Dev: `scripts/dev/start.cmd` →
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-1. Agent: plan 009 Owner: plan 009 D8.4 on the VPS, then the three pushes one at a time (`tasks.md` §2); the agent watches CI and runs `smoke_prod.py` when asked; one working day on production (AC-10), then `Done`. New feature ideas are parked (owner, 2026-12-23).
+1. Agent: plan 009 Owner: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new
    invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.

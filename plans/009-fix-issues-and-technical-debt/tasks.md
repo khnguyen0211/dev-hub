@@ -178,6 +178,7 @@ Issue to test, so no fix is without one:
 | (T35) | Review of release 3. A refresh or a page that fails never replaces loaded rows (`failed` is the first load only); "Load older" waits for a refresh that is running instead of cancelling it, which had kept deleted runs on screen; a build whose version was published again is not shown twice. Three new tests fail on the code before |
 | (T35) | One more layout rule, `cut-name`: a text cut with "…" needs a title that holds it. It found three more places besides the trees; all have one now. The page that is fine in `layout-checks.spec.ts` got a title for that: the rule is stricter, none is looser |
 | (T35) | Runs of builds that are not loaded are ordered by their newest run; before, by the letters of the version (`1.0.10` before `1.0.2`) |
+| (T36) | **On production, 2026-12-23.** The owner pushed the three releases at once (`c0409a7`), not one at a time: the way the last rehearsal went (`13f6b32` to 0.4.0). D8.4 before it: 145 kB of text, no description by a member. `check` 51248838088 and `deploy` 51249488129 green, `smoke_prod.py --commit c0409a7` GREEN. 59 read-only API answers of both projects are the same before and after, byte for byte; schema 0006, `last_run_number` equals the highest run (9, 2), all 25 texts have a search vector; no warning or error in the server log. New paging and MCP arguments tried read-only; CLI 0.3.2 and 0.4.1 sign in; six web pages looked at. Not tried there: anything that writes |
 
 ## 4. For a later plan
 

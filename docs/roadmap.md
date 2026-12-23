@@ -45,6 +45,7 @@ Items not yet in a plan, by phase. A plan takes items from here.
 - [ ] Left by plan 009 (`tasks.md` §4): search beyond the first 1,000,000 characters of a file and reading project text over 2 MB; counting the
   errors and reading the kind of older records again; a limit for the length of one log line; a scan of file contents for secrets; the search
   vector read back after a push; drawing only the rows in sight of a very large tree; numbers over 2,147,483,647 in older arguments answer 500; an automatic runner for the scenario evals.
+- [ ] The lineage chart shows only the last 10 characters of a build version, with no sign that it is cut.
 - [ ] A login limit that survives a restart; scopes of device tokens (plan 009 §4).
 
 ### Phase 2: Team
