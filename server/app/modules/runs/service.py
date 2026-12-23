@@ -149,7 +149,7 @@ class RunsService:
             before_number=int(before) if before is not None else None,
         )
         rows = await self.repo.page(ref.id, where, size + 1)
-        runs = [await self._out(r) for r in rows[:size]]
+        runs = await self.presenter.out_many(rows[:size])
         return RunPage(runs=runs, next_cursor=encode_cursor(rows[size - 1].number) if len(rows) > size else None)
 
     async def get(self, actor: Actor, project: str, number: int) -> RunOut:

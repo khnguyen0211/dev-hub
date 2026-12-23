@@ -45,8 +45,11 @@ class FileVersion(Base):
     size: Mapped[int] = mapped_column(BigInteger, default=0)
     content_type: Mapped[str] = mapped_column(Text, default="application/octet-stream")
     kind: Mapped[str] = mapped_column(Text, default="binary", server_default="binary")  # shared/content_kind.py
-    text_content: Mapped[str | None] = mapped_column(Text)
+    # Never loaded by accident (plan 009 D3.4): a query that needs the text says `undefer(FileVersion.text_content)`.
+    text_content: Mapped[str | None] = mapped_column(Text, deferred=True, deferred_raiseload=True)
     line_count: Mapped[int | None] = mapped_column(Integer)
     # The function of migration 0006: a text with more words than a tsvector holds is indexed by its first part.
-    search: Mapped[str | None] = mapped_column(TSVECTOR, Computed("file_search_vector(text_content)", persisted=True))
+    search: Mapped[str | None] = mapped_column(
+        TSVECTOR, Computed("file_search_vector(text_content)", persisted=True), deferred=True, deferred_raiseload=True
+    )
     created_at: Mapped[datetime] = created_at_column()

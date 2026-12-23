@@ -28,7 +28,7 @@ async def move_files(service: "FilesService", actor: Actor, project: str, data: 
     await service.projects.lock(ref.id)
     if done := await service.repo.revision_by_key(ref.id, data.client_key):  # a retry that waited on the lock
         return await service.stored_result(done)
-    sources = await service.repo.newest_versions(ref.id, [m.from_path for m in data.moves])
+    sources = await service.repo.newest_versions(ref.id, [m.from_path for m in data.moves], with_text=True)
     missing = [m.from_path for m in data.moves if m.from_path not in sources or sources[m.from_path].sha256 is None]
     if missing:
         raise NotFound.of(

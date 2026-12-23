@@ -77,7 +77,7 @@ def register(server: MCPServer[Any]) -> None:
         actor = current_user()
         async with ToolContext.services() as services:
             info = await services.projects.get(actor, project)
-            summary = next(s for s in await services.overview.project_summaries(actor) if s.name == project)
+            summary = await services.overview.project_summary(actor, project)
             return ProjectInfo(
                 name=info.name,
                 role=info.role,

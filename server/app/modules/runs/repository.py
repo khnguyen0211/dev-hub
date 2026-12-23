@@ -1,5 +1,6 @@
 """Queries and rows of the runs module (ADR 0007). Callers pass a project id already checked."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -130,6 +131,15 @@ class RunsRepository:
         """Removes the run; its files and pulls go with it (ON DELETE CASCADE)."""
         await self.session.execute(sa_delete(Run).where(Run.id == run.id))
 
+    async def files_by_run(self, run_ids: Collection[UUID]) -> dict[UUID, list[RunFile]]:
+        """The files of many runs in one statement, by name within each."""
+        found: dict[UUID, list[RunFile]] = {run_id: [] for run_id in run_ids}
+        if found:
+            query = select(RunFile).where(RunFile.run_id.in_(found)).order_by(RunFile.name)
+            for file in await self.session.scalars(query):
+                found[file.run_id].append(file)
+        return found
+
     async def files_of(self, run_id: UUID) -> list[RunFile]:
         query = select(RunFile).where(RunFile.run_id == run_id).order_by(RunFile.name)
         return list((await self.session.scalars(query)).all())
@@ -145,5 +155,13 @@ class RunsRepository:
             .on_conflict_do_nothing(index_elements=["run_id", "device_id"])
         )
 
-    async def pulled_by(self, run_id: UUID) -> list[UUID]:
-        return list((await self.session.scalars(select(RunPull.device_id).where(RunPull.run_id == run_id))).all())
+    async def pulls_by_run(self, run_ids: Collection[UUID]) -> dict[UUID, list[UUID]]:
+        """The devices that pulled each run."""
+        found: dict[UUID, list[UUID]] = {run_id: [] for run_id in run_ids}
+        if found:
+            rows = await self.session.execute(
+                select(RunPull.run_id, RunPull.device_id).where(RunPull.run_id.in_(found))
+            )
+            for run_id, device_id in rows.all():
+                found[run_id].append(device_id)
+        return found

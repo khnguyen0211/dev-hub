@@ -57,7 +57,7 @@ class FileReadsService:
         at = await self.files.resolve_revision(ref, revision, build)
         size = clamp_limit(limit, default=500, maximum=1000)
         rows = await self.repo.files_at(ref.id, at, folder, decode_cursor(cursor), size + 1)
-        entries = [_entry(v, author) for v, author in rows[:size]]
+        entries = [_entry(v, author, is_text) for v, author, is_text in rows[:size]]
         next_cursor = encode_cursor(rows[size - 1][0].path) if len(rows) > size else None
         return TreeOut(revision=at, files=entries, next_cursor=next_cursor)
 
@@ -178,14 +178,14 @@ class FileReadsService:
         return revision.actor_label if revision else "?"
 
 
-def _entry(version: FileVersion, author: str) -> FileEntry:
+def _entry(version: FileVersion, author: str, is_text: bool) -> FileEntry:
     return FileEntry(
         path=version.path,
         version=version.version,
         revision=version.revision_number,
         size=version.size,
         sha256=version.sha256 or "",
-        is_text=version.text_content is not None,
+        is_text=is_text,
         kind=ContentKind(version.kind),
         content_type=version.content_type,
         pushed_by=author,

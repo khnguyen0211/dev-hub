@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import undefer
 
 from app.modules.files.models import FileVersion, Revision
 from app.shared.names import name_key
@@ -103,8 +104,10 @@ class FilesRepository:
             ).all()
         )
 
-    async def newest_versions(self, project_id: UUID, paths: list[str]) -> dict[str, FileVersion]:
-        """The newest version (live or deletion) of each given path."""
+    async def newest_versions(
+        self, project_id: UUID, paths: list[str], with_text: bool = False
+    ) -> dict[str, FileVersion]:
+        """The newest version (live or deletion) of each given path; its text only when asked for."""
         if not paths:
             return {}
         query = (
@@ -113,6 +116,8 @@ class FilesRepository:
             .order_by(FileVersion.path, FileVersion.version.desc())
             .ext(distinct_on(FileVersion.path))
         )
+        if with_text:
+            query = query.options(undefer(FileVersion.text_content))
         return {v.path: v for v in await self.session.scalars(query)}
 
     async def live_paths_by_key(self, project_id: UUID, keys: list[str]) -> dict[str, str]:
@@ -134,7 +139,7 @@ class FilesRepository:
     def _as_of(self, project_id: UUID, revision: int):  # type: ignore[no-untyped-def]
         """Subquery: the newest version of every path at `revision` (deletions included)."""
         return (
-            select(FileVersion)
+            select(FileVersion.id, FileVersion.path, FileVersion.sha256)  # an entity here would bring its text along
             .where(FileVersion.project_id == project_id, FileVersion.revision_number <= revision)
             .order_by(FileVersion.path, FileVersion.version.desc())
             .ext(distinct_on(FileVersion.path))
@@ -143,11 +148,11 @@ class FilesRepository:
 
     async def files_at(
         self, project_id: UUID, revision: int, folder: str | None, after_path: str | None, limit: int
-    ) -> list[tuple[FileVersion, str]]:
-        """Live files at `revision`, each with the label of the actor who pushed that version."""
+    ) -> list[tuple[FileVersion, str, bool]]:
+        """Live files at `revision`, each with who pushed that version (a label) and whether it has text."""
         snap = self._as_of(project_id, revision)
         query = (
-            select(FileVersion, Revision.actor_label)
+            select(FileVersion, Revision.actor_label, FileVersion.text_content.is_not(None))
             .join(snap, snap.c.id == FileVersion.id)
             .join(Revision, Revision.id == FileVersion.revision_id)
             .where(snap.c.sha256.is_not(None))
@@ -157,7 +162,7 @@ class FilesRepository:
         if after_path:
             query = query.where(FileVersion.path > after_path)
         rows = await self.session.execute(query.order_by(FileVersion.path).limit(limit))
-        return [(v, a) for v, a in rows.all()]
+        return [(v, a, t) for v, a, t in rows.all()]
 
     async def count_at(self, project_id: UUID, revision: int) -> int:
         snap = self._as_of(project_id, revision)
@@ -166,6 +171,7 @@ class FilesRepository:
     async def file_at(self, project_id: UUID, path: str, revision: int) -> FileVersion | None:
         return await self.session.scalar(
             select(FileVersion)
+            .options(undefer(FileVersion.text_content))
             .where(
                 FileVersion.project_id == project_id, FileVersion.path == path, FileVersion.revision_number <= revision
             )
@@ -175,9 +181,9 @@ class FilesRepository:
 
     async def file_version(self, project_id: UUID, path: str, version: int) -> FileVersion | None:
         return await self.session.scalar(
-            select(FileVersion).where(
-                FileVersion.project_id == project_id, FileVersion.path == path, FileVersion.version == version
-            )
+            select(FileVersion)
+            .options(undefer(FileVersion.text_content))
+            .where(FileVersion.project_id == project_id, FileVersion.path == path, FileVersion.version == version)
         )
 
     async def history(self, project_id: UUID, path: str) -> list[tuple[FileVersion, str]]:
@@ -194,6 +200,7 @@ class FilesRepository:
         tsquery = func.websearch_to_tsquery("simple", query)
         stmt = (
             select(FileVersion)
+            .options(undefer(FileVersion.text_content))
             .join(snap, snap.c.id == FileVersion.id)
             .where(snap.c.sha256.is_not(None), FileVersion.search.bool_op("@@")(tsquery))
             .order_by(func.ts_rank(FileVersion.search, tsquery).desc(), FileVersion.path)

@@ -1,10 +1,11 @@
 """Queries and rows of the builds module (ADR 0007). Callers pass a project id already checked."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.builds.models import Build, BuildFile
@@ -53,6 +54,18 @@ class BuildsRepository:
         if not ids:
             return {}
         return {b.id: b for b in await self.session.scalars(select(Build).where(Build.id.in_(ids)))}
+
+    async def count(self, project_id: UUID) -> int:
+        return await self.session.scalar(select(func.count(Build.id)).where(Build.project_id == project_id)) or 0
+
+    async def files_by_build(self, build_ids: Collection[UUID]) -> dict[UUID, list[BuildFile]]:
+        """The files of many builds in one statement, by name within each."""
+        found: dict[UUID, list[BuildFile]] = {build_id: [] for build_id in build_ids}
+        if found:
+            query = select(BuildFile).where(BuildFile.build_id.in_(found)).order_by(BuildFile.name)
+            for file in await self.session.scalars(query):
+                found[file.build_id].append(file)
+        return found
 
     async def files_of(self, build_id: UUID) -> list[BuildFile]:
         query = select(BuildFile).where(BuildFile.build_id == build_id).order_by(BuildFile.name)

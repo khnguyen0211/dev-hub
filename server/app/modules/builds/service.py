@@ -118,8 +118,14 @@ class BuildsService:
             )
         return await self._out(build)
 
-    async def list_rows(self, ref: ProjectRef, limit: int) -> list[BuildOut]:
-        return [await self._out(b) for b in await self.repo.newest(ref.id, limit)]
+    async def list_rows(self, ref: ProjectRef, limit: int) -> list[tuple[UUID, BuildOut]]:
+        """The newest builds with their ids, newest first; the files of all of them are one statement."""
+        rows = await self.repo.newest(ref.id, limit)
+        files = await self.repo.files_by_build([b.id for b in rows])
+        return [(b.id, _build_out(b, files[b.id])) for b in rows]
+
+    async def count(self, project_id: UUID) -> int:
+        return await self.repo.count(project_id)
 
     async def get(self, actor: Actor, project: str, version: str) -> BuildOut:
         ref = await self.projects.require(actor, project)
@@ -209,14 +215,17 @@ class BuildsService:
         return found
 
     async def _out(self, build: Build) -> BuildOut:
-        files = await self.repo.files_of(build.id)
-        return BuildOut(
-            version=build.version,
-            revision=build.revision_number,
-            git_commit=build.git_commit,
-            notes=build.notes,
-            pinned=build.pinned,
-            published_by=build.actor_label,
-            created_at=build.created_at,
-            files=[BuildFileOut(name=f.name, size=f.size, sha256=f.sha256, kind=ContentKind(f.kind)) for f in files],
-        )
+        return _build_out(build, await self.repo.files_of(build.id))
+
+
+def _build_out(build: Build, files: list[BuildFile]) -> BuildOut:
+    return BuildOut(
+        version=build.version,
+        revision=build.revision_number,
+        git_commit=build.git_commit,
+        notes=build.notes,
+        pinned=build.pinned,
+        published_by=build.actor_label,
+        created_at=build.created_at,
+        files=[BuildFileOut(name=f.name, size=f.size, sha256=f.sha256, kind=ContentKind(f.kind)) for f in files],
+    )

@@ -19,7 +19,7 @@ from app.modules.overview.schemas import (
     ReadinessCheck,
 )
 from app.modules.projects.project_users import ProjectUsersService
-from app.modules.projects.schemas import ProjectRef
+from app.modules.projects.schemas import ProjectOut, ProjectRef
 from app.modules.projects.service import ProjectsService
 from app.modules.runs.service import RunsService
 from app.shared.actor import Actor
@@ -50,24 +50,25 @@ class OverviewService:
         self.activity = activity
 
     async def project_summaries(self, actor: Actor) -> list[ProjectSummary]:
-        result = []
-        for project in await self.projects.list_visible(actor):
-            ref = await self.projects.require(actor, project.name)
-            revision = await self.files.newest_revision(ref.id)
-            builds = await self.builds.list_rows(ref, 200)
-            result.append(
-                ProjectSummary(
-                    name=project.name,
-                    description=project.description,
-                    role=project.role,
-                    revision=revision,
-                    file_count=await self.files.count_at(ref.id, revision),
-                    build_count=len(builds),
-                    run_count=await self.runs.count(ref.id),
-                    newest_build=builds[0].version if builds else None,
-                )
-            )
-        return result
+        return [await self._summary(actor, project) for project in await self.projects.list_visible(actor)]
+
+    async def project_summary(self, actor: Actor, project: str) -> ProjectSummary:
+        return await self._summary(actor, await self.projects.get(actor, project))
+
+    async def _summary(self, actor: Actor, project: ProjectOut) -> ProjectSummary:
+        ref = await self.projects.require(actor, project.name)
+        revision = await self.files.newest_revision(ref.id)
+        newest = await self.builds.list_rows(ref, 1)
+        return ProjectSummary(
+            name=project.name,
+            description=project.description,
+            role=project.role,
+            revision=revision,
+            file_count=await self.files.count_at(ref.id, revision),
+            build_count=await self.builds.count(ref.id),
+            run_count=await self.runs.count(ref.id),
+            newest_build=newest[0][1].version if newest else None,
+        )
 
     async def builds_with_stats(self, actor: Actor, project: str, limit: int | None) -> list[BuildOut]:
         ref = await self.projects.require(actor, project)
@@ -99,7 +100,7 @@ class OverviewService:
         ref = await self.projects.require(actor, project)
         info = await self.projects.get(actor, project)
         revision = await self.files.newest_revision(ref.id)
-        builds = await self._builds(ref, 200)
+        builds = await self._builds(ref, LINEAGE_BUILDS)
         run_page = await self.runs.list_runs(actor, project, None, None, None, None, LINEAGE_RUNS)
         revisions = await self.files.recent_revisions(ref.id, LINEAGE_REVISIONS)
         users = await self.project_users.list_users(actor, project)
@@ -110,8 +111,7 @@ class OverviewService:
                 for r, c in reversed(revisions)
             ],
             builds=[
-                LineageBuild(version=b.version, revision=b.revision, created_at=b.created_at)
-                for b in reversed(builds[:LINEAGE_BUILDS])
+                LineageBuild(version=b.version, revision=b.revision, created_at=b.created_at) for b in reversed(builds)
             ],
             runs=[
                 LineageRun(
@@ -129,7 +129,7 @@ class OverviewService:
             project=info,
             revision=revision,
             file_count=await self.files.count_at(ref.id, revision),
-            build_count=len(builds),
+            build_count=await self.builds.count(ref.id),
             run_count=await self.runs.count(ref.id),
             newest_build=builds[0].version if builds else None,
             lineage=lineage,
@@ -140,13 +140,10 @@ class OverviewService:
 
     async def _builds(self, ref: ProjectRef, limit: int) -> list[BuildOut]:
         stats = await self.runs.stats_by_build(ref.id)
-        ids = {b.version: b for b in await self.builds.list_rows(ref, limit)}
-        result = []
-        for build in ids.values():
-            build_id = await self.builds.build_id(ref, build.version)
+        rows = await self.builds.list_rows(ref, limit)
+        for build_id, build in rows:
             build.run_count, build.error_count, build.failed_runs = stats.get(build_id, (0, 0, 0))
-            result.append(build)
-        return result
+        return [build for _, build in rows]
 
 
 def _readiness(revision: int, builds: list[BuildOut], is_shared: bool) -> list[ReadinessCheck]:
