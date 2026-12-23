@@ -9,7 +9,7 @@
     "suffixes": [".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".ps1", ".sh"],
     "config_suffixes": [".json", ".toml", ".yaml", ".yml"],
     "folders": ["server/", "web/", "clients/", "scripts/", ".claude/hooks/", "contracts/", "evals/", "deploy/"],
-    "skip_folders": [".git", "node_modules", ".venv", "dist", "build", "__pycache__", "mockups", "test-output", "data", "storybook-static", "playwright-report"],
+    "skip_folders": ["node_modules", "mockups"],
     "generated": ["web/src/api/api-types.ts"]
   },
   "guard": {
@@ -70,6 +70,7 @@
     ],
     "what is written into other projects": [
       "scripts/harness_export.py",
+      "scripts/harness_fit.py",
       "scripts/harness_template/"
     ]
   },

@@ -55,3 +55,4 @@ The old commit, the same model, one fresh agent each, no access to anything late
 | 2026-12-23 | I19 | grew with every step added to `check.py` | Nobody measured it | G |
 | 2026-12-23 | I20 | "narrow widths" not verified, journal of 2026-12-17 11:17 | A register of open points | G |
 | 2026-12-23 | OP-1 to OP-5, OP-9 to OP-11 | plan 001, ADR 0020 | Design review, review of the change | A, C, D, F |
+| 2026-12-23 | The exported harness is red, or writes a document twice, in a project with a past (23 findings, three of them blockers) | `a3e007e`, ADR 0029 | A trial in a copy of a real project; a review with 24 sample projects | B |

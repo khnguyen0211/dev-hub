@@ -19,7 +19,7 @@ the first deploy scripts had to reread two of them, and none asked what remains 
 2. **`scripts/harness_export.py`** writes them (`--set small` or `full`), remembers what it brought in `.claude/harness-files.json`, updates
    on a second run only what nobody changed there, and never replaces a file of the project.
 3. **A machine keeps it so.** `test_harness_export.py` looks for words of this project in what is exported and for named files that do not
-   come along; `check.py --full` exports into an empty repository, runs the checks there and lets the gate refuse and merge.
+   come along; `check.py --full` exports into another repository, runs the checks there and lets the gate refuse and merge.
 4. **Lenses for any product.** Nine instead of seven: "Halfway" and "Surroundings" are new, "Life", "Growth" and "Real input" are worded
    for anything that lasts, grows or measures. The attacker names the three that weigh most. Rules say what to leave, when to stop, and
    that a shown finding is never talked down.
@@ -32,8 +32,13 @@ the first deploy scripts had to reread two of them, and none asked what remains 
 - A shared file must stay free of this project's words; the test says so at once.
 - `check.py --full` takes about a minute longer in its harness lane, next to the slower server lane.
 - The review of this change tried the export on projects that had files of their own; what it found is built in (own `settings.json` or hooks
-  folder without the guard is red, files that were too large before may only shrink, other encodings are left alone).
-- The machine proof is in an empty repository only. The first real project will find more.
+  folder without the guard is red, files that were too large before may not grow, other encodings are left alone).
+- The first trial, in a copy of a real project (2026-12-23), was red for what that project had before: a plan with another name, large files,
+  documents that were started a second time. A review with 24 sample projects then found the same in other places. Two causes:
+  the checks of form judged every file instead of what is written since the harness came, and the disk was asked which files belong to the
+  project instead of git. Now `older_files` and `git ls-files`; the samples are tests, and the machine proof also runs in a repository with
+  a past.
+- One package of a monorepo is refused for the full set: git hooks and the gate work for a whole repository.
 - Undo: delete the script, its template folder, its test and the step; the configuration stays useful by itself.
 
 ## Alternatives considered

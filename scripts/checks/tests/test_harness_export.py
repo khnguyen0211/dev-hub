@@ -41,8 +41,8 @@ class ExportTest(unittest.TestCase):
             for name in re.findall(r"`((?:docs|scripts|\.claude|\.githooks)/[\w./-]+\.(?:md|py|json))`", path.read_text(encoding="utf-8")):
                 if not (self.root / name).exists():
                     missing.add(name)
-        # The exporter stays where the harness comes from; settings.local.json is each person's own.
-        self.assertEqual(missing - {"scripts/harness_export.py", "scripts/checks/harness_rehearsal.py"}, set())
+        # The exporter and its parts stay where the harness comes from.
+        self.assertEqual(missing - {"scripts/harness_export.py", "scripts/harness_fit.py", "scripts/checks/harness_rehearsal.py"}, set())
 
     def test_what_the_project_has_is_kept_and_a_second_run_updates_only_what_nobody_changed(self) -> None:
         self.write("CLAUDE.md", "mine")
@@ -84,12 +84,6 @@ class ExportTest(unittest.TestCase):
         done = he.export(self.root, "x")
         self.assertEqual((done["removed there"], done["new"]), ([".claude/skills/recover/SKILL.md"], []))
         self.assertFalse((self.root / ".claude" / "skills" / "recover" / "SKILL.md").exists())
-
-    def test_an_existing_project_is_told_what_to_join_by_hand(self) -> None:
-        self.assertEqual(len(he.by_hand(self.root)), 2)
-        self.write(".claude/settings.json", "{}")
-        he.export(self.root, "x")
-        self.assertEqual([note.split(" ")[0] for note in he.by_hand(self.root)], [".claude/settings.json"])
 
     def test_it_never_writes_into_its_own_repository_or_a_folder_that_is_not_there(self) -> None:
         with mock.patch.object(he, "export") as export, contextlib.redirect_stdout(io.StringIO()):

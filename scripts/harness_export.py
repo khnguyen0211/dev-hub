@@ -5,7 +5,7 @@
 Shared files are the same in every project. The export remembers them with their content in `.claude/harness-files.json` of the
 other repository, so a second run replaces the ones nobody changed there and only names the others. Starter files
 (`scripts/harness_template/*.tmpl`, and the ones below) are written when they are missing and then belong to the project.
-It runs no git command and deletes nothing. Python 3.10 or newer, standard library only.
+It changes nothing in git and deletes nothing. Python 3.10 or newer, standard library only.
 """
 
 from __future__ import annotations
@@ -23,8 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from checks.console import use_utf8_console  # noqa: E402
+from checks.harness_checks import git_top  # noqa: E402
+from checks.harness_config import FILE, check_config  # noqa: E402
+from harness_fit import by_hand, in_any_case, point_to_own_documents, remember_the_past, with_a_form  # noqa: E402
 
-RUNNER = ".claude/hooks/guard.py"
 TEMPLATES = "scripts/harness_template"
 RECORD = ".claude/harness-files.json"
 SMALL = (".claude/skills/attack/SKILL.md", ".claude/agents/reviewer.md")
@@ -95,12 +97,12 @@ def _write(path: Path, text: str) -> None:
 
 def _write_shared(target: Path, paths: tuple[str, ...], brought: dict[str, str], done: dict[str, list[str]]) -> None:
     for path in paths:
-        text, place = _text(ROOT / path), target / path
+        text, place = _text(ROOT / path), in_any_case(target, path)
         there = _there(place)
         if there is None and path in brought:
             done["removed there"].append(path)
         elif there is not None and there != text and _mark(there) != brought.get(path):
-            done["kept"].append(path)
+            done["kept"].append(place.relative_to(target).as_posix())
         else:
             done["new" if there is None else "same" if there == text else "updated"].append(path)
             _write(place, text)
@@ -109,45 +111,56 @@ def _write_shared(target: Path, paths: tuple[str, ...], brought: dict[str, str],
             brought[path] = _mark(text)
 
 
+def _write_starters(target: Path, starters: dict[str, str], known: dict[str, str], done: dict[str, list[str]]) -> None:
+    """`known`: what an earlier run did with a starter, `written` or `kept`. The project owns them since, so their changes are no news."""
+    for path, text in starters.items():
+        place = in_any_case(target, path)
+        there = _there(place)
+        if there is None and known.get(path) == "written":
+            done["removed there"].append(path)
+        elif there is None:
+            done["new"].append(path)
+            _write(place, text)
+            known[path] = "written"
+        elif there == text:
+            done["same"].append(path)
+        elif path not in known:
+            done["kept"].append(place.relative_to(target).as_posix())
+        known.setdefault(path, "kept")
+
+
 def export(target: Path, name: str, which: str = "full") -> dict[str, list[str]]:
-    """Writes the set and returns what happened: new, updated, same, kept (another content was there), removed there."""
+    """Writes the set and returns what happened: new, updated, same, kept (another content was there), removed there. `found`: lines
+    about what the project had, now written into its starter files."""
     record = target / RECORD
-    brought: dict[str, str] = json.loads(_text(record))["shared"] if record.is_file() else {}
-    done: dict[str, list[str]] = {"new": [], "updated": [], "same": [], "kept": [], "removed there": []}
-    first = not brought
+    old = json.loads(_text(record)) if record.is_file() else {}
+    brought, known = dict(old.get("shared", {})), dict(old.get("starters", {}))
+    done: dict[str, list[str]] = {"new": [], "updated": [], "same": [], "kept": [], "removed there": [], "found": []}
+    before = with_a_form(target)
+    documents, notes = point_to_own_documents(target, starters(name))
+    configured = (target / FILE).is_file()
     try:
         _write_shared(target, SHARED if which == "full" else SMALL, brought, done)
+        _write_starters(target, {p: text for p, text in documents.items() if (which == "full" or p in SMALL_STARTERS)
+                                  and (configured or p != FILE)}, known, done)
+        if which == "full":
+            known.setdefault(FILE, "written")
     finally:  # what was written is remembered even when a later file fails, else the next run takes it for the project's own
         about = "Files of the shared harness and the content they came with. Written by scripts/harness_export.py of the project it comes from."
-        _write(record, json.dumps({"about": about, "shared": dict(sorted(brought.items()))}, indent=1) + "\n")
-    for path, text in starters(name).items():
-        if which == "small" and path not in SMALL_STARTERS:
-            continue
-        there = _there(target / path)
-        if there is None:
-            _write(target / path, text)
-        done["new" if there is None else "same" if there == text else "kept"].append(path)
-    if not first:  # a second run: the starters are the project's own by now, their changes are no news
-        done["kept"] = [path for path in done["kept"] if path in SHARED]
+        _write(record, json.dumps({"about": about, "shared": dict(sorted(brought.items())), "starters": dict(sorted(known.items()))}, indent=1) + "\n")
+    done["found"] = [note for note in notes if note.split(" ")[0] in done["new"]]
+    if which == "full" and not configured:  # also when it was deleted: nothing works without it, and that is how to look again
+        done["new"].append(FILE)
+        done["found"] += remember_the_past(target, before, documents[FILE])
     return done
-
-
-def by_hand(target: Path) -> list[str]:
-    """What this project needs because it has files of its own; found by looking, not a list to read every time."""
-    notes = []
-    if RUNNER not in (_there(target / ".claude" / "settings.json") or ""):
-        notes.append(".claude/settings.json is the project's own: add the hooks and deny rules of this repository's file, or nothing guards")
-    if "__pycache__" not in (_there(target / ".gitignore") or ""):
-        notes.append(".gitignore: add __pycache__/ and .claude/settings.local.json, or the gate never finds a clean work tree")
-    return notes
 
 
 NEXT = """
 Next, in {target}:
   1. git config core.hooksPath .githooks      (the project has its own git hooks already: call .githooks/pre-push from them instead)
      git add --chmod=+x .githooks/pre-push    (a copy made on Windows has no execute bit, and git then skips the hook)
-  2. .claude/harness.json: first of all the risky paths; the branches and code folders; the commands the guard asks about; files that are
-     too large today go into code.known_large as "path": lines, and may then only shrink
+  2. .claude/harness.json: first of all the risky paths; the branches and code folders; the commands the guard asks about;
+     build output that is committed: into code.generated or code.skip_folders
   3. scripts/checks/code_checks.py: the project's own checks. CLAUDE.md: every line with `>`
   4. python scripts/check.py, then commit; the work branch exists: git branch develop
   5. In Claude Code: /attack whole; its first row goes into docs/reviews.md
@@ -165,15 +178,22 @@ def main(arguments: list[str] | None = None) -> int:
     if not target.is_dir() or target == ROOT or ROOT in target.parents:
         print(f"{target} must be an existing folder outside this repository")
         return 2
-    for what, paths in export(target, args.name, args.which).items():
+    if args.which == "full" and (top := git_top(target)) is not None and not top.samefile(target):
+        print(f"{target} is a folder of the repository {top}: hooks and the gate work for a whole repository. Export there, or use --set small")
+        return 2
+    done = export(target, args.name, args.which)
+    found = done.pop("found")
+    for what, paths in done.items():
         if paths:
             print(f"{what} ({len(paths)})" + ("" if what == "same" else ": " + ", ".join(sorted(paths))))
     if args.which == "full":
         print(NEXT.format(target=target))
-        for note in by_hand(target):
+        for note in [*by_hand(target, [*SHARED, *starters(args.name)]), *check_config(target)]:
             print(f"  ! {note}")
         if shutil.which("python") is None:
             print("There is no `python` on the PATH here: put the right command into .claude/settings.json, or the guard blocks every call.")
+    if found:
+        print("\nFound here and written into the starter files; look whether it is right:\n" + "\n".join(f"  - {note}" for note in found))
     return 0
 
 

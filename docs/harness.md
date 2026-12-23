@@ -87,7 +87,7 @@ What earlier defects taught:
 ## 7. Taking the harness to another project
 
 `python scripts/harness_export.py <folder of the other repository> --name <project>` (in the repository the harness comes from; standard
-library only). Python 3.10 or newer there. It runs no git command and never replaces
+library only). Python 3.10 or newer there. It changes nothing in git and never replaces
 a file that the project wrote or changed.
 
 | Set | For | What |
@@ -110,5 +110,13 @@ After it, in this order: what it prints (git hook, execute bit, files to join by
 open access or break a client; the project's own checks in `code_checks.py`; `CLAUDE.md`; then `/attack whole` with its findings in
 `docs/open-points.md` and the first `whole` row in `docs/reviews.md`. Path rules, folder `CLAUDE.md` files and plans follow when the work needs them.
 
-`scripts/checks/harness_rehearsal.py` proves it on every `check.py --full`: it exports into an empty repository, runs `check.py` there, and
-lets the gate refuse a risky commit and merge after its review.
+A project that has been there for a while keeps what it has: the rules hold for what is written from now on. At the first run
+`scripts/harness_fit.py` writes into `harness.json` what stands there in another form (`older_files`: plans, decisions, journal entries, rules,
+skills, agents; no longer checked), the files above the size limit (`known_large`, may not grow past that size) and the ones a tool writes
+(`generated`); a starter document about something the project already describes becomes a pointer to that document. The run prints each of
+them: look whether it is right. To look again, after a merge of older work for example, delete `harness.json`, run the export and fill in your own
+entries. A new plan goes directly into `plans/`; a folder of older plans is not looked into. What belongs to the project
+is what git lists, so ignored files never count. The harness is for a whole repository: for one folder of a larger one there is `--set small`.
+
+`scripts/checks/harness_rehearsal.py` proves it on every `check.py --full`: it exports into an empty repository and into one with a past, runs
+`check.py` there, and lets the gate refuse a risky commit and merge after its review.

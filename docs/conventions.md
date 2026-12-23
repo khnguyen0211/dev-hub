@@ -36,7 +36,7 @@ Rules for code and tests. Tool versions are in `server/pyproject.toml` and `web/
 ## Tests
 
 - A test name says the behaviour: `test_upload_rejects_file_over_limit`.
-- **The bar** for new behaviour, and what a bug fix starts with: `docs/workflow.md` section 4.
+- **The bar** for new behaviour, and the way of an issue from evidence to proof: `docs/workflow.md` section 4.
 - Unit tests have no I/O; integration tests run against a real Postgres (in Docker), never a mock database.
 - What the levels of `docs/workflow.md` section 4 are here:
 

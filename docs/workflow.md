@@ -81,12 +81,28 @@ there is more; exactly the stated limit and just over it; the same command again
 second user and a second device; what happens to old records and other holders of them; stopped halfway and started again. Input comes
 from the program that really writes it (its encoding, line ends, units and words), rebuilt without customer data.
 
-- A bug fix starts with a failing test, and a row in `docs/escapes.md` when the bug was in a closed step.
 - Every test is independent and leaves no state behind.
 - A test that fixes a surprising behaviour in place is a question for the owner, not a proof that it is right.
 
 Only long load runs are their own plan, and then a row in `docs/open-points.md` with a due date. A flaky test is fixed or quarantined with a plan item, never retried
 until green.
+
+### An issue: from evidence to proof
+
+For every bug, finding, open point or complaint, whoever names it. No step is skipped, and the report shows each one.
+
+1. **Evidence.** Reproduce it: the command or steps, what came out, and what should have come out by which document, contract or owner's
+   word. Without that it is a suspicion: call it one, look further or write it down as not shown, and change no code for it. A suspicion
+   that the evidence refutes is dropped and said so.
+2. **Root cause.** Why it happens, shown in the code or by a run, not guessed; why no test or review saw it; and where else the same cause
+   works. A fix that starts before this is a patch on a symptom.
+3. **Fix the cause**, in every place it reaches. First a test that fails for this reason. No special case for the example that was reported.
+4. **Verify the fix.** The steps of 1 again, now with the right result; the new test green, and red without the fix.
+5. **Verify the surroundings.** List who uses what was changed (callers, clients, stored data, documents, other projects), and run the
+   checks that cover them. Then the levels of the table above. A new problem found here starts again at 1.
+
+The report: evidence, cause, what changed, proof, what was checked around it, what was not. A bug of a closed step also gets its row in
+`docs/escapes.md`.
 
 ## 5. Self-review before "done"
 

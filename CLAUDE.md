@@ -22,6 +22,7 @@ prints at the start of every session and after every compaction.
 | Write code or tests | `docs/conventions.md` and the `CLAUDE.md` of the code folder |
 | Understand why something is the way it is | `docs/decisions/` (ADRs, newest last) |
 | Change the harness itself (rules, skills, hooks) | `docs/harness.md` |
+| Fix a bug or judge a finding | `docs/workflow.md` section 4, "An issue: from evidence to proof" |
 | Find a bug in a closed step, or leave one open | `docs/escapes.md`, `docs/open-points.md` |
 
 ## Rules that never break
@@ -83,8 +84,8 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 ## Definition of done
 
 1. `python scripts/check.py` is green (fast checks; `--full` before a plan step is closed) and you show it.
-2. New behaviour has tests at the bar of `docs/workflow.md` section 4 (also past one page, at the limit, after a lost answer, with real input). A bug gets a
-   failing test first. Never weaken a test, threshold or timeout to get green.
+2. New behaviour has tests at the bar of `docs/workflow.md` section 4 (also past one page, at the limit, after a lost answer, with real input). An issue goes
+   from evidence through its root cause to a proof (same section); no fix for a suspicion. Never weaken a test, threshold or timeout to get green.
 3. An MCP tool changed → snapshot updated, and the scenario evals that use it pass (`/scenario-eval`).
 4. A screen changed → checked in a real browser against the mockup, screenshots looked at.
 5. Docs changed in the same commit: the plan's `tasks.md` evidence, `docs/architecture.md`, an ADR when a

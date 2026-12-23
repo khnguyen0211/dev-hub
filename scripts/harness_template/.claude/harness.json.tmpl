@@ -9,15 +9,16 @@
     "suffixes": [".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".go", ".rs", ".java", ".kt", ".cs", ".c", ".h", ".cpp", ".hpp", ".swift", ".rb", ".php", ".ps1", ".sh"],
     "config_suffixes": [".json", ".toml", ".yaml", ".yml"],
     "folders": ["scripts/", ".claude/hooks/"],
-    "skip_folders": [".git", "node_modules", ".venv", "venv", "vendor", "dist", "build", "target", "bin", "obj", "__pycache__", "data"],
-    "generated": []
+    "skip_folders": ["node_modules", "vendor", "third_party"],
+    "generated": [],
+    "known_large": {}
   },
   "guard": {
     "about": "Regular expressions of commands the guard asks about, besides other machines (ssh, scp, a remote docker). Take out what is disposable here.",
     "ask_commands": [
-      "\\bdocker\\s+compose\\s.*\\bdown\\b.*\\s(-v|--volumes)\\b", "\\bdocker\\s+volume\\s+(rm|prune)\\b",
+      "\\bdocker[\\s-]compose\\s.*\\bdown\\b.*\\s(-v|--volumes)\\b", "\\bdocker\\s+volume\\s+(rm|prune)\\b",
       "\\b(drop|truncate)\\s+(table|database|schema)\\b", "\\bkubectl\\s.*\\b(delete|apply|scale|drain)\\b",
-      "\\bhelm\\s+(uninstall|upgrade)\\b", "\\bterraform\\s+(apply|destroy)\\b", "\\b(aws|gcloud|az)\\s.*\\b(rm|rb|delete|terminate)"
+      "\\bhelm\\s+(uninstall|upgrade)\\b", "\\bterraform\\s.*\\b(apply|destroy)\\b", "\\b(aws|gcloud|az)\\s.*\\b(rm|rb|delete|terminate)"
     ]
   },
   "lanes": {},
@@ -41,6 +42,7 @@
       ".githooks/"
     ]
   },
+  "older_files": [],
   "promises_from_plan": 1,
   "open_points_from_journal": "{today}"
 }

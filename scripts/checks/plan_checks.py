@@ -12,12 +12,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from checks.harness_config import config
+from checks.harness_config import config, read
 from checks.ledger_checks import rows
 
 CHECKED_STATUSES = ("In progress", "Waiting for owner check", "Done")
-# `tests/`, `test_x.py`, `x.test.ts`, `x_test.go`, `XTest.java`; not `latest.py`.
-TEST_FILE = re.compile(r"(?:^|[/._-])(?:tests?|specs?|e2e|bench(?:marks?)?)(?:[/._-]|$)|(?:Tests?|Spec)\.\w+$")
+# `tests/`, `test_x.py`, `x.test.ts`, `x_test.go`, `XTest.java`, `Shop.Tests/Cap.cs`; not `latest.py`.
+TEST_FILE = re.compile(r"(?:^|[/._-])(?:tests?|specs?|e2e|bench(?:marks?)?)(?:[/._-]|$)|(?:Tests?|Specs?)(?:/|\.\w+$)")
 COMMENT = re.compile(r"\s*(?:#|//|\*|--)")
 PROMISES = re.compile(r"^## D\d+\. Promises\b.*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
 
@@ -44,9 +44,9 @@ def recorded(plan: Path) -> set[str]:
     """Backticked tokens where a deviation counts as written down: tasks.md §3 (up to the next heading) and
     every `Changed:` note (to the next blank line) of tech-design.md. A path counts when its full path or its
     file name is one of these tokens exactly."""
-    tasks = (plan / "tasks.md").read_text(encoding="utf-8")
+    tasks = read(plan / "tasks.md")
     decided = re.search(r"^## 3\..*?(?=^## |\Z)", tasks, re.DOTALL | re.MULTILINE)
-    design = (plan / "tech-design.md").read_text(encoding="utf-8")
+    design = read(plan / "tech-design.md")
     changed = re.findall(r"Changed:.*?(?:\n\s*\n|\Z)", design, re.DOTALL)
     text = (decided.group(0) if decided else "") + "\n".join(changed)
     return {p for span in re.findall(r"`([^`]+)`", text) for p in expand(span)}
@@ -57,7 +57,7 @@ def check_plan_files(root: Path, plan: Path, status: str) -> list[str]:
         return []
     written = recorded(plan)
     problems = []
-    for line in (plan / "tasks.md").read_text(encoding="utf-8").splitlines():
+    for line in read(plan / "tasks.md").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if not re.match(r"^T\d+$", cells[0]):
             continue
@@ -92,7 +92,7 @@ def _proof_exists(root: Path, proof: str) -> bool:
         if not path.is_file() or (file.strip().endswith(suffixes) and not TEST_FILE.search(file)):
             return False
         code = file.strip().endswith(suffixes)
-        lines = [line for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if not (code and COMMENT.match(line))]
+        lines = [line for line in read(path).splitlines() if not (code and COMMENT.match(line))]
         if not re.search(rf"(?<!\w){re.escape(name.strip())}(?!\w)", "\n".join(lines)):
             return False
     return bool(named)
@@ -104,7 +104,7 @@ def check_promises(root: Path, plan: Path, status: str) -> list[str]:
     """
     if int(plan.name[:3]) < config(root)["promises_from_plan"] or status in ("Draft", "Dropped"):
         return []
-    section = PROMISES.search((plan / "tech-design.md").read_text(encoding="utf-8"))
+    section = PROMISES.search(read(plan / "tech-design.md"))
     text = section.group(0) if section else ""
     found = rows(text)
     if not found and re.search(r"^None: \S", text, re.MULTILINE):

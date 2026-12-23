@@ -16,6 +16,9 @@ _SENTENCE = rf"(?-i:(?:Not (?:yet )?{_STATES}|Un(?:verified|tested))\b)"
 # At the start of a line (after a bullet, a number, a heading, bold), or a new sentence, or `…; not verified: x`.
 NOTE = re.compile(rf"^\s*(?:[-*+]\s+|\d+[.)]\s+|#+\s+)?(?:\[[ x]\]\s+)?[*_]*(?P<a>{_WORDS})"
                   rf"|(?:(?<=[.;,!?)*_`—–])\s+|(?<=\())[*_]*(?P<b>{_SENTENCE}|{_WORDS}[^.:;]*:)", re.IGNORECASE)
+# The words after what they are about: `iPhone: not verified.`, `a phone (not verified)`, a cell of a table. Then the line is the item.
+AFTER = re.compile(rf"(?:[:|(]|\s[–—-])\s*[*_]*{_WORDS}[*_]*\s*(?=[.,;)|]|$)", re.IGNORECASE)
+_TABLE_RULE = re.compile(r"^\s*\|[\s:|-]+$")
 # What a pair of quotes or backticks holds is an example. A lone `"` after a number is an inch.
 _QUOTED = re.compile(r"""(?<![\w"])"[^"]*"(?!\w)|`[^`]*`""")
 _ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
@@ -65,9 +68,14 @@ def not_verified_items(text: str) -> list[str]:
     for number, line in enumerate(lines):
         plain = _QUOTED.sub(lambda quoted: "x" * len(quoted.group(0)), line)
         starts = [m.start("a") if m.group("a") else m.start("b") for m in NOTE.finditer(plain)]
+        own = _ITEM.match(line)
+        header = number + 1 < len(lines) and _TABLE_RULE.match(lines[number + 1])
+        if AFTER.search(plain[:starts[0]] if starts else plain) and not header:
+            item = _ITEM.sub("", line[:starts[0]] if starts else line).strip()
+            more = [] if starts or line.lstrip().startswith("|") else _below(lines[number + 1:], False, len(own.group(1)) if own else -1, True)[0]
+            found.append(" ".join([item, *more]))
         if not starts:
             continue
-        own = _ITEM.match(line)
         notes = [line[start:end] for start, end in zip(starts, [*starts[1:], len(line)], strict=True)]
         heading = line.startswith("#")
         listed = bool(_parts(notes[-1]))

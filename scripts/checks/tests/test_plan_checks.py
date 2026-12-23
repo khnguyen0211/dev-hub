@@ -88,5 +88,15 @@ class PlanFilesTest(unittest.TestCase):
             self.assertEqual(pc.check_plan_files(Path(tmp), plan, "Approved"), [])
 
 
+
+class TestFileTest(unittest.TestCase):
+    def test_every_usual_place_of_a_test_counts_and_a_name_that_only_sounds_like_it_does_not(self):
+        for path in ("server/tests/a.py", "src/test_a.py", "web/a.test.ts", "a_test.go", "src/ATest.java", "src/Shop.Tests/CapShould.cs",
+                     "Tests/Unit/Cap.cs", "Shop.IntegrationTests/Cap.cs", "src/ShopTests/CapCases.swift"):
+            self.assertTrue(pc.TEST_FILE.search(path), path)
+        for path in ("app/latest.py", "app/Contests.cs", "contests/a.py", "app/inspect.py"):
+            self.assertFalse(pc.TEST_FILE.search(path), path)
+
+
 if __name__ == "__main__":
     unittest.main()

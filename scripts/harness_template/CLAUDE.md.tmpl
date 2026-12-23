@@ -15,6 +15,7 @@ prints at the start of every session and after every compaction.
 | Write code or tests | `docs/conventions.md` |
 | Understand why something is the way it is | `docs/decisions/` (newest last) |
 | Change the harness itself (rules, skills, hooks) | `docs/harness.md` |
+| Fix a bug or judge a finding | `docs/workflow.md` section 4, "An issue: from evidence to proof" |
 | Find a bug in a closed step, or leave one open | `docs/escapes.md`, `docs/open-points.md` |
 
 ## Rules that never break
@@ -45,7 +46,8 @@ prints at the start of every session and after every compaction.
 ## Definition of done
 
 1. `python scripts/check.py` is green (`--full` before a plan step is closed) and you show it.
-2. New behaviour has tests at the bar of `docs/workflow.md` section 4. A bug gets a failing test first. Never weaken a test to get green.
+2. New behaviour has tests at the bar of `docs/workflow.md` section 4. An issue goes from evidence through its
+   root cause to a proof (same section); no fix for a suspicion. Never weaken a test to get green.
 3. Docs changed in the same commit. `/checkpoint` ran: `docs/STATE.md` says the new state, a journal entry exists, the commit is made.
 4. Report to the owner: what changed, how it was verified, what was not, open questions last.
 

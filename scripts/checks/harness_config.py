@@ -8,10 +8,25 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 FILE = ".claude/harness.json"
 LISTS = ("suffixes", "config_suffixes", "folders", "skip_folders", "generated")
+
+
+def git(root: Path, *args: str) -> tuple[int, str]:
+    """(exit code, output). A computer without git answers like a folder without a repository: every caller has to treat both."""
+    try:
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return 127, ""
+    return done.returncode, done.stdout.strip()
+
+
+def read(path: Path) -> str:
+    """A file from before the harness may have another encoding; that is no reason to stop a whole step."""
+    return path.read_text(encoding="utf-8", errors="replace")
 
 
 def config(root: Path) -> dict:
@@ -22,6 +37,13 @@ def branches(root: Path) -> tuple[str, str]:
     """(where work is committed, what is released). The same name twice: a project with one branch."""
     git = config(root)["git"]
     return git["work_branch"], git["release_branch"]
+
+
+def without_older(root: Path, problems: list[str]) -> list[str]:
+    """The rules of form hold for what is written since the harness came. `older_files` names what was there and is left as it is;
+    every problem starts with the path it is about."""
+    older = config(root).get("older_files", [])
+    return [p for p in problems if not any(p.startswith(path) and p[len(path):len(path) + 1] in (":", " ") for path in older)]
 
 
 def check_config(root: Path) -> list[str]:
@@ -42,6 +64,7 @@ def check_config(root: Path) -> list[str]:
         "promises_from_plan (a plan number)": type(found.get("promises_from_plan")) is int,
         "open_points_from_journal (the first characters of a journal name)": isinstance(found.get("open_points_from_journal"), str),
     }
+    wanted["older_files (a list of paths from before the harness), or without it"] = _texts(found.get("older_files", []))
     if isinstance(code, dict):
         wanted["code.folders and code.suffixes with at least one entry (else no change would ever be checked)"] = bool(
             code.get("folders") and code.get("suffixes"))
