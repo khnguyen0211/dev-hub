@@ -19,7 +19,7 @@ approves each command.
 | T6 | The rule for `/` and its variable | `deploy/Caddyfile`, `compose.yaml`, `.env.example` | D8 | `caddy validate` in the proxy image | [x] | "Valid configuration" |
 | T7 | Scenario S25, the stack of e2e runs with `on`, one run over HTTP/2 with TLS | `scripts/e2e_support/scenarios_landing.py`, `scripts/e2e.py` | D9 | `python scripts/e2e.py` green, S25 in the list | [x] | GREEN, S1 to S25 and the UI check; HTTP/2 with TLS by hand: none → landing, one cookie, cookies in pieces → app, look-alike → landing |
 | T8 | Documents and the review of the change | `web/CLAUDE.md`, `deploy/CLAUDE.md`, `docs/architecture.md`, `docs/security.md`, `CLAUDE.md`, `docs/reviews.md` | D6, D8 | `check.py --full` and `e2e.py` green, `reviewer` without a blocker | [x] | `reviewer`: no blocker, 9 findings settled (§3); `check.py --full` and `e2e.py` GREEN on `c9ac9e4` |
-| T9 | Production: push (owner), `DEVHUB_LANDING=on` in `.env`, `sh scripts/prod/start.sh`, smoke test | `plans/011-landing-page/tasks.md` | D8 | `python scripts/smoke_prod.py https://dev-hub.cloud`, AC-4, AC-5 | [ ] | |
+| T9 | Production: push (owner), `DEVHUB_LANDING=on` in `.env`, `sh scripts/prod/start.sh`, smoke test | `plans/011-landing-page/tasks.md` | D8 | `python scripts/smoke_prod.py https://dev-hub.cloud`, AC-4, AC-5 | [x] | 2026-12-24 00:35: `7ebbf82` deployed by CI, landing on, smoke test GREEN; `/` is the page without a session cookie and the app with one, a missing asset is 404, real Chrome at 1522x698 and 390x844 without a console error. Left for the owner: AC-4 signed in, AC-5 one push |
 
 ## 2. Verification
 

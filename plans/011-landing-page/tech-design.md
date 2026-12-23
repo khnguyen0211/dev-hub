@@ -136,9 +136,9 @@ The rule for `deploy/Caddyfile`, before the handler of the web app:
 
 | Promise | What could make it false | Proof (`path::name of the test`; a measurement: `path::the words of its row`) |
 |---|---|---|
-| A signed-in user never gets the landing page at `/` | Cookie order, a cached answer, an ETag | `scripts/e2e_support/scenarios_landing.py::S25 landing page` |
-| Without the variable `/` is the app | An empty value, a wrong default | `scripts/e2e_support/scenarios_landing.py::S25 landing page` |
-| An image without the page falls back to the app | The rule does not look for the file | `scripts/e2e_support/scenarios_landing.py::S25 landing page` |
+| A signed-in user never gets the landing page at `/` | Cookie order, a cached answer, an ETag | `scripts/e2e_support/scenarios_landing.py::s25_landing_page` |
+| Without the variable `/` is the app | An empty value, a wrong default | `scripts/e2e_support/scenarios_landing.py::s25_landing_page` |
+| An image without the page falls back to the app | The rule does not look for the file | `scripts/e2e_support/scenarios_landing.py::s25_landing_page` |
 | All text is there without JavaScript and with reduced motion | A text hidden until a script shows it | `web/e2e/ui/landing.spec.ts::reads without motion` |
 | The page runs none of the app's code | An import across | `web/src/landing/landing.test.tsx::takes only styles from the app, never its scripts` |
 | At most 40 KB gzipped without fonts | New code | `web/e2e/ui/landing.spec.ts::stays light` |

@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-24 00:05 (the first push of 0.5.0 stopped at a red `check`; fixed, with a new text on the landing page; waits for the second push).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-24 00:45 (release 0.5.0 is in production and the landing page is on).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -10,13 +10,13 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 006** `plans/006-continuous-deploy/`: Waiting for owner check; T1–T17 done, deployed as `503f624`.
 **Plan 007** `plans/007-off-site-backups/`: Waiting for owner check; T1–T9 done, `backup-check` green on GitHub.
 **Plan 008** `plans/008-invitation-email/` (mail service + invitation e-mail, Resend; ADR 0023): Waiting for owner check; T1–T11 done, T12 (production) is the owner's.
-**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): Waiting for owner check: only AC-10 (one working day on production) is open. **In production since 2026-12-23 11:46 as `c0409a7`** (server 0.4.0, schema 0006, plugin 0.4.1), checked there read-only (`tasks.md` §3 T36).
-**Plan 011** `plans/011-landing-page/` (the landing page at `/`, off by default): built, reviewed, tested; T9 (production) follows the push.
+**Plan 009** `plans/009-fix-issues-and-technical-debt/` (20 known issues, a safety net, UI checks): Waiting for owner check: only AC-10 (one working day on production) is open. In production since 2026-12-23 (`c0409a7`), checked there read-only (`tasks.md` §3 T36).
+**Plan 011** `plans/011-landing-page/` (the landing page at `/`, off by default): Waiting for owner check: live since 2026-12-24 00:35; left are AC-4 (signed in) and AC-5 (one push).
 
 ## Now
-- **Release 0.5.0, not in production yet** (server, web and plugin; schema stays 0006): the landing page (`175569d`, `3b27999`) and the fixes of OP-9 to OP-11 (ADR 0030, 0031, 0032:
-  a used `client_key` repeats only the same call; a pull leaves out files that tools obey; builds and runs are deleted on the web only). Pushed as `af1245e` on 2026-12-23: `check` red
-  (contrast of one text on GitHub's machine), nothing deployed. Since then only the landing page changed (`tasks.md` §3); the upgrade rehearsal of `c9ac9e4` still holds.
+- **Release 0.5.0 is in production** as `7ebbf82` since 2026-12-24 (CI deploy; schema stays 0006): the landing page (`DEVHUB_LANDING=on` on the VPS) and the fixes of OP-9 to OP-11
+  (ADR 0030, 0031, 0032: a used `client_key` repeats only the same call; a pull leaves out files that tools obey; builds and runs are deleted on the web only).
+  Smoke test GREEN after the switch.
 - **DevHub brand** (ADR 0024): web and invitation e-mail; **no real mail client yet** (plan 008 T12). Not changed: server error prose, plugin `displayName`, the CLI sign-in page.
 - **Web (owner, 2026-12-21):** the menu and the web fixes are live and checked from 360×640 to 3840×2160, not on a real phone or tablet.
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox test, image build) green on a push
@@ -25,18 +25,16 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - Backups (ADR 0019): cron 19:30 UTC `scripts/prod/offsite_backup.sh run` → restic 0.19.1 to R2 `devhub-backups/prod` (encrypted, 7/4/6), status via forced
   command `backup-status` → `backup-check.yml` 02:00 UTC. Set up on prod 2026-12-19 (restore drilled).
 - Production: Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only; the agent reaches it with the owner's key), `devhub-fw` + ufw,
-  DNS at PA Việt Nam, Let's Encrypt via Caddy, R2 `devhub/prod/`. Runs **`c0409a7`, server 0.4.0** (CI deploy 2026-12-23 11:46).
+  DNS at PA Việt Nam, Let's Encrypt via Caddy, R2 `devhub/prod/`. Runs **`7ebbf82`, server 0.5.0**.
 - Repository: **public** `khnguyen0211/dev-hub`; ruleset on `main` (no force push, no deletion), Actions pinned by SHA. Git flow: `docs/workflow.md` §6 (`python scripts/to_main.py`,
   the owner pushes). `docs/developer-guide/` is not the agent's.
 - **Harness** (ADR 0028, 0029): risky changes are attacked before `main`; `.claude/harness.json` holds what is special here; `scripts/harness_export.py` takes the rest to another project, an existing one too (tried in copies of `video-optimization`, OP-18). Its hooks are off on this PC (`.claude/settings.local.json`). 
-- Plugin 0.4.1 on GitHub's `main`, devices on 0.3.0. This PC: MCP `dev-hub` → prod, `dev-hub-local` → :5173/mcp; hooks off. Dev: `scripts/dev/start.cmd` →
+- Plugin 0.5.0 on GitHub's `main`, devices on older ones. This PC: MCP `dev-hub` → prod, `dev-hub-local` → :5173/mcp; hooks off. Dev: `scripts/dev/start.cmd` →
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-0. Owner: `git push origin main develop`. CI tests and deploys it. Then the agent, with the owner's approval of 2026-12-23 (after this push only):
-   on the VPS `DEVHUB_LANDING=on` in `.env` (never print the file), `sh scripts/prod/start.sh`, `python scripts/smoke_prod.py https://dev-hub.cloud --commit <commit>`, `/` with and
-   without a session cookie, then plan 011 T9. Owner: look at the page on a real phone (OP-20); update the plugin to 0.5.0 on every device (older ones still write tools' files).
-   Agent: the export into the real `video-optimization`, once its open changes are committed.
+0. Owner, plan 011: open https://dev-hub.cloud signed in and on a real phone (OP-20), one push from a device; then plan 011 `Done`. Update the plugin to 0.5.0 on every device
+   (older ones still write tools' files). Agent: the export into the real `video-optimization`, once its open changes are committed.
 1. Owner, plan 009: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.

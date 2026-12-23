@@ -1,4 +1,4 @@
-**Status:** In progress — 2026-12-23 — approved by the owner (§9: "… mà triển khai"); T1 to T8 built and tested, T9 (production) is the owner's
+**Status:** Waiting for owner check — 2026-12-24 — approved by the owner (§9: "… mà triển khai"); T1 to T9 done, live since 2026-12-24; left: AC-4 and AC-5 by the owner
 
 # Plan 011: The landing page of dev-hub.cloud — Requirements
 
