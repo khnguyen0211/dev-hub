@@ -12,6 +12,14 @@
     "skip_folders": [".git", "node_modules", ".venv", "venv", "vendor", "dist", "build", "target", "bin", "obj", "__pycache__", "data"],
     "generated": []
   },
+  "guard": {
+    "about": "Regular expressions of commands the guard asks about, besides other machines (ssh, scp, a remote docker). Take out what is disposable here.",
+    "ask_commands": [
+      "\\bdocker\\s+compose\\s.*\\bdown\\b.*\\s(-v|--volumes)\\b", "\\bdocker\\s+volume\\s+(rm|prune)\\b",
+      "\\b(drop|truncate)\\s+(table|database|schema)\\b", "\\bkubectl\\s.*\\b(delete|apply|scale|drain)\\b",
+      "\\bhelm\\s+(uninstall|upgrade)\\b", "\\bterraform\\s+(apply|destroy)\\b", "\\b(aws|gcloud|az)\\s.*\\b(rm|rb|delete|terminate)"
+    ]
+  },
   "lanes": {},
   "risky": {
     "this gate": [
@@ -21,11 +29,15 @@
       "scripts/checks/harness_config.py",
       "scripts/checks/ledger_checks.py",
       "scripts/checks/plan_checks.py",
+      "scripts/checks/harness_checks.py",
+      "scripts/checks/journal_notes.py",
+      "scripts/checks/code_checks.py",
       ".claude/agents/reviewer.md",
       ".claude/skills/attack/",
       ".claude/settings.json",
       ".claude/hooks/guard.py",
       ".claude/hooks/guard_rules.py",
+      ".claude/hooks/hooklib.py",
       ".githooks/"
     ]
   },

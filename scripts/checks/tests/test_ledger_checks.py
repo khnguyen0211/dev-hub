@@ -14,7 +14,7 @@ from checks import plan_checks as pc
 CONFIG = {
     "git": {"work_branch": "develop", "release_branch": "main"},
     "code": {"max_lines": 300, "suffixes": [".py", ".ts"], "config_suffixes": [], "folders": ["server/"], "skip_folders": [], "generated": []},
-    "lanes": {}, "promises_from_plan": 10, "open_points_from_journal": "2026-12-23",
+    "guard": {"ask_commands": []}, "lanes": {}, "promises_from_plan": 10, "open_points_from_journal": "2026-12-23",
     "risky": {"data": ["server/migrations/", "server/app/*/models.py"], "gate": [".claude/harness.json"]},
 }
 POINTS = "Next number: OP-9\n\n| # | Since | What | If | Due |\n|---|---|---|---|---|\n"
@@ -71,7 +71,7 @@ class OpenPointsTest(Repo):
     def test_what_a_new_journal_did_not_verify_names_a_point_or_none(self) -> None:
         self.points()
         good = ("- Not verified: a phone (OP-4); a Mac (OP-5).\n", "- **Not verified:** none\n", "- Not verified: `none`.\n")
-        bad = ("- Not verified: a phone.\n", "- Not verified: a phone (OP-4); also a Mac, never tried.\n", "- Not verified: OP-99.\n",
+        bad = ("- Not verified: a phone.\n", "- Not verified: a phone (OP-4); also a Mac, never tried.\n", "- Not verified: OP-99.\n", "- Not verified: a phone (OP-9).\n",
                "- Not verified: none of the CLI paths ran on a Mac.\n")
         self.write("docs/journal/2026-12-01-0000-old.md", bad[0])
         for text, count in [(t, 0) for t in good] + [(t, 1) for t in bad]:
@@ -117,6 +117,17 @@ class ReviewTest(Repo):
         self.first = "abcdef1"
         self.reviewed()
         self.assertIn("not in the history", lc.unreviewed(self.root)[0])
+
+    def test_a_risky_path_that_moved_or_left_the_list_still_counts_for_the_commits_before(self) -> None:
+        self.reviewed()
+        changed = self.commit("server/migrations/versions/0009.py")
+        self.write(".claude/harness.json", json.dumps({**CONFIG, "risky": {"data": ["backend/"]}}))
+        self.git("mv", "server/migrations", "backend")
+        self.commit("docs/a.md")
+        self.assertEqual([line.split()[0] for line in lc.unreviewed(self.root)][-1], changed)
+        self.commit(".claude/harness.json", "broken in between")
+        self.commit(".claude/harness.json", json.dumps({**CONFIG, "risky": {"data": ["backend/"]}}))
+        self.assertIn(changed, [line.split()[0] for line in lc.unreviewed(self.root)])
 
     def test_a_row_says_what_it_covers_in_the_way_of_its_kind(self) -> None:
         self.reviewed("`plans/010-x` | design", "`abcdef1..abcdef2` | waived")
@@ -175,6 +186,7 @@ class PromisesTest(Repo):
     def test_a_new_plan_needs_the_table_an_old_one_and_a_draft_do_not(self) -> None:
         self.assertEqual(self.promises("009-x", "", "Approved"), [])
         self.assertEqual(self.promises("010-x", "", "Draft"), [])
+        self.assertEqual(self.promises("010-x", "", "Dropped"), [])
         self.assertEqual(len(self.promises("010-x", "", "Waiting for approval")), 1)
         self.assertEqual(self.promises("010-x", "\nNone: only texts change.\n", "Waiting for approval"), [])
 
@@ -196,9 +208,11 @@ class PromisesTest(Repo):
         self.write("server/app/cap.py", "def cap(): ...")
         self.write("web/src/cap.test.ts", 'it("stops at the limit", () => {});')
         self.write("docs/measured.md", "| 1 MB of words | 12 ms |")
-        self.write("server/tests/test_cap.py", "def test_cap_twice(): ...")
+        self.write("server/tests/test_cap.py", "def test_cap_twice(): ...\n# TODO test_gone is missing\n")
+        self.write("server/app/latest.py", "LIMIT = 1")
         for proof, good in (("`web/src/cap.test.ts::stops at the limit`", True), ("`docs/measured.md::1 MB of words`", True),
-                            ("`docs/measured.md`", False), ("`server/app/cap.py::cap`", False), ("tried by hand", False),
+                            ("`docs/measured.md`", False), ("`server/app/latest.py::LIMIT`", False), ("`server/tests/test_cap.py::test_gone`", False),
+                            ("`server/app/cap.py::cap`", False), ("tried by hand", False),
                             ("`server/tests/test_cap.py::test_cap`", False), ("`web/src/cap.test.ts::stops at the limit`, `a.md::b`", False)):
             found = self.promises("010-x", f"| capped | words | {proof} |\n", "Done")
             self.assertEqual(found == [], good, proof)

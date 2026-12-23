@@ -89,6 +89,12 @@ class ToMainTest(Repo):
         self.assertEqual(code, 1)
         self.assertIn("OP-1: needs the 5 columns", out)
 
+    def test_every_register_and_the_risky_paths_are_asked(self) -> None:
+        self.write("docs/reviews.md", REVIEWS + "| 2026-12-23 | everything | whole | r | nothing |\n")
+        self.assertIn("docs/reviews.md 2026-12-23: covers", self.run_main("--look")[1])
+        self.write(".claude/harness.json", json.dumps({**CONFIG, "risky": {"data": ["gone/"]}}))
+        self.assertIn("gone/ matches no file", self.run_main("--look")[1])
+
     def test_a_number_reused_since_the_release_is_refused(self) -> None:
         self.write("docs/open-points.md", POINTS + "| OP-3 | d | a | b | accepted |\n")
         self.git("add", "-A")
@@ -98,8 +104,10 @@ class ToMainTest(Repo):
     def test_one_branch_for_both_is_asked_and_not_merged(self) -> None:
         self.git("checkout", "-q", "main")
         self.git("merge", "-q", "develop")
-        self.commit(".claude/harness.json", json.dumps({**CONFIG, "git": {"work_branch": "main", "release_branch": "main"}, "risky": {
+        now = self.commit(".claude/harness.json", json.dumps({**CONFIG, "git": {"work_branch": "main", "release_branch": "main"}, "risky": {
             "data": ["server/migrations/"]}}))
+        self.assertIn("not reviewed", self.run_main()[1])  # taking the gate out of its own list is a change to the gate
+        self.commit("docs/reviews.md", REVIEWS + f"| 2026-12-24 | `{now}` | whole | r | nothing |\n")
         code, out = self.run_main()
         self.assertEqual((code, out), (0, "main is ready. The owner pushes.\n"))
 

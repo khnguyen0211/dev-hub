@@ -7,6 +7,7 @@ Here a missing key is an error with its name, because a check that falls back in
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 FILE = ".claude/harness.json"
@@ -41,8 +42,22 @@ def check_config(root: Path) -> list[str]:
         "promises_from_plan (a plan number)": type(found.get("promises_from_plan")) is int,
         "open_points_from_journal (the first characters of a journal name)": isinstance(found.get("open_points_from_journal"), str),
     }
+    if isinstance(code, dict):
+        wanted["code.folders and code.suffixes with at least one entry (else no change would ever be checked)"] = bool(
+            code.get("folders") and code.get("suffixes"))
+        large = code.get("known_large", {})
+        wanted["code.known_large as {path: lines}, or without it"] = isinstance(large, dict) and all(type(n) is int for n in large.values())
+    asks = (found.get("guard") or {}).get("ask_commands") if isinstance(found.get("guard"), dict) else None
+    wanted["guard.ask_commands (a list of regular expressions, [] for none)"] = isinstance(asks, list) and all(map(_expression, asks))
     wanted |= {f"code.{key} (a list of texts)": isinstance(code, dict) and _texts(code.get(key)) for key in LISTS}
     return [f"{FILE} needs {what}" for what, good in wanted.items() if not good]
+
+
+def _expression(value: object) -> bool:
+    try:
+        return isinstance(value, str) and bool(value) and bool(re.compile(value))
+    except re.error:
+        return False
 
 
 def _texts(value: object) -> bool:

@@ -27,6 +27,9 @@ The old commit, the same model, one fresh agent each, no access to anything late
 | The delete and move change (`cfd7a7f`, had no review) | 15 findings; not I2 ("recorded in the ADR"), not I3 | 17 findings; I2 first, as a blocker; I3 third |
 | The design of plan 001 (`d5126c4`, was reviewed by its author only) | I1, I7; parts of I4, I5 | I1, I6, I7, I10; parts of I4, I5, I16 |
 | The delete and move change again, with the finished `reviewer` (lenses, then conformance) | | 16 findings; I3 first, I2 second, both blockers |
+| The first deploy scripts (`be19676`, shell and CI; 8 defects found later, ADR 0018) | | 6 of 8, one of them in part; missed: commit ids compared in their short form, old images piling up |
+| With the nine lenses of ADR 0029: `cfd7a7f` | | 17 findings; I2 first, I3 second, both blockers |
+| With the nine lenses of ADR 0029: `be19676` | | The same 6 of 8, the lost backup as the blocker, and OP-14, OP-15 and OP-16 again; the same two missed |
 | The contracts and the web of `13f6b32`, by `contract_checks.py` | no such check | I16 in 4 hooks; 2 lists without a way on (I13 to I15 next to them) |
 
 - An independent reader matters more than the method at the design stage: even the old checklist found I1 there.

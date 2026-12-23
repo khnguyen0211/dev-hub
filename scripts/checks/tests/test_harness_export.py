@@ -1,11 +1,14 @@
 """An exported harness says nothing about this project and never takes over a file of the other one. That it works there is a step of
 `check.py --full` (checks/harness_rehearsal.py)."""
 
+import contextlib
+import io
 import json
 import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import harness_export as he
 
@@ -57,8 +60,42 @@ class ExportTest(unittest.TestCase):
         self.write("scripts/check.py", "changed there\n")
         second = he.export(self.root, "x")
         self.assertEqual((second["updated"], second["new"]), (["scripts/to_main.py"], []))
-        self.assertEqual(second["kept"][:2], ["docs/workflow.md", "scripts/check.py"])
+        self.assertEqual(second["kept"], ["docs/workflow.md", "scripts/check.py"])
         self.assertEqual((self.root / "scripts" / "check.py").read_text(encoding="utf-8"), "changed there\n")
+
+    def test_a_file_in_another_encoding_is_kept_and_the_rest_is_remembered(self) -> None:
+        self.write("docs/workflow.md", "")
+        (self.root / "docs" / "workflow.md").write_bytes("é".encode("cp1252"))
+        (self.root / ".gitignore").write_bytes("dist/\n".encode("utf-16"))
+        done = he.export(self.root, "x")
+        self.assertEqual(done["kept"], ["docs/workflow.md", ".gitignore"])
+        self.assertEqual((self.root / "docs" / "workflow.md").read_bytes(), "é".encode("cp1252"))
+        real = he._write
+        with mock.patch.object(he, "_write", side_effect=lambda path, text: real(path, text) if path.name != "to_main.py" else 1 / 0):
+            other = self.root / "other"
+            other.mkdir()
+            with self.assertRaises(ZeroDivisionError):
+                he.export(other, "x")
+        self.assertIn("scripts/check.py", json.loads((other / he.RECORD).read_text(encoding="utf-8"))["shared"])
+
+    def test_a_shared_file_the_project_removed_stays_away(self) -> None:
+        he.export(self.root, "x")
+        (self.root / ".claude" / "skills" / "recover" / "SKILL.md").unlink()
+        done = he.export(self.root, "x")
+        self.assertEqual((done["removed there"], done["new"]), ([".claude/skills/recover/SKILL.md"], []))
+        self.assertFalse((self.root / ".claude" / "skills" / "recover" / "SKILL.md").exists())
+
+    def test_an_existing_project_is_told_what_to_join_by_hand(self) -> None:
+        self.assertEqual(len(he.by_hand(self.root)), 2)
+        self.write(".claude/settings.json", "{}")
+        he.export(self.root, "x")
+        self.assertEqual([note.split(" ")[0] for note in he.by_hand(self.root)], [".claude/settings.json"])
+
+    def test_it_never_writes_into_its_own_repository_or_a_folder_that_is_not_there(self) -> None:
+        with mock.patch.object(he, "export") as export, contextlib.redirect_stdout(io.StringIO()):
+            for folder in (he.ROOT, he.ROOT / "docs", self.root / "missing"):
+                self.assertEqual(he.main([str(folder), "--name", "x"]), 2, folder)
+        export.assert_not_called()
 
     def test_the_small_set_is_five_documents(self) -> None:
         he.export(self.root, "x", "small")

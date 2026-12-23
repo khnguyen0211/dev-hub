@@ -50,8 +50,11 @@ class ContractChecksTest(unittest.TestCase):
     def test_where_a_call_ends_and_how_it_is_written(self) -> None:
         after = "; const other = { cursor: 1 };"
         for arguments in ('{ params: { query: { limit: 1, q: ":)" } } }', "{ params: { query: { limit: 1, q: `:( ${x}` } } }",
-                          "{ params: { query: { limit: 1 } } } /* cursor: later ) */", "{ limit: 1 // cursor: isn't asked )\n }"):
+                          "{ params: { query: { limit: 1 } } } /* cursor: later ) */", "{ params: { query: { limit: 1, q: ':)' } } }", "{ limit: 1 // cursor: isn't asked )\n }"):
             self.assertEqual(len(self.check(["limit", "cursor"], ["project"], f'api.GET("/runs", {arguments}){after}')), 1, arguments)
+        for quoted in ("':)'", '":)"', "`:)`", "/* :) */ 1"):
+            call = f'api.GET("/runs", {{ params: {{ query: {{ q: {quoted}, cursor: next }} }} }})'
+            self.assertEqual(self.check(["limit", "cursor"], ["project"], call), [], quoted)
         for call in ('api.GET<Runs>("/runs", ', "api.GET(`/runs`, ", "api.GET(\n  '/runs', "):
             self.assertEqual(len(self.check(["limit", "cursor"], ["project"], call + "{ params: { query: { limit: 1 } } })")), 1, call)
 

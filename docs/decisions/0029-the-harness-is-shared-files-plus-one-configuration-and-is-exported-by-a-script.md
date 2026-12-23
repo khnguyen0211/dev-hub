@@ -15,7 +15,7 @@ the first deploy scripts had to reread two of them, and none asked what remains 
 ## Decision
 1. **Two kinds of files.** *Shared* files are the same in every project and hold no word of one. *Starter* files are written once and then
    belong to the project. What is special to a project and read by a shared file stands in `.claude/harness.json` (branches, code, lanes,
-   risky paths), read by `scripts/checks/harness_config.py` and `hooklib.config`.
+   commands to ask about, risky paths), read by `scripts/checks/harness_config.py` and `hooklib.config`.
 2. **`scripts/harness_export.py`** writes them (`--set small` or `full`), remembers what it brought in `.claude/harness-files.json`, updates
    on a second run only what nobody changed there, and never replaces a file of the project.
 3. **A machine keeps it so.** `test_harness_export.py` looks for words of this project in what is exported and for named files that do not
@@ -31,7 +31,9 @@ the first deploy scripts had to reread two of them, and none asked what remains 
 - An improvement made here reaches another project by running the export again. An improvement made there must be brought back by hand.
 - A shared file must stay free of this project's words; the test says so at once.
 - `check.py --full` takes about a minute longer in its harness lane, next to the slower server lane.
-- The export is proven in an empty repository only. The first real project will find more.
+- The review of this change tried the export on projects that had files of their own; what it found is built in (own `settings.json` or hooks
+  folder without the guard is red, files that were too large before may only shrink, other encodings are left alone).
+- The machine proof is in an empty repository only. The first real project will find more.
 - Undo: delete the script, its template folder, its test and the step; the configuration stays useful by itself.
 
 ## Alternatives considered

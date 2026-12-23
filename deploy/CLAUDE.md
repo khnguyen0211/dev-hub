@@ -301,6 +301,7 @@ The trial credit ends on 2027-03-01 (plan 004 D5.6).
 3. Images: delete any Recovery Image (kept up to 21 days).
 4. Volumes, Object Storage, NodeBalancers, Firewalls and reserved IPs: empty or deleted.
 5. Billing → Accrued Charges shows $0; optionally Administration → Account Settings → Close Account.
-6. Cloudflare: remove the A (and AAAA) record. GitHub: remove the deploy key.
+6. Cloudflare: remove the A (and AAAA) record. GitHub: remove the deploy key, the environment `production` with its SSH key, and disable
+   the workflows `deploy` and `backup-check` (else every push and every night ends red).
 
 The R2 objects under `devhub/prod/` stay; deleting them is the owner's decision.

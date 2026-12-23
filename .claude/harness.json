@@ -12,6 +12,10 @@
     "skip_folders": [".git", "node_modules", ".venv", "dist", "build", "__pycache__", "mockups", "test-output", "data", "storybook-static", "playwright-report"],
     "generated": ["web/src/api/api-types.ts"]
   },
+  "guard": {
+    "about": "Local dev and test data is disposable and is not asked about (owner, 2026-12-17). Other machines are always asked about.",
+    "ask_commands": []
+  },
   "lanes": {
     "web": ["web"],
     "server": ["server", "contract"]
@@ -20,14 +24,19 @@
     "server and its data": [
       "server/app/",
       "server/migrations/",
-      "server/Dockerfile"
+      "server/Dockerfile",
+      "server/pyproject.toml",
+      "server/uv.lock"
     ],
     "contracts": [
       "contracts/"
     ],
     "the user's own files": [
       "clients/claude-code-plugin/devhub_cli/",
-      "clients/claude-code-plugin/bin/"
+      "clients/claude-code-plugin/bin/",
+      "clients/claude-code-plugin/skills/",
+      "clients/claude-code-plugin/.claude-plugin/",
+      ".claude-plugin/"
     ],
     "deploy": [
       "scripts/prod/",
@@ -36,7 +45,9 @@
       "compose.yaml",
       "deploy/Caddyfile",
       "deploy/compose.prod.yaml",
-      "web/Dockerfile"
+      "web/Dockerfile",
+      "web/package.json",
+      "web/package-lock.json"
     ],
     "this gate": [
       ".claude/harness.json",
@@ -46,12 +57,20 @@
       "scripts/checks/ledger_checks.py",
       "scripts/checks/plan_checks.py",
       "scripts/checks/contract_checks.py",
+      "scripts/checks/harness_checks.py",
+      "scripts/checks/journal_notes.py",
+      "scripts/checks/code_checks.py",
       ".claude/agents/reviewer.md",
       ".claude/skills/attack/",
       ".claude/settings.json",
       ".claude/hooks/guard.py",
       ".claude/hooks/guard_rules.py",
+      ".claude/hooks/hooklib.py",
       ".githooks/"
+    ],
+    "what is written into other projects": [
+      "scripts/harness_export.py",
+      "scripts/harness_template/"
     ]
   },
   "promises_from_plan": 10,

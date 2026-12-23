@@ -10,10 +10,14 @@ from __future__ import annotations
 
 import re
 
-_WORDS = r"(?:verified|tested|tried|run|checked|measured)\b"
+_STATES = r"(?:verified|tested|tried|run|checked|measured)"
+_WORDS = rf"(?:not (?:yet )?{_STATES}|un(?:verified|tested))\b"
+_SENTENCE = rf"(?-i:(?:Not (?:yet )?{_STATES}|Un(?:verified|tested))\b)"
 # At the start of a line (after a bullet, a number, a heading, bold), or a new sentence, or `…; not verified: x`.
-NOTE = re.compile(rf"^\s*(?:[-*+]\s+|\d+[.)]\s+|#+\s+)?[*_]*(?P<a>not {_WORDS})"
-                  rf"|(?<=[.;!?)*_`])\s+[*_]*(?P<b>(?-i:N)ot {_WORDS}|not {_WORDS}[^.:;]*:)", re.IGNORECASE)
+NOTE = re.compile(rf"^\s*(?:[-*+]\s+|\d+[.)]\s+|#+\s+)?(?:\[[ x]\]\s+)?[*_]*(?P<a>{_WORDS})"
+                  rf"|(?:(?<=[.;,!?)*_`—–])\s+|(?<=\())[*_]*(?P<b>{_SENTENCE}|{_WORDS}[^.:;]*:)", re.IGNORECASE)
+# What a pair of quotes or backticks holds is an example. A lone `"` after a number is an inch.
+_QUOTED = re.compile(r"""(?<![\w"])"[^"]*"(?!\w)|`[^`]*`""")
 _ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
 
 
@@ -21,7 +25,7 @@ def _parts(note: str) -> list[str]:
     """`Not verified (OP-6): a; b` → [`a OP-6`, `b OP-6`]; without a colon the whole sentence is one item."""
     label, colon, listed = note.partition(":")
     if not colon:
-        rest = re.sub(rf"^not {_WORDS}", "", note, flags=re.IGNORECASE)
+        rest = re.sub(rf"^{_WORDS}", "", note, flags=re.IGNORECASE)
         return [rest.strip()] if rest.strip(" .*_") else []
     shared = "".join(re.findall(r"OP-\d+", label))
     return [f"{part.strip()} {shared}".strip() for part in listed.split(";") if part.strip(" .*_")]
@@ -59,8 +63,8 @@ def not_verified_items(text: str) -> list[str]:
     found: list[str] = []
     lines = text.splitlines()
     for number, line in enumerate(lines):
-        starts = [m.start("a") if m.group("a") else m.start("b") for m in NOTE.finditer(line)]
-        starts = [at for at in starts if line[:at].count('"') % 2 == 0 and line[:at].count("`") % 2 == 0]
+        plain = _QUOTED.sub(lambda quoted: "x" * len(quoted.group(0)), line)
+        starts = [m.start("a") if m.group("a") else m.start("b") for m in NOTE.finditer(plain)]
         if not starts:
             continue
         own = _ITEM.match(line)

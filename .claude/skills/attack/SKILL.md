@@ -43,7 +43,7 @@ device, a deployment, a message, a published version.
 | Target | Read | Extra |
 |---|---|---|
 | `design` | The plan, and the code it touches | Each promise without a proof becomes a row of the plan's table "Promises" and a task. Ask which older promise the new operation breaks: read the newest ADRs and the "Promises" of earlier plans |
-| `change` | The diff, then every caller and every other holder of what it changes | Old rules against the new operation, not only the new lines |
+| `change` | The diff, then every caller and every other holder of what it changes; decision records last, for the older promises | Old rules against the new operation, not only the new lines |
 | `whole` | The code from each entry point inward, part by part | Prove what matters with probes on throwaway data. Clients, scripts and deploy count as much as the core |
 
 ## What to keep, what to leave
@@ -51,6 +51,8 @@ device, a deployment, a message, a published version.
 - Whoever looks for problems always finds some, and fixing all of them grows needless layers. For each fix ask: is it smaller than the
   harm? If not, the finding stays with a sentence why, or becomes an open point.
 - Never talk a real finding down: when a scenario was shown, "unlikely" or "by design" does not lower its severity. The owner decides that.
+- A gap that was there before and that this change makes common counts as this change's own. A harm that a decision record accepts keeps
+  its severity and is marked as a question for the owner.
 - Stop after one full pass, and after a second one only on the fixes of blockers. No third pass for small ones.
 
 ## Report

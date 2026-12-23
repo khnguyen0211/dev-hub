@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -131,9 +132,21 @@ class NewestJournal(unittest.TestCase):
 
 
 class GuardProcess(unittest.TestCase):
-    def run_guard(self, stdin: str) -> subprocess.CompletedProcess:
+    def run_guard(self, stdin: str, root: Path | None = None) -> subprocess.CompletedProcess:
+        env = {**os.environ, **({"CLAUDE_PROJECT_DIR": str(root)} if root else {})}
         return subprocess.run([sys.executable, str(HOOKS / "guard.py")], input=stdin, capture_output=True,
-                              text=True, encoding="utf-8")
+                              text=True, encoding="utf-8", env=env)
+
+    def test_the_commands_of_the_project_reach_the_guard_and_a_bad_one_fails_closed(self):
+        call = json.dumps({"tool_name": "Bash", "tool_input": {"command": "wipe all"}})
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".claude").mkdir()
+            for pattern, code, answer in (("^wipe", 0, '"ask"'), ("(", 1, "")):
+                config = json.dumps({"guard": {"ask_commands": [pattern]}})
+                (Path(tmp) / ".claude" / "harness.json").write_text(config, encoding="utf-8")
+                done = self.run_guard(call, Path(tmp))
+                self.assertEqual(done.returncode, code, done.stderr)
+                self.assertIn(answer, done.stdout)
 
     def test_deny_is_printed_as_pretooluse_json(self):
         done = self.run_guard(json.dumps({"tool_name": "Bash", "tool_input": {"command": "git push"}}))

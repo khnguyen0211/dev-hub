@@ -16,7 +16,9 @@ from checks.harness_config import config
 from checks.ledger_checks import rows
 
 CHECKED_STATUSES = ("In progress", "Waiting for owner check", "Done")
-TEST_FILE = re.compile(r"test|spec|e2e|bench", re.IGNORECASE)
+# `tests/`, `test_x.py`, `x.test.ts`, `x_test.go`, `XTest.java`; not `latest.py`.
+TEST_FILE = re.compile(r"(?:^|[/._-])(?:tests?|specs?|e2e|bench(?:marks?)?)(?:[/._-]|$)|(?:Tests?|Spec)\.\w+$")
+COMMENT = re.compile(r"\s*(?:#|//|\*|--)")
 PROMISES = re.compile(r"^## D\d+\. Promises\b.*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
 
 
@@ -89,7 +91,9 @@ def _proof_exists(root: Path, proof: str) -> bool:
         path = root / file.strip()
         if not path.is_file() or (file.strip().endswith(suffixes) and not TEST_FILE.search(file)):
             return False
-        if not re.search(rf"(?<!\w){re.escape(name.strip())}(?!\w)", path.read_text(encoding="utf-8", errors="replace")):
+        code = file.strip().endswith(suffixes)
+        lines = [line for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if not (code and COMMENT.match(line))]
+        if not re.search(rf"(?<!\w){re.escape(name.strip())}(?!\w)", "\n".join(lines)):
             return False
     return bool(named)
 

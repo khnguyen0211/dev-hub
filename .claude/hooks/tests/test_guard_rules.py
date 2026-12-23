@@ -143,6 +143,16 @@ class ProductionAndData(unittest.TestCase):
                 self.assertIsNone(kind("Bash", command=cmd))
 
 
+class ProjectCommands(unittest.TestCase):
+    def test_what_the_project_names_asks_and_a_deny_stays_a_deny(self):
+        asks = (r"\bkubectl\s+delete\b", r"\bdrop\s+table\b")
+        for cmd in ("kubectl delete pod x", 'psql -h db.prod -c "DROP TABLE a"'):
+            self.assertIsNone(check("Bash", {"command": cmd}))
+            self.assertEqual(check("Bash", {"command": cmd}, asks).kind, "ask", cmd)
+        self.assertIsNone(check("Bash", {"command": "kubectl get pods"}, asks))
+        self.assertEqual(check("Bash", {"command": "kubectl delete pod x && git push"}, asks).kind, "deny")
+
+
 class OtherTools(unittest.TestCase):
     def test_unknown_tools_pass(self):
         self.assertIsNone(kind("WebSearch", query="x"))

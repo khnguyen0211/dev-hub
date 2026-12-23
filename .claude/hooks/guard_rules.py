@@ -2,11 +2,11 @@
 
 `check(tool_name, tool_input)` returns None (no objection) or a Decision:
   deny  secrets (.env files, secrets/, keys) and any `git push`
-  ask   another machine (ssh, scp, rsync, docker on another host or context), git history rewrites, and MCP
+  ask   what the project names, another machine (ssh, scp, rsync, docker on another host or context), git history rewrites, and MCP
         tools that write, edit or delete in an external system (owner, 2026-12-18); everything else is local
         and passes
-Local data commands (DROP/TRUNCATE, `docker compose down -v`, volume removal) pass: the owner decided on
-2026-12-17 that local dev and test data is disposable and prompts for it block the work.
+Every other command that a project wants to be asked about (local data that is not disposable, a tool that reaches
+production) is a regular expression in `guard.ask_commands` of `.claude/harness.json`.
 The deny rules in settings.json catch the common forms; these rules catch the variants they miss
 (for example `git -C . push`, which a `Bash(git push *)` rule does not match).
 """
@@ -229,13 +229,14 @@ def strip_heredoc_bodies(command: str) -> str:
     return "\n".join(out)
 
 
-def check_shell(command: str) -> Decision | None:
+def check_shell(command: str, ask_commands: tuple[str, ...] = ()) -> Decision | None:
     command = strip_heredoc_bodies(command)
     masked = mask_quotes(command)
     if _mentions_secret(command, masked):
         return Decision("deny", "The command touches a secret file (.env, secrets/, keys). Use .env.example; "
                                 "ask the owner for any value you need.")
-    asks: list[Decision] = []
+    asks = [Decision("ask", f"This project asks before `{pattern}` (`guard.ask_commands` in .claude/harness.json).")
+            for pattern in ask_commands if re.search(pattern, command, re.IGNORECASE)]
     for words in segments(command):
         for rule in (_check_git(words), _check_remote(words, masked)):
             if rule and rule.kind == "deny":
@@ -245,12 +246,12 @@ def check_shell(command: str) -> Decision | None:
     return asks[0] if asks else None
 
 
-def check(tool_name: str, tool_input: dict) -> Decision | None:
+def check(tool_name: str, tool_input: dict, ask_commands: tuple[str, ...] = ()) -> Decision | None:
     """The guard's decision for one tool call."""
     if tool_name.startswith("mcp__"):
         return check_mcp(tool_name)
     if tool_name in SHELL_TOOLS:
-        return check_shell(str(tool_input.get("command", "")))
+        return check_shell(str(tool_input.get("command", "")), ask_commands)
     if tool_name in FILE_TOOLS:
         for key in ("file_path", "notebook_path", "path"):
             value = tool_input.get(key)

@@ -52,7 +52,7 @@ def harness_steps() -> list[tuple[str, callable]]:
         ("sizes (CLAUDE.md, STATE.md, code files)", lambda: hc.check_sizes(ROOT)),
         ("path rules", lambda: hc.check_rules(ROOT)[0]),
         ("skills and agents", lambda: hc.check_skills_and_agents(ROOT)),
-        ("settings and hooks", lambda: hc.check_settings(ROOT)),
+        ("settings and hooks", lambda: hc.check_settings(ROOT) + hc.check_git_hook(ROOT)),
         ("plans and roadmap", lambda: hc.check_plans(ROOT)),
         ("decisions", lambda: hc.check_decisions(ROOT)),
         ("reviews and open points", lambda: lc.check_reviews(ROOT) + lc.check_open_points(ROOT)

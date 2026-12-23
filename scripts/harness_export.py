@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from checks.console import use_utf8_console  # noqa: E402
 
+RUNNER = ".claude/hooks/guard.py"
 TEMPLATES = "scripts/harness_template"
 RECORD = ".claude/harness-files.json"
 SMALL = (".claude/skills/attack/SKILL.md", ".claude/agents/reviewer.md")
@@ -39,7 +40,7 @@ SHARED = (
     *(f"scripts/checks/{name}.py" for name in ("console", "harness_checks", "harness_config", "journal_notes", "lanes", "ledger_checks",
                                                "plan_checks")),
     "scripts/checks/tests/__init__.py",
-    *(f"scripts/checks/tests/test_{name}.py" for name in ("console", "harness_config", "journal_notes", "lanes", "ledger_checks",
+    *(f"scripts/checks/tests/test_{name}.py" for name in ("console", "harness_checks", "harness_config", "journal_notes", "lanes", "ledger_checks",
                                                           "plan_checks", "pre_push_hook", "to_main")),
 )
 # This repository's own file with the rows of its tables taken out: the text above them is the same everywhere.
@@ -71,8 +72,16 @@ def starters(name: str) -> dict[str, str]:
 
 
 def _text(path: Path) -> str:
-    """Line ends are \n here whatever git made of them, so a file checked out on Windows is still the one that was brought."""
+    """Line ends are \\n here whatever git made of them, so a file checked out on Windows is still the one that was brought."""
     return path.read_text(encoding="utf-8")
+
+
+def _there(path: Path) -> str | None:
+    """What stands at the place, None for nothing. A file in another encoding is somebody's own, like any other text."""
+    try:
+        return _text(path) if path.is_file() else None
+    except UnicodeDecodeError:
+        return "(not UTF-8)"
 
 
 def _mark(text: str) -> str:
@@ -84,52 +93,73 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def _write_shared(target: Path, paths: tuple[str, ...], brought: dict[str, str], done: dict[str, list[str]]) -> None:
+    for path in paths:
+        text, place = _text(ROOT / path), target / path
+        there = _there(place)
+        if there is None and path in brought:
+            done["removed there"].append(path)
+        elif there is not None and there != text and _mark(there) != brought.get(path):
+            done["kept"].append(path)
+        else:
+            done["new" if there is None else "same" if there == text else "updated"].append(path)
+            _write(place, text)
+            if path.startswith(".githooks/"):
+                place.chmod(0o755)
+            brought[path] = _mark(text)
+
+
 def export(target: Path, name: str, which: str = "full") -> dict[str, list[str]]:
-    """Writes the set and returns what happened: new, updated, same, kept (another content was there)."""
+    """Writes the set and returns what happened: new, updated, same, kept (another content was there), removed there."""
     record = target / RECORD
     brought: dict[str, str] = json.loads(_text(record))["shared"] if record.is_file() else {}
-    done: dict[str, list[str]] = {"new": [], "updated": [], "same": [], "kept": []}
-    for path in SHARED if which == "full" else SMALL:
-        text, place = _text(ROOT / path), target / path
-        there = _text(place) if place.is_file() else None
-        if there is not None and there != text and _mark(there) != brought.get(path):
-            done["kept"].append(path)
-            continue
-        done["new" if there is None else "same" if there == text else "updated"].append(path)
-        _write(place, text)
-        if path.startswith(".githooks/"):
-            place.chmod(0o755)
-        brought[path] = _mark(text)
+    done: dict[str, list[str]] = {"new": [], "updated": [], "same": [], "kept": [], "removed there": []}
+    first = not brought
+    try:
+        _write_shared(target, SHARED if which == "full" else SMALL, brought, done)
+    finally:  # what was written is remembered even when a later file fails, else the next run takes it for the project's own
+        about = "Files of the shared harness and the content they came with. Written by scripts/harness_export.py of the project it comes from."
+        _write(record, json.dumps({"about": about, "shared": dict(sorted(brought.items()))}, indent=1) + "\n")
     for path, text in starters(name).items():
         if which == "small" and path not in SMALL_STARTERS:
             continue
-        if (target / path).exists():
-            done["same" if _text(target / path) == text else "kept"].append(path)
-        else:
+        there = _there(target / path)
+        if there is None:
             _write(target / path, text)
-            done["new"].append(path)
-    about = "Files of the shared harness and the content they came with. Written by scripts/harness_export.py of the project it comes from."
-    _write(record, json.dumps({"about": about, "shared": dict(sorted(brought.items()))}, indent=1) + "\n")
+        done["new" if there is None else "same" if there == text else "kept"].append(path)
+    if not first:  # a second run: the starters are the project's own by now, their changes are no news
+        done["kept"] = [path for path in done["kept"] if path in SHARED]
     return done
+
+
+def by_hand(target: Path) -> list[str]:
+    """What this project needs because it has files of its own; found by looking, not a list to read every time."""
+    notes = []
+    if RUNNER not in (_there(target / ".claude" / "settings.json") or ""):
+        notes.append(".claude/settings.json is the project's own: add the hooks and deny rules of this repository's file, or nothing guards")
+    if "__pycache__" not in (_there(target / ".gitignore") or ""):
+        notes.append(".gitignore: add __pycache__/ and .claude/settings.local.json, or the gate never finds a clean work tree")
+    return notes
 
 
 NEXT = """
 Next, in {target}:
   1. git config core.hooksPath .githooks      (the project has its own git hooks already: call .githooks/pre-push from them instead)
      git add --chmod=+x .githooks/pre-push    (a copy made on Windows has no execute bit, and git then skips the hook)
-  2. .claude/harness.json: the branches, the code folders and first of all the risky paths
+  2. .claude/harness.json: first of all the risky paths; the branches and code folders; the commands the guard asks about; files that are
+     too large today go into code.known_large as "path": lines, and may then only shrink
   3. scripts/checks/code_checks.py: the project's own checks. CLAUDE.md: every line with `>`
   4. python scripts/check.py, then commit; the work branch exists: git branch develop
   5. In Claude Code: /attack whole; its first row goes into docs/reviews.md
 Files that were kept were there with another content: join them by hand (CLAUDE.md and .claude/settings.json matter most)."""
 
 
-def main() -> int:
+def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--name", required=True, help="the name of the other project")
     parser.add_argument("--set", choices=("small", "full"), default="full", dest="which")
-    args = parser.parse_args()
+    args = parser.parse_args(arguments)
     use_utf8_console()
     target = args.folder.resolve()
     if not target.is_dir() or target == ROOT or ROOT in target.parents:
@@ -140,6 +170,8 @@ def main() -> int:
             print(f"{what} ({len(paths)})" + ("" if what == "same" else ": " + ", ".join(sorted(paths))))
     if args.which == "full":
         print(NEXT.format(target=target))
+        for note in by_hand(target):
+            print(f"  ! {note}")
         if shutil.which("python") is None:
             print("There is no `python` on the PATH here: put the right command into .claude/settings.json, or the guard blocks every call.")
     return 0

@@ -11,12 +11,13 @@ turns an unrelated check red.
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from datetime import date
 from pathlib import Path
 
-from checks.harness_config import config
+from checks.harness_config import FILE, config
 from checks.journal_notes import not_verified_items
 
 DUE = re.compile(r"^(release|accepted|(?:owner )?(\d{4}-\d{2}-\d{2}))$")
@@ -147,6 +148,20 @@ def risky_paths(root: Path) -> list[str]:
     return [p for group in config(root)["risky"].values() for p in group]
 
 
+def _risky_since(root: Path, start: str) -> set[str]:
+    """Every path that was risky at `start` or at any commit after it: moving a folder, or taking a line out of the list, does not
+    hide what was changed there before."""
+    paths = set(risky_paths(root))
+    for commit in [start, *_git(root, "log", "--format=%H", f"{start}..HEAD", "--", FILE)[1].splitlines()]:
+        code, text = _git(root, "show", f"{commit}:{FILE}")
+        try:
+            groups = json.loads(text).get("risky", {}) if code == 0 else {}
+            paths |= {p for group in groups.values() for p in group if isinstance(p, str)}
+        except (ValueError, AttributeError, TypeError):
+            continue  # a broken version in between; the one of today is checked by check_config
+    return paths
+
+
 def _pathspec(path: str) -> str:
     return f":(glob){path}**" if path.endswith("/") else f":(glob){path}"
 
@@ -174,7 +189,7 @@ def unreviewed(root: Path) -> list[str]:
             if code != 0:
                 return [f"docs/reviews.md: {row[1]} names a commit that does not exist"]
             covered |= set(commits.splitlines())
-    code, log = _git(root, "log", "--format=%H %h %s", f"{whole[-1]}..HEAD", "--", *map(_pathspec, risky_paths(root)))
+    code, log = _git(root, "log", "--format=%H %h %s", f"{whole[-1]}..HEAD", "--", *map(_pathspec, sorted(_risky_since(root, whole[-1]))))
     if code != 0:
         return ["git log failed: the review state is unknown"]
     return [line[41:] for line in log.splitlines() if line[:40] not in covered]

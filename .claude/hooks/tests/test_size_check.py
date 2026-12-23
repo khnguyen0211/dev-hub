@@ -35,6 +35,14 @@ class SizeCheck(unittest.TestCase):
         self.write("src/page.ts", "", 301)
         self.assertEqual(len(hc.check_sizes(self.root)), 1)
 
+    def test_a_file_that_was_too_large_before_may_shrink_and_not_grow(self):
+        code = json.dumps({"code": {**CODE, "known_large": {"src/old.ts": 900}}})
+        (self.root / ".claude" / "harness.json").write_text(code, encoding="utf-8")
+        self.write("src/old.ts", "", 900)
+        self.assertEqual(hc.check_sizes(self.root), [])
+        self.write("src/old.ts", "", 901)
+        self.assertEqual(len(hc.check_sizes(self.root)), 1)
+
     def test_generated_file_and_build_output_are_skipped(self):
         self.write("src/api-types.ts", "/** written by a tool */\n", 3000)
         self.write("web/out/main.js", "", 3000)

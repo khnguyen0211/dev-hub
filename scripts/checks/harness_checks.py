@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 
 from checks.harness_config import config
@@ -15,6 +16,7 @@ from checks.plan_checks import check_plan_files, check_promises
 PLAN_FILES = {"requirements.md", "tech-design.md", "tasks.md"}
 PLAN_STATUSES = ("Draft", "Waiting for approval", "Approved", "In progress", "Waiting for owner check", "Done",
                  "Dropped")
+HOOKS = {"guard.py": "PreToolUse", "check_on_stop.py": "Stop", "session_context.py": "SessionStart", "pre_compact.py": "PreCompact"}
 MAX_CLAUDE_MD = 200
 MAX_STATE = 60
 MAX_SKILL = 500
@@ -59,8 +61,10 @@ def check_sizes(root: Path) -> list[str]:
     for path in _code_files(root, code):
         name, count = path.relative_to(root).as_posix(), _lines(path)
         # `generated`: files a tool writes, listed by path so that no file can opt out by itself.
-        if count > code["max_lines"] and name not in code["generated"]:
-            problems.append(f"{name} has {count} lines (limit {code['max_lines']})")
+        # `known_large`: what was too large when the limit came; it may shrink and not grow.
+        limit = code.get("known_large", {}).get(name, code["max_lines"])
+        if count > limit and name not in code["generated"]:
+            problems.append(f"{name} has {count} lines (limit {limit})")
     return problems
 
 
@@ -117,7 +121,26 @@ def check_settings(root: Path) -> list[str]:
                             problems.append(f"settings.json {event}: {target.relative_to(root)} does not exist")
                 if event == "PreToolUse" and hook.get("onFailure") != "block":
                     problems.append("settings.json PreToolUse: the guard must set onFailure \"block\" (fail closed)")
+    # A project that kept its own settings.json has the hook files and no hook: nothing guards, and nothing says so.
+    for script, event in HOOKS.items():
+        wired = json.dumps(settings.get("hooks", {}).get(event, []))
+        if (root / ".claude" / "hooks" / script).is_file() and script not in wired:
+            problems.append(f"settings.json {event}: does not run .claude/hooks/{script}")
     return problems
+
+
+def check_git_hook(root: Path) -> list[str]:
+    """`.githooks/pre-push` works only when git is told to use it: a new clone, or a project with its own hooks folder, is not.
+    CI pushes nothing and is not asked."""
+    if os.environ.get("CI") or not (root / ".githooks" / "pre-push").is_file() or not (root / ".git").exists():
+        return []
+    done = subprocess.run(["git", "rev-parse", "--git-path", "hooks/pre-push"], cwd=root, capture_output=True, text=True)
+    active = root / done.stdout.strip()
+    if active.is_file() and (active.resolve() == (root / ".githooks" / "pre-push").resolve()
+                             or ".githooks/pre-push" in active.read_text(encoding="utf-8", errors="replace")):
+        return []
+    return ["git does not run .githooks/pre-push, so an agent can push: `git config core.hooksPath .githooks`, or call it from the "
+            f"project's own {active.relative_to(root) if active.is_relative_to(root) else active}"]
 
 
 def check_plans(root: Path) -> list[str]:

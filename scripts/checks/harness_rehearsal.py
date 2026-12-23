@@ -42,6 +42,7 @@ def _rehearse(root: Path) -> None:
     store.parent.mkdir(parents=True)
     store.write_text("A = 1\n", encoding="utf-8")
     _git(root, "init", "-qb", "develop")
+    _git(root, "config", "core.hooksPath", ".githooks")
     _git(root, "add", "-A")
     _git(root, "add", "--chmod=+x", ".githooks/pre-push")
     _git(root, "commit", "-qm", "feat: start")

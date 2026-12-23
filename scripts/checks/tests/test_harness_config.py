@@ -28,7 +28,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_each_missing_part_is_named(self) -> None:
         self.assertEqual(self.problems(json.dumps(CONFIG)), [])
-        for key in ("git", "lanes", "risky", "promises_from_plan", "open_points_from_journal"):
+        for key in ("git", "guard", "lanes", "risky", "promises_from_plan", "open_points_from_journal"):
             found = self.problems(json.dumps({k: v for k, v in CONFIG.items() if k != key}))
             self.assertEqual(len(found), 1, key)
             self.assertIn(key, found[0])
@@ -38,7 +38,9 @@ class ConfigTest(unittest.TestCase):
 
     def test_a_value_of_the_wrong_kind_is_named(self) -> None:
         for wrong in ({"git": {"work_branch": "", "release_branch": "main"}}, {"lanes": {"web": []}}, {"lanes": {"web": "web"}},
-                      {"risky": {"data": "server/"}}, {"promises_from_plan": "10"}, {"code": {**CONFIG["code"], "max_lines": 0}}):
+                      {"risky": {"data": "server/"}}, {"promises_from_plan": "10"}, {"code": {**CONFIG["code"], "max_lines": 0}},
+                      {"code": {**CONFIG["code"], "folders": []}}, {"code": {**CONFIG["code"], "known_large": {"a.py": "900"}}},
+                      {"guard": {"ask_commands": ["("]}}, {"guard": {"ask_commands": "rm"}}):
             self.assertEqual(len(self.problems(json.dumps({**CONFIG, **wrong}))), 1, wrong)
 
 

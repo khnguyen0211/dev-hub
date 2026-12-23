@@ -19,7 +19,7 @@ only; other agents (Codex, Cursor) are a later extension.
 | Slower sensors | The levels of `docs/workflow.md` §4; what they are here: `docs/conventions.md` section Tests | Before a step closes, before a release | Check |
 | Attack | Skill `/attack` (a set of lenses), used by the `reviewer` agent and on every plan | A plan before approval, a risky change before the release, the whole product now and then | Worker |
 | Way to the release branch | `scripts/to_main.py`, with `docs/reviews.md`, `docs/open-points.md` and the risky paths | Each release | Guard |
-| What is special to this project | `.claude/harness.json` (branches, code folders, lanes, risky paths) | Read by the checks and hooks | Configuration |
+| What is special to this project | `.claude/harness.json` (branches, code folders, commands to ask about, lanes, risky paths) | Read by the checks and hooks | Configuration |
 | State | `docs/STATE.md`, `docs/journal/`, git | SessionStart hook, `/resume` | State |
 | Git flow | `docs/workflow.md` §6, the one place of the rule | SessionStart warns when the branch is not the work branch | Instruction + sensor |
 
@@ -98,11 +98,15 @@ a file that the project wrote or changed.
 Each file is of one of two kinds:
 
 - **Shared**: the same in every project, so nothing of one project stands in it (a test looks for such words). Do not edit it there; improve
-  it here and run the export again: files nobody changed there are updated (`.claude/harness-files.json` knows them), the others named.
+  it here and run the export again: files nobody changed there are updated (`.claude/harness-files.json` knows them), the ones
+  changed or removed there are named and left alone.
 - **Starter**: `CLAUDE.md`, `.claude/harness.json`, `.claude/settings.json`, `scripts/checks/code_checks.py`, the registers and the project's documents.
   Written once, then they belong to the project; a file that is already there is kept and named.
 
-After it, in this order: the commands it prints (git hook, execute bit); `.claude/harness.json`, the **risky paths first**: what can lose data,
+Two rules come with it and are not a setting: only the owner pushes, and secrets are never read by an agent. A project that wants another rule
+keeps its own `guard_rules.py` and `.githooks/`, and they are no longer updated.
+
+After it, in this order: what it prints (git hook, execute bit, files to join by hand); `.claude/harness.json`, the **risky paths first**: what can lose data,
 open access or break a client; the project's own checks in `code_checks.py`; `CLAUDE.md`; then `/attack whole` with its findings in
 `docs/open-points.md` and the first `whole` row in `docs/reviews.md`. Path rules, folder `CLAUDE.md` files and plans follow when the work needs them.
 

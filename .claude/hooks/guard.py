@@ -11,12 +11,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from guard_rules import check  # noqa: E402
-from hooklib import emit, read_input  # noqa: E402
+from hooklib import config, emit, project_root, read_input  # noqa: E402
 
 
 def main() -> int:
     data = read_input()
-    decision = check(str(data.get("tool_name", "")), data.get("tool_input") or {})
+    asks = tuple(config(project_root(), "guard").get("ask_commands") or ())
+    decision = check(str(data.get("tool_name", "")), data.get("tool_input") or {}, asks)
     if decision is None:
         return 0
     emit({"hookSpecificOutput": {

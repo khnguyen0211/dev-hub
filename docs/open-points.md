@@ -8,7 +8,7 @@ Ideas and features do not belong here; they are in the backlog of `docs/roadmap.
 `to_main.py` shows it, and from that day it blocks until it is asked again), `accepted` (the owner knows and lives with it; the reason
 is in the row). A point that is done is deleted; git keeps it, and its number never comes back:
 
-Next number: OP-17
+Next number: OP-19
 
 | # | Since | What | What happens if it stays | Due |
 |---|---|---|---|---|
@@ -28,3 +28,5 @@ Next number: OP-17
 | OP-14 | 2026-12-23 | A deploy that changes only `deploy/Caddyfile` leaves the proxy running with the old rules: the file is mounted, `admin off` means no reload, and the proxy image does not change. Read, not run | A security header or route is reported as deployed and is not live | 2027-01-31 |
 | OP-15 | 2026-12-23 | `deploy.yml` has its `concurrency` on the workflow: a run that will be skipped (red `check`) can push a waiting good one out of the queue. Inferred | A checked commit is not deployed until the next green push | 2027-01-31 |
 | OP-16 | 2026-12-23 | The manual restore in `deploy/CLAUDE.md` takes no deploy lock and does not say to stop deploys and backups first. Read | A push during a restore starts the server on half the data | 2027-01-31 |
+| OP-17 | 2026-12-23 | "Run workflow" on `deploy` after only the `.env` on the VPS changed answers "nothing to deploy" and is green: `ci_deploy.sh` compares commits only. Read | The owner believes a new setting is live; `start.sh` by hand is needed | 2027-01-31 |
+| OP-18 | 2026-12-23 | The exported harness was run in sample folders on Windows only: never in a real project, never with its hooks in a live Claude Code session there, not on macOS or Linux (where `python` may be missing, and the guard then blocks every call) | The first real project finds out | 2027-01-31 |
