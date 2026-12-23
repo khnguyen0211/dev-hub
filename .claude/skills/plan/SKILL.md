@@ -23,7 +23,10 @@ Rules: `docs/workflow.md` sections 1–3. Templates: [requirements](templates/re
    - contracts: every new or changed MCP tool and endpoint is specified (name, input schema, output shape,
      errors, limits) and marked additive or breaking;
    - security: the impact section answers every threat row of `docs/security.md` that the plan touches;
-   - tests: happy path and common failures per task; e2e and scenario evals named where they apply;
+   - promises: D12 has a row for every limit, guarantee and fallback of the design, each with the proof that would be red if it
+     were false. Try the cheap ones now, on a throwaway database or in a scratch folder: a false one changes the design;
+   - older rules: a new operation or a changed model names the promises of earlier plans and ADRs it touches;
+   - tests: the bar of `docs/conventions.md` per task; e2e and scenario evals named where they apply;
    - stop points: where the implementer must stop and ask the owner;
    - enforcement: every structural rule in D2 (files per module, layers, where code goes) names the check or
      test that enforces it (`scripts/checks/architecture_checks.py`, a test). A rule no check enforces gets a
@@ -33,7 +36,9 @@ Rules: `docs/workflow.md` sections 1–3. Templates: [requirements](templates/re
    - harness: compare the plan with `CLAUDE.md` (rules, Definition of Done), `docs/workflow.md` and the `.claude/rules/`
      files of the areas it touches. On a conflict keep the better side, change the other one in the same commit, and
      list both in `tasks.md` §3 (owner, 2026-12-23).
-6. **Register.** Status `Waiting for approval` in `requirements.md` and the same word in the plan table of
+6. **Attack.** Somebody who did not write it: the `reviewer` agent with "follow `.claude/skills/attack/SKILL.md`, target design
+   plans/NNN-<slug>". Fix the plan, add a `design` row (`plans/NNN-<slug>`) to `docs/reviews.md`. A small plan without a risky path skips this and says so.
+7. **Register.** Status `Waiting for approval` in `requirements.md` and the same word in the plan table of
    `docs/roadmap.md`. `python scripts/check.py` green.
-7. **Report** (Vietnamese): the folder, a short summary, the decisions the owner must make, open questions
+8. **Report** (Vietnamese): the folder, a short summary, what the attack changed, the decisions the owner must make, open questions
    last. Implementation starts only after the owner sets `Approved`.

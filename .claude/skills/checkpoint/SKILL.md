@@ -26,7 +26,8 @@ result for the journal. Red → fix it within the step; if you cannot, say so in
 
 ## 3. Review the diff
 `git diff` and `git diff --staged`: only this step's changes, no secret, no real personal or customer data,
-no debug leftovers. Changes you did not make in this session are not yours: leave them out and mention them.
+no debug leftovers. A risky path (`python scripts/to_main.py --look` names the commits) needs the `reviewer` agent before `main`: at the
+end of a task group, not of every commit. Its row goes to `docs/reviews.md`, what is not fixed to `docs/open-points.md`. Changes you did not make in this session are not yours: leave them out and mention them.
 
 ## 4. Write the state (overwrite)
 `docs/STATE.md`, at most 60 lines, sections: Phase · Now (what exists and works, with paths) · Next (numbered,
@@ -39,7 +40,7 @@ changed (same word in both).
 now), never a time you guessed: a guessed time once made an older entry look newest. Same time in `date:` and
 in STATE's "Last update". Format of `docs/context-packet.md`
 (`kind: checkpoint`, `thread:` the plan or topic). Short: summary, decisions (who decided), done (paths),
-evidence (verified / not verified), next, open questions. Point to files; do not copy them.
+evidence (verified / not verified: items split by `;`, each with its OP-n of `docs/open-points.md`, or "none"), next, open questions. Point to files; do not copy them.
 
 ## 6. Commit
 `git add` the explicit paths of this step (never `-A` or `.`), then one commit: Conventional Commits in

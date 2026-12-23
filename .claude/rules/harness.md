@@ -14,6 +14,7 @@ Full guide: `docs/harness.md`.
 - A new rule needs `paths:` with folder globs. A new or renamed skill updates the table in `CLAUDE.md` and
   `docs/harness.md` section 1.
 - Skills with side effects the owner must start (`/resume`, `/recover`) set `disable-model-invocation: true`.
+- What only this project needs in a reusable check goes to `.claude/harness.json`, not into the code of the check.
 - Scripts and hooks stay under 300 lines; shared code goes to `.claude/hooks/hooklib.py` or
   `scripts/checks/`.
 - Commit as `feat(harness): …` or `fix(harness): …`.

@@ -38,7 +38,12 @@ Rules for code and tests. Tool versions are in `server/pyproject.toml` and `web/
 - A test name says the behaviour: `test_upload_rejects_file_over_limit`.
 - Unit tests have no I/O; integration tests run against a real Postgres (in Docker), never a mock database.
 - Every test is independent and leaves no state behind.
-- A bug fix starts with a failing test.
+- A bug fix starts with a failing test, and a row in `docs/escapes.md` when the bug was in a closed step.
+- **The bar** for new behaviour, each where it applies: the happy path; the refusals; one more than a page, and the answer says that
+  there is more; exactly the stated limit and just over it; the same command again after a lost answer, from the client's side; a
+  second user and a second device; what happens to old records and other holders of them. Input comes from the program that
+  really writes it (its encoding, line ends and words), rebuilt without customer data.
+- A test that fixes a surprising behaviour in place is a question for the owner, not a proof that it is right.
 
 ## Commits
 

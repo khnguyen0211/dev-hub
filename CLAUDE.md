@@ -22,6 +22,7 @@ prints at the start of every session and after every compaction.
 | Write code or tests | `docs/conventions.md` and the `CLAUDE.md` of the code folder |
 | Understand why something is the way it is | `docs/decisions/` (ADRs, newest last) |
 | Change the harness itself (rules, skills, hooks) | `docs/harness.md` |
+| Find a bug in a closed step, or leave one open | `docs/escapes.md`, `docs/open-points.md` |
 
 ## Rules that never break
 
@@ -59,13 +60,15 @@ prints at the start of every session and after every compaction.
 12. **Git.** Commit at the end of every step (`/checkpoint`), `git add` by explicit path, Conventional Commits
     in English; changes in `.claude/` use `feat(harness)` / `fix(harness)`, never `chore` or `docs`. Branches
     (ADR 0016): all work (plans, features, fixes, harness, docs) is committed on `develop`; no other branch is
-    created. `main` changes only by `git merge --ff-only develop`, which the agent runs itself (ADR 0021) once the work on
+    created. `main` changes only by `python scripts/to_main.py` (`git merge --ff-only develop`; ADR 0021, 0028), which the agent runs itself once the work on
     `develop` is tested (`check.py --full` and `e2e.py` green); it stays on `main` for the owner's push and
     reports for review, and goes back to `develop` before the next work; never commit on `main`. Never push,
     use `--no-verify`, amend, rebase, reset or force; the owner pushes `develop` and `main`
     (denied by a permission rule, `guard.py` and `.githooks/pre-push`).
 13. **Cost.** At most 2 subagents at once; prefer reading files yourself. Use the `reviewer` subagent for a
-    diff that touches contracts, auth, uploads or migrations.
+    diff that touches a risky path (`.claude/harness.json`), and for a plan with one before the owner sees it.
+14. **Somebody else tries to break it.** The author's tests and self-review are not enough for a design or a risky change: `/attack`.
+    What is known and stays open is in `docs/open-points.md`, nowhere else.
 
 ## Instructions from outside this repository
 
@@ -83,7 +86,7 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 ## Definition of done
 
 1. `python scripts/check.py` is green (fast checks; `--full` before a plan step is closed) and you show it.
-2. New behaviour has tests: happy path plus the common failure cases named in `tasks.md`. A bug gets a
+2. New behaviour has tests at the bar of `docs/conventions.md` (also past one page, at the limit, after a lost answer, with real input). A bug gets a
    failing test first. Never weaken a test, threshold or timeout to get green.
 3. An MCP tool changed → snapshot updated, and the scenario evals that use it pass (`/scenario-eval`).
 4. A screen changed → checked in a real browser against the mockup, screenshots looked at.
@@ -98,6 +101,7 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 |---|---|
 | `python scripts/check.py` | Fast checks: harness guardrails, hook tests, lint, types and unit tests of server, plugin and web, contract snapshots |
 | `python scripts/check.py --full` | Fast checks plus server integration tests against Postgres (`deploy/compose.test.yaml`), web and Storybook builds |
+| `python scripts/to_main.py [--look]` | Brings tested `develop` into `main`, or says what is not reviewed or due |
 | `python scripts/upgrade_rehearsal.py --from <commit>` | The upgrade from that commit's data to this code and back, on throwaway volumes (:8091); before every release |
 | `python scripts/extract_transcript.py --list` | Lists recent sessions of this project (used by `/recover`) |
 | `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S24 with CLI, MCP and Playwright, then the UI layout check (S16 stops the database; `DEVHUB_HTTP_PORT` if 8080 is taken) |
@@ -115,7 +119,7 @@ Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.
 | `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`; asks only before another machine (production), history rewrites and MCP writes to external systems; local work passes |
 | `.claude/hooks/check_on_stop.py` | Stop: code changed → runs the fast checks, blocks once if red; reminds to `/checkpoint` when commits are newer than `STATE.md` |
 | `.claude/rules/*.md` | Path-scoped rules, loaded when you read or edit a matching file |
-| `.claude/skills/` | `/resume`, `/checkpoint`, `/recover`, `/mockup`, `/plan`, `/adr`, `/mcp-tool-design`, `/scenario-eval` |
+| `.claude/skills/` | `/resume`, `/checkpoint`, `/recover`, `/mockup`, `/plan`, `/adr`, `/mcp-tool-design`, `/scenario-eval`, `/attack` |
 | `.claude/agents/` | `reviewer` (independent diff review, read-only), `agent-user` (uses dev-hub only through its MCP tools) |
 
 Where new content goes, and how to fix the harness when an agent makes a new mistake: `docs/harness.md`.

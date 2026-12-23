@@ -60,3 +60,4 @@ Each with the reason it lost.
 | 0025 | [Never give the number of a deleted run to another run](0025-run-numbers-are-never-reused.md) | Accepted |
 | 0026 | [Let only owners write folder descriptions](0026-only-owners-write-folder-descriptions.md) | Accepted |
 | 0027 | [Read ANSI and unmarked UTF-16 files as text, and count error lines by one rule](0027-ansi-text-and-one-rule-for-error-lines.md) | Accepted |
+| 0028 | [Every risky change is attacked before main, and known gaps have one register](0028-every-risky-change-is-attacked-before-main-and-known-gaps-have-one-register.md) | Accepted |

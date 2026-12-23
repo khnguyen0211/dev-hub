@@ -13,7 +13,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from checks.ledger_checks import config, rows
+
 CHECKED_STATUSES = ("In progress", "Waiting for owner check", "Done")
+PROMISES = re.compile(r"^## D\d+\. Promises\b.*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
 
 
 def expand(path: str) -> list[str]:
@@ -73,4 +76,36 @@ def check_plan_files(root: Path, plan: Path, status: str) -> list[str]:
             if not _exists(root, path, task_files) and path not in written and path.split("/")[-1] not in written:
                 problems.append(f"plans/{plan.name} {cells[0]}: `{path}` does not exist; build it or record the "
                                 "change in tasks.md §3 or a `Changed:` note of tech-design.md (in backticks)")
+    return problems
+
+
+def _proof_exists(root: Path, proof: str) -> bool:
+    """True when the cell names a file that exists and, for `path::test`, a test written in it. `/api/…` is a route."""
+    paths = [p for p in re.findall(r"`([^`\s]+)`", proof) if "/" in p and not p.startswith("/")]
+    for path in paths:
+        file, _, test = path.partition("::")
+        if not (root / file).is_file() or (test and test not in (root / file).read_text(encoding="utf-8", errors="replace")):
+            return False
+    return bool(paths)
+
+
+def check_promises(root: Path, plan: Path, status: str) -> list[str]:
+    """Each limit, guarantee and fallback of a plan with the proof that would fail if it were false: `| promise | what could
+    make it false | proof |`. "Indexed text capped at 1 000 000 chars" stood in plan 001, was never tried, and was false (I1).
+    """
+    if int(plan.name[:3]) < config(root)["promises_from_plan"] or status in ("Draft", "Dropped"):
+        return []
+    section = PROMISES.search((plan / "tech-design.md").read_text(encoding="utf-8"))
+    text = section.group(0) if section else ""
+    if re.search(r"^None: \S", text, re.MULTILINE):
+        return []
+    found = rows(text)
+    if not found:
+        return [f"plans/{plan.name}: tech-design.md needs the table `## D12. Promises and their proof`, one row for each limit, "
+                "guarantee and fallback, or `None: <reason>`"]
+    problems = [f"plans/{plan.name}: promise {r[0][:60]!r} needs what could make it false and its proof"
+                for r in found if len(r) != 3 or not all(r)]
+    if status in ("Waiting for owner check", "Done"):
+        problems += [f"plans/{plan.name}: the proof of {r[0][:60]!r} names no test or measurement that exists (`path::test`)"
+                     for r in found if len(r) == 3 and r[2] and not _proof_exists(root, r[2])]
     return problems

@@ -9,7 +9,7 @@ import os
 import re
 from pathlib import Path
 
-from checks.plan_checks import check_plan_files
+from checks.plan_checks import check_plan_files, check_promises
 
 PLAN_FILES = {"requirements.md", "tech-design.md", "tasks.md"}
 PLAN_STATUSES = ("Draft", "Waiting for approval", "Approved", "In progress", "Waiting for owner check", "Done",
@@ -149,7 +149,7 @@ def check_plans(root: Path) -> list[str]:
         row = re.search(rf"^\|\s*{name[:3]}\s*\|.*\|\s*([A-Za-z ]+?)\s*\|\s*$", roadmap, re.MULTILINE)
         if not row or row.group(1) != status.group(1):
             problems.append(f"plans/{name}: docs/roadmap.md plan table must show status {status.group(1)!r}")
-        problems += check_plan_files(root, plan, status.group(1))
+        problems += check_plan_files(root, plan, status.group(1)) + check_promises(root, plan, status.group(1))
     return problems
 
 

@@ -23,4 +23,4 @@
 > Choices the plan did not settle: what, why, `Decided by: agent`. Listed in the report for the owner.
 
 ## 4. For a later plan
-> Deeper tests and follow-ups found while implementing.
+> Ideas that follow from this plan. A known defect or something not verified goes to `docs/open-points.md` instead.

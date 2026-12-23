@@ -9,15 +9,25 @@ How a request becomes shipped code in dev-hub. The rules in `CLAUDE.md` point he
 | 1 | Understand | Restated request; questions only for what blocks you | — |
 | 2 | Brainstorm (design work only) | Options, one recommendation, behaviour changes flagged, in chat | Owner picks; settled ideas become ADRs or plan decisions |
 | 3 | Mockup (visible change only) | `mockups/NNN-<slug>/` (skill `/mockup`) | Owner approves the round |
-| 4 | Plan | `plans/NNN-<slug>/` with 3 files (skill `/plan`) | **Owner sets status `Approved`** |
+| 4 | Plan | `plans/NNN-<slug>/` with 3 files (skill `/plan`), attacked by somebody who did not write it (`/attack design`; not needed for a small plan without a risky path) | **Owner sets status `Approved`** |
 | 5 | Implement | Code, tests, docs, task by task from `tasks.md` | — |
 | 6 | Verify | `python scripts/check.py --full`, e2e, scenario evals, screenshots | Evidence in `tasks.md` |
-| 7 | Review | `reviewer` subagent on the diff (contracts, auth, uploads, migrations: always) | Findings fixed or listed for the owner |
+| 7 | Review | `reviewer` subagent on the diff: first tries to break it, then compares it with the plan | Findings fixed, or in `docs/open-points.md`; a row in `docs/reviews.md` |
 | 8 | Checkpoint | `/checkpoint`: STATE, journal entry, commit | — |
 | 9 | Owner check | Owner tries it | Plan status `Done` |
 
-A one-line fix skips 2–4. A change nobody sees skips 3. A gate is skipped only when the owner waived it in
-words; quote them in the plan.
+**How much of this a change needs** follows from what it can damage, not from its size:
+
+| Change | Needs |
+|---|---|
+| Text, style, a one-line fix without a risky path | Fast checks |
+| A feature or fix without a risky path | Tests at the bar of `docs/conventions.md`; a plan when it takes more than one step |
+| A risky path (`.claude/harness.json` `risky`: server, contracts, the CLI on the user's files, deploy, the gate itself), with or without a plan | A review by the seven lenses before it reaches `main` (`scripts/to_main.py` asks) |
+| A new operation on existing records (delete, move, rename, import, restore) | A plan, or an ADR that was attacked before the code was written; it names the older rules it touches |
+| The first production deploy, and later about every fifth plan | `/attack whole` |
+
+A change nobody sees skips 3. A gate is skipped only when the owner waived it in words (quote them), or for a review by a `waived` row
+in `docs/reviews.md` with its reason.
 
 ## 2. Plans
 
@@ -65,8 +75,8 @@ MCP tools, REST endpoints and the context packet (`docs/context-packet.md`) are 
 | Upgrade rehearsal | The production commit's data on the new code, the CLI of today, the way back (`scripts/upgrade_rehearsal.py`) | Before a release |
 | Scenario evals | A real Claude Code session with only the dev-hub MCP completes a scenario (`/scenario-eval`) | When an MCP tool or its description changed |
 
-Tests in a feature plan cover the happy path and the common failures; deeper suites (load, fault injection,
-security tests) are their own plan. A flaky test is fixed or quarantined with a plan item, never retried
+Every feature is tested at the bar of `docs/conventions.md` section Tests: also past the first page, at the stated limit, with a lost
+answer and with real input. Only long load runs are their own plan, and then a row in `docs/open-points.md` with a due date. A flaky test is fixed or quarantined with a plan item, never retried
 until green.
 
 ## 5. Self-review before "done"
@@ -88,11 +98,12 @@ ADR 0016 (owner, 2026-12-19; supersedes ADR 0009):
 | Branch | Holds | Changes by |
 |---|---|---|
 | `develop` | All work: plans, features, fixes, harness, docs | Commits, each with `python scripts/check.py` green |
-| `main` | What is deployed or ready to deploy | `git merge --ff-only develop` only |
+| `main` | What is deployed or ready to deploy | `python scripts/to_main.py` only (a `git merge --ff-only develop` behind the gate of ADR 0028) |
 
 - No other branch is created. Start any work with `git checkout develop` (the SessionStart hook prints the branch).
 - Release: at a checkpoint with `python scripts/check.py --full` and `python scripts/e2e.py` green and no task
-  group half done, the agent runs `git checkout main && git merge --ff-only develop` itself (ADR 0021), stays on `main`
+  group half done, the agent runs `python scripts/to_main.py` (ADR 0021, 0028): it refuses while a risky commit has no review or an
+  open point is due, else it runs `git merge --ff-only develop` and stays on `main`
   and reports for the owner's review; before the next work it runs `git checkout develop`. The owner pushes (`git push origin develop main`); CI checks every push,
   and a push to `main` that passes deploys itself (ADR 0017, 0018). A release that changes the database schema is pushed alone:
   `update.sh` cannot undo it by itself.

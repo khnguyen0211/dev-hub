@@ -20,7 +20,7 @@ from checks import code_checks as cc  # noqa: E402
 from checks.console import use_utf8_console  # noqa: E402
 from checks import harness_checks as hc  # noqa: E402
 from checks.lanes import DEFAULT_JOBS, run_lanes  # noqa: E402
-from checks import naming_checks as nc  # noqa: E402
+from checks import ledger_checks as lc  # noqa: E402
 
 
 def _unittest(folder: Path, top: Path) -> list[str]:
@@ -47,6 +47,8 @@ def harness_steps() -> list[tuple[str, callable]]:
         ("settings and hooks", lambda: hc.check_settings(ROOT)),
         ("plans and roadmap", lambda: hc.check_plans(ROOT)),
         ("decisions", lambda: hc.check_decisions(ROOT)),
+        ("reviews and open points", lambda: lc.check_reviews(ROOT) + lc.check_open_points(ROOT)
+         + lc.check_risky_paths(ROOT)),
         ("hook tests", run_hook_tests),
         ("check tests", run_check_tests),
     ]
@@ -70,8 +72,6 @@ def main() -> int:
     failed = run_lanes(steps, args.jobs)
     if args.full and not FULL_STEPS:
         print("NOTE  no full-level suites registered yet (plan 001 adds them)")
-    if not nc.ENFORCE:
-        print(f"NOTE  machine identity left (ADR 0011, enforced from plan 003 T13): {len(nc.check_naming(ROOT))} lines")
     if args.notes:
         for note in hc.check_rules(ROOT)[1]:
             print(f"NOTE  {note}")

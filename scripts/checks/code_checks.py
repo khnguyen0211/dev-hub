@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 from checks import architecture_checks as ac
+from checks import contract_checks as ctc
 from checks import dependency_checks as dc
 from checks.integration_shards import run_sharded
 from checks import naming_checks as nc
@@ -103,7 +104,8 @@ def code_steps() -> list[tuple[str, object]]:
                   ("one place per decision (plan 005)", lambda: spc.check_single_places(ROOT)),
                   ("one version for server, web and images (plan 005)", lambda: vc.check_versions(ROOT)),
                   ("server lint (ruff)", server_lint), ("server types (mypy)", server_types),
-                  ("server unit tests", server_unit), ("contract snapshots", contracts)]
+                  ("server unit tests", server_unit), ("contract snapshots", contracts),
+                  ("a list that stops says how to go on", lambda: ctc.check_contracts(ROOT))]
     if nc.ENFORCE:
         steps.append(("no machine identity (ADR 0011)", lambda: nc.check_naming(ROOT)))
     if (ROOT / "clients" / "claude-code-plugin" / "tests").is_dir():

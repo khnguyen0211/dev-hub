@@ -37,3 +37,11 @@
 
 ## D11. Risks and open points
 > What could make this design wrong, how we would notice, the fallback.
+
+## D12. Promises and their proof
+> One row for each limit, guarantee ("never", "the same key returns the same result") and fallback above. The proof is a test, a probe
+> or a measurement that would be red if the promise were false, at the limit itself. `scripts/checks/ledger_checks.py` wants the table
+> when the plan goes to the owner, and existing tests in the last column when it is built. No promise at all: `None: <reason>`.
+
+| Promise | What could make it false | Proof (`path::test`, or a measurement file) |
+|---|---|---|

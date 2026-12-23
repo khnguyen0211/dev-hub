@@ -1,0 +1,44 @@
+{
+  "about": "What is special to this project in the reusable part of the harness (docs/harness.md section 7). Read by scripts/checks/.",
+  "risky": {
+    "server and its data": [
+      "server/app/",
+      "server/migrations/",
+      "server/Dockerfile"
+    ],
+    "contracts": [
+      "contracts/"
+    ],
+    "the user's own files": [
+      "clients/claude-code-plugin/devhub_cli/",
+      "clients/claude-code-plugin/bin/"
+    ],
+    "deploy": [
+      "scripts/prod/",
+      "scripts/deploy_changes.py",
+      ".github/workflows/",
+      "compose.yaml",
+      "deploy/Caddyfile",
+      "deploy/compose.prod.yaml",
+      "web/Dockerfile"
+    ],
+    "this gate": [
+      ".claude/harness.json",
+      "scripts/to_main.py",
+      "scripts/checks/ledger_checks.py",
+      ".claude/agents/reviewer.md",
+      ".claude/skills/attack/",
+      ".claude/hooks/guard.py",
+      ".githooks/"
+    ]
+  },
+  "promises_from_plan": 10,
+  "open_points_from_journal": "2026-12-23-1200",
+  "contracts": {
+    "no_way_on": {
+      "/api/v1/projects/{project}/search": "OP-1: the answer does not say that it was cut; an added field, the owner decides",
+      "search": "OP-1: same"
+    },
+    "web_first_page_only": {}
+  }
+}

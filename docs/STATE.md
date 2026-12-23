@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 11:48 (plan 009 runs in production; waiting for the owner's working day).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 12:14 (harness deep dive built on `develop`, its second review is open).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -33,6 +33,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
+0. **Agent, first: finish the harness work** (ADR 0028, `docs/journal/2026-12-23-1214-harness-deep-dive.md` "Next"): second `reviewer` pass on the harness commit, a row in `docs/reviews.md`, `check.py --full`, `e2e.py`, then `python scripts/to_main.py`.
 1. Agent: plan 009 Owner: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new
    invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
@@ -46,15 +47,14 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   unreadable R2 backups (plan 007 AC-6).
 - Plan 008: Resend domain `dev-hub.cloud` was Partially Verified on 2026-12-20; sender `invite@dev-hub.cloud`. Local test: fill `DEVHUB_MAIL_FROM` and the
   key in `.env`, run `scripts\dev\start.cmd` (not first start).
-- The VPS IP was written in earlier `docs/STATE.md` versions, now in the history of a public repository (`.claude/rules/deploy.md` forbids it).
-  Key-only SSH limits the risk; make the repo private again, or accept.
-- Delete the prod test leftovers (project `plan-005-check`, device `agent-test-pc`, admin `agent-test@dev-hub.local`)? Local `.env`: the Postgres password holds `@`, which `DEVHUB_DATABASE_URL` in `compose.yaml` does not encode.
+- Decisions in `docs/open-points.md`: OP-1, OP-2, OP-5, OP-6, OP-8 to OP-12 (OP-9 and OP-10 first).
+- Delete the prod test leftovers (project `plan-005-check`, device `agent-test-pc`, admin `agent-test@dev-hub.local`)?
 - OAuth metadata: add `none` (plan 003 I39)? "account" in join/connect pages vs `docs/glossary.md`?
 - Review ADR 0017–0019 and the agent's decisions: plans 003 (I1–I22, I34–I40), 004 (I1–I8), 005 (I1–I33, FR-6), 006 (I1–I9), 007 (I1–I3), 008 (I1–I11); confirm
   the plan 007 go, retention 7/4/6, GHCR later (I8).
 - Trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6); change the web password if the one posted in the chat was used.
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; also remove the CI key and environment).
-
 ## Recent decisions
+- ADR 0028 (2026-12-23): risky changes are attacked before `main`; known gaps in `docs/open-points.md`; why defects got through in `docs/escapes.md`.
 - Owner 2026-12-21: the e-mail too (agent: the Baton as table cells, plan 008 I11). DevHub with the Baton mark and the T2 wordmark, web only for now, a handoff instead of a plan (ADR 0024). Agent: Syne 800 self-hosted,
   the version line under the name in the rail, a title per route.
