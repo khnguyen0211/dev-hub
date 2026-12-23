@@ -75,6 +75,7 @@ What earlier defects taught:
 - A rule is added → it has `paths:` with folder globs (the check fails otherwise).
 - A skill is added or renamed → update the harness table in `CLAUDE.md`.
 - Commit as `feat(harness): …` or `fix(harness): …`.
+- A new slow step of `check.py`, or a new file that one reads → `tests_by_path` in `.claude/harness.json`. A slow step without an entry always runs.
 - A new gate is tried on an old commit that it should have stopped, before it counts as a gate (`docs/escapes.md` shows how).
 
 ## 6. Owner actions (outside this repository)

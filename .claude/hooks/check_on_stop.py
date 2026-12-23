@@ -1,6 +1,6 @@
 """Stop hook: keep the work verified and the state current.
 
-1. Code changed (uncommitted) → run `python scripts/check.py`; red → block the stop once with the
+1. Code changed (uncommitted) → run `python scripts/check.py --changed`; red → block the stop once with the
    failing output, so Claude fixes it or tells the owner why not.
 2. Otherwise, commits newer than docs/STATE.md → block once with a reminder to /checkpoint.
 `stop_hook_active` (set when Claude is already continuing because of this hook) always allows the
@@ -45,7 +45,7 @@ def decide(stop_hook_active: bool, code_has_changed: bool, run_checks, state_sta
         ok, output = run_checks()
         if not ok:
             tail = "\n".join(output.splitlines()[-TAIL_LINES:])
-            return ("Stop check: `python scripts/check.py` is red after your changes. Fix it before you stop, "
+            return ("Stop check: `python scripts/check.py --changed` is red after your changes. Fix it before you stop, "
                     "or tell the owner exactly what fails and why you leave it.\n" + tail)
     if state_stale:
         return ("Stop check: there are commits newer than docs/STATE.md. If a step just ended, run /checkpoint. "
@@ -55,7 +55,7 @@ def decide(stop_hook_active: bool, code_has_changed: bool, run_checks, state_sta
 
 def run_checks(root: Path):
     try:
-        done = subprocess.run([sys.executable, str(root / "scripts" / "check.py")], cwd=root, capture_output=True,
+        done = subprocess.run([sys.executable, str(root / "scripts" / "check.py"), "--changed"], cwd=root, capture_output=True,
                               text=True, encoding="utf-8", errors="replace", timeout=CHECK_TIMEOUT)
     except subprocess.TimeoutExpired:
         return False, f"check.py did not finish within {CHECK_TIMEOUT} s"

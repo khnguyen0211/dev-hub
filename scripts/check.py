@@ -2,6 +2,8 @@
 
   python scripts/check.py           fast: harness guardrails, hook tests, then the fast code steps (scripts/checks/code_checks.py)
   python scripts/check.py --full    fast + the slow code steps (what they need runs first: the project's CLAUDE.md)
+  python scripts/check.py --changed only the steps that what is not released yet can break (`tests_by_path` in .claude/harness.json);
+                                    with --full also the slow ones among them. In doubt everything runs
   python scripts/check.py --jobs 1  one step after another (default: three lanes, scripts/checks/lanes.py)
 
 Exit code 0 = green. Each step prints PASS or FAIL with its problems.
@@ -17,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from checks import changed_paths as cp  # noqa: E402
 from checks import code_checks as cc  # noqa: E402
 from checks.console import use_utf8_console  # noqa: E402
 from checks import harness_checks as hc  # noqa: E402
@@ -67,24 +70,50 @@ CODE_STEPS: list[tuple[str, callable]] = cc.code_steps()
 FULL_STEPS: list[tuple[str, callable]] = cc.full_steps()
 
 
+def all_steps() -> list[tuple[str, callable]]:
+    steps = harness_steps() + CODE_STEPS + FULL_STEPS
+    labels = [label for label, _ in steps]
+    return [*steps[:1], ("tests by path", lambda: cp.check_tests_by_path(ROOT, labels)), *steps[1:]]
+
+
+def narrowed(steps: list[tuple[str, callable]], full: bool) -> tuple[list[tuple[str, callable]], list[str]]:
+    """(the steps that the change needs, what to say at the end)."""
+    paths = cp.changed(ROOT)
+    needs = cp.release_needs(ROOT, paths)
+    notes = [f"Before the release also: {', '.join(needs)} (`complete_before_release`)"] if needs else []
+    # A project may open or run only what the change reaches; the complete run of it is a command of its own.
+    own = cc.changed_steps(paths) if full and hasattr(cc, "changed_steps") else []
+    if why := cp.everything_because(ROOT, paths):
+        return steps + own, [f"Nothing was left out: {why}", *notes]
+    out = cp.left_out(ROOT, [label for label, _ in steps], paths)
+    if out:
+        notes.insert(0, "Left out, nothing they read has changed: " + ", ".join(label for label, _ in steps if label in out))
+    return [step for step in steps if step[0] not in out] + own, notes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--full", action="store_true", help="also run the slow steps")
+    parser.add_argument("--changed", action="store_true", help="only the steps that the change can break")
     parser.add_argument("--notes", action="store_true", help="show pending notes (rule globs with no folder yet)")
     parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"lanes at the same time (default {DEFAULT_JOBS})")
     args = parser.parse_args()
     use_utf8_console()
 
-    steps = harness_steps() + CODE_STEPS + (FULL_STEPS if args.full else [])
     if problems := check_config(ROOT):  # every other step reads it
         print("\n      - ".join(["FAIL  harness configuration", *problems]) + "\n\nRED: nothing else ran")
         return 1
+    slow = {label for label, _ in FULL_STEPS}
+    steps = [step for step in all_steps() if args.full or step[0] not in slow]
+    steps, notes = narrowed(steps, args.full) if args.changed else (steps, [])
     failed = run_lanes(steps, args.jobs, config(ROOT)["lanes"])
     if args.full and not FULL_STEPS:
         print("NOTE  no full-level suites registered yet (scripts/checks/code_checks.py `full_steps`)")
     if args.notes:
         for note in hc.check_rules(ROOT)[1]:
             print(f"NOTE  {note}")
+    for note in notes:
+        print(f"NOTE  {note}")
     print(f"\n{'GREEN' if not failed else f'RED: {failed} step(s) failed'}")
     return 0 if not failed else 1
 

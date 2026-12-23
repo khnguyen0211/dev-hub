@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.modules.builds.models import Build
 from app.modules.projects.models import Project
 from tests.integration.conftest import Hub
-from tests.integration.helpers import P, publish, push, standard_project
+from tests.integration.helpers import P, publish, push, push_run, standard_project
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -60,6 +60,26 @@ async def test_revisions_before_a_number(hub: Hub) -> None:
     assert await _all_pages(an, f"{P}/revisions", "number", 2) == [5, 4, 3, 2, 1]
     assert (await an.get(f"{P}/revisions", params={"before": 1})).json() == []
     assert (await an.get(f"{P}/revisions", params={"before": 0})).status_code == 422
+
+
+async def test_a_cursor_leads_to_the_next_page_of_each_list(hub: Hub) -> None:
+    an, dev, *_ = await standard_project(hub)
+    for n in range(5):
+        assert (await push(dev, {f"bench-notes/{n}.md": (b"x", None)})).status_code == 200
+        assert (await push_run(dev, f"run-{n}", None, {"a.log": b"ok"})).status_code == 201
+    for path, rows, field in (("tree", "files", "path"), ("runs", "runs", "number"), ("activity", "entries", "id")):
+        whole = [row[field] for row in (await an.get(f"{P}/{path}")).json()[rows]]
+        assert len(whole) >= 5, path
+        found: list[Any] = []
+        cursor: str | None = None
+        for _ in range(len(whole)):  # two on a page: more than enough, and an end when a page repeats
+            query = {"limit": 2, **({"cursor": cursor} if cursor else {})}
+            page = (await an.get(f"{P}/{path}", params=query)).json()
+            found += [row[field] for row in page[rows]]
+            cursor = page["next_cursor"]
+            if cursor is None:
+                break
+        assert found == whole, path
 
 
 async def test_a_point_that_does_not_exist_or_is_given_twice(hub: Hub) -> None:

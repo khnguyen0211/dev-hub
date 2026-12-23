@@ -58,6 +58,14 @@ class ToMainTest(Repo):
         self.assertEqual((code, self.head("main")), (1, before))
         self.assertIn("Waits for the owner (name them in the report):\n      OP-10", out)
 
+    def test_a_change_that_is_hard_to_take_back_names_the_complete_tests(self) -> None:
+        rules = {"steps": {}, "no_slow_step": ["docs/"], "complete_before_release": {"paths": ["data/"], "commands": ["make all-tests"]}}
+        self.write(".claude/harness.json", json.dumps({**CONFIG, "tests_by_path": rules, "risky": {}}))
+        self.commit("docs/b.md")
+        self.assertNotIn("make all-tests", self.run_main("--look")[1])
+        self.commit("data/0002.sql")
+        self.assertIn("complete tests on this computer first: make all-tests", self.run_main("--look")[1])
+
     def test_another_branch_is_refused_whatever_its_name(self) -> None:
         self.git("checkout", "-qb", "docs/x")
         self.assertEqual(to_main.obstacles(self.root, DAY), ["the branch is 'docs/x', not develop"])

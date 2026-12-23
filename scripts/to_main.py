@@ -6,7 +6,8 @@
 The branches are `git` in `.claude/harness.json` (`develop` and `main` by default); with one branch for both there is nothing to
 merge and this is the question before a push. It refuses when: the work is not on a clean work branch; the release branch has a
 commit of its own; a commit touches a risky path and no row of `docs/reviews.md` covers it; a point of `docs/open-points.md` is
-due. The tests are not run here: they are green before. It never pushes.
+due. The tests are not run here: they are green before (section 4 says which; it names the complete ones when the change needs them).
+It never pushes.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from checks import changed_paths as cp  # noqa: E402
 from checks import ledger_checks as lc  # noqa: E402
 from checks.console import use_utf8_console  # noqa: E402
 from checks.harness_config import branches, check_config  # noqa: E402
@@ -88,6 +90,8 @@ def main(arguments: list[str] | None = None, root: Path = ROOT) -> int:
         print("Waits for the owner (name them in the report):\n      " + "\n      ".join(waiting))
     for item in found:
         print(f"  - {item}")
+    if not check_config(root) and (needs := cp.release_needs(root, cp.changed(root))):
+        print(f"This change needs the complete tests on this computer first: {', '.join(needs)}")
     if found or args.look:
         print("NOT READY" if found else "READY")
         return 1 if found else 0

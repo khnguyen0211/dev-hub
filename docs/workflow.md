@@ -70,11 +70,23 @@ What each level runs in this project: `docs/conventions.md` section Tests. A pro
 
 | Level | What | When |
 |---|---|---|
-| Fast | Harness guardrails, lint, types, unit tests | Every change (`python scripts/check.py`; the Stop hook runs it) |
-| Full | Fast + tests against the real parts next to the code (database, broker, device) | Before closing a plan step (`--full`) |
-| End to end | The product as it is delivered, used the way its users use it | Before `Waiting for owner check`, every release |
+| Fast | Harness guardrails, lint, types, unit tests | Every change: `python scripts/check.py --changed` (the Stop hook runs it) |
+| Full | Fast + tests against the real parts next to the code (database, broker, device, browser) | Before closing a plan step and before the release branch: `--changed --full` |
+| End to end | The product as it is delivered, used the way its users use it | Every push, on the machine that stands before a release; here first when the table below says so |
 | Upgrade | What is in use today with its real data, moved to the new version and back | Before a release, once there are users |
 | Agent | When agents are users: one of them does a job with only what the product gives it | When what an agent reads or calls changed |
+
+**What runs where.** `--changed` runs what the change can break: everything that is not released yet is compared with `tests_by_path` in
+`.claude/harness.json`, and what was left out is printed. In doubt nothing is left out. The complete run belongs to the machine that
+tests every push (CI) and lets no red commit through to the users.
+
+| The change | On this computer, before the release branch |
+|---|---|
+| Any | `python scripts/check.py --changed --full`, and every test you wrote or changed, whatever level it is |
+| Touches `complete_before_release` (stored data, access, contracts, deploy) | Also the complete commands that it names; `check.py --changed` and `to_main.py` print them |
+| A project without such a machine | The complete levels, before every release |
+
+A red run there is evidence like any other (below): find out why this computer was green. When the map missed a path, correct the map.
 
 **The bar** for new behaviour, each where it applies: the happy path; the refusals; one more than a page, and the answer says that
 there is more; exactly the stated limit and just over it; the same command again after a lost answer, from the client's side; a
@@ -122,11 +134,11 @@ This is the one place of the git rule; everything else points here. The names ar
 
 | Branch | Holds | Changes by |
 |---|---|---|
-| `develop` | All work: plans, features, fixes, harness, docs | Commits, each with `python scripts/check.py` green |
+| `develop` | All work: plans, features, fixes, harness, docs | Commits, each with `python scripts/check.py --changed` green |
 | `main` | What is released or ready to release | `python scripts/to_main.py` only (a `git merge --ff-only develop` behind a gate) |
 
 - No other branch is created. Start any work with `git checkout develop` (the SessionStart hook prints the branch).
-- Release: at a checkpoint with the levels Full and End to end green and no task group half done, the agent runs
+- Release: at a checkpoint with what section 4 asks for before the release branch green and no task group half done, the agent runs
   `python scripts/to_main.py`. It refuses while a risky commit has no review, an open point is due, or `main` has a commit of its own;
   else it merges and stays on `main`. The agent reports, and runs `git checkout develop` before the next work.
 - **Only the owner pushes.** An agent never pushes, amends, rebases, resets, forces or uses `--no-verify`

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import socket
 import subprocess
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from checks import single_place_checks as spc
 from checks import mail_checks as mc
 from checks import storage_checks as sc
 from checks import version_checks as vc
+from checks import web_browser as wb
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVER = ROOT / "server"
@@ -60,7 +62,13 @@ def contracts() -> list[str]:
 
 
 def server_integration() -> list[str]:
-    """Needs the test database: docker compose -f deploy/compose.test.yaml up -d --wait."""
+    """On the test database, which is started when it does not answer and stays up for the next run (its data is in memory)."""
+    if "DEVHUB_TEST_DATABASE_URL" not in os.environ:
+        try:
+            socket.create_connection(("127.0.0.1", 55432), timeout=2).close()
+        except OSError:
+            if problems := _run(["docker", "compose", "-f", "deploy/compose.test.yaml", "up", "-d", "--wait"], ROOT):
+                return problems
     return run_sharded(lambda paths, env: _run(["uv", "run", "pytest", "-q", *paths], SERVER, env=env),
                        SERVER / "tests" / "integration")
 
@@ -113,6 +121,7 @@ def code_steps() -> list[tuple[str, object]]:
         steps.append(("plugin unit tests", plugin_unit))
     if (WEB / "package.json").is_file():
         steps += [("web counts use countOf", lambda: ac.check_web_counts(ROOT)),
+                  ("web pages are known to the browser check", lambda: wb.check_known(WEB)),
                   ("web client matches the OpenAPI snapshot", web_client_matches_contract),
                   ("web typecheck and lint", web_static), ("web unit tests", web_unit)]
     return steps
@@ -129,3 +138,13 @@ def full_steps() -> list[tuple[str, object]]:
     if WEB.is_dir():
         steps.append(("web build and Storybook build", web_builds))
     return steps
+
+
+def changed_steps(paths: list[str] | None) -> list[tuple[str, object]]:
+    """Slow steps of `--changed --full` that look only at what the change reaches. scripts/e2e.py runs all of it."""
+    landing, pages = (True, None) if paths is None else wb.reach(paths, WEB / "src" / "features")
+    grep = wb.tests_for(landing, pages)
+    if not grep:
+        return []
+    shown = ", ".join([*(["landing"] if landing else []), *(["every page of the app"] if pages is None else sorted(pages))])
+    return [(f"web pages in a browser ({shown})", lambda: wb.check_pages(WEB, grep, _run))]

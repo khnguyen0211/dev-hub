@@ -20,6 +20,31 @@
     "web": ["web"],
     "server": ["server", "contract"]
   },
+  "tests_by_path": {
+    "about": "check.py --changed: the slow steps by the first words of their label, each with every path it reads (measured 2026-12-24 by recording the files it opens). A folder ends with /. A step not named here always runs; a changed path not named here runs everything.",
+    "steps": {
+      "check tests": ["scripts/", ".claude/", ".githooks/", "docs/workflow.md", "docs/harness.md", "docs/context-packet.md", "docs/open-points.md", "docs/reviews.md", "docs/decisions/README.md"],
+      "harness in an empty repository": ["scripts/", ".claude/", ".githooks/", "docs/workflow.md", "docs/harness.md", "docs/context-packet.md", "docs/open-points.md", "docs/reviews.md", "docs/decisions/README.md"],
+      "plugin unit tests": ["clients/"],
+      "server unit tests": ["server/"],
+      "server integration tests": ["server/", "deploy/compose.test.yaml"],
+      "contract snapshots": ["server/", "contracts/"],
+      "web typecheck and lint": ["web/"],
+      "web unit tests": ["web/", "server/tests/fixtures/"],
+      "web build and Storybook build": ["web/"]
+    },
+    "no_slow_step": ["docs/", "plans/", "mockups/", "CLAUDE.md", "README.md", "cspell.json"],
+    "complete_before_release": {
+      "about": "Hard to take back or open to others: stored data, sign-in and access, contracts, what the VPS runs.",
+      "paths": [
+        "server/migrations/", "server/app/modules/oauth/", "server/app/modules/users/", "server/app/modules/devices/", "server/app/modules/invitations/",
+        "server/app/api/deps.py", "server/app/mcp/oauth_provider.py", "server/app/shared/actor.py", "server/app/shared/secret_tokens.py",
+        "contracts/", "server/Dockerfile", "server/pyproject.toml", "server/uv.lock", "web/Dockerfile", "web/package.json", "web/package-lock.json",
+        "compose.yaml", "deploy/Caddyfile", "deploy/compose.prod.yaml", "scripts/prod/", "scripts/deploy_changes.py"
+      ],
+      "commands": ["python scripts/check.py --full", "python scripts/e2e.py --down"]
+    }
+  },
   "risky": {
     "server and its data": [
       "server/app/",
@@ -53,6 +78,7 @@
       ".claude/harness.json",
       "scripts/to_main.py",
       "scripts/check.py",
+      "scripts/checks/changed_paths.py",
       "scripts/checks/harness_config.py",
       "scripts/checks/ledger_checks.py",
       "scripts/checks/plan_checks.py",

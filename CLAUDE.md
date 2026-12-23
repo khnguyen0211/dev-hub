@@ -60,8 +60,8 @@ prints at the start of every session and after every compaction.
     a second responsibility. Docs, plans, mockups and data files are exempt.
 12. **Git.** The rule is `docs/workflow.md` section 6 (ADR 0016, 0021, 0028). In short: all work is committed on `develop` at the end of every
     step (`/checkpoint`), `git add` by explicit path, Conventional Commits in English; changes in `.claude/` use `feat(harness)` /
-    `fix(harness)`, never `chore` or `docs`. `main` changes only by `python scripts/to_main.py`, which the agent runs once `check.py --full` and
-    `e2e.py` are green. Never push, use `--no-verify`, amend, rebase, reset or force: the owner pushes. A push to `main` that passes CI
+    `fix(harness)`, never `chore` or `docs`. `main` changes only by `python scripts/to_main.py`, which the agent runs once
+    `check.py --changed --full` is green, with the complete commands when it names them (ADR 0033). Never push, use `--no-verify`, amend, rebase, reset or force: the owner pushes. A push to `main` that passes CI
     deploys itself (ADR 0017); a release with a new database schema is pushed alone, `update.sh` cannot undo it.
 13. **Cost.** At most 2 subagents at once; prefer reading files yourself. Use the `reviewer` subagent for a
     diff that touches a risky path (`.claude/harness.json`), and for a plan with one before the owner sees it.
@@ -83,7 +83,7 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 
 ## Definition of done
 
-1. `python scripts/check.py` is green (fast checks; `--full` before a plan step is closed) and you show it.
+1. `python scripts/check.py --changed` is green (`--changed --full` before a plan step is closed or `main`) and you show it.
 2. New behaviour has tests at the bar of `docs/workflow.md` section 4 (also past one page, at the limit, after a lost answer, with real input). An issue goes
    from evidence through its root cause to a proof (same section); no fix for a suspicion. Never weaken a test, threshold or timeout to get green.
 3. An MCP tool changed → snapshot updated, and the scenario evals that use it pass (`/scenario-eval`).
@@ -98,10 +98,11 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 | Command | Does |
 |---|---|
 | `python scripts/check.py` | Fast checks: harness guardrails, hook tests, lint, types and unit tests of server, plugin and web, contract snapshots |
+| `python scripts/check.py --changed [--full]` | Only what the change can break (`tests_by_path` in `.claude/harness.json`), with `--full` also the web pages it reaches; the daily command. The complete ones run on GitHub at every push |
 | `python scripts/check.py --full` | Fast checks plus server integration tests against Postgres (`deploy/compose.test.yaml`), web and Storybook builds, the harness in an empty repository |
 | `python scripts/to_main.py [--look]` | Brings tested `develop` into `main`, or says what is not reviewed or due |
 | `python scripts/harness_export.py <folder> --name <project>` | Takes the harness to another repository, or updates it there (`docs/harness.md` section 7) |
-| `python scripts/upgrade_rehearsal.py --from <commit>` | The upgrade from that commit's data to this code and back, on throwaway volumes (:8091); before every release |
+| `python scripts/upgrade_rehearsal.py --from <commit>` | The upgrade from that commit's data to this code and back, on throwaway volumes (:8091); before a release that changes `server/`, `clients/` or `compose.yaml` |
 | `python scripts/extract_transcript.py --list` | Lists recent sessions of this project (used by `/recover`) |
 | `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S26 with CLI, MCP and Playwright, then the UI layout check (S16 stops the database; `DEVHUB_HTTP_PORT` if 8080 is taken) |
 | `docker compose up -d --build --wait` | Local stack on :8080 (`.env` from `.env.example`); runbook `deploy/CLAUDE.md` |
@@ -112,12 +113,12 @@ Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.
 
 | Path | What |
 |---|---|
-| `.claude/harness.json` | What is special to this project in the shared harness: branches, code folders, lanes, risky paths (ADR 0029) |
+| `.claude/harness.json` | What is special to this project in the shared harness: branches, code folders, lanes, which path needs which slow test, risky paths (ADR 0029, 0033) |
 | `.claude/settings.json` | Deny rules (secrets, `git push`) and the hooks below |
 | `.claude/hooks/session_context.py` | SessionStart (`startup`, `resume`, `clear`, `compact`): prints STATE, git state, newest journal entry; warns when the branch is not `develop` (ADR 0016) |
 | `.claude/hooks/pre_compact.py` | PreCompact: tells the compaction summary what it must keep |
 | `.claude/hooks/guard.py` | PreToolUse, fails closed: denies secrets and `git push`; asks only before another machine (production), history rewrites and MCP writes to external systems; local work passes |
-| `.claude/hooks/check_on_stop.py` | Stop: code changed → runs the fast checks, blocks once if red; reminds to `/checkpoint` when commits are newer than `STATE.md` |
+| `.claude/hooks/check_on_stop.py` | Stop: code changed → runs `check.py --changed`, blocks once if red; reminds to `/checkpoint` when commits are newer than `STATE.md` |
 | `.claude/rules/*.md` | Path-scoped rules, loaded when you read or edit a matching file |
 | `.claude/skills/` | `/resume`, `/checkpoint`, `/recover`, `/mockup`, `/plan`, `/adr`, `/mcp-tool-design`, `/scenario-eval`, `/attack` |
 | `.claude/agents/` | `reviewer` (independent diff review, read-only), `agent-user` (uses dev-hub only through its MCP tools) |

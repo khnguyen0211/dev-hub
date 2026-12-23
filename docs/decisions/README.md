@@ -65,3 +65,4 @@ Each with the reason it lost.
 | 0030 | [A client_key repeats only the same call of the same user](0030-a-client-key-repeats-only-the-same-call.md) | Accepted |
 | 0031 | [A pull leaves out files that a tool obeys by itself](0031-a-pull-leaves-out-files-that-tools-obey.md) | Accepted |
 | 0032 | [Builds and runs are deleted on the web only](0032-builds-and-runs-are-deleted-on-the-web-only.md) | Accepted |
+| 0033 | [Here run the tests that a change can break; GitHub runs all of them](0033-here-the-tests-a-change-can-break-github-runs-all.md) | Accepted |

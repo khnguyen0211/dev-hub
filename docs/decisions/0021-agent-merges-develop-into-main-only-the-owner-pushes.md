@@ -1,6 +1,6 @@
 # 0021. The agent merges tested develop into main; only the owner pushes, enforced in git
 
-- Status: Accepted (changes one rule of ADR 0016)
+- Status: Accepted (changes one rule of ADR 0016; which tests come before the merge: ADR 0033)
 - Date: 2026-12-20
 - Decided by: owner ("tôi check out thủ công sang main, merge develop, rồi push … bạn có quyền checkout & merge
   tương tự, tuy nhiên tuyệt đối ko làm phần PUSH, tạo hook block lệnh PUSH … khi dev gì đó trên develop, test ổn,

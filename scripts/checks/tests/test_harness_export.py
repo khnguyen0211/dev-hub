@@ -11,6 +11,8 @@ from pathlib import Path
 from unittest import mock
 
 import harness_export as he
+from checks.changed_paths import KEY, under
+from checks.harness_config import config
 
 # What only this project has. A shared file that names one of these would tell another project's agent something false.
 WORDS = re.compile(r"dev-?hub|\bADR \d{4}|\bplan \d{3} |postgres|fastapi|akamai|scenario-eval|mcp-tool-design|\bI\d{1,2}\b", re.IGNORECASE)
@@ -32,6 +34,11 @@ class ExportTest(unittest.TestCase):
                  for path in sorted(self.root.rglob("*")) if path.is_file()
                  for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if WORDS.search(line)]
         self.assertEqual(found, [])
+
+    def test_a_change_of_any_exported_file_runs_the_steps_that_export_it(self) -> None:
+        for step in ("check tests", "harness in an empty repository"):
+            entries = config(he.ROOT)[KEY]["steps"][step]
+            self.assertEqual([path for path in (*he.SHARED, *he.EMPTIED, *he.COPIED, he.TEMPLATES + "/") if not under(path, entries)], [], step)
 
     def test_every_shared_file_that_a_shared_file_needs_comes_along(self) -> None:
         """A path in backticks in the exported instructions exists there, or is a place where a file will be made."""

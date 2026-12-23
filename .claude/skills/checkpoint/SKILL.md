@@ -21,7 +21,7 @@ One procedure for rules 2, 10 and 12 of `CLAUDE.md`. Step: `$ARGUMENTS` (else in
 - Not done → either finish it, or checkpoint it honestly as "in progress" with the exact point reached.
 
 ## 2. Check
-Run `python scripts/check.py` (add `--full` when the step closes a group of plan tasks) and keep the
+Run `python scripts/check.py --changed` (add `--full` when the step closes a group of plan tasks) and keep the
 result for the journal. Red → fix it within the step; if you cannot, say so in STATE and the journal.
 
 ## 3. Review the diff

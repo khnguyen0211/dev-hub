@@ -42,8 +42,8 @@ Rules for code and tests. Tool versions are in `server/pyproject.toml` and `web/
 
 | Level | Here |
 |---|---|
-| Fast | `python scripts/check.py`: harness guardrails, hook tests, lint, types, unit tests of server, plugin and web, contract snapshots |
-| Full | `--full`: also integration tests against Postgres (`deploy/compose.test.yaml`), API and MCP tests, web and Storybook builds |
+| Fast | `python scripts/check.py`, or `--changed` for what the change can break: harness guardrails, hook tests, lint, types, unit tests of server, plugin and web, contract snapshots |
+| Full | `--full`: also integration tests against Postgres (`deploy/compose.test.yaml`), API and MCP tests, web and Storybook builds. `--changed --full` also opens the web pages that the change reaches, on fixed data |
 | End to end | `python scripts/e2e.py`: the stack in Docker, browser walks, two simulated machines exchanging through MCP, and the UI check: every page and state at four widths in both languages against layout rules; on the PC also pictures compared pixel by pixel |
 | Upgrade | `python scripts/upgrade_rehearsal.py --from <commit>`: the production commit's data on the new code, the CLI of today, the way back |
 | Agent | `/scenario-eval`: a real Claude Code session with only the dev-hub MCP completes a scenario; when an MCP tool or its description changed |
@@ -52,11 +52,14 @@ How the slower ones work:
 
 - `check.py` runs lanes side by side (`lanes` in `.claude/harness.json`) and prints in the usual order; `--jobs 1` runs one step after
   another, for a small machine or to rule out that two steps disturb each other.
+- What `--changed` leaves out: `tests_by_path` in `.claude/harness.json`; which pages it opens: `scripts/checks/web_browser.py`. GitHub runs
+  `check.py --full` and `e2e.py` on every push of `develop` and `main`, and deploys `main` only when they are green (ADR 0033).
 - The UI check (`web/e2e/ui/`, `npm run e2e:ui`, part of `e2e.py`) must find nothing. The pictures (`DEVHUB_UI_BASELINE=1`) are on one PC
   only and not in git: look at each difference before accepting it. When they are lost, build the web of the last accepted commit in a
   temporary folder and write them again.
 - `server/tests/integration/golden/` holds answers that must not move.
-- `upgrade_rehearsal.py --from <commit production runs>` before every release: `/api/v1/meta` names the commit.
+- `upgrade_rehearsal.py --from <commit production runs>` before every release that changes `server/`, `clients/` or `compose.yaml` (it does not
+  run on GitHub): `/api/v1/meta` names the commit.
 
 ## Review points
 

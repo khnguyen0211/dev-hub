@@ -40,6 +40,8 @@ class ConfigTest(unittest.TestCase):
         for wrong in ({"git": {"work_branch": "", "release_branch": "main"}}, {"lanes": {"web": []}}, {"lanes": {"web": "web"}},
                       {"risky": {"data": "server/"}}, {"promises_from_plan": "10"}, {"code": {**CONFIG["code"], "max_lines": 0}},
                       {"code": {**CONFIG["code"], "folders": []}}, {"code": {**CONFIG["code"], "known_large": {"a.py": "900"}}},
+                      {"tests_by_path": None}, {"tests_by_path": {"steps": {}}}, {"tests_by_path": {"steps": {"unit": []}, "no_slow_step": []}},
+                      {"tests_by_path": {"steps": {}, "no_slow_step": [], "complete_before_release": {"paths": ["a/"]}}},
                       {"guard": {"ask_commands": ["("]}}, {"guard": {"ask_commands": "rm"}}):
             self.assertEqual(len(self.problems(json.dumps({**CONFIG, **wrong}))), 1, wrong)
 

@@ -39,11 +39,11 @@ SHARED = (
     ".claude/rules/harness.md", ".claude/rules/plans-and-docs.md", ".githooks/pre-push",
     "docs/workflow.md", "docs/harness.md", "docs/context-packet.md",
     "scripts/check.py", "scripts/to_main.py", "scripts/extract_transcript.py", "scripts/checks/__init__.py",
-    *(f"scripts/checks/{name}.py" for name in ("console", "harness_checks", "harness_config", "journal_notes", "lanes", "ledger_checks",
+    *(f"scripts/checks/{name}.py" for name in ("changed_paths", "console", "harness_checks", "harness_config", "journal_notes", "lanes", "ledger_checks",
                                                "plan_checks")),
     "scripts/checks/tests/__init__.py",
-    *(f"scripts/checks/tests/test_{name}.py" for name in ("console", "harness_checks", "harness_config", "journal_notes", "lanes", "ledger_checks",
-                                                          "plan_checks", "pre_push_hook", "to_main")),
+    *(f"scripts/checks/tests/test_{name}.py" for name in ("changed_paths", "console", "harness_checks", "harness_config", "journal_notes", "lanes",
+                                                          "ledger_checks", "plan_checks", "pre_push_hook", "to_main")),
 )
 # This repository's own file with the rows of its tables taken out: the text above them is the same everywhere.
 EMPTIED = ("docs/open-points.md", "docs/reviews.md", "docs/decisions/README.md")

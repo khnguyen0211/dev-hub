@@ -45,7 +45,7 @@ prints at the start of every session and after every compaction.
 
 ## Definition of done
 
-1. `python scripts/check.py` is green (`--full` before a plan step is closed) and you show it.
+1. `python scripts/check.py --changed` is green (`--changed --full` before a plan step is closed) and you show it.
 2. New behaviour has tests at the bar of `docs/workflow.md` section 4. An issue goes from evidence through its
    root cause to a proof (same section); no fix for a suspicion. Never weaken a test to get green.
 3. Docs changed in the same commit. `/checkpoint` ran: `docs/STATE.md` says the new state, a journal entry exists, the commit is made.
@@ -57,6 +57,7 @@ prints at the start of every session and after every compaction.
 |---|---|
 | `python scripts/check.py` | Fast checks: harness, hooks, and the project's own (`scripts/checks/code_checks.py`) |
 | `python scripts/check.py --full` | Also the slow ones |
+| `python scripts/check.py --changed [--full]` | Only what the change can break, once `tests_by_path` in `.claude/harness.json` says it (`docs/workflow.md` section 4); before that, everything |
 | `python scripts/to_main.py [--look]` | Brings tested work to the release branch, or says what is not reviewed or due |
 
 > The project's own commands: build, run, test, deploy.
