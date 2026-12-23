@@ -1,4 +1,5 @@
-"""Plan 009 scenarios: S21 the CLI is safe to repeat, S20 records keep their identity, S24 folder descriptions.
+"""Plan 009 scenarios: S21 the CLI is safe to repeat, S23 an agent finds a run over MCP, S20 records keep their identity,
+S24 folder descriptions.
 
 They run after S18 on the same world: An (owner) on `dev-pc`, Binh (member) on `test-rig-1`, `sample-project`. S20 comes
 last: S11 looks for the folder that the newest revision created.
@@ -10,7 +11,7 @@ import hashlib
 from collections.abc import Callable
 from typing import Any
 
-from e2e_support.clients import McpClient, cli_has_fix, expect
+from e2e_support.clients import McpClient, cli_has_fix, expect, has_fix
 from e2e_support.oauth_client import connect_mcp
 from e2e_support.scenarios import BINH, DEV, P, World
 
@@ -63,6 +64,32 @@ def s21_the_cli_is_safe_to_repeat(w: World) -> None:
     cli_has_fix(data, "a version taken by other files")
 
 
+def s23_find_a_run_over_mcp(w: World) -> None:
+    for name in ("search-one", "search-two"):
+        _push_run(w, name)
+    mcp = w.mcp(DEV)
+    brief = mcp.call("list_runs", project=PROJECT, detail="brief", limit=50)["runs"]
+    expect(all(r["files"] == [] and r["details"] is None for r in brief), f"brief holds no files {brief[0]}")
+    found = next(r for r in brief if r["name"] == "search-one")
+    expect((found["status"], found["file_count"]) == ("fail", 1), f"enough to pick a run {found}")
+    page = mcp.call("list_runs", project=PROJECT, run=found["number"], detail="brief")
+    expect(page["next_cursor"] is None and len(page["runs"]) == 1, f"one run {page}")
+    file = page["runs"][0]["files"][0]
+    expect((file["name"], page["runs"][0]["pulled_by"]) == ("search-one.log", []), f"in full, and not pulled {page}")
+    log = mcp.call("read_run_log", project=PROJECT, run=found["number"], file=file["name"], grep="ERROR")
+    expect("ERROR no ack" in str(log), f"its cause {log}")
+    unknown = mcp.call("list_runs", project=PROJECT, run=9999)
+    has_fix(unknown.get("error", ""), "a run that does not exist")
+
+    newest = mcp.call("list_builds", project=PROJECT, limit=1)["result"]
+    before = mcp.call("list_builds", project=PROJECT, limit=1, before=newest[0]["version"])["result"]
+    expect(before and before[0]["version"] != newest[0]["version"], f"the build before the newest one {before}")
+    again = mcp.call("list_builds", project=PROJECT, version=before[0]["version"])["result"]
+    expect(again == before, f"the same build by its version {again}")
+    both = mcp.call("list_builds", project=PROJECT, version="1.4.9", before="1.4.9")
+    has_fix(both.get("error", ""), "version and before together")
+
+
 def s20_records_keep_their_identity(w: World) -> None:
     # In a folder the push creates: S11 looks for the folder the newest revision made.
     w.write("bench-notes/hashes/all.txt", "\n".join(HASHES))
@@ -100,6 +127,7 @@ def s24_folder_descriptions(w: World) -> None:
 
 SCENARIOS: list[tuple[str, Callable[[World], Any]]] = [
     ("S21 the CLI is safe to repeat", s21_the_cli_is_safe_to_repeat),
+    ("S23 find a run over MCP", s23_find_a_run_over_mcp),
     ("S20 records keep their identity", s20_records_keep_their_identity),
     ("S24 folder descriptions", s24_folder_descriptions),
 ]

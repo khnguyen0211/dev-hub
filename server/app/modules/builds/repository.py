@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.builds.models import Build, BuildFile
@@ -46,8 +46,12 @@ class BuildsRepository:
     async def by_version(self, project_id: UUID, version: str) -> Build | None:
         return await self.session.scalar(select(Build).where(Build.project_id == project_id, Build.version == version))
 
-    async def newest(self, project_id: UUID, limit: int) -> list[Build]:
-        query = select(Build).where(Build.project_id == project_id).order_by(Build.created_at.desc()).limit(limit)
+    async def newest(self, project_id: UUID, limit: int, before: Build | None = None) -> list[Build]:
+        """Newest first, at most `limit`, only those published before `before`; the id orders builds of one instant."""
+        query = select(Build).where(Build.project_id == project_id)
+        if before is not None:
+            query = query.where(tuple_(Build.created_at, Build.id) < (before.created_at, before.id))
+        query = query.order_by(Build.created_at.desc(), Build.id.desc()).limit(limit)
         return list((await self.session.scalars(query)).all())
 
     async def by_ids(self, ids: set[UUID]) -> dict[UUID, Build]:

@@ -17,9 +17,17 @@ router = APIRouter(prefix="/api/v1/projects/{project}", tags=["builds and runs"]
 
 @router.get("/builds", response_model=list[BuildOut])
 async def list_builds(
-    project: str, actor: ActorDep, services: ServicesDep, limit: int | None = Query(default=None, ge=1, le=200)
+    project: str,
+    actor: ActorDep,
+    services: ServicesDep,
+    limit: int | None = Query(default=None, ge=1, le=200),
+    before: str | None = Query(
+        default=None,
+        max_length=64,
+        description="Builds published before this version: the last one of the previous page",
+    ),
 ) -> list[BuildOut]:
-    return await services.overview.builds_with_stats(actor, project, limit)
+    return await services.overview.builds_with_stats(actor, project, limit, before)
 
 
 @router.post(

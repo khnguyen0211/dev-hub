@@ -147,12 +147,16 @@ class FileReadsService:
         return SearchOut(revision=at, query=query, hits=hits[:size])
 
     async def revisions(
-        self, actor: Actor, project: str, cursor: str | None, limit: int | None
+        self, actor: Actor, project: str, cursor: str | None, limit: int | None, before: int | None = None
     ) -> tuple[list[RevisionOut], str | None]:
         ref = await self.projects.require(actor, project)
+        if cursor is not None and before is not None:
+            raise InvalidInput(
+                "Both cursor and before were given; they name a point in two ways.", fix="Give either cursor or before."
+            )
         size = clamp_limit(limit)
-        before = decode_cursor(cursor)
-        rows = await self.repo.revisions(ref.id, int(before) if before is not None else None, size + 1)
+        after = decode_cursor(cursor)
+        rows = await self.repo.revisions(ref.id, int(after) if after is not None else before, size + 1)
         items = [
             RevisionOut(number=r.number, message=r.message, author=r.actor_label, file_count=c, created_at=r.created_at)
             for r, c in rows[:size]

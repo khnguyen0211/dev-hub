@@ -1,5 +1,6 @@
 """S8, S9, S12 through the real MCP endpoint (/mcp over streamable HTTP, device tokens), AC-5."""
 
+import json
 import uuid
 from contextlib import asynccontextmanager
 from typing import Any
@@ -173,3 +174,49 @@ async def test_push_files_creates_folders_and_get_project_shows_the_setting(hub:
     assert done["created_folders"] == ["Logs", "Logs/FITS-782"]
     assert {f["path"] for f in after["folders"]} >= {"Logs", "Logs/FITS-782"}
     assert listed["files"][0]["kind"] == "text"
+
+
+async def test_list_runs_brief_and_one_run(hub: Hub) -> None:
+    _, dev, test, dev_token, _ = await standard_project(hub)
+    await publish(dev, "1.4.2-rc4", {"SampleSetup.msi": b"MZ"})
+    for n in range(30):
+        await push_run(test, f"run-{n}", "1.4.2-rc4", {f"part-{f}.log": b"INFO ok\n" for f in range(10)})
+    async with mcp_client(hub, dev_token) as client:
+        full = await call(client, "list_runs", project="sample-project")
+        same = await call(client, "list_runs", project="sample-project", detail="full")
+        brief = await call(client, "list_runs", project="sample-project", detail="brief", limit=30)
+        one = await call(client, "list_runs", project="sample-project", run=3, detail="brief", has_errors=True)
+        unknown = await client.call_tool("list_runs", {"project": "sample-project", "run": 99})
+    assert full == same and len(full["runs"]) == 20
+    assert all(r["file_count"] == len(r["files"]) == 10 and r["details"] for r in full["runs"])
+    # The default answer is the one of server 0.3.2 and file_count, field for field.
+    assert set(full["runs"][0]) == {
+        "number", "name", "build", "build_revision", "status", "details", "error_count", "errors_counted", "files",
+        "file_count", "pushed_by", "pulled_by", "created_at",
+    }  # fmt: skip
+    assert len(brief["runs"]) == 30 and len(json.dumps(brief)) < 20_000
+    assert all((r["files"], r["details"], r["file_count"]) == ([], None, 10) for r in brief["runs"])
+    keep = [k for k in full["runs"][0] if k not in ("files", "details")]
+    assert [{k: r[k] for k in keep} for r in brief["runs"][:20]] == [{k: r[k] for k in keep} for r in full["runs"]]
+    assert one["next_cursor"] is None and [r["number"] for r in one["runs"]] == [3]
+    assert len(one["runs"][0]["files"]) == 10 and one["runs"][0]["details"]
+    assert unknown.is_error and "not_found" in unknown.content[0].text  # type: ignore[union-attr]
+    assert (await dev.get(f"{P}/runs/3")).json()["pulled_by"] == []  # looking at the record is not pulling the logs
+
+
+async def test_list_builds_finds_an_old_build(hub: Hub) -> None:
+    _, dev, _, dev_token, _ = await standard_project(hub)
+    for n in range(14):
+        await publish(dev, f"1.0.{n}", {"Setup.msi": b"MZ %d" % n})
+    async with mcp_client(hub, dev_token) as client:
+        newest = (await call(client, "list_builds", project="sample-project"))["result"]
+        older = (await call(client, "list_builds", project="sample-project", before=newest[-1]["version"]))["result"]
+        old = (await call(client, "list_builds", project="sample-project", version="1.0.0"))["result"]
+        both = await client.call_tool(
+            "list_builds", {"project": "sample-project", "version": "1.0.0", "before": "1.0.3"}
+        )
+        unknown = await client.call_tool("list_builds", {"project": "sample-project", "version": "9.9.9"})
+    assert [b["version"] for b in newest + older] == [f"1.0.{n}" for n in reversed(range(14))]
+    assert old == older[-1:]
+    assert both.is_error and "invalid_input" in both.content[0].text  # type: ignore[union-attr]
+    assert unknown.is_error and "not_found" in unknown.content[0].text  # type: ignore[union-attr]

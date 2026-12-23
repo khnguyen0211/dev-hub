@@ -55,7 +55,9 @@ async def test_no_role_gets_not_found_on_every_project_route(hub: Hub) -> None:
         assert "{" not in path, path
         for method in route.methods or ():
             body = BODIES.get((method, route.path.removeprefix("/api/v1/projects/{project}")))
-            answer = await chi.request(method, path, params=QUERY, json=body)
+            # `before` names a record that exists, so that only the missing role can be the reason of the 404.
+            before = {"/builds": "1.0.0", "/revisions": "2"}.get(route.path.removeprefix("/api/v1/projects/{project}"))
+            answer = await chi.request(method, path, params=QUERY | ({"before": before} if before else {}), json=body)
             assert answer.status_code == 404, (method, route.path, answer.status_code, answer.text)
             assert answer.json()["error"]["code"] == "not_found", (method, route.path)
             seen += 1
@@ -96,6 +98,15 @@ async def test_no_role_gets_not_found_on_every_mcp_tool(hub: Hub) -> None:
         for tool, args in calls.items():
             result = await client.call_tool(tool, args)
             assert result.is_error and "not_found" in str(result.content), (tool, result.content)
+        # Arguments that name one record: the same answer for one that exists and one that does not (plan 009 D6).
+        for tool, exists, missing in (
+            ("list_builds", {"version": "1.0.0"}, {"version": "9.9.9"}),
+            ("list_builds", {"before": "1.0.0"}, {"before": "9.9.9"}),
+            ("list_runs", {"run": 1}, {"run": 99}),
+        ):
+            answers = [await client.call_tool(tool, p | extra) for extra in (exists, missing)]
+            assert all(a.is_error and "not_found" in str(a.content) for a in answers), (tool, answers)
+            assert answers[0].content == answers[1].content, (tool, answers)
         listed = await client.call_tool("list_projects", {})
         assert listed.structured_content == {"result": []}
 

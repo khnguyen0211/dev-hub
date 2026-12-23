@@ -56,8 +56,14 @@ async def revisions(
     services: ServicesDep,
     cursor: str | None = None,
     limit: int | None = Query(default=None, ge=1, le=200),
+    before: int | None = Query(
+        default=None,
+        ge=1,
+        le=2_147_483_647,
+        description="Revisions with a smaller number: the last one of the previous page",
+    ),
 ) -> list[RevisionOut]:
-    items, _ = await services.file_reads.revisions(actor, project, cursor, limit)
+    items, _ = await services.file_reads.revisions(actor, project, cursor, limit, before)
     return items
 
 

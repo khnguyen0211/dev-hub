@@ -2,6 +2,13 @@
 
 Every change users must receive bumps `version` in `.claude-plugin/plugin.json` and adds a line here.
 
+## 0.4.1 — 2026-12-23
+
+Released with server 0.4.0 (plan 009). Works with server 0.2.0 and newer; the CLI is that of 0.4.0.
+
+- The skill names the new arguments of the MCP tools of server 0.4.0: `list_runs` with `detail: "brief"` and `run`,
+  `list_builds` with `version` and `before`.
+
 ## 0.4.0 — 2026-12-23
 
 Released with server 0.3.2 (plan 009). Works with server 0.2.0 and newer. `--json` answers only gain keys.

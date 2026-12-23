@@ -118,9 +118,12 @@ class BuildsService:
             )
         return await self._out(build)
 
-    async def list_rows(self, ref: ProjectRef, limit: int) -> list[tuple[UUID, BuildOut]]:
-        """The newest builds with their ids, newest first; the files of all of them are one statement."""
-        rows = await self.repo.newest(ref.id, limit)
+    async def list_rows(self, ref: ProjectRef, limit: int, before: str | None = None) -> list[tuple[UUID, BuildOut]]:
+        """The newest builds (published before the version `before`) with their ids, newest first; the files of all of
+        them are one statement."""
+        rows = await self.repo.newest(
+            ref.id, limit, await self._by_version(ref.id, before) if before is not None else None
+        )
         files = await self.repo.files_by_build([b.id for b in rows])
         return [(b.id, _build_out(b, files[b.id])) for b in rows]
 

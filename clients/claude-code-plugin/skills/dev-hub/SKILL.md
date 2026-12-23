@@ -42,6 +42,8 @@ user asking for that specific action.
 - Start with `list_projects`, then `get_project` to see the folders and what each is for.
 - When a question is about a specific build ("why does 1.4.2-rc4 do X?"), pass `build` to `list_files`,
   `read_file` and `search`, so you read the files as they were when that build was published, not today's.
+- Looking over many runs: `list_runs` with `detail: "brief"` (no files, only `file_count`), then `list_runs` with `run: 12`
+  for the one you need. An old build: `list_builds` with `version`, or `before` for the ones before it.
 - Logs: `list_runs` (filter `has_errors`, `build`), then `read_run_log` with `grep` (e.g. `ERROR`) and read
   around the hit with `from_line`. Answers come in slices; follow `next_from_line` instead of guessing.
 - Quote what you found with its path, version or run number and line numbers.
@@ -87,4 +89,4 @@ or ask the user, then retry once.
 | Test machine gets the newest build | `devhub pull-build` (SHA-256 verified) |
 | Test machine reports a run | `devhub push-run <name> --build 1.4.2-rc4 --status fail --env device=W30 logs/bench.log logs/ui.log` (files only, up to 100 per run, 20 per build; zip a folder first: archives are stored, never opened, so `read_run_log` refuses them and names the pull command) |
 | Explain a build's behaviour | `search`/`read_file` with `build: "1.4.2-rc4"` |
-| Find the cause of a failed run | `list_runs` with `has_errors: true`, then `read_run_log` with `grep: "ERROR"` |
+| Find the cause of a failed run | `list_runs` with `detail: "brief"`: pick by `status` (follow `next_cursor`), then `run: <number>` for its files and `read_run_log` with `grep: "ERROR"`. `has_errors: true` keeps only runs with counted error lines: a failed run that holds only a zip is not among them |

@@ -27,7 +27,7 @@ by itself only when the schema did not change. Everything reuses the modules tha
 | `server/app/shared/content_kind.py` | Two more detectors (D5.6) | Existing `check_content_kind`; `test_every_detector_is_covered` |
 | `server/app/modules/files/search_lines.py` (new, pure) | Terms of a query and the best lines of a file (D5.7) | Added to `PURE_FILES` of `single_place_checks.py` |
 | `ProjectsService.take_run_number` | The run counter belongs to the project row; `runs` never writes the projects table | Existing `architecture_checks.py`, `dependency_checks.py` |
-| Batch reads in `builds/repository.py`, `runs/repository.py` | `files_of_many`, `pulled_by_many`, `count` | `test_statement_counts.py` (D9) |
+| Batch reads in `builds/repository.py`, `runs/repository.py` | `files_by_build`, `files_by_run`, `pulls_by_run`, `count` | `test_statement_counts.py` (D9) |
 | `infra/db.py` | Log fields under `extra={"fields": …}` | New check `check_log_extra`: every `extra=` in a call of `log.*` in `server/app` starts with `{"fields":` |
 | `clients/claude-code-plugin/devhub_cli/push_plan.py` (new) | `plan_local` and the notes on removed files, moved out of `commands_files.py` (221 lines) | 300-line check |
 | `…/devhub_cli/pending_keys.py` (new) | Keys of uploads whose answer never came (D5.3) | `test_pending_keys.py` |

@@ -3409,6 +3409,25 @@
               ],
               "title": "Limit"
             }
+          },
+          {
+            "description": "Builds published before this version: the last one of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Builds published before this version: the last one of the previous page",
+              "title": "Before"
+            }
           }
         ],
         "responses": {
@@ -4826,6 +4845,26 @@
                 }
               ],
               "title": "Limit"
+            }
+          },
+          {
+            "description": "Revisions with a smaller number: the last one of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Revisions with a smaller number: the last one of the previous page",
+              "title": "Before"
             }
           }
         ],

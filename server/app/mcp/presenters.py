@@ -41,6 +41,7 @@ class McpRun(BaseModel):
         description="false when no file of the run is text: error_count is then 0 and not a measure"
     )
     files: list[RunFileOut]
+    file_count: int = Field(description="Files of the run, also when `files` is left empty by detail=brief")
     pushed_by: str
     pulled_by: list[str]
     created_at: datetime
@@ -81,13 +82,13 @@ def search_result(project: str, found: SearchOut) -> SearchResult:
     )
 
 
-def run_page(project: str, page: RunPage) -> McpRunPage:
-    return McpRunPage(runs=[_run(project, r) for r in page.runs], next_cursor=page.next_cursor)
+def run_page(project: str, page: RunPage, brief: bool = False) -> McpRunPage:
+    return McpRunPage(runs=[_run(project, r, brief) for r in page.runs], next_cursor=page.next_cursor)
 
 
-def _run(project: str, run: RunOut) -> McpRun:
+def _run(project: str, run: RunOut, brief: bool) -> McpRun:
     details = None
-    if run.summary or run.environment:
+    if not brief and (run.summary or run.environment):
         text = run.summary + ("\n" if run.summary and run.environment else "")
         text += "\n".join(f"{key}={value}" for key, value in sorted(run.environment.items()))
         origin = Origin(
@@ -107,7 +108,8 @@ def _run(project: str, run: RunOut) -> McpRun:
         status=run.status,
         error_count=run.error_count,
         errors_counted=run.errors_counted,
-        files=run.files,
+        files=[] if brief else run.files,
+        file_count=len(run.files),
         pushed_by=run.pushed_by,
         pulled_by=run.pulled_by,
         created_at=run.created_at,

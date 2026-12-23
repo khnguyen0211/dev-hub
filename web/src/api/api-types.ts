@@ -2610,6 +2610,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number | null;
+                /** @description Builds published before this version: the last one of the previous page */
+                before?: string | null;
             };
             header?: never;
             path: {
@@ -3426,6 +3428,8 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 limit?: number | null;
+                /** @description Revisions with a smaller number: the last one of the previous page */
+                before?: number | null;
             };
             header?: never;
             path: {

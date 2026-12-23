@@ -70,15 +70,21 @@ class OverviewService:
             newest_build=newest[0][1].version if newest else None,
         )
 
-    async def builds_with_stats(self, actor: Actor, project: str, limit: int | None) -> list[BuildOut]:
+    async def builds_with_stats(
+        self, actor: Actor, project: str, limit: int | None, before: str | None = None
+    ) -> list[BuildOut]:
         ref = await self.projects.require(actor, project)
-        return await self._builds(ref, clamp_limit(limit, default=50))
+        return await self._builds(ref, clamp_limit(limit, default=50), before)
 
-    async def build_detail(self, actor: Actor, project: str, version: str) -> BuildDetail:
+    async def build_with_stats(self, actor: Actor, project: str, version: str) -> BuildOut:
         ref = await self.projects.require(actor, project)
         build = await self.builds.get(actor, project, version)
         stats = (await self.runs.stats_by_build(ref.id)).get(await self.builds.build_id(ref, version), (0, 0, 0))
         build.run_count, build.error_count, build.failed_runs = stats
+        return build
+
+    async def build_detail(self, actor: Actor, project: str, version: str) -> BuildDetail:
+        build = await self.build_with_stats(actor, project, version)
         runs = await self.runs.list_runs(actor, project, version, None, None, None, 200)
         return BuildDetail(build=build, runs=runs.runs)
 
@@ -138,9 +144,9 @@ class OverviewService:
             recent_activity=[_activity(e) for e in activity],
         )
 
-    async def _builds(self, ref: ProjectRef, limit: int) -> list[BuildOut]:
+    async def _builds(self, ref: ProjectRef, limit: int, before: str | None = None) -> list[BuildOut]:
         stats = await self.runs.stats_by_build(ref.id)
-        rows = await self.builds.list_rows(ref, limit)
+        rows = await self.builds.list_rows(ref, limit, before)
         for build_id, build in rows:
             build.run_count, build.error_count, build.failed_runs = stats.get(build_id, (0, 0, 0))
         return [build for _, build in rows]
