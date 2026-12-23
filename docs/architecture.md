@@ -159,4 +159,4 @@ answers it next to `server_version`, the web rail shows `0.3.0 · <commit>`, `de
 tags carry one version number (`scripts/checks/version_checks.py`).
 
 Idempotency: writes from agents take a `client_key`, unique per project and kind, re-checked under the project
-lock. Migrations: `server/migrations/` (Alembic, run at server start).
+lock; it repeats only the same call of the same user, anything else is refused (ADR 0030). Migrations: `server/migrations/` (Alembic, run at server start).

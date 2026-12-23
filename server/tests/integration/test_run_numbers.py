@@ -17,12 +17,12 @@ async def _number(client, name: str) -> int:  # type: ignore[no-untyped-def]
 
 
 async def test_run_numbers_are_never_reused(hub: Hub) -> None:
-    _, dev, test, _, _ = await standard_project(hub)
+    an, dev, test, _, _ = await standard_project(hub)
     assert await _number(test, "one") == 1
-    assert (await dev.delete(f"{P}/runs/1")).status_code == 204
+    assert (await an.delete(f"{P}/runs/1")).status_code == 204
     assert await _number(test, "two") == 2  # the newest was deleted: its number is not free again
     assert await _number(test, "three") == 3
-    assert (await dev.delete(f"{P}/runs/2")).status_code == 204  # an older one: nothing moves
+    assert (await an.delete(f"{P}/runs/2")).status_code == 204  # an older one: nothing moves
     assert await _number(test, "four") == 4
     numbers = [r["number"] for r in (await dev.get(f"{P}/runs")).json()["runs"]]
     assert numbers == [4, 3]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -14,10 +15,12 @@ from devhub_cli.output import Out
 from devhub_cli.push_plan import left_server, server_had
 from devhub_cli.remote_tree import relative_to_root, remote_tree
 from devhub_cli.safe_paths import safe_target
+from devhub_cli.tool_files import ToolFiles
 
 
 def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: int | None, build: str | None,
-             force: bool, prune: bool = False) -> int:
+             force: bool, prune: bool = False, allowed: Collection[str] = ()) -> int:
+    tools = ToolFiles(allowed)
     if prune and (revision is not None or build):
         raise CliError("--prune compares with the newest files: use it without --revision and --build.", 2)
     binding = require_binding(cwd)
@@ -39,6 +42,9 @@ def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: 
                 binding.remember(path, entry["version"], local_sha)
                 same += 1
                 continue
+        if tools.leaves_out(binding.root, path):
+            continue  # nothing is written, also not over a file that is here
+        if target.is_file():
             _, synced_sha = binding.synced(path)
             if not force and (synced_sha != local_sha or not server_had(client, binding.project, path, local_sha)):
                 kept.append(path)  # changed here, or synced with a server that lost it: never overwrite the only copy
@@ -54,11 +60,12 @@ def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: 
     lines = [f"Revision r{rev}: {len(pulled)} downloaded, {same} already equal, {len(kept)} kept (changed here)."]
     lines += [f"  downloaded {p}" for p in pulled[:50]]
     lines += [f"  kept       {p} (changed here, or not in the server's history of this name; push it, or pull with --force to overwrite)" for p in kept]
+    lines += tools.lines()
     lines += [f"  removed    {p} (deleted or moved on the server)" for p in pruned]
     why = "changed here, so kept" if prune else "pull with --prune to remove it here"
     lines += [f"  gone       {p} (deleted or moved on the server; {why})" for p in left]
     out.done("\n".join(lines), {"revision": rev, "downloaded": pulled, "kept": kept, "unchanged": same, "gone": left,
-                                "pruned": pruned})
+                                "pruned": pruned, "left_out": tools.left_out})
     return 0
 
 

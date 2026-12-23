@@ -1,4 +1,5 @@
-"""AC-6, FR-10: users, invitations, devices, connect and project deletion are refused to a device token."""
+"""AC-6, FR-10, ADR 0032: users, invitations, devices, connect, and deleting a project, a build or a run are refused
+to a device token."""
 
 import inspect
 
@@ -22,6 +23,8 @@ WEB_ONLY = [
     ("POST", f"{P}/invitations/{ANY}/link", None),
     ("DELETE", f"{P}/invitations/{ANY}", None),
     ("DELETE", f"{P}?confirm=sample-project", None),
+    ("DELETE", f"{P}/builds/1.0.0", None),
+    ("DELETE", f"{P}/runs/1", None),
     ("GET", "/api/v1/connect/dhq_x", None),
     ("POST", "/api/v1/connect/dhq_x/allow", {"device_name": "dev-pc"}),
     ("POST", "/api/v1/connect/dhq_x/deny", None),
@@ -52,6 +55,8 @@ def test_the_list_above_is_every_web_only_route(app) -> None:  # type: ignore[no
     [
         ("app.modules.projects.project_users.ProjectUsersService", ["set_role", "remove", "leave"]),
         ("app.modules.projects.service.ProjectsService", ["delete_project"]),
+        ("app.modules.builds.service.BuildsService", ["delete"]),
+        ("app.modules.runs.service.RunsService", ["delete"]),
         ("app.modules.invitations.service.InvitationsService", ["create", "new_link", "withdraw", "accept", "decline"]),
         ("app.modules.devices.service.DevicesService", ["revoke"]),
         ("app.modules.oauth.connect.ConnectService", ["view", "allow", "deny"]),

@@ -81,5 +81,5 @@ def test_a_project_keeps_an_owner() -> None:
 
 def test_a_device_is_never_offered_web_only_permissions() -> None:
     web, device = (set(projects.permissions_for(Role.OWNER, via_device=v)) for v in (False, True))
-    assert web - device == {"manage_users", "delete_project"}
+    assert web - device == {"manage_users", "delete_project", "delete_records"}
     assert projects.permissions_for(Role.MEMBER, False) == projects.permissions_for(Role.MEMBER, True)

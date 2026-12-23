@@ -104,6 +104,22 @@ class FilesRepository:
             ).all()
         )
 
+    async def contents_at(self, project_id: UUID, paths: list[str], revision: int) -> dict[str, str | None]:
+        """path → SHA-256 of its version at `revision` (None: deleted); a path that did not exist then is missing."""
+        if not paths:
+            return {}
+        query = (
+            select(FileVersion.path, FileVersion.sha256)
+            .where(
+                FileVersion.project_id == project_id,
+                FileVersion.path.in_(paths),
+                FileVersion.revision_number <= revision,
+            )
+            .order_by(FileVersion.path, FileVersion.version.desc())
+            .ext(distinct_on(FileVersion.path))
+        )
+        return {path: sha256 for path, sha256 in (await self.session.execute(query)).all()}
+
     async def newest_versions(
         self, project_id: UUID, paths: list[str], with_text: bool = False
     ) -> dict[str, FileVersion]:

@@ -16,16 +16,18 @@ from app.modules.projects.service import ProjectsService
 from app.modules.records.domain import check_record_files, refusal, run_policy
 from app.modules.records.intake import RecordIntake
 from app.modules.records.reading import RecordReader
+from app.modules.records.repeating import Digests, digests_of
 from app.modules.records.schemas import RecordFileRef
 from app.modules.runs.models import Run, RunFile
 from app.modules.runs.presenting import RunPresenter
 from app.modules.runs.repository import NewRun, NewRunFile, RunFilter, RunsRepository
 from app.modules.runs.schemas import LogSliceOut, RunMeta, RunOut, RunPage
 from app.modules.users.service import UsersService
-from app.shared.actor import Actor
+from app.shared.actor import Actor, require_web_session
 from app.shared.errors import Conflict, NotFound, TooLarge
 from app.shared.paging import clamp_limit, decode_cursor, encode_cursor
 from app.shared.ports import RawFile
+from app.shared.repeated_key import check_repeat
 
 if TYPE_CHECKING:
     from app.services import AppContext
@@ -57,8 +59,10 @@ class RunsService:
 
     async def push(self, actor: Actor, project: str, meta: RunMeta, uploads: list[tuple[str, BinaryIO]]) -> RunOut:
         ref = await self.projects.require(actor, project, Permission.PUSH_RUN)
-        if done := await self._by_key(ref.id, meta.client_key):
-            return await self._out(done)
+        if done := await self.repo.by_key(ref.id, meta.client_key):
+            out, stored_by = await self._out(done), done.user_id
+            await self.session.rollback()  # no transaction open while a large upload is read again
+            return _same_run(actor, out, stored_by, meta, await digests_of(uploads))
         if problems := check_record_files([n for n, _ in uploads], self.policy):
             raise refusal(problems, len(uploads), self.policy)
         build_id = await self.builds.build_id(ref, meta.build) if meta.build else None
@@ -79,9 +83,10 @@ class RunsService:
             )
             for s in staged
         ]
+        sent = sorted((f.name, f.sha256) for f in files)
         await self.projects.lock(ref.id)  # one push at a time takes a number
-        if done := await self._by_key(ref.id, meta.client_key):  # a retry that waited on the lock
-            return await self._out(done)
+        if done := await self.repo.by_key(ref.id, meta.client_key):  # a retry that waited on the lock
+            return _same_run(actor, await self._out(done), done.user_id, meta, sent)
         number = await self.projects.take_run_number(ref.id, await self.repo.newest_number(ref.id))
         errors = sum(f.error_count for f in files)
         new = NewRun(
@@ -107,8 +112,8 @@ class RunsService:
 
         run = await write_or_conflict(self.session, write)
         if run is None:  # the same client_key raced in from a retry
-            if done := await self._by_key(ref.id, meta.client_key):
-                return await self._out(done)
+            if done := await self.repo.by_key(ref.id, meta.client_key):
+                return _same_run(actor, await self._out(done), done.user_id, meta, sent)
             raise Conflict(
                 f"Run {meta.name}: another push with the same client_key was stored meanwhile; nothing was taken.",
                 fix="List the runs: the stored one is there; push again only with a new client_key.",
@@ -187,8 +192,9 @@ class RunsService:
         return RawFile(await self.ctx.storage.local_path(ref.workspace_id, found.sha256), name, found.content_type)
 
     async def delete(self, actor: Actor, project: str, number: int) -> None:
-        """Removes a run and its files (owner). Its number is not given again (ADR 0025)."""
+        """Removes a run and its files (owner, on the web: ADR 0032). Its number is not given again (ADR 0025)."""
         ref = await self.projects.require(actor, project, Permission.DELETE_RECORDS)
+        require_web_session(actor, "Deleting a run")
         run = await self._by_number(ref.id, number)
         await self.repo.delete(run)
         self.activity.record(actor, ref.id, "delete_run", "runs", f"#{number} {run.name}")
@@ -208,9 +214,6 @@ class RunsService:
         await self.repo.mark_pulled(run.id, actor.device_id, self.ctx.clock.now())
         await self.session.commit()
 
-    async def _by_key(self, project_id: UUID, client_key: str) -> Run | None:
-        return await self.repo.by_key(project_id, client_key)
-
     async def _by_number(self, project_id: UUID, number: int) -> Run:
         run = await self.repo.by_number(project_id, number)
         if run is None:
@@ -229,3 +232,17 @@ class RunsService:
 
     async def _out(self, run: Run) -> RunOut:
         return await self.presenter.out(run)
+
+
+def _same_run(actor: Actor, stored: RunOut, stored_by: UUID | None, meta: RunMeta, sent: Digests) -> RunOut:
+    """The stored run as the answer to a repeated push; a refusal when the key was used for another run (ADR 0030)."""
+    equal = {
+        "name": stored.name == meta.name,
+        "build": stored.build == meta.build,
+        "status": stored.status == meta.status,
+        "summary": stored.summary == meta.summary,
+        "environment": stored.environment == meta.environment,
+        "files": sorted((f.name, f.sha256) for f in stored.files) == sent,
+    }
+    check_repeat(actor, stored_by, f"run #{stored.number}", stored.pushed_by, equal)
+    return stored

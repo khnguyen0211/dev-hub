@@ -69,7 +69,6 @@
   "name": "sample-project",
   "permissions": [
    "delete_files",
-   "delete_records",
    "manage_structure",
    "pin_build",
    "publish_build",

@@ -14,6 +14,7 @@ from typing import Any
 from e2e_support.clients import McpClient, cli_has_fix, expect, has_fix
 from e2e_support.oauth_client import connect_mcp
 from e2e_support.scenarios import BINH, DEV, P, World
+from e2e_support.scenarios_trust import s26_what_a_member_can_do_to_others
 
 PROJECT = "sample-project"
 LAPTOP = "binh-laptop"
@@ -131,4 +132,5 @@ SCENARIOS: list[tuple[str, Callable[[World], Any]]] = [
     ("S23 find a run over MCP", s23_find_a_run_over_mcp),
     ("S20 records keep their identity", s20_records_keep_their_identity),
     ("S24 folder descriptions", s24_folder_descriptions),
+    ("S26 what a member can do to others", s26_what_a_member_can_do_to_others),
 ]

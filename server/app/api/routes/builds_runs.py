@@ -4,7 +4,7 @@ download."""
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse, Response
 
-from app.api.deps import ActorDep, ServicesDep
+from app.api.deps import ActorDep, ServicesDep, WebSessionDep
 from app.api.downloads import file_response
 from app.api.uploads import authorize_upload, multipart_openapi, named_streams, parse_multipart
 from app.modules.builds.schemas import BuildFileLinesOut, BuildMeta, BuildOut, PinIn
@@ -56,7 +56,7 @@ async def pin_build(project: str, version: str, data: PinIn, actor: ActorDep, se
 
 
 @router.delete("/builds/{version}", status_code=204)
-async def delete_build(project: str, version: str, actor: ActorDep, services: ServicesDep) -> Response:
+async def delete_build(project: str, version: str, actor: WebSessionDep, services: ServicesDep) -> Response:
     await services.builds.delete(actor, project, version)
     return Response(status_code=204)
 
@@ -115,7 +115,7 @@ async def get_run(project: str, number: int, actor: ActorDep, services: Services
 
 
 @router.delete("/runs/{number}", status_code=204)
-async def delete_run(project: str, number: int, actor: ActorDep, services: ServicesDep) -> Response:
+async def delete_run(project: str, number: int, actor: WebSessionDep, services: ServicesDep) -> Response:
     await services.runs.delete(actor, project, number)
     return Response(status_code=204)
 

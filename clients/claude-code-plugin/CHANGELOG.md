@@ -2,6 +2,16 @@
 
 Every change users must receive bumps `version` in `.claude-plugin/plugin.json` and adds a line here.
 
+## 0.5.0 — 2026-12-23
+
+Released with server 0.5.0. Works with server 0.2.0 and newer. **Update on every device**: older plugins write the files named below.
+
+- `devhub pull`, `pull-build` and `pull-run` do not write files that an agent, an editor or the shell obeys by itself (`.claude/`,
+  `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `.vscode/`, `.envrc` …): any member can push one. They are named (`left_out` with `--json`);
+  `--allow-tool-file NAME` writes one the user wants. Files of git and of this CLI are never written (ADR 0031).
+- The skill says what to do with `left_out` and with the new refusal `client_key_used` of server 0.5.0 (ADR 0030), and that builds and
+  runs are deleted by the user on the web (ADR 0032).
+
 ## 0.4.1 — 2026-12-23
 
 Released with server 0.4.0 (plan 009). Works with server 0.2.0 and newer; the CLI is that of 0.4.0.

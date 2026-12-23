@@ -1,7 +1,7 @@
 {
   "name": "dev-hub",
   "displayName": "dev-hub",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Share project files, builds and test runs between users and their devices through a self-hosted dev-hub server: MCP tools for agents, the devhub CLI for files on disk.",
   "author": { "name": "dev-hub" },
   "keywords": ["dev-hub", "context", "builds", "test-runs", "mcp"],

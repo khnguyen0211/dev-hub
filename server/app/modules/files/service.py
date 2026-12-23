@@ -15,6 +15,7 @@ from app.modules.files.models import Revision
 from app.modules.files.moving import move_files
 from app.modules.files.problems import FILES
 from app.modules.files.push_content import stored_contents
+from app.modules.files.repeating import first_result
 from app.modules.files.repository import FilesRepository, NewRevision, NewVersion, StoredContent
 from app.modules.files.schemas import DeleteIn, MoveIn, PushFileIn, PushFileResult, PushManifest, PushResult
 from app.modules.projects.domain import Permission, ancestors
@@ -84,8 +85,8 @@ class FilesService:
     # ---- push -----------------------------------------------------------------------------------
     async def push(self, actor: Actor, project: str, manifest: PushManifest, parts: dict[int, BinaryIO]) -> PushResult:
         ref = await self.projects.require(actor, project, Permission.WRITE_FILES)
-        if not manifest.dry_run and (done := await self.repo.revision_by_key(ref.id, manifest.client_key)):
-            return await self.stored_result(done)
+        if not manifest.dry_run and (first := await first_result(self, actor, ref, manifest)):
+            return first
         # Store the sent parts before taking the project lock and without an open transaction: with a remote
         # store this is the slow step (plan 002), and it must not block other pushes or hold a connection.
         # A part the plan then refuses stays as an unreferenced blob (content-addressed, harmless).
@@ -97,8 +98,8 @@ class FilesService:
         # Gap-free revision numbers under concurrent pushes; the setting is read again under the lock.
         ref = await self.projects.lock_current(ref)
         # A retry that waited on the lock behind its own first attempt must get that result, not a stale refusal.
-        if not manifest.dry_run and (done := await self.repo.revision_by_key(ref.id, manifest.client_key)):
-            return await self.stored_result(done)
+        if not manifest.dry_run and (first := await first_result(self, actor, ref, manifest)):
+            return first
         plan = await self._plan(ref, manifest)
         if plan.problems:
             await self.refuse(actor, ref, plan)
@@ -127,8 +128,8 @@ class FilesService:
             return row
 
         if await write_or_conflict(self.session, write) is None:  # the same client_key raced in from a retry
-            if done := await self.repo.revision_by_key(ref.id, manifest.client_key):
-                return await self.stored_result(done)
+            if first := await first_result(self, actor, ref, manifest):
+                return first
             raise Conflict(
                 "Another push with the same client_key was stored meanwhile; nothing was taken.",
                 fix="Pull, then push again with a new client_key.",
@@ -166,11 +167,11 @@ class FilesService:
 
     async def delete(self, actor: Actor, project: str, data: DeleteIn) -> PushResult:
         ref = await self.projects.require(actor, project, Permission.DELETE_FILES)
-        if done := await self.repo.revision_by_key(ref.id, data.client_key):
-            return await self.stored_result(done)
+        if first := await first_result(self, actor, ref, data):
+            return first
         await self.projects.lock(ref.id)
-        if done := await self.repo.revision_by_key(ref.id, data.client_key):  # retry that waited on the lock
-            return await self.stored_result(done)
+        if first := await first_result(self, actor, ref, data):  # a retry that waited on the lock
+            return first
         current = await self.repo.newest_versions(ref.id, data.paths)
         missing = [p for p in data.paths if p not in current or current[p].sha256 is None]
         if missing:

@@ -11,6 +11,7 @@ from app.infra.db import write_or_conflict
 from app.modules.files.models import Revision
 from app.modules.files.problems import FILES
 from app.modules.files.push_rules import PushItem
+from app.modules.files.repeating import first_result
 from app.modules.files.repository import NewRevision, NewVersion, StoredContent
 from app.modules.files.schemas import MoveIn, PushFileResult, PushResult
 from app.modules.projects.domain import Permission
@@ -23,11 +24,11 @@ if TYPE_CHECKING:
 
 async def move_files(service: "FilesService", actor: Actor, project: str, data: MoveIn) -> PushResult:
     ref = await service.projects.require(actor, project, Permission.DELETE_FILES)
-    if done := await service.repo.revision_by_key(ref.id, data.client_key):
-        return await service.stored_result(done)
+    if first := await first_result(service, actor, ref, data):
+        return first
     await service.projects.lock(ref.id)
-    if done := await service.repo.revision_by_key(ref.id, data.client_key):  # a retry that waited on the lock
-        return await service.stored_result(done)
+    if first := await first_result(service, actor, ref, data):  # a retry that waited on the lock
+        return first
     sources = await service.repo.newest_versions(ref.id, [m.from_path for m in data.moves], with_text=True)
     missing = [m.from_path for m in data.moves if m.from_path not in sources or sources[m.from_path].sha256 is None]
     if missing:
@@ -69,14 +70,14 @@ async def move_files(service: "FilesService", actor: Actor, project: str, data: 
             )
         row = await service.repo.add_revision(revision, versions)
         count = len(data.moves)
-        first = data.moves[0]
-        label = f"{first.from_path} → {first.to_path}" + (f" and {count - 1} more" if count > 1 else "")
+        one = data.moves[0]
+        label = f"{one.from_path} → {one.to_path}" + (f" and {count - 1} more" if count > 1 else "")
         service.activity.record(actor, ref.id, "move_files", "files", f"r{number} · moved {label}")
         return row
 
     if await write_or_conflict(service.session, write) is None:  # the same client_key raced in from a retry
-        if done := await service.repo.revision_by_key(ref.id, data.client_key):
-            return await service.stored_result(done)
+        if first := await first_result(service, actor, ref, data):
+            return first
         raise Conflict(
             "Another move with the same client_key was stored meanwhile; nothing was taken.",
             fix="Read the tree, then move again with a new client_key.",

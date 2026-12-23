@@ -51,6 +51,7 @@ The dev-hub server: one FastAPI process serving REST (`/api/v1`), MCP (`/mcp`) a
   `mcp/oauth_provider.py`, which holds no rule.
 - Every error states its cause and its fix (ADR 0014): `fix` is a required keyword of `AppError`; a reason used more
   than once is a `ProblemSpec` in the module's `problems.py` (codes unique, checked by `test_problem_catalogs.py`).
-- Writes from agents take a `client_key`; re-check it after taking the project lock.
+- Writes from agents take a `client_key`; re-check it after taking the project lock, and pass every repeat through
+  `check_repeat` (`shared/repeated_key.py`, ADR 0030): only the same user with the same content gets the first result.
 - A change to a schema in `schemas.py` or a tool signature is a contract change: update the snapshot in the
   same commit, additive only (CLAUDE.md rule 6).

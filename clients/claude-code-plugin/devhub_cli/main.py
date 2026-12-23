@@ -15,6 +15,7 @@ from devhub_cli.config import CliError
 from devhub_cli.http import ApiError, Client
 from devhub_cli.output import Out
 from devhub_cli.record_files import RecordFilesRefused
+from devhub_cli.tool_files import NotOneName
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -57,6 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true", help="overwrite files changed locally")
     p.add_argument("--prune", action="store_true",
                    help="remove unchanged local files that were deleted or moved on the server")
+    _allow_tool_file(p)
 
     p = sub.add_parser("mkdir", help="create a folder in the project structure")
     p.add_argument("path")
@@ -76,6 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("version", nargs="?")
     p.add_argument("--dest", default="devhub-builds")
     p.add_argument("--project")
+    _allow_tool_file(p)
 
     p = sub.add_parser("push-run", help="upload a test run's logs, linked to a build")
     p.add_argument("name")
@@ -91,12 +94,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("number", nargs="?", type=int)
     p.add_argument("--dest", default="devhub-runs")
     p.add_argument("--project")
+    _allow_tool_file(p)
     return parser
 
 
 def _allow_secret_name(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--allow-secret-name", action="append", default=[], metavar="NAME",
                         help="send this file although its name looks like a file with secrets (repeatable)")
+
+
+def _allow_tool_file(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--allow-tool-file", action="append", default=[], metavar="NAME",
+                        help="also write this file or folder although an agent, an editor or the shell obeys it by itself, "
+                             "such as CLAUDE.md or .vscode (repeatable)")
 
 
 def dispatch(args: argparse.Namespace, out: Out, cwd: Path) -> int:
@@ -117,19 +127,20 @@ def dispatch(args: argparse.Namespace, out: Out, cwd: Path) -> int:
         case "push":
             return cf.cmd_push(client, out, cwd, args.paths, args.message, args.dry_run, args.restore)
         case "pull":
-            return cmd_pull(client, out, cwd, args.folder, args.revision, args.build, args.force, args.prune)
+            return cmd_pull(client, out, cwd, args.folder, args.revision, args.build, args.force, args.prune,
+                            args.allow_tool_file)
         case "mkdir":
             return cf.cmd_mkdir(client, out, cwd, args.path, args.description, args.types)
         case "publish-build":
             return br.cmd_publish_build(client, out, cwd, args.project, args.version, args.files, args.commit,
                                         args.notes, args.revision, args.allow_secret_name)
         case "pull-build":
-            return br.cmd_pull_build(client, out, cwd, args.project, args.version, args.dest)
+            return br.cmd_pull_build(client, out, cwd, args.project, args.version, args.dest, args.allow_tool_file)
         case "push-run":
             return br.cmd_push_run(client, out, cwd, args.project, args.name, args.build, args.status, args.summary,
                                    args.env, args.files, args.allow_secret_name)
         case "pull-run":
-            return br.cmd_pull_run(client, out, cwd, args.project, args.number, args.dest)
+            return br.cmd_pull_run(client, out, cwd, args.project, args.number, args.dest, args.allow_tool_file)
     raise CliError(f"unknown command {args.command}", 2)
 
 
@@ -149,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     out = Out(args.json)
     try:
         return dispatch(args, out, Path.cwd())
-    except (ApiError, RecordFilesRefused, BuildExists) as exc:
+    except (ApiError, RecordFilesRefused, BuildExists, NotOneName) as exc:
         out.error("\n".join(exc.lines()), exc.data())
         return exc.code
     except CliError as exc:

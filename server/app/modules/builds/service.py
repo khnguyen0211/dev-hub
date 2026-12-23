@@ -18,11 +18,13 @@ from app.modules.projects.service import ProjectsService
 from app.modules.records.domain import build_policy, check_record_files, refusal
 from app.modules.records.intake import RecordIntake
 from app.modules.records.reading import RecordReader
+from app.modules.records.repeating import digests_of
 from app.modules.records.schemas import RecordFileRef
-from app.shared.actor import Actor
+from app.shared.actor import Actor, require_web_session
 from app.shared.content_kind import ContentKind
 from app.shared.errors import Conflict, InvalidInput, NotFound
 from app.shared.ports import RawFile
+from app.shared.repeated_key import check_repeat
 
 if TYPE_CHECKING:
     from app.services import AppContext
@@ -58,12 +60,13 @@ class BuildsService:
     ) -> BuildOut:
         ref = await self.projects.require(actor, project, Permission.PUBLISH_BUILD)
         if done := await self.repo.by_key(ref.id, meta.client_key):
-            return await self._out(done)
+            return await self._repeated(actor, done, meta, uploads)
         if problems := check_record_files([n for n, _ in uploads], self.policy):
             raise refusal(problems, len(uploads), self.policy)
         same_version = await self.repo.by_version(ref.id, meta.version)
         if same_version is not None and same_version.client_key == meta.client_key:
-            return await self._out(same_version)  # a retry whose first attempt committed meanwhile
+            # A retry whose first attempt committed meanwhile.
+            return await self._repeated(actor, same_version, meta, uploads)
         if same_version is not None:
             await self.activity.record_refusal(
                 actor, ref.id, "publish_build", "builds", f"refused: build {meta.version} exists already"
@@ -111,7 +114,7 @@ class BuildsService:
         if build is None:
             # The same client_key raced in from a retry: answer with the build the first call stored.
             if done := await self.repo.by_key(ref.id, meta.client_key):
-                return await self._out(done)
+                return await self._repeated(actor, done, meta, uploads)
             raise Conflict(
                 f"Build {meta.version} was published at the same time by another call.",
                 fix="List the builds: if it is yours, it is there; otherwise publish with a new version.",
@@ -183,8 +186,9 @@ class BuildsService:
         return await self._out(build)
 
     async def delete(self, actor: Actor, project: str, version: str) -> None:
-        """Removes a build (owner). A pinned build is kept until it is unpinned; its runs stay, without a build."""
+        """Removes a build (owner, on the web: ADR 0032); its runs stay, without a build. A pinned one is kept."""
         ref = await self.projects.require(actor, project, Permission.DELETE_RECORDS)
+        require_web_session(actor, "Deleting a build")
         build = await self._by_version(ref.id, version)
         if build.pinned:
             raise Conflict(
@@ -216,6 +220,22 @@ class BuildsService:
                 fix=f"Use one of its files: {', '.join(names) or 'it has none'}.",
             )
         return found
+
+    async def _repeated(
+        self, actor: Actor, done: Build, meta: BuildMeta, uploads: list[tuple[str, BinaryIO]]
+    ) -> BuildOut:
+        """The stored build as the answer to a repeated call; a refusal when the key was used for another (ADR 0030)."""
+        stored, stored_by = await self._out(done), done.user_id
+        await self.session.rollback()  # no transaction open while a large upload is read again
+        equal = {
+            "version": stored.version == meta.version,
+            "git_commit": stored.git_commit == meta.git_commit,
+            "notes": stored.notes == meta.notes,
+            "revision": meta.revision in (None, stored.revision),
+            "files": sorted((f.name, f.sha256) for f in stored.files) == await digests_of(uploads),
+        }
+        check_repeat(actor, stored_by, f"build {stored.version}", stored.published_by, equal)
+        return stored
 
     async def _out(self, build: Build) -> BuildOut:
         return _build_out(build, await self.repo.files_of(build.id))

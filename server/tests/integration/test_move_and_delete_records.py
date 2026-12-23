@@ -1,4 +1,4 @@
-"""ADR 0020: move files to another path (one revision, history kept) and delete a build or a run (owner only)."""
+"""ADR 0020: move files to another path (one revision, history kept) and delete a build or a run (owner, ADR 0032)."""
 
 from tests.integration.conftest import Hub
 from tests.integration.helpers import P, publish, push, push_run, standard_project
@@ -70,13 +70,15 @@ async def test_move_is_refused_by_the_push_rules(hub: Hub) -> None:
 
 
 async def test_owner_deletes_a_run_and_its_number_stays_taken(hub: Hub) -> None:
-    _, dev, test, _, _ = await standard_project(hub)
+    an, dev, test, _, _ = await standard_project(hub)
     assert (await push_run(test, "first", None, {"a.log": b"ERROR x\n"})).status_code == 201
     denied = await test.delete(f"{P}/runs/1")
     assert denied.status_code == 403
-    assert (await dev.delete(f"{P}/runs/1")).status_code == 204
+    by_device = await dev.delete(f"{P}/runs/1")  # an owner's agent does not erase evidence
+    assert by_device.json()["error"]["details"]["reason"] == "web_session_required"
+    assert (await an.delete(f"{P}/runs/1")).status_code == 204
     assert (await dev.get(f"{P}/runs/1")).status_code == 404
-    assert (await dev.delete(f"{P}/runs/1")).status_code == 404
+    assert (await an.delete(f"{P}/runs/1")).status_code == 404
     second = await push_run(test, "second", None, {"a.log": b"ok\n"})
     assert second.json()["number"] == 2  # ADR 0025: the number of a deleted run is never used again
     entries = (await dev.get(f"{P}/activity")).json()["entries"]
@@ -84,15 +86,16 @@ async def test_owner_deletes_a_run_and_its_number_stays_taken(hub: Hub) -> None:
 
 
 async def test_delete_build_keeps_its_runs_and_refuses_a_pinned_one(hub: Hub) -> None:
-    _, dev, test, _, _ = await standard_project(hub)
+    an, dev, test, _, _ = await standard_project(hub)
     assert (await publish(dev, "1.0.0", {"Setup.msi": b"MZ"})).status_code == 201
     assert (await push_run(test, "r", "1.0.0", {"a.log": b"ok\n"})).status_code == 201
     assert (await test.delete(f"{P}/builds/1.0.0")).status_code == 403
     assert (await dev.post(f"{P}/builds/1.0.0/pin", json={"pinned": True})).status_code == 200
-    pinned = await dev.delete(f"{P}/builds/1.0.0")
+    assert (await dev.delete(f"{P}/builds/1.0.0")).status_code == 403
+    pinned = await an.delete(f"{P}/builds/1.0.0")
     assert pinned.status_code == 409 and "Unpin" in pinned.json()["error"]["fix"]
     assert (await dev.post(f"{P}/builds/1.0.0/pin", json={"pinned": False})).status_code == 200
-    assert (await dev.delete(f"{P}/builds/1.0.0")).status_code == 204
+    assert (await an.delete(f"{P}/builds/1.0.0")).status_code == 204
     assert (await dev.get(f"{P}/builds/1.0.0")).status_code == 404
     run = (await dev.get(f"{P}/runs/1")).json()
     assert run["build"] is None  # the run stays, unlinked

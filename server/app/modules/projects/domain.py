@@ -36,8 +36,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 }
 
 
-# Done only in a web session, whatever the role (requirements FR-10): never offered to a device.
-WEB_ONLY = frozenset({Permission.MANAGE_USERS, Permission.DELETE_PROJECT})
+# Done only in a web session, whatever the role (requirements FR-10, ADR 0032): never offered to a device.
+WEB_ONLY = frozenset({Permission.MANAGE_USERS, Permission.DELETE_PROJECT, Permission.DELETE_RECORDS})
 
 
 def allows(role: Role, permission: Permission) -> bool:

@@ -23,11 +23,13 @@ marketplace file is `.claude-plugin/marketplace.json` at the repository root.
   an error or written anywhere else; `Credentials` hides them from `repr`. Environment variables are not read.
 - A path that comes from the server is data: pulled files are written only inside the target folder, and every
   download is checked against its SHA-256 before it replaces anything.
+- A file that an agent, an editor or the shell obeys by itself is written only when the user names it, one of git never
+  (`tool_files.py`, ADR 0031). Every command that writes files from the server goes through `ToolFiles`.
 - Binding (`.dev-hub.json`, shareable) and sync state (`.dev-hub/state.json`, local to this copy) stay separate.
 - The CLI talks to the REST API only; agents use MCP for reading and the CLI for bulk file transfer.
 - The server announces `min_plugin_version` (0.2.0) and, from 0.3.0, the `commit` it runs in `/api/v1/meta`;
   `devhub status` prints both, the CLI does not check the minimum yet. The plugin keeps its own version
-  (`plugin.json`, `devhub_cli/__init__.py`, 0.4.1 with server 0.4.0): every change users must receive bumps it and
+  (`plugin.json`, `devhub_cli/__init__.py`, 0.5.0 with server 0.5.0): every change users must receive bumps it and
   adds a `CHANGELOG.md` line.
 - `publish-build` and `push-run` check every argument before any request (`record_files.py`: a folder, a missing
   path, a secret-looking name, a case clash): exit 2, nothing uploaded, `--json` carries `cause`, `fix` and `problems`.

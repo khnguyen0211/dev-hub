@@ -15,6 +15,7 @@ from devhub_cli.http import ApiError, Client, Upload, segment
 from devhub_cli.output import Out
 from devhub_cli.record_files import record_files
 from devhub_cli.safe_paths import safe_target
+from devhub_cli.tool_files import ToolFiles, split
 
 
 def _project(cwd: Path, project: str | None) -> str:
@@ -40,7 +41,9 @@ def cmd_publish_build(client: Client, out: Out, cwd: Path, project: str | None, 
     return 0
 
 
-def cmd_pull_build(client: Client, out: Out, cwd: Path, project: str | None, version: str | None, dest: str) -> int:
+def cmd_pull_build(client: Client, out: Out, cwd: Path, project: str | None, version: str | None, dest: str,
+                   allowed: Collection[str] = ()) -> int:
+    tools = ToolFiles(allowed)
     name = _project(cwd, project)
     if version:
         build = client.get(f"/api/v1/projects/{segment(name)}/builds/{segment(version)}")["build"]
@@ -50,13 +53,14 @@ def cmd_pull_build(client: Client, out: Out, cwd: Path, project: str | None, ver
             raise CliError(f"Project {name} has no build yet.")
         build = builds[0]
     folder = safe_target(Path(dest), build["version"], single=True)
-    for file in build["files"]:
+    taken = split(tools, folder, [f["name"] for f in build["files"]])
+    for file in (f for f in build["files"] if f["name"] in taken):
         out.note(f"Downloading {file['name']} ({file['size']} bytes)…")
         client.download(f"/api/v1/projects/{segment(name)}/builds/{segment(build['version'])}/files/"
                         f"{segment(file['name'])}", safe_target(folder, file["name"], single=True), file["sha256"])
     lines = [f"Build {build['version']} (revision r{build['revision']}) in {folder.resolve()}, SHA-256 verified:"]
-    lines += [f"  {f['name']}" for f in build["files"]]
-    out.done("\n".join(lines), {"build": build, "folder": str(folder.resolve())})
+    lines += [f"  {name}" for name in taken] + tools.lines()
+    out.done("\n".join(lines), {"build": build, "folder": str(folder.resolve()), "left_out": tools.left_out})
     return 0
 
 
@@ -94,7 +98,9 @@ def cmd_push_run(client: Client, out: Out, cwd: Path, project: str | None, name:
     return 0
 
 
-def cmd_pull_run(client: Client, out: Out, cwd: Path, project: str | None, number: int | None, dest: str) -> int:
+def cmd_pull_run(client: Client, out: Out, cwd: Path, project: str | None, number: int | None, dest: str,
+                 allowed: Collection[str] = ()) -> int:
+    tools = ToolFiles(allowed)
     name = _project(cwd, project)
     if number is None:
         page = client.get(f"/api/v1/projects/{segment(name)}/runs", limit=1)
@@ -104,10 +110,11 @@ def cmd_pull_run(client: Client, out: Out, cwd: Path, project: str | None, numbe
     else:
         run = client.get(f"/api/v1/projects/{segment(name)}/runs/{number}")
     folder = Path(dest) / f"run-{run['number']}"
-    for file in run["files"]:
+    taken = split(tools, folder, [f["name"] for f in run["files"]])
+    for file in (f for f in run["files"] if f["name"] in taken):
         client.download(f"/api/v1/projects/{segment(name)}/runs/{run['number']}/files/{segment(file['name'])}",
                         safe_target(folder, file["name"], single=True), file.get("sha256"))
     lines = [f"Run #{run['number']} {run['name']} ({run['status']}, build {run['build'] or '-'}) in "
-             f"{folder.resolve()}, SHA-256 verified:"] + [f"  {f['name']}" for f in run["files"]]
-    out.done("\n".join(lines), {"run": run, "folder": str(folder.resolve())})
+             f"{folder.resolve()}, SHA-256 verified:"] + [f"  {name}" for name in taken] + tools.lines()
+    out.done("\n".join(lines), {"run": run, "folder": str(folder.resolve()), "left_out": tools.left_out})
     return 0

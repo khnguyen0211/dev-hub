@@ -62,3 +62,6 @@ Each with the reason it lost.
 | 0027 | [Read ANSI and unmarked UTF-16 files as text, and count error lines by one rule](0027-ansi-text-and-one-rule-for-error-lines.md) | Accepted |
 | 0028 | [Every risky change is attacked before main, and known gaps have one register](0028-every-risky-change-is-attacked-before-main-and-known-gaps-have-one-register.md) | Accepted, extended by 0029 |
 | 0029 | [The harness is shared files plus one configuration, and a script takes it to other projects](0029-the-harness-is-shared-files-plus-one-configuration-and-is-exported-by-a-script.md) | Accepted |
+| 0030 | [A client_key repeats only the same call of the same user](0030-a-client-key-repeats-only-the-same-call.md) | Accepted |
+| 0031 | [A pull leaves out files that a tool obeys by itself](0031-a-pull-leaves-out-files-that-tools-obey.md) | Accepted |
+| 0032 | [Builds and runs are deleted on the web only](0032-builds-and-runs-are-deleted-on-the-web-only.md) | Accepted |

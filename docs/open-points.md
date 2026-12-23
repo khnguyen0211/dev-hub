@@ -8,7 +8,7 @@ Ideas and features do not belong here; they are in the backlog of `docs/roadmap.
 `to_main.py` shows it, and from that day it blocks until it is asked again), `accepted` (the owner knows and lives with it; the reason
 is in the row). A point that is done is deleted; git keeps it, and its number never comes back:
 
-Next number: OP-19
+Next number: OP-20
 
 | # | Since | What | What happens if it stays | Due |
 |---|---|---|---|---|
@@ -20,9 +20,6 @@ Next number: OP-19
 | OP-6 | 2026-12-19 | The automatic rollback of a deploy ran only in a sandbox with a stubbed Docker, never on the VPS | The first bad deploy finds out | owner 2027-01-15 |
 | OP-7 | 2026-12-17 | A full disk on the server was never tried | Unknown: refused uploads or a stopped database | 2027-01-31 |
 | OP-8 | 2026-12-23 | A refusal sent early through the TLS proxy, and plugin 0.4.1 on a second PC, were not tried | The message of a refused upload can be lost behind the proxy | owner 2027-01-15 |
-| OP-9 | 2026-12-23 | A `client_key` counts for the whole project: when two users send different runs with the same key, the second gets 201 and the first one's run, and its own is lost. Shown for runs; read for files and builds. Proposed: the key counts per user, and other content under a used key is refused | Data lost without a word; agents invent keys such as `bench-note-1` | owner 2027-01-15 |
-| OP-10 | 2026-12-23 | A member can push `.claude/settings.json`, hooks or `CLAUDE.md` into a project. Shown: the server takes it; read: `devhub pull` writes it. Proposed: the CLI leaves such files out of a pull unless the user names them | Whoever pulls into a repository folder lets a member's hook run on their PC | owner 2027-01-15 |
-| OP-11 | 2026-12-23 | An owner's device token, so an agent, can delete builds and runs over REST; deleting a project needs the web session. Read. Proposed: the web session for all three | An agent misled by stored text can erase evidence; only a backup brings it back | owner 2027-01-15 |
 | OP-12 | 2026-12-18 | The VPS address stood in earlier versions of `docs/STATE.md` and is in the history of a public repository | Sign-in is by key only, so the risk is limited; make the repository private again, or accept | owner 2027-01-15 |
 | OP-13 | 2026-12-18 | `compose.yaml` puts the database password into `DEVHUB_DATABASE_URL` without encoding it | A password with `@` or `/` stops the server from starting; today only the local `.env` has one | 2027-01-31 |
 | OP-14 | 2026-12-23 | A deploy that changes only `deploy/Caddyfile` leaves the proxy running with the old rules: the file is mounted, `admin off` means no reload, and the proxy image does not change. Read, not run | A security header or route is reported as deployed and is not live | 2027-01-31 |
@@ -30,3 +27,4 @@ Next number: OP-19
 | OP-16 | 2026-12-23 | The manual restore in `deploy/CLAUDE.md` takes no deploy lock and does not say to stop deploys and backups first. Read | A push during a restore starts the server on half the data | 2027-01-31 |
 | OP-17 | 2026-12-23 | "Run workflow" on `deploy` after only the `.env` on the VPS changed answers "nothing to deploy" and is green: `ci_deploy.sh` compares commits only. Read | The owner believes a new setting is live; `start.sh` by hand is needed | 2027-01-31 |
 | OP-18 | 2026-12-23 | The exported harness was tried in a copy of one real project (Rust and TypeScript, Windows), its hooks also in live Claude Code sessions there. Not in daily work on a real project; not on macOS or Linux, where `python` may be missing and the guard then blocks every call | The first real project finds out | 2027-01-31 |
+| OP-19 | 2026-12-23 | Landing page on a phone: one picture of 77 (headless Chromium, emulated Pixel 7, a busy PC) had a white band over the ring of "It lives on your own server". Not seen again in 76 tries, 24 of them in real Chrome; the page draws no white. Never tried on a real phone | A visitor may see a white box over a heading | 2027-01-31 |
