@@ -14,10 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from hooklib import emit, git, project_root, read_input  # noqa: E402
+from hooklib import config, emit, git, project_root, read_input  # noqa: E402
 
-CODE_PREFIXES = ("server/", "web/", "clients/", "scripts/", ".claude/hooks/", "contracts/", "evals/", "deploy/")
-CODE_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".mjs", ".json", ".toml", ".yaml", ".yml")
 CHECK_TIMEOUT = 280
 TAIL_LINES = 40
 
@@ -31,22 +29,26 @@ def changed_paths(porcelain: str) -> list[str]:
     return paths
 
 
-def code_changed(paths: list[str]) -> bool:
-    return any(p.startswith(CODE_PREFIXES) or p.endswith(CODE_SUFFIXES) for p in paths)
+def code_changed(paths: list[str], code: dict) -> bool:
+    """`code` of `.claude/harness.json`: its folders and suffixes. Without it every change counts, so nothing goes unchecked."""
+    if not code:
+        return bool(paths)
+    folders, suffixes = tuple(code.get("folders", [])), (*code.get("suffixes", []), *code.get("config_suffixes", []))
+    return any(p.startswith(folders) or p.endswith(suffixes) for p in paths)
 
 
-def decide(stop_hook_active: bool, paths: list[str], run_checks, state_stale: bool) -> str | None:
+def decide(stop_hook_active: bool, code_has_changed: bool, run_checks, state_stale: bool) -> str | None:
     """The reason to block the stop, or None to let Claude stop."""
     if stop_hook_active:
         return None
-    if code_changed(paths):
+    if code_has_changed:
         ok, output = run_checks()
         if not ok:
             tail = "\n".join(output.splitlines()[-TAIL_LINES:])
-            return ("dev-hub: `python scripts/check.py` is red after your changes. Fix it before you stop, "
+            return ("Stop check: `python scripts/check.py` is red after your changes. Fix it before you stop, "
                     "or tell the owner exactly what fails and why you leave it.\n" + tail)
     if state_stale:
-        return ("dev-hub: there are commits newer than docs/STATE.md. If a step just ended, run /checkpoint. "
+        return ("Stop check: there are commits newer than docs/STATE.md. If a step just ended, run /checkpoint. "
                 "If not, say in your answer that the state will be updated at the next step boundary.")
     return None
 
@@ -69,7 +71,7 @@ def main() -> int:
     head_time = git(root, "log", "-1", "--format=%ct").strip()
     state_time = git(root, "log", "-1", "--format=%ct", "--", "docs/STATE.md").strip()
     stale = bool(head_time) and int(head_time) > int(state_time or 0)
-    reason = decide(bool(data.get("stop_hook_active")), paths, lambda: run_checks(root), stale)
+    reason = decide(bool(data.get("stop_hook_active")), code_changed(paths, config(root, "code")), lambda: run_checks(root), stale)
     if reason:
         emit({"decision": "block", "reason": reason})
     return 0

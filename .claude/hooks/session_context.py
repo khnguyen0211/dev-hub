@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from hooklib import git, project_root, read_input, say  # noqa: E402
+from hooklib import config, git, project_root, read_input, say  # noqa: E402
 
 STATE = "docs/STATE.md"
 JOURNAL = "docs/journal"
@@ -49,20 +49,20 @@ def state_is_stale(head_time: str, state_time: str) -> bool:
         return False
 
 
-def branch_warning(branch: str) -> str | None:
-    """ADR 0016: all work is committed on develop; main changes only by a fast-forward the owner asks for."""
-    if branch in ("", "develop"):  # no repository or detached HEAD: nothing to say
+def branch_warning(branch: str, names: dict) -> str | None:
+    """`names`: `git` of `.claude/harness.json`. The rule itself is docs/workflow.md section 6."""
+    work, release = names.get("work_branch"), names.get("release_branch")
+    if not work or branch in ("", work):  # not configured, no repository, or detached HEAD: nothing to say
         return None
-    if branch == "main":
-        return ("On main: it waits for the owner's push (ADR 0021). Run `git checkout develop` before any commit; main "
-                "changes only by `python scripts/to_main.py`, which the agent runs once develop is tested "
-                "(ADR 0021, 0028); the owner pushes.")
-    return (f"On branch {branch}: ADR 0016 works on develop only. Tell the owner; merge {branch} into develop "
-            "only when the owner asks, then continue on develop.")
+    if branch == release:
+        return (f"On {release}: it waits for the owner's push. Run `git checkout {work}` before any commit; {release} changes "
+                f"only by `python scripts/to_main.py`, which the agent runs once {work} is tested (docs/workflow.md section 6).")
+    return (f"On branch {branch}: work is committed on {work} only (docs/workflow.md section 6). Tell the owner; merge {branch} "
+            f"into {work} only when the owner asks, then continue on {work}.")
 
 
 def build(root: Path, source: str) -> str:
-    parts = ["# dev-hub session context (from .claude/hooks/session_context.py)"]
+    parts = ["# Session context (from .claude/hooks/session_context.py)"]
     if source == "compact":
         parts.append("Context was just compacted. Re-read the files STATE names under 'Now' and 'Next' "
                      "before you continue; do not rely on the summary for exact paths or decisions.")
@@ -87,7 +87,7 @@ def build(root: Path, source: str) -> str:
     journal = newest_journal(root)
     parts += ["## Journal", f"Newest entry: {journal}" if journal else "No journal entry yet."]
 
-    warnings = [w for w in [branch_warning(current)] if w]
+    warnings = [w for w in [branch_warning(current, config(root, "git"))] if w]
     head_time = git(root, "log", "-1", "--format=%ct").strip()
     state_time = git(root, "log", "-1", "--format=%ct", "--", STATE).strip()
     if head_time and state_is_stale(head_time, state_time):

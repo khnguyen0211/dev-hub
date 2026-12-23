@@ -1,7 +1,7 @@
 # Open points
 
 What is known to be wrong and not fixed, and what was built and not verified. One register, because what stands only in a journal or
-under a plan is forgotten: 55 of 70 journals had a "Not verified" part, and two of those lines came back as issues of plan 009.
+under a plan is forgotten: nobody reads an old "Not verified" again until it comes back as a defect.
 Ideas and features do not belong here; they are in the backlog of `docs/roadmap.md`.
 
 `Due`: `release` (blocks `scripts/to_main.py`), a date (blocks it from that day), `owner <date>` (waits for the owner's decision; every

@@ -9,15 +9,12 @@ import os
 import re
 from pathlib import Path
 
+from checks.harness_config import config
 from checks.plan_checks import check_plan_files, check_promises
 
 PLAN_FILES = {"requirements.md", "tech-design.md", "tasks.md"}
 PLAN_STATUSES = ("Draft", "Waiting for approval", "Approved", "In progress", "Waiting for owner check", "Done",
                  "Dropped")
-CODE_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".ps1", ".sh"}
-SKIP_DIRS = {".git", "node_modules", ".venv", "dist", "build", "__pycache__", "mockups", "test-output", "data",
-             "storybook-static", "playwright-report"}
-MAX_CODE_LINES = 300
 MAX_CLAUDE_MD = 200
 MAX_STATE = 60
 MAX_SKILL = 500
@@ -40,20 +37,12 @@ def _lines(path: Path) -> int:
     return len(path.read_text(encoding="utf-8", errors="replace").splitlines())
 
 
-# Files a tool writes (not hand-written code): no size limit. Listed by path so no file can opt out by itself.
-GENERATED = {"web/src/api/api-types.ts"}
-
-
-def _generated(path: Path, root: Path) -> bool:
-    return path.relative_to(root).as_posix() in GENERATED
-
-
-def _code_files(root: Path) -> list[Path]:
+def _code_files(root: Path, code: dict) -> list[Path]:
     """Code files below `root`. Skipped folders are never entered: walking node_modules took 25 s for nothing."""
     found = []
     for folder, folders, files in os.walk(root):
-        folders[:] = [name for name in folders if name not in SKIP_DIRS]
-        found += [Path(folder, name) for name in files if Path(name).suffix in CODE_SUFFIXES]
+        folders[:] = [name for name in folders if name not in code["skip_folders"]]
+        found += [Path(folder, name) for name in files if Path(name).suffix in code["suffixes"]]
     return found
 
 
@@ -66,10 +55,12 @@ def check_sizes(root: Path) -> list[str]:
         problems.append("docs/STATE.md is missing")
     elif _lines(state) > MAX_STATE:
         problems.append(f"docs/STATE.md has {_lines(state)} lines (limit {MAX_STATE})")
-    for path in _code_files(root):
-        count = _lines(path)
-        if count > MAX_CODE_LINES and not _generated(path, root):
-            problems.append(f"{path.relative_to(root).as_posix()} has {count} lines (limit {MAX_CODE_LINES})")
+    code = config(root)["code"]
+    for path in _code_files(root, code):
+        name, count = path.relative_to(root).as_posix(), _lines(path)
+        # `generated`: files a tool writes, listed by path so that no file can opt out by itself.
+        if count > code["max_lines"] and name not in code["generated"]:
+            problems.append(f"{name} has {count} lines (limit {code['max_lines']})")
     return problems
 
 
@@ -136,6 +127,7 @@ def check_plans(root: Path) -> list[str]:
         name = plan.name
         if not re.match(r"^\d{3}-[a-z0-9-]+$", name):
             problems.append(f"plans/{name}: name must be NNN-kebab-slug")
+            continue
         files = {p.name for p in plan.iterdir() if p.is_file()}
         if files != PLAN_FILES:
             problems.append(f"plans/{name}: files {sorted(files)} must be exactly {sorted(PLAN_FILES)}")

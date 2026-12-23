@@ -1,4 +1,4 @@
-"""Decision rules of the dev-hub guard: pure functions, tested in tests/test_guard_rules.py.
+"""Decision rules of the guard: pure functions, tested in tests/test_guard_rules.py.
 
 `check(tool_name, tool_input)` returns None (no objection) or a Decision:
   deny  secrets (.env files, secrets/, keys) and any `git push`

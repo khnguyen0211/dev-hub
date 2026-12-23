@@ -15,30 +15,41 @@ from check_on_stop import changed_paths, code_changed, decide  # noqa: E402
 from session_context import branch_warning, build, newest_journal, state_is_stale  # noqa: E402
 
 
+CODE = {"folders": ["src/"], "suffixes": [".py"], "config_suffixes": [".json"]}
+GIT = {"work_branch": "develop", "release_branch": "main"}
+
+
 class StopDecision(unittest.TestCase):
     def test_never_blocks_twice(self):
-        self.assertIsNone(decide(True, ["server/app/x.py"], lambda: (False, "red"), True))
+        self.assertIsNone(decide(True, True, lambda: (False, "red"), True))
 
     def test_red_checks_block_with_output(self):
-        reason = decide(False, ["server/app/x.py"], lambda: (False, "FAILED test_x"), False)
+        reason = decide(False, True, lambda: (False, "FAILED test_x"), False)
         self.assertIn("FAILED test_x", reason)
 
     def test_green_checks_and_fresh_state_allow(self):
-        self.assertIsNone(decide(False, ["server/app/x.py"], lambda: (True, "ok"), False))
+        self.assertIsNone(decide(False, True, lambda: (True, "ok"), False))
 
     def test_docs_only_changes_do_not_run_checks(self):
         def boom():
             raise AssertionError("checks must not run for docs-only changes")
-        self.assertIsNone(decide(False, ["docs/STATE.md", "plans/001-x/tasks.md"], boom, False))
+        self.assertIsNone(decide(False, code_changed(["docs/STATE.md", "plans/001-x/tasks.md"], CODE), boom, False))
 
     def test_stale_state_reminds_checkpoint(self):
-        self.assertIn("/checkpoint", decide(False, [], lambda: (True, ""), True))
+        self.assertIn("/checkpoint", decide(False, False, lambda: (True, ""), True))
 
     def test_changed_paths_parses_porcelain(self):
         porcelain = " M docs/a.md\n?? server/new.py\nR  old.py -> scripts/new.py\n"
         self.assertEqual(changed_paths(porcelain), ["docs/a.md", "server/new.py", "scripts/new.py"])
-        self.assertTrue(code_changed(["scripts/check.py"]))
-        self.assertFalse(code_changed(["docs/a.md", "mockups/001/index.html"]))
+
+    def test_code_is_what_the_configuration_names(self):
+        for path in ("src/Dockerfile", "scripts/check.py", "package.json"):
+            self.assertTrue(code_changed(["docs/a.md", path], CODE), path)
+        self.assertFalse(code_changed(["docs/a.md", "mockups/001/index.html"], CODE))
+
+    def test_without_a_configuration_every_change_is_checked(self):
+        self.assertTrue(code_changed(["docs/a.md"], {}))
+        self.assertFalse(code_changed([], {}))
 
 
 class SessionContext(unittest.TestCase):
@@ -55,11 +66,24 @@ class SessionContext(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertIn("missing", build(Path(tmp), "startup"))
 
-    def test_branch_warning_follows_adr_0016(self):
-        self.assertIsNone(branch_warning("develop"))
-        self.assertIsNone(branch_warning(""))
-        self.assertIn("git checkout develop", branch_warning("main") or "")
-        self.assertIn("plan/006-x", branch_warning("plan/006-x") or "")
+    def test_the_branch_warning_follows_the_configuration(self):
+        self.assertIsNone(branch_warning("develop", GIT))
+        self.assertIsNone(branch_warning("", GIT))
+        self.assertIn("git checkout develop", branch_warning("main", GIT) or "")
+        self.assertIn("scripts/to_main.py", branch_warning("main", GIT) or "")
+        self.assertIn("plan/006-x", branch_warning("plan/006-x", GIT) or "")
+        self.assertIsNone(branch_warning("main", {"work_branch": "main", "release_branch": "main"}))
+        self.assertIsNone(branch_warning("main", {}))
+
+    def test_a_broken_configuration_never_costs_the_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for folder in ("docs", ".claude"):
+                (root / folder).mkdir()
+            (root / "docs" / "STATE.md").write_text("# State\n1. do x\n", encoding="utf-8")
+            for text in ("{", "[]", '{"git": null}', '{"git": "main"}'):
+                (root / ".claude" / "harness.json").write_text(text, encoding="utf-8")
+                self.assertIn("1. do x", build(root, "startup"))
 
     def test_stale_compare(self):
         self.assertTrue(state_is_stale("200", "100"))

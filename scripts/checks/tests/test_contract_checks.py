@@ -47,6 +47,18 @@ class ContractChecksTest(unittest.TestCase):
         self.assertEqual(len(self.check(["limit", "cursor", "from"], ["project"], hook)), 1)
         self.assertEqual(len(self.check(["limit", "cursor"], ["project"], ALL_PAGES + ";\n" + FIRST_PAGE)), 1)
 
+    def test_where_a_call_ends_and_how_it_is_written(self) -> None:
+        after = "; const other = { cursor: 1 };"
+        for arguments in ('{ params: { query: { limit: 1, q: ":)" } } }', "{ params: { query: { limit: 1, q: `:( ${x}` } } }",
+                          "{ params: { query: { limit: 1 } } } /* cursor: later ) */", "{ limit: 1 // cursor: isn't asked )\n }"):
+            self.assertEqual(len(self.check(["limit", "cursor"], ["project"], f'api.GET("/runs", {arguments}){after}')), 1, arguments)
+        for call in ('api.GET<Runs>("/runs", ', "api.GET(`/runs`, ", "api.GET(\n  '/runs', "):
+            self.assertEqual(len(self.check(["limit", "cursor"], ["project"], call + "{ params: { query: { limit: 1 } } })")), 1, call)
+
+    def test_the_web_may_show_the_first_page_only_with_a_reason(self) -> None:
+        allowed = {"web_first_page_only": {"/runs": "the newest five on the overview"}}
+        self.assertEqual(self.check(["limit", "cursor"], ["project"], FIRST_PAGE, exceptions=allowed), [])
+
     def test_an_exception_needs_a_reason_and_something_to_except(self) -> None:
         good = {"no_way_on": {"/runs": "OP-1"}}
         self.assertEqual(self.check(["limit"], ["project"], FIRST_PAGE, exceptions=good), [])

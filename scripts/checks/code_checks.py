@@ -14,6 +14,7 @@ from pathlib import Path
 from checks import architecture_checks as ac
 from checks import contract_checks as ctc
 from checks import dependency_checks as dc
+from checks.harness_rehearsal import check_rehearsal
 from checks.integration_shards import run_sharded
 from checks import naming_checks as nc
 from checks import single_place_checks as spc
@@ -123,7 +124,8 @@ def web_builds() -> list[str]:
 
 
 def full_steps() -> list[tuple[str, object]]:
-    steps: list[tuple[str, object]] = [("server integration tests (Postgres)", server_integration)]
+    steps: list[tuple[str, object]] = [("server integration tests (Postgres)", server_integration),
+                                       ("harness in an empty repository", check_rehearsal)]
     if WEB.is_dir():
         steps.append(("web build and Storybook build", web_builds))
     return steps

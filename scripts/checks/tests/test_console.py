@@ -1,4 +1,4 @@
-"""Tests of the console helper: a script's output survives a cp1252 console or a redirect on Windows (plan 003 I29)."""
+"""Tests of the console helper: a script's output survives a cp1252 console or a redirect on Windows."""
 
 import io
 import unittest

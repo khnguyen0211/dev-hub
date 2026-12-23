@@ -1,8 +1,8 @@
-"""Runs the steps of scripts/check.py side by side (plan 009 D9.5).
+"""Runs the steps of scripts/check.py side by side.
 
 A lane is a list of steps that run one after another; the lanes run at the same time. Steps that load the machine in the
-same way share a lane, so two test suites of one language never run together: `web …` steps, `server …` and `contract …`
-steps, and everything else. The results print in the order of the list, each as soon as all before it are known.
+same way share a lane, so two test suites of one language never run together. `lanes` of `.claude/harness.json` names
+each lane with the first words of its labels; every other step runs in the lane `other`. The results print in the order of the list, each as soon as all before it are known.
 """
 
 from __future__ import annotations
@@ -15,10 +15,8 @@ Step = tuple[str, Callable[[], list[str]]]
 DEFAULT_JOBS = 3
 
 
-def lane_of(label: str) -> str:
-    if label.startswith("web"):
-        return "web"
-    return "server" if label.startswith(("server", "contract")) else "other"
+def lane_of(label: str, lanes: dict[str, list[str]]) -> str:
+    return next((lane for lane, starts in lanes.items() if label.startswith(tuple(starts))), "other")
 
 
 def _outcome(step: Callable[[], list[str]]) -> list[str]:
@@ -35,11 +33,11 @@ def _report(label: str, problems: list[str]) -> None:
         print(f"      - {problem}", flush=True)
 
 
-def run_lanes(steps: list[Step], jobs: int) -> int:
+def run_lanes(steps: list[Step], jobs: int, names: dict[str, list[str]]) -> int:
     """Runs every step and returns how many failed."""
     lanes: dict[str, list[int]] = {}
     for index, (label, _) in enumerate(steps):
-        lanes.setdefault(lane_of(label) if jobs > 1 else "all", []).append(index)
+        lanes.setdefault(lane_of(label, names) if jobs > 1 else "all", []).append(index)
     results: list[Future[list[str]]] = [Future() for _ in steps]
 
     def run_lane(indexes: list[int]) -> None:

@@ -7,6 +7,9 @@ that already exist:
 1. an operation of `contracts/` with a `limit` also has an argument that continues (`CONTINUES`);
 2. a web call of such an operation gives that argument, in the call itself.
 
+Not seen: an operation that stops at a fixed number and has no `limit` at all; nothing in a contract file tells it from a
+whole list. Lens "Growth" of `/attack` asks for it.
+
 An exception is a line in `.claude/harness.json` (`contracts.no_way_on`, `contracts.web_first_page_only`) with its reason.
 """
 
@@ -49,15 +52,25 @@ def without_a_way_on(lists: dict[str, set[str]], allowed: dict[str, str]) -> lis
             for name, names in sorted(lists.items()) if not names & CONTINUES and name not in allowed]
 
 
+# A string, a template literal or a comment: a bracket inside one closes nothing.
+SKIPPED = re.compile(r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|//[^\n]*|/\*.*?\*/""", re.DOTALL)
+CALL = re.compile(r"""\.GET(?:<[^()]*>)?\(\s*(["'`])([^"'`]+)\1""")
+
+
 def calls(text: str) -> list[tuple[str, str]]:
-    """Every `.GET("path", …)`: the path and the text of its arguments up to the closing bracket."""
+    """Every `.GET("path", …)`: the path and its arguments up to the closing bracket, without comments."""
     found = []
-    for match in re.finditer(r"""\.GET\(\s*["']([^"']+)["']""", text):
-        depth, end = 1, match.end()
-        while depth and end < len(text):
-            depth += {"(": 1, ")": -1}.get(text[end], 0)
-            end += 1
-        found.append((match.group(1), text[match.end():end]))
+    for match in CALL.finditer(text):
+        depth, at, arguments = 1, match.end(), ""
+        while depth and at < len(text):
+            if skipped := SKIPPED.match(text, at):
+                arguments += "" if skipped.group(0).startswith("/") else skipped.group(0)
+                at = skipped.end()
+                continue
+            depth += {"(": 1, ")": -1}.get(text[at], 0)
+            arguments += text[at]
+            at += 1
+        found.append((match.group(2), arguments))
     return found
 
 

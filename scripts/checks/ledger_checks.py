@@ -1,10 +1,9 @@
 """Two registers that keep a known gap from being forgotten.
 
 - `docs/reviews.md`: which commits somebody other than the author tried to break. `unreviewed` lists the commits no row
-  covers that touch a risky path (`.claude/harness.json` `risky`). Deleting runs came without a plan and without a review,
-  and broke "number = newest + 1" (I2, I3).
-- `docs/open-points.md`: what is known and not done, or done and not verified. 55 journals had a "Not verified" part that
-  nobody read again. A newer journal names a point of the register for each item, or says `none`.
+  covers that touch a risky path (`.claude/harness.json` `risky`).
+- `docs/open-points.md`: what is known and not done, or done and not verified. A "Not verified" part of a journal is read by
+  nobody again. A newer journal names a point of the register for each item, or says `none`.
 
 The form is checked by check.py. What blocks is only the way to `main` (`scripts/to_main.py`), so a date that passes never
 turns an unrelated check red.
@@ -12,21 +11,19 @@ turns an unrelated check red.
 
 from __future__ import annotations
 
-import json
 import re
 import subprocess
 from datetime import date
 from pathlib import Path
 
+from checks.harness_config import config
+from checks.journal_notes import not_verified_items
+
 DUE = re.compile(r"^(release|accepted|(?:owner )?(\d{4}-\d{2}-\d{2}))$")
 KINDS = ("change", "design", "whole", "waived")
 COVERS = {"whole": r"`[0-9a-f]{7,40}`", "design": r"`plans/[\w-]+`"}
 RANGE = r"`([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})`"
-NOTE = re.compile(r"^(?:[-*] +|#+ +)?[*_]*not (?:verified|tested|tried)\b", re.IGNORECASE)
-
-
-def config(root: Path) -> dict:
-    return json.loads((root / ".claude" / "harness.json").read_text(encoding="utf-8"))
+NEXT = re.compile(r"^Next number: OP-(\d+)$", re.MULTILINE)
 
 
 def rows(text: str) -> list[list[str]]:
@@ -63,7 +60,7 @@ def _due_date(text: str) -> date | None:
 
 def check_open_points(root: Path) -> list[str]:
     text = _read(root / "docs" / "open-points.md")
-    named = re.search(r"^Next number: OP-(\d+)$", text, re.MULTILINE)
+    named = NEXT.search(text)
     if not named:
         return ["docs/open-points.md: needs the line `Next number: OP-<n>`, so that the number of a closed point never comes back"]
     problems, seen, following = [], set(), int(named.group(1))
@@ -83,30 +80,27 @@ def check_open_points(root: Path) -> list[str]:
             known = None
         if not known:
             problems.append(f"{where}: due is `release`, `accepted`, a date, or `owner <date to ask again>`, not {row[4]!r}")
-    return problems + _check_journals(root, following)
+    return problems + reused_numbers(root, "HEAD") + _check_journals(root, following)
 
 
-def not_verified_items(text: str) -> list[str]:
-    """What an entry says it did not verify: each part of a `Not verified: a; b` line, each bullet under such a heading.
-    The words inside a sentence are prose, not a list."""
-    items: list[str] = []
-    lines = text.splitlines()
-    for number, line in enumerate(lines):
-        if not NOTE.match(line):
-            continue
-        rest = []
-        for following in lines[number + 1:]:
-            if following.startswith("#") or (not line.startswith("#") and (not following.strip() or re.match(r"[-*] ", following))):
-                break
-            rest.append(following)
-        if line.startswith("#"):
-            bullets = re.split(r"^[-*] ", "\n".join(rest), flags=re.MULTILINE)
-            items += [b.strip() for b in bullets if b.strip()]
-            continue
-        label, _, listed = " ".join([line, *(r.strip() for r in rest)]).partition(":")
-        shared = "".join(re.findall(r"OP-\d+", label))
-        items += [f"{part.strip()} {shared}".strip() for part in listed.split(";") if part.strip(" .*_")]
-    return items
+def _numbers(rows_: list[list[str]]) -> set[int]:
+    return {int(found.group(1)) for row in rows_ if (found := re.fullmatch(r"OP-(\d+)", row[0]))}
+
+
+def reused_numbers(root: Path, ref: str) -> list[str]:
+    """Points that are new since `ref` and have a number that was already given out then: the closed point with that number is
+    still named in journals and reviews, which would now speak of another one. No register at `ref`: nothing to compare."""
+    code, before = _git(root, "show", f"{ref}:docs/open-points.md")
+    named = NEXT.search(before) if code == 0 else None
+    now = NEXT.search(_read(root / "docs" / "open-points.md"))
+    if not named or not now:
+        return []
+    given = int(named.group(1))
+    problems = [f"docs/open-points.md OP-{n}: the number belonged to a closed point; take `Next number`"
+                for n in sorted(_numbers(open_points(root)) - _numbers(rows(before))) if n < given]
+    if int(now.group(1)) < given:
+        problems.append(f"docs/open-points.md: `Next number` went back from OP-{given} to OP-{now.group(1)}")
+    return problems
 
 
 def _check_journals(root: Path, following: int) -> list[str]:
@@ -123,12 +117,13 @@ def _check_journals(root: Path, following: int) -> list[str]:
 
 
 def due_now(root: Path, today: date) -> list[str]:
-    return [f"{r[0]} ({r[4]}): {r[2]}" for r in open_points(root)
-            if r[4] == "release" or ((day := _due_date(r[4])) is not None and day <= today)]
+    return [f"{r[0]} ({r[4]}): {r[2]}" for r in open_points(root) if len(r) == 5  # check_open_points names the others
+            and (r[4] == "release" or ((day := _due_date(r[4])) is not None and day <= today))]
 
 
 def for_the_owner(root: Path) -> list[str]:
-    return [f"{r[0]} (ask again {r[4][6:]}): {r[2]}" for r in open_points(root) if r[4].startswith("owner ")]
+    return [f"{r[0]} (ask again {r[4][6:]}): {r[2]}" for r in open_points(root)
+            if len(r) == 5 and r[4].startswith("owner ")]
 
 
 # --- reviews: | date | what it covers | kind | by | what it found |

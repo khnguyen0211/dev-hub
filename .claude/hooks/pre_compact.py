@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hooklib import say  # noqa: E402
 
-INSTRUCTIONS = """When you summarize this conversation for dev-hub, keep these, exactly:
-1. The owner's requests and decisions in this session, with their own key words quoted (Vietnamese is fine).
+INSTRUCTIONS = """When you summarize this conversation, keep these, exactly:
+1. The owner's requests and decisions in this session, with their own key words quoted, in the language they used.
 2. The active plan folder and task ids, and which tasks are done, in progress, or not started.
 3. Every file created or changed, with its path, and whether it is committed (commit hashes).
 4. What was verified (command and result) and what was not verified.

@@ -1,7 +1,7 @@
 # Plan NNN: <Title> — Tasks
 
 ## 0. Conventions and stop points
-> Work on `develop` (ADR 0016). Commit per task group with /checkpoint. Check command per task.
+> Branches: docs/workflow.md section 6. Commit per task group with /checkpoint. Check command per task.
 > Stop points: where the implementer stops and asks the owner (list them).
 
 ## 1. Tasks

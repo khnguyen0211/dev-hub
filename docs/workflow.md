@@ -1,6 +1,6 @@
 # Workflow
 
-How a request becomes shipped code in dev-hub. The rules in `CLAUDE.md` point here.
+How a request becomes shipped code. The rules in `CLAUDE.md` point here.
 
 ## 1. Steps and gates
 
@@ -11,7 +11,7 @@ How a request becomes shipped code in dev-hub. The rules in `CLAUDE.md` point he
 | 3 | Mockup (visible change only) | `mockups/NNN-<slug>/` (skill `/mockup`) | Owner approves the round |
 | 4 | Plan | `plans/NNN-<slug>/` with 3 files (skill `/plan`), attacked by somebody who did not write it (`/attack design`; not needed for a small plan without a risky path) | **Owner sets status `Approved`** |
 | 5 | Implement | Code, tests, docs, task by task from `tasks.md` | — |
-| 6 | Verify | `python scripts/check.py --full`, e2e, scenario evals, screenshots | Evidence in `tasks.md` |
+| 6 | Verify | The levels of section 4 that the change needs, screenshots | Evidence in `tasks.md` |
 | 7 | Review | `reviewer` subagent on the diff: first tries to break it, then compares it with the plan | Findings fixed, or in `docs/open-points.md`; a row in `docs/reviews.md` |
 | 8 | Checkpoint | `/checkpoint`: STATE, journal entry, commit | — |
 | 9 | Owner check | Owner tries it | Plan status `Done` |
@@ -21,8 +21,8 @@ How a request becomes shipped code in dev-hub. The rules in `CLAUDE.md` point he
 | Change | Needs |
 |---|---|
 | Text, style, a one-line fix without a risky path | Fast checks |
-| A feature or fix without a risky path | Tests at the bar of `docs/conventions.md`; a plan when it takes more than one step |
-| A risky path (`.claude/harness.json` `risky`: server, contracts, the CLI on the user's files, deploy, the gate itself), with or without a plan | A review by the seven lenses before it reaches `main` (`scripts/to_main.py` asks) |
+| A feature or fix without a risky path | Tests at the bar of section 4; a plan when it takes more than one step |
+| A risky path (`.claude/harness.json` `risky`: what can lose data, open access, break a client or a deploy, and the gate itself), with or without a plan | A review by the lenses of `/attack` before it reaches `main`: one for the whole range at the end of a task group, not one for each commit (`scripts/to_main.py` asks) |
 | A new operation on existing records (delete, move, rename, import, restore) | A plan, or an ADR that was attacked before the code was written; it names the older rules it touches |
 | The first production deploy, and later about every fifth plan | `/attack whole` |
 
@@ -36,7 +36,7 @@ in `docs/reviews.md` with its reason.
 | File | Holds |
 |---|---|
 | `requirements.md` | Status line, the owner's request quoted, goals, users and scenarios, functional and non-functional requirements, out of scope, acceptance criteria, link to the mockup round |
-| `tech-design.md` | Architecture, components, data model, contracts (MCP tools, REST, packet), security impact, failure behaviour, decisions `D1…Dn` with who decided, risks |
+| `tech-design.md` | Architecture, components, data model, contracts, security impact, failure behaviour, decisions `D1…Dn` with who decided, risks |
 | `tasks.md` | §0 conventions and stop points, then ordered tasks, each naming the files it touches (a file it removes as `` `path` (deleted) ``; `scripts/checks/plan_checks.py` checks both once the task is ticked), the design section it covers (`D<n>` or a heading), its check, and its evidence once done |
 
 **Status** is the first line of `requirements.md`: `**Status:** <word> — <date> — <note>`, one of
@@ -56,61 +56,73 @@ part silently.
 
 ## 3. Contracts
 
-MCP tools, REST endpoints and the context packet (`docs/context-packet.md`) are contracts.
+A contract is what somebody outside this repository calls, reads or parses: an API, a tool, a command line, a file format, a protocol.
+`CLAUDE.md` names the ones of this project.
 
-- Changes are **additive**: new optional fields, new tools, new endpoints. Removing or renaming, changing a
+- Changes are **additive**: new optional fields, new operations. Removing or renaming, changing a
   type or a meaning is **breaking**: ADR, version bump, owner approval, and a migration note for clients.
-- `contracts/` holds generated snapshots (MCP tool list with schemas and descriptions, OpenAPI). The check
-  fails when the code and the snapshot differ; regenerate in the same commit and review the diff as API.
-- Designing or changing an MCP tool follows the skill `mcp-tool-design`.
+- Where a snapshot of a contract is kept (`contracts/`), the check fails when the code and the snapshot differ; regenerate in the same
+  commit and review the diff as API.
 
 ## 4. Verification levels
 
+What each level runs in this project: `docs/conventions.md` section Tests. A project has the levels that its risks need.
+
 | Level | What | When |
 |---|---|---|
-| Fast | Harness guardrails, hook tests, lint, types, unit tests | Every change (`python scripts/check.py`; the Stop hook runs it) |
-| Full | Fast + integration tests against Postgres, contract snapshots, API and MCP tests | Before closing a plan step (`--full`) |
-| E2E | The stack in Docker; browser tests of the web UI; two simulated machines exchanging through MCP | Before `Waiting for owner check` |
-| UI | Every page and state at four widths in both languages against layout rules (in `e2e.py`); on the PC also pictures compared pixel by pixel | A web change, every release |
-| Upgrade rehearsal | The production commit's data on the new code, the CLI of today, the way back (`scripts/upgrade_rehearsal.py`) | Before a release |
-| Scenario evals | A real Claude Code session with only the dev-hub MCP completes a scenario (`/scenario-eval`) | When an MCP tool or its description changed |
+| Fast | Harness guardrails, lint, types, unit tests | Every change (`python scripts/check.py`; the Stop hook runs it) |
+| Full | Fast + tests against the real parts next to the code (database, broker, device) | Before closing a plan step (`--full`) |
+| End to end | The product as it is delivered, used the way its users use it | Before `Waiting for owner check`, every release |
+| Upgrade | What is in use today with its real data, moved to the new version and back | Before a release, once there are users |
+| Agent | When agents are users: one of them does a job with only what the product gives it | When what an agent reads or calls changed |
 
-Every feature is tested at the bar of `docs/conventions.md` section Tests: also past the first page, at the stated limit, with a lost
-answer and with real input. Only long load runs are their own plan, and then a row in `docs/open-points.md` with a due date. A flaky test is fixed or quarantined with a plan item, never retried
+**The bar** for new behaviour, each where it applies: the happy path; the refusals; one more than a page, and the answer says that
+there is more; exactly the stated limit and just over it; the same command again after a lost answer, from the client's side; a
+second user and a second device; what happens to old records and other holders of them; stopped halfway and started again. Input comes
+from the program that really writes it (its encoding, line ends, units and words), rebuilt without customer data.
+
+- A bug fix starts with a failing test, and a row in `docs/escapes.md` when the bug was in a closed step.
+- Every test is independent and leaves no state behind.
+- A test that fixes a surprising behaviour in place is a question for the owner, not a proof that it is right.
+
+Only long load runs are their own plan, and then a row in `docs/open-points.md` with a due date. A flaky test is fixed or quarantined with a plan item, never retried
 until green.
 
 ## 5. Self-review before "done"
 
 - Every task of the step is done with evidence, or moved with the reason.
 - The diff contains only this step's change: no debug leftovers, no secrets, no unrelated formatting.
-- Layers respected (`docs/architecture.md`, ADR 0007: `python scripts/check.py` runs the architecture
-  check), no duplicated logic, no dead code left behind.
+- Layers respected (`docs/architecture.md`), no duplicated logic, no dead code left behind.
 - The code matches the plan: the files of each ticked task exist, and any part built differently from
   `tech-design.md` has a `Changed:` note in the same commit (the plan conformance check fails otherwise).
-- A web change was opened in a browser with the console read; e2e (S11) fails on any console error.
-- Failure paths: what happens when the database, the storage or the network fails mid-way.
+- A visible change was looked at where its users see it, with the console or log read.
+- Failure paths: what happens when a part next to this one fails mid-way.
 - Docs and snapshots updated in the same commit.
 
 ## 6. Branches
 
-ADR 0016 (owner, 2026-12-19; supersedes ADR 0009):
+This is the one place of the git rule; everything else points here. The names are `git` in `.claude/harness.json`; below they are
+`develop` (work) and `main` (release). Why: `docs/decisions/`.
 
 | Branch | Holds | Changes by |
 |---|---|---|
 | `develop` | All work: plans, features, fixes, harness, docs | Commits, each with `python scripts/check.py` green |
-| `main` | What is deployed or ready to deploy | `python scripts/to_main.py` only (a `git merge --ff-only develop` behind the gate of ADR 0028) |
+| `main` | What is released or ready to release | `python scripts/to_main.py` only (a `git merge --ff-only develop` behind a gate) |
 
 - No other branch is created. Start any work with `git checkout develop` (the SessionStart hook prints the branch).
-- Release: at a checkpoint with `python scripts/check.py --full` and `python scripts/e2e.py` green and no task
-  group half done, the agent runs `python scripts/to_main.py` (ADR 0021, 0028): it refuses while a risky commit has no review or an
-  open point is due, else it runs `git merge --ff-only develop` and stays on `main`
-  and reports for the owner's review; before the next work it runs `git checkout develop`. The owner pushes (`git push origin develop main`); CI checks every push,
-  and a push to `main` that passes deploys itself (ADR 0017, 0018). A release that changes the database schema is pushed alone:
-  `update.sh` cannot undo it by itself.
-- `git log --oneline main..develop` lists what is not deployed yet.
-- `--ff-only` refuses when `main` has a commit of its own: stop and ask the owner, never force.
+- Release: at a checkpoint with the levels Full and End to end green and no task group half done, the agent runs
+  `python scripts/to_main.py`. It refuses while a risky commit has no review, an open point is due, or `main` has a commit of its own;
+  else it merges and stays on `main`. The agent reports, and runs `git checkout develop` before the next work.
+- **Only the owner pushes.** An agent never pushes, amends, rebases, resets, forces or uses `--no-verify`
+  (deny rules, `guard.py`, `.githooks/pre-push`). What a push starts (checks, a deploy): the project's `CLAUDE.md`.
+- A release that changes stored data in a way the old version cannot read is pushed alone.
+- `git log --oneline main..develop` lists what is not released yet.
 - An urgent fix goes on `develop` like any change. When `develop` holds a half-done group, ask the owner: finish
   the group, or `git revert` its commits before the release and restore them after.
+
+**A team with pull requests** does not use `docs/reviews.md` and `to_main.py`: a squash or a merge commit changes the hashes that a row
+names, and one register with many writers conflicts. There the approval of the pull request is the review (the reviewer runs `/attack
+change`), the paths of `risky` go into the platform's required reviewers, and open points may live in the team's tracker.
 
 ## 7. Checkpoints and context
 

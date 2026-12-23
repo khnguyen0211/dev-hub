@@ -1,4 +1,4 @@
-"""Console output of the repository's scripts (plan 003 I29).
+"""Console output of the repository's scripts.
 
 On Windows a console or a redirected stream is often cp1252: printing an arrow, a quoted answer or Vietnamese text
 then raises, and the crash hides the message that mattered (it hid an e2e failure once). Every script entry point

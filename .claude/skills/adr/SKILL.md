@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Record an architecture decision for dev-hub as docs/decisions/NNNN-<slug>.md and add it to the index. Use when a choice shapes the architecture, a contract, security, data retention, deploy or the way of working — decided by the owner, or by the agent under rule 4 of CLAUDE.md — or when a decision supersedes an earlier one.
+description: Record an architecture decision as docs/decisions/NNNN-<slug>.md and add it to the index. Use when a choice shapes the architecture, a contract, security, data retention, deploy or the way of working — decided by the owner, or by the agent under rule 4 of CLAUDE.md — or when a decision supersedes an earlier one.
 argument-hint: "<decision title in the imperative>"
 ---
 

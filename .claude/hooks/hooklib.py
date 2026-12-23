@@ -1,4 +1,4 @@
-"""Shared helpers for the dev-hub Claude Code hooks: stdin input, project root, git, output.
+"""Shared helpers for the Claude Code hooks: stdin input, project root, configuration, git, output.
 
 Standard library only, so the hooks run before any project environment exists.
 """
@@ -24,6 +24,17 @@ def project_root() -> Path:
     """The repository root: CLAUDE_PROJECT_DIR when set, else two levels above this file."""
     env = os.environ.get("CLAUDE_PROJECT_DIR")
     return Path(env) if env else Path(__file__).resolve().parents[2]
+
+
+def config(root: Path, section: str) -> dict:
+    """One section of `.claude/harness.json`, or {} when it is missing or broken: a hook still does what it can.
+    scripts/check.py names the fault."""
+    try:
+        found = json.loads((root / ".claude" / "harness.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    part = found.get(section) if isinstance(found, dict) else None
+    return part if isinstance(part, dict) else {}
 
 
 def git(root: Path, *args: str, timeout: int = 20) -> str:

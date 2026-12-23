@@ -1,0 +1,42 @@
+"""The project's own steps of scripts/check.py: lint, types, tests, builds.
+
+A step is `(label, function)`; the function returns a list of problems, empty when all is well. Example:
+
+    def unit_tests() -> list[str]:
+        return run(["npm", "test"], ROOT)
+
+The first words of a label can name a lane (`lanes` in .claude/harness.json): steps of different lanes run side by side.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+Step = tuple[str, Callable[[], list[str]]]
+
+
+def run(args: list[str], cwd: Path, timeout: int = 900) -> list[str]:
+    """Runs a tool; the end of its output is the problem when it fails, is missing or takes too long."""
+    executable = shutil.which(args[0])
+    if executable is None:
+        return [f"{args[0]} is not installed (needed for: {' '.join(args)})"]
+    try:
+        done = subprocess.run([executable, *args[1:]], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return [f"timed out after {timeout}s: {' '.join(args)}"]
+    return [] if done.returncode == 0 else [f"`{' '.join(args)}` failed:\n{(done.stdout + done.stderr).strip()[-3000:]}"]
+
+
+def code_steps() -> list[Step]:
+    """Fast steps, run on every change."""
+    return []
+
+
+def full_steps() -> list[Step]:
+    """Slow steps, run with --full before a plan step is closed."""
+    return []

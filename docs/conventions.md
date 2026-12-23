@@ -36,14 +36,40 @@ Rules for code and tests. Tool versions are in `server/pyproject.toml` and `web/
 ## Tests
 
 - A test name says the behaviour: `test_upload_rejects_file_over_limit`.
+- **The bar** for new behaviour, and what a bug fix starts with: `docs/workflow.md` section 4.
 - Unit tests have no I/O; integration tests run against a real Postgres (in Docker), never a mock database.
-- Every test is independent and leaves no state behind.
-- A bug fix starts with a failing test, and a row in `docs/escapes.md` when the bug was in a closed step.
-- **The bar** for new behaviour, each where it applies: the happy path; the refusals; one more than a page, and the answer says that
-  there is more; exactly the stated limit and just over it; the same command again after a lost answer, from the client's side; a
-  second user and a second device; what happens to old records and other holders of them. Input comes from the program that
-  really writes it (its encoding, line ends and words), rebuilt without customer data.
-- A test that fixes a surprising behaviour in place is a question for the owner, not a proof that it is right.
+- What the levels of `docs/workflow.md` section 4 are here:
+
+| Level | Here |
+|---|---|
+| Fast | `python scripts/check.py`: harness guardrails, hook tests, lint, types, unit tests of server, plugin and web, contract snapshots |
+| Full | `--full`: also integration tests against Postgres (`deploy/compose.test.yaml`), API and MCP tests, web and Storybook builds |
+| End to end | `python scripts/e2e.py`: the stack in Docker, browser walks, two simulated machines exchanging through MCP, and the UI check: every page and state at four widths in both languages against layout rules; on the PC also pictures compared pixel by pixel |
+| Upgrade | `python scripts/upgrade_rehearsal.py --from <commit>`: the production commit's data on the new code, the CLI of today, the way back |
+| Agent | `/scenario-eval`: a real Claude Code session with only the dev-hub MCP completes a scenario; when an MCP tool or its description changed |
+
+How the slower ones work:
+
+- `check.py` runs lanes side by side (`lanes` in `.claude/harness.json`) and prints in the usual order; `--jobs 1` runs one step after
+  another, for a small machine or to rule out that two steps disturb each other.
+- The UI check (`web/e2e/ui/`, `npm run e2e:ui`, part of `e2e.py`) must find nothing. The pictures (`DEVHUB_UI_BASELINE=1`) are on one PC
+  only and not in git: look at each difference before accepting it. When they are lost, build the web of the last accepted commit in a
+  temporary folder and write them again.
+- `server/tests/integration/golden/` holds answers that must not move.
+- `upgrade_rehearsal.py --from <commit production runs>` before every release: `/api/v1/meta` names the commit.
+
+## Review points
+
+What the `reviewer` agent checks here besides its general list:
+
+- **Access.** Auth on every new route and tool; workspace scoping in every query; size limits; the origin wrapper on stored content,
+  nothing in it executed or fetched.
+- **Failure paths.** Database down, storage full, retry, concurrent writes.
+- **Contracts.** Snapshots in `contracts/` regenerated; tool descriptions accurate; plugin version bumped when its skills changed.
+- **Architecture.** Layers (ADR 0007: statements only in `repository.py`, no query or rule in an adapter, no I/O in the domain); no
+  duplicated logic; no dead code.
+- **Runtime.** A web change was opened in a real browser with the console read (CSP, failed requests, React warnings); for deploy the
+  headers, health checks and TLS were checked on the built images.
 
 ## Commits
 

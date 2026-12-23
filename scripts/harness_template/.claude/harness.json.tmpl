@@ -1,0 +1,34 @@
+{
+  "about": "What is special to this project in the reusable part of the harness (docs/harness.md section 7). Read by scripts/checks/harness_config.py and .claude/hooks/hooklib.py.",
+  "git": {
+    "work_branch": "develop",
+    "release_branch": "main"
+  },
+  "code": {
+    "max_lines": 300,
+    "suffixes": [".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".go", ".rs", ".java", ".kt", ".cs", ".c", ".h", ".cpp", ".hpp", ".swift", ".rb", ".php", ".ps1", ".sh"],
+    "config_suffixes": [".json", ".toml", ".yaml", ".yml"],
+    "folders": ["scripts/", ".claude/hooks/"],
+    "skip_folders": [".git", "node_modules", ".venv", "venv", "vendor", "dist", "build", "target", "bin", "obj", "__pycache__", "data"],
+    "generated": []
+  },
+  "lanes": {},
+  "risky": {
+    "this gate": [
+      ".claude/harness.json",
+      "scripts/to_main.py",
+      "scripts/check.py",
+      "scripts/checks/harness_config.py",
+      "scripts/checks/ledger_checks.py",
+      "scripts/checks/plan_checks.py",
+      ".claude/agents/reviewer.md",
+      ".claude/skills/attack/",
+      ".claude/settings.json",
+      ".claude/hooks/guard.py",
+      ".claude/hooks/guard_rules.py",
+      ".githooks/"
+    ]
+  },
+  "promises_from_plan": 1,
+  "open_points_from_journal": "{today}"
+}

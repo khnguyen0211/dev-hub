@@ -1,0 +1,24 @@
+# Conventions
+
+## All code
+
+- English names, comments and messages. A comment says why, not what.
+- One responsibility per file; no dead code; no duplicated logic: the second use moves the code to the shared place.
+- Fail loudly and safely: a corrupt input is an error, never treated as empty. Validate every input at the boundary.
+- No secrets, real names or real customer data in code, tests or fixtures.
+
+> The languages, their tools and versions, and how files are named.
+
+## Tests
+
+- **The bar** for new behaviour, each where it applies: refusals; one more than a page or a buffer holds; exactly the stated limit and just
+  over it; the same command again after a lost answer; a second user, a second device; old data; stopped halfway and started again; input as
+  the program that really writes it makes it.
+
+> What the levels fast, full, end to end and upgrade are in this project, and their commands.
+
+## Review points
+
+What the `reviewer` agent checks here besides its general list:
+
+> For example: access checks on every new way in; what happens when the network or a sensor fails; who else reads a file that changes; units.

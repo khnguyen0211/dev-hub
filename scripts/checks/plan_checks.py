@@ -1,7 +1,6 @@
 """Plan conformance: the code of a done task is where its plan says, or the difference is written down.
 
-Plan 001 ticked tasks whose files never existed (T7 named `routes/{builds,runs,activity,overview}.py`) and
-nothing noticed; the design drifted silently. For every plan that is being or has been implemented, each
+A ticked task whose file never existed is a design that drifted in silence. For every plan that is being or has been implemented, each
 path in the Files column of a ticked task (`[x]`) must exist, unless that path is named in the plan's
 "Decided during implementation" section of tasks.md or in a `Changed:` note (to the next blank line) of
 tech-design.md.
@@ -13,9 +12,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from checks.ledger_checks import config, rows
+from checks.harness_config import config
+from checks.ledger_checks import rows
 
 CHECKED_STATUSES = ("In progress", "Waiting for owner check", "Done")
+TEST_FILE = re.compile(r"test|spec|e2e|bench", re.IGNORECASE)
 PROMISES = re.compile(r"^## D\d+\. Promises\b.*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
 
 
@@ -64,7 +65,7 @@ def check_plan_files(root: Path, plan: Path, status: str) -> list[str]:
         if "[x]" not in cells[5].lower():
             continue
         task_files = [p for span in re.findall(r"`([^`]+)`", cells[2]) for p in expand(span)]
-        # `path` (deleted): the task removes the file, so it must be gone (plan 003 removed the machines code).
+        # `path` (deleted): the task removes the file, so it must be gone.
         deleted = {p for span in re.findall(r"`([^`]+)`\s*\(deleted\)", cells[2]) for p in expand(span)}
         for path in task_files:
             if "*" in path or " " in path:
@@ -80,32 +81,36 @@ def check_plan_files(root: Path, plan: Path, status: str) -> list[str]:
 
 
 def _proof_exists(root: Path, proof: str) -> bool:
-    """True when the cell names a file that exists and, for `path::test`, a test written in it. `/api/…` is a route."""
-    paths = [p for p in re.findall(r"`([^`\s]+)`", proof) if "/" in p and not p.startswith("/")]
-    for path in paths:
-        file, _, test = path.partition("::")
-        if not (root / file).is_file() or (test and test not in (root / file).read_text(encoding="utf-8", errors="replace")):
+    """True when the cell names at least one `path::name` and each of them stands: the file exists, `name` (a test, with spaces when
+    its title has some, or the row of a measurement) is written in it, and a code file is a test. A path alone proves nothing."""
+    named = [p.partition("::") for p in re.findall(r"`([^`]+::[^`]+)`", proof)]
+    suffixes = tuple(config(root)["code"]["suffixes"])
+    for file, _, name in named:
+        path = root / file.strip()
+        if not path.is_file() or (file.strip().endswith(suffixes) and not TEST_FILE.search(file)):
             return False
-    return bool(paths)
+        if not re.search(rf"(?<!\w){re.escape(name.strip())}(?!\w)", path.read_text(encoding="utf-8", errors="replace")):
+            return False
+    return bool(named)
 
 
 def check_promises(root: Path, plan: Path, status: str) -> list[str]:
     """Each limit, guarantee and fallback of a plan with the proof that would fail if it were false: `| promise | what could
-    make it false | proof |`. "Indexed text capped at 1 000 000 chars" stood in plan 001, was never tried, and was false (I1).
+    make it false | proof |`. A limit that sounds right and was never tried is the kind that is false.
     """
     if int(plan.name[:3]) < config(root)["promises_from_plan"] or status in ("Draft", "Dropped"):
         return []
     section = PROMISES.search((plan / "tech-design.md").read_text(encoding="utf-8"))
     text = section.group(0) if section else ""
-    if re.search(r"^None: \S", text, re.MULTILINE):
-        return []
     found = rows(text)
+    if not found and re.search(r"^None: \S", text, re.MULTILINE):
+        return []
     if not found:
         return [f"plans/{plan.name}: tech-design.md needs the table `## D12. Promises and their proof`, one row for each limit, "
                 "guarantee and fallback, or `None: <reason>`"]
     problems = [f"plans/{plan.name}: promise {r[0][:60]!r} needs what could make it false and its proof"
                 for r in found if len(r) != 3 or not all(r)]
     if status in ("Waiting for owner check", "Done"):
-        problems += [f"plans/{plan.name}: the proof of {r[0][:60]!r} names no test or measurement that exists (`path::test`)"
+        problems += [f"plans/{plan.name}: the proof of {r[0][:60]!r} names no test or measurement that exists (`path::name of the test`)"
                      for r in found if len(r) == 3 and r[2] and not _proof_exists(root, r[2])]
     return problems

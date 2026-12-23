@@ -1,4 +1,4 @@
-"""PreToolUse guard of dev-hub. Configured with onFailure "block": any crash denies the call.
+"""PreToolUse guard. Configured with onFailure "block": any crash denies the call.
 
 Reads the tool call from stdin, applies guard_rules.check and answers deny or ask in the JSON
 format of Claude Code; prints nothing when it has no objection.
@@ -22,7 +22,7 @@ def main() -> int:
     emit({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": decision.kind,
-        "permissionDecisionReason": f"dev-hub guard: {decision.reason}",
+        "permissionDecisionReason": f"Guard: {decision.reason}",
     }})
     return 0
 

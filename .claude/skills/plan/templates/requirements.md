@@ -5,7 +5,7 @@
 > Phase (docs/vision.md) and why this plan now.
 
 ## 1. Request
-> The owner's words, quoted (Vietnamese is fine), with the date.
+> The owner's words, quoted in their language, with the date.
 
 ## 2. Goals
 > What must be true when this plan is done, in outcome terms.

@@ -1,6 +1,6 @@
 ---
 name: resume
-description: Continue earlier work on dev-hub in a new conversation. Reads docs/STATE.md, the newest journal entry and the files they point to, checks them against git, then carries on with STATE's "Next" steps. The owner types /resume, optionally with a note that narrows the scope.
+description: Continue earlier work in a new conversation. Reads docs/STATE.md, the newest journal entry and the files they point to, checks them against git, then carries on with STATE's "Next" steps. The owner types /resume, optionally with a note that narrows the scope.
 disable-model-invocation: true
 argument-hint: "[optional note: scope, limit, what to skip]"
 ---
@@ -30,7 +30,7 @@ and starts the work. Owner's note: `$ARGUMENTS` (it narrows or overrides STATE's
   they belong to the plan, never discard them without the owner.
 - A claim in the journal marked "not verified" stays unverified until you check it.
 
-## 3. First reply (Vietnamese, three lines)
+## 3. First reply (in the owner's language, three lines)
 What you understood the task to be, what you read, what you do now (or what blocks you). Then start: do
 not wait for an answer unless something blocks you or the next step needs the owner (a plan not yet
 `Approved`, a decision listed under "Waiting for the owner").

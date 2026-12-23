@@ -7,12 +7,12 @@ have seen it, why it did not, and what sees that kind of defect now. The point i
 
 | Class | What happened | Issues | What sees it now |
 |---|---|---|---|
-| A. A promise nobody tried | A limit, fallback or guarantee was written, sounded right and was false | I1, I10, I18 | Lens 1; the table "Promises" of a plan (checked); proof before approval when a probe is cheap |
-| B. Made-up examples | The author's own three examples passed; real logs, encodings and phrases look different | I6, I7, I8, I9 | Lens 2; the test bar in `docs/conventions.md` (samples as the real program writes them) |
-| C. One row is not a list | Tests, e2e and the web used a handful of rows; a cut list looks like a whole one | I13, I14, I15, I16 | `contract_checks.py`; the statement count test and S22 (plan 009); lens 6 |
-| D. New operation, old rule | Delete and move came later, by an ADR without a plan or a review, and broke "newest + 1" and the CLI's idea of what the server has. One test even fixed the wrong behaviour in place | I2, I3 | `to_main.py` refuses a risky commit without a review; lenses 4 and 7 |
-| E. A rule in one place only | Correct in one client, one entry point or one actor model, missing in the next | I5, I11, I12, I17 | Lens 3 |
-| F. Who wrote what the agent obeys | Stored text was wrapped, folder descriptions were taken as the owner's words | I4 | Lens 5 |
+| A. A promise nobody tried | A limit, fallback or guarantee was written, sounded right and was false | I1, I10, I18 | Lens "Promises"; the table "Promises" of a plan (checked); proof before approval when a probe is cheap |
+| B. Made-up examples | The author's own three examples passed; real logs, encodings and phrases look different | I6, I7, I8, I9 | Lens "Real input"; the test bar in `docs/workflow.md` section 4 (samples as the real program writes them) |
+| C. One row is not a list | Tests, e2e and the web used a handful of rows; a cut list looks like a whole one | I13, I14, I15, I16 | `contract_checks.py`; the statement count test and S22 (plan 009); lens "Growth and time" |
+| D. New operation, old rule | Delete and move came later, by an ADR without a plan or a review, and broke "newest + 1" and the CLI's idea of what the server has. One test even fixed the wrong behaviour in place | I2, I3 | `to_main.py` refuses a risky commit without a review; lenses "Life of a thing" and "Surprise" |
+| E. A rule in one place only | Correct in one client, one entry point or one actor model, missing in the next | I5, I11, I12, I17 | Lens "Siblings" |
+| F. Who wrote what the agent obeys | Stored text was wrapped, folder descriptions were taken as the owner's words | I4 | Lens "People and trust" |
 | G. Known and forgotten | "Not verified" and "listed, not fixed" stood in journals and task notes; "deeper suites are their own plan" had no plan | I19, I20, part of I7 and I16 | `docs/open-points.md` with a due date; the sentence is gone from the workflow |
 
 Behind all of them: the design was judged by its author, the reviewer was asked "is it built as decided?", and the rules of `CLAUDE.md` were mostly about form.

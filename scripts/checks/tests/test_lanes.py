@@ -10,10 +10,13 @@ import unittest
 from checks.lanes import lane_of, run_lanes
 
 
+LANES = {"web": ["web"], "server": ["server", "contract"]}
+
+
 def run(steps, jobs=3):
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        failed = run_lanes(steps, jobs)
+        failed = run_lanes(steps, jobs, LANES)
     return failed, [line for line in out.getvalue().splitlines() if line.startswith(("PASS", "FAIL"))]
 
 
@@ -64,8 +67,8 @@ class LanesTest(unittest.TestCase):
         run([(label, step) for label in ("server a", "web b", "path rules", "web c")], jobs=1)
         self.assertEqual(most, 1)
 
-    def test_lanes_follow_the_labels_of_check_py(self):
-        self.assertEqual([lane_of(x) for x in ("web unit tests", "server unit tests", "contract snapshots",
+    def test_lanes_follow_the_first_words_named_in_the_config(self):
+        self.assertEqual([lane_of(x, LANES) for x in ("web unit tests", "server unit tests", "contract snapshots",
                                                "hook tests", "plugin unit tests")],
                          ["web", "server", "server", "other", "other"])
 

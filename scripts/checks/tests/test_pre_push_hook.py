@@ -1,4 +1,4 @@
-"""The pre-push hook refuses a push from an agent session and lets the owner's push through (ADR 0021).
+"""The pre-push hook refuses a push from an agent session and lets the owner's push through (docs/workflow.md section 6).
 
 Pushes only into a bare repository created in a temporary folder; nothing leaves this machine.
 """

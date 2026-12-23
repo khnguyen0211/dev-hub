@@ -1,5 +1,21 @@
 {
-  "about": "What is special to this project in the reusable part of the harness (docs/harness.md section 7). Read by scripts/checks/.",
+  "about": "What is special to this project in the reusable part of the harness (docs/harness.md section 7). Read by scripts/checks/harness_config.py and .claude/hooks/hooklib.py.",
+  "git": {
+    "work_branch": "develop",
+    "release_branch": "main"
+  },
+  "code": {
+    "max_lines": 300,
+    "suffixes": [".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".ps1", ".sh"],
+    "config_suffixes": [".json", ".toml", ".yaml", ".yml"],
+    "folders": ["server/", "web/", "clients/", "scripts/", ".claude/hooks/", "contracts/", "evals/", "deploy/"],
+    "skip_folders": [".git", "node_modules", ".venv", "dist", "build", "__pycache__", "mockups", "test-output", "data", "storybook-static", "playwright-report"],
+    "generated": ["web/src/api/api-types.ts"]
+  },
+  "lanes": {
+    "web": ["web"],
+    "server": ["server", "contract"]
+  },
   "risky": {
     "server and its data": [
       "server/app/",
@@ -25,10 +41,16 @@
     "this gate": [
       ".claude/harness.json",
       "scripts/to_main.py",
+      "scripts/check.py",
+      "scripts/checks/harness_config.py",
       "scripts/checks/ledger_checks.py",
+      "scripts/checks/plan_checks.py",
+      "scripts/checks/contract_checks.py",
       ".claude/agents/reviewer.md",
       ".claude/skills/attack/",
+      ".claude/settings.json",
       ".claude/hooks/guard.py",
+      ".claude/hooks/guard_rules.py",
       ".githooks/"
     ]
   },
