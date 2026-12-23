@@ -32,3 +32,6 @@ backups/
 test-output/
 *.log
 .playwright-mcp/
+
+# Pictures taken while checking a mockup: made again from the pages, never committed
+mockups/**/screenshots/
