@@ -14,7 +14,7 @@ mockups/NNN-<slug>/            NNN = the plan it serves
   README.md                    rounds, owner feedback (quoted), status: Draft | Waiting for review | Approved
   round-1/index.html           entry page linking every screen
   round-1/<screen>.html        one file per screen; shared assets in round-1/assets/
-  round-1/screenshots/         PNGs taken for review
+  round-1/screenshots/         pictures taken for review; local only, ignored by git, no page may load them
 ```
 A new round never edits an old one: copy to `round-N+1/`, change, record what changed and why.
 
