@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 14:25 (the harness is finished and can be exported; landing page mockups go on in another session).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 15:54 (the exported harness fits an existing project; landing page mockups go on in another session).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -28,13 +28,13 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   DNS at PA Việt Nam, Let's Encrypt via Caddy, R2 `devhub/prod/`. Runs **`c0409a7`, server 0.4.0** (CI deploy 2026-12-23 11:46).
 - Repository: **public** `khnguyen0211/dev-hub`; ruleset on `main` (no force push, no deletion), Actions pinned by SHA. Git flow: `docs/workflow.md` §6 (`python scripts/to_main.py`,
   the owner pushes). `docs/developer-guide/` is not the agent's.
-- **Harness** (ADR 0028, 0029): risky changes are attacked before `main`; `.claude/harness.json` holds what is special here; `scripts/harness_export.py` takes the rest to another project. `develop` is ahead of `main` by this work only (no product code).
+- **Harness** (ADR 0028, 0029): risky changes are attacked before `main`; `.claude/harness.json` holds what is special here; `scripts/harness_export.py` takes the rest to another project, an existing one too (tried in copies of `video-optimization`, OP-18). Its hooks are off on this PC (`.claude/settings.local.json`). `develop` is ahead of `main` by this work only (no product code).
 - Plugin 0.4.1 on GitHub's `main`, devices on 0.3.0. This PC: MCP `dev-hub` → prod, `dev-hub-local` → :5173/mcp; hooks off. Dev: `scripts/dev/start.cmd` →
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
 0. Owner: answer on OP-9, OP-10, OP-11 (data lost with a repeated key; a hook that arrives by `pull`; deletes by a device token). Then the agent writes plan 010. Do not push `develop` before: the repository is public and the register names them.
-   Agent: `python scripts/to_main.py` when the landing page session has committed (it needs a clean tree and switches the branch).
+   Agent: the export into the real `video-optimization`, once its open changes are committed; `python scripts/to_main.py` when the landing page session has committed (it needs a clean tree and switches the branch).
 1. Owner, plan 009: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.

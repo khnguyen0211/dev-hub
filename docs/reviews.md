@@ -21,3 +21,4 @@ What a row covers, by its kind:
 | 2026-12-23 | `2fd329e..c0409a7` | waived | the agent that wrote it | Documents, and the fixes of the 9 findings: three tests that failed before; not read again by anybody |
 | 2026-12-23 | `1974d58..a3e007e` | change | `reviewer`, three passes, the last one over the whole range | ADR 0028: 17, then 14, all fixed; ADR 0029: no blocker, 16 |
 | 2026-12-23 | `a3e007e..5be8193` | waived | the agent that wrote it | The fixes of those 16, none a blocker; each with a test, and 87 deliberate errors in the gate are all seen. Not read again by anybody |
+| 2026-12-23 | `a3e007e..8e4020a` | change | `reviewer`, three passes, 40 sample projects | 3 blockers and 20 more in the export and the checks, then 9 that the fixes opened or left; the last pass found nothing. Replaces the `waived` row above |
