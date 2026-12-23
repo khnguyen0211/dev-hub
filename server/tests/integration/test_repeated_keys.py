@@ -114,6 +114,8 @@ async def test_the_same_content_over_a_newer_version_is_another_push(hub: Hub) -
     await push(dev, {"knowledge/same.md": (b"T", 1)})
     back = {"knowledge/new.md": (b"N", None), "knowledge/same.md": (b"S", 2)}
     _refused(await push(dev, back, client_key="bench-note-2"), "revision r4")
+    as_new = {"knowledge/new.md": (b"N", None), "knowledge/same.md": (b"S", None)}  # refused then, so no repeat of it
+    _refused(await push(dev, as_new, client_key="bench-note-2"), "revision r4")
 
 
 async def test_a_move_with_its_targets_swapped_is_another_move(hub: Hub) -> None:

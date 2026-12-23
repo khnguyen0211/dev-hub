@@ -60,6 +60,6 @@ async def _same_push(
             # The version it replaced, or the one it made: somebody who looked first repeats it with that one.
             if file.base_version not in (old[0] if old and old[1] else None, version):
                 return False
-        elif file.base_version is not None and file.base_version > version:
+        elif file.base_version != version:
             return False
     return True

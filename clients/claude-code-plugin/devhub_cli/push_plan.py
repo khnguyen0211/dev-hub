@@ -14,7 +14,7 @@ from devhub_cli.config import Binding
 from devhub_cli.http import ApiError, Client, segment
 from devhub_cli.listing import LocalFile
 from devhub_cli.names import name_key
-from devhub_cli.tool_files import is_tool_file
+from devhub_cli.tool_files import is_tool_file, never_pulled
 
 Remote = dict[str, dict[str, Any]]
 
@@ -118,7 +118,7 @@ def plan_local(binding: Binding, local: list[LocalFile], remote: Remote, gone: C
         else:
             base, synced_sha = binding.synced(file.path)
             action = "update" if base == current["version"] else "stale"
-            if action == "stale" and synced_sha == file.sha256 and is_tool_file(file.path):
+            if base and base < current["version"] and synced_sha == file.sha256 and is_tool_file(file.path):
                 action = "outdated"
         summary[action] += 1
         items.append({"path": file.path, "action": action, "base_version": base, "file": file})
@@ -128,8 +128,12 @@ def plan_local(binding: Binding, local: list[LocalFile], remote: Remote, gone: C
 def outdated_note(paths: list[str]) -> str:
     """The lines on stderr for files such as CLAUDE.md that are newer on the server and unchanged here."""
     lines = [f"not pushed (newer on the server, unchanged here): {path}" for path in paths]
-    return "\n".join([*lines, "An agent, an editor or the shell obeys such a file by itself: devhub pull --allow-tool-file NAME takes "
-                      "the newer one, when the user has read it and wants it."])
+    if any(not never_pulled(path) for path in paths):
+        lines.append("An agent, an editor or the shell obeys such a file by itself: devhub pull --allow-tool-file NAME takes "
+                     "the newer one, when the user has read it and wants it.")
+    if any(map(never_pulled, paths)):
+        lines.append("A file that git would obey (HEAD) is never pulled: read the newer one on the web.")
+    return "\n".join(lines)
 
 
 def removed_note(paths: list[str]) -> str:

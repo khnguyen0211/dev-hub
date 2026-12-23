@@ -82,7 +82,8 @@ def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile
         if stale:
             exc.hints.append("Run `devhub pull` to get the newest versions, merge your change, then push again.")
         if tools := [path for path in stale if is_tool_file(path)]:
-            exc.hints.append(f"A pull leaves out {', '.join(tools)}: ask the user, who takes one with --allow-tool-file NAME.")
+            exc.hints.append(f"A pull leaves out {', '.join(tools)}: ask the user, who takes one with "
+                             "--allow-tool-file NAME. The other files go when you push them by name.")
         raise
     if not dry_run:
         by_path = {i["path"]: i["file"] for i in plan["items"]}

@@ -23,3 +23,5 @@ What a row covers, by its kind:
 | 2026-12-23 | `a3e007e..5be8193` | waived | the agent that wrote it | The fixes of those 16, none a blocker; each with a test, and 87 deliberate errors in the gate are all seen. Not read again by anybody |
 | 2026-12-23 | `a3e007e..8e4020a` | change | `reviewer`, three passes, 40 sample projects | 3 blockers and 20 more in the export and the checks, then 9 that the fixes opened or left; the last pass found nothing. Replaces the `waived` row above |
 | 2026-12-23 | `plans/011-landing-page` | design | a new session that had not written the plan, with a trial build | 6, one of them a blocker (hidden text when a script or a shader fails); all settled (`tasks.md` §3) |
+| 2026-12-23 | `ad13c5a..175569d` | change | `reviewer` on the landing page | No blocker, 9; all settled (`plans/011-landing-page/tasks.md` §3) |
+| 2026-12-23 | `175569d..faabcaf` | change | `reviewer`, two passes: ADR 0030 to 0032 and the landing fixes | 1 blocker (a pulled folder that git takes for a repository) and 6, then no blocker and 7 on the fixes; two of the first kept on purpose (ADR 0030) |

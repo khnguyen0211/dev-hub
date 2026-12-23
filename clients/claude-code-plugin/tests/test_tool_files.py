@@ -17,18 +17,19 @@ from devhub_cli.command_pull import cmd_pull
 from devhub_cli.commands_builds_runs import cmd_pull_build, cmd_pull_run
 from devhub_cli.http import ApiError
 from devhub_cli.output import Out
-from devhub_cli.tool_files import NotOneName
+from devhub_cli.tool_files import NotOneName, ToolFiles
 from tests.test_push_plan import Folder
 
 HOOKS = ".claude/settings.json"
 OBEYED = [HOOKS, ".claude/hooks/x.py", "CLAUDE.md", "docs/claude.md", "sub/.CLAUDE/skills/a/SKILL.md", "AGENTS.md",
           ".mcp.json", ".vscode/tasks.json", ".cursor/rules/a.mdc", ".github/copilot-instructions.md", ".envrc",
-          ".husky/pre-commit", "lefthook.toml", ".lefthook-local.yml", "sub/a.code-workspace", "QWEN.md",
+          ".husky/pre-commit", "lefthook.toml", ".lefthook-local.yml", "sub/a.code-workspace",
+          ".githooks/post-commit", "QWEN.md",
           ".claude./settings.json", "CLAUDE.md.", ".cla\u200bude/settings.json"]
 OF_GIT = [".git/hooks/pre-commit", ".GIT/config", "sub/.git", ".git./hooks/post-checkout", ".dev-hub/state.json",
           ".dev-hub.json", "HEAD", "notes/head"]  # HEAD: without it no folder is a repository for git
 PLAIN = ["knowledge/claude.md.txt", "docs/claude-notes.md", "git/a.md", ".gitignore", "claude/settings.json", "HEAD/a.md",
-         "docs/head.md", "docs/lefthook.md.txt", "a.md"]
+         "docs/head.md", "docs/lefthook.md", "hooks/a.md", "config", "a.md"]
 
 
 class Pull(Folder):
@@ -84,6 +85,23 @@ class Pull(Folder):
         asked = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=self.root / "notes", capture_output=True, text=True,
                                env={**os.environ, "GIT_CEILING_DIRECTORIES": str(self.root.parent)})
         self.assertNotEqual(asked.returncode, 0, asked.stdout)
+
+    def test_a_head_on_the_disk_makes_gits_other_names_dangerous(self) -> None:
+        self.write("notes/HEAD", "ref: refs/heads/main")
+        self.write("mirror.git/HEAD", "ref: refs/heads/main")
+        self.serve("notes/config", "notes/refs/a.md", "notes/a.md", "mirror.git/hooks/post-receive", "other/config")
+        data = self.pull(allowed=("notes", "mirror.git"))
+        self.assertEqual(data["downloaded"], ["notes/a.md", "other/config"])
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_the_folder_git_takes_its_hooks_from(self) -> None:
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True, capture_output=True)
+        subprocess.run(["git", "config", "core.hooksPath", "sub/tools"], cwd=self.root, check=True)
+        self.serve("sub/tools/post-commit", "sub/other/post-commit")
+        self.assertEqual(self.pull()["left_out"], ["sub/tools/post-commit"])
+        (self.root / "sub").mkdir(exist_ok=True)
+        self.assertTrue(ToolFiles().leaves_out(self.root / "sub", "tools/post-commit"))  # bound below the top
+        self.assertEqual(self.pull(allowed=("sub/tools",))["left_out"], [])
 
     def test_a_file_already_here_is_not_changed_and_an_equal_one_is_unchanged(self) -> None:
         self.write("CLAUDE.md", "mine", synced=True, on_server=True)
@@ -170,6 +188,16 @@ class PushAfterTest(Folder):
         _, data, said = self.push()
         self.assertEqual((self.paths_sent(), data["left_out"]), (["notes.md"], ["CLAUDE.md"]))
         self.assertIn("--allow-tool-file", said)
+
+    def test_an_older_one_on_the_server_is_not_called_newer(self) -> None:
+        self.remote["CLAUDE.md"] = {"version": 0, "sha256": "0" * 64}  # a server restored from an older backup
+        self.assertEqual((self.push()[1]["left_out"], self.paths_sent()), ([], ["CLAUDE.md", "notes.md"]))
+
+    def test_the_advice_for_a_file_that_is_never_pulled(self) -> None:
+        self.write("HEAD", "v1", synced=True, on_server=True)
+        self.remote = {"HEAD": {"version": 2, "sha256": "0" * 64}}
+        said = self.push(["HEAD"])[2]
+        self.assertTrue("never pulled" in said and "--allow-tool-file" not in said, said)
 
     def test_one_changed_here_is_sent_and_the_refusal_says_how_to_go_on(self) -> None:
         self.write("CLAUDE.md", "mine")

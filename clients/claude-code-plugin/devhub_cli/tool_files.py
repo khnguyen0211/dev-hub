@@ -6,6 +6,7 @@ them; the user takes one with `--allow-tool-file`. Files of git and of this CLI 
 from __future__ import annotations
 
 import re
+import subprocess
 import unicodedata
 from collections.abc import Collection, Iterable
 from pathlib import Path
@@ -20,18 +21,22 @@ NEVER = {".git", ".dev-hub", ".dev-hub.json"}
 # Any folder that holds HEAD, config, objects/ and refs/ is a repository for git, whose config can name a command that
 # `git status` runs. Without this one file it is none.
 HEAD_OF_GIT = "head"
+# What git reads or runs in a folder that is a repository already, because a HEAD is on the disk.
+IN_A_REPOSITORY = {"commondir", "config", "config.worktree", "gitdir", "hooks", "info", "modules", "objects", "packed-refs",
+                   "refs", "reftable", "worktrees"}
 OBEYED_FOLDERS = {
     ".agents", ".amazonq", ".augment", ".claude", ".claude-plugin", ".clinerules", ".codex", ".continue", ".cursor",
-    ".devcontainer", ".factory", ".fleet", ".gemini", ".github", ".husky", ".idea", ".junie", ".kiro", ".opencode",
+    ".devcontainer", ".factory", ".fleet", ".gemini", ".githooks", ".github", ".husky", ".idea", ".junie", ".kiro", ".opencode",
     ".qwen", ".roo", ".trae", ".vs", ".vscode", ".windsurf", ".zed",
 }
 OBEYED_NAMES = {
-    ".aider.conf.yml", ".bash_profile", ".bashrc", ".cursorrules", ".devcontainer.json", ".envrc", ".exrc", ".goosehints",
-    ".mcp.json", ".nvim.lua", ".nvimrc", ".pre-commit-config.yaml", ".profile", ".rules", ".windsurfrules", ".zshenv",
-    ".zshrc", "agent.md", "agents.md", "agents.override.md", "claude.local.md", "claude.md", "gemini.md", "opencode.json",
+    ".aider.conf.yml", ".bash_login", ".bash_profile", ".bashrc", ".cursorrules", ".devcontainer.json", ".envrc", ".exrc",
+    ".gitconfig", ".goosehints",
+    ".mcp.json", ".nvim.lua", ".nvimrc", ".pre-commit-config.yaml", ".profile", ".rules", ".windsurfrules",
+    ".zlogin", ".zprofile", ".zshenv", ".zshrc", "agent.md", "agents.md", "agents.override.md", "claude.local.md", "claude.md", "gemini.md", "opencode.json",
     "opencode.jsonc", "qwen.md",
 }
-OBEYED_PATTERN = re.compile(r"\.?lefthook(-local)?\.\w+|.+\.code-workspace")
+OBEYED_PATTERN = re.compile(r"\.?lefthook(-local)?\.(ya?ml|toml|jsonc?)|.+\.code-workspace")
 SHORT_NAME_OF_GIT = re.compile(r"git~\d+")  # what Windows may call `.git`
 SAFE_TO_TYPE = re.compile(r"[\w./-]+")
 SHOWN = 50
@@ -56,6 +61,28 @@ def _is_obeyed(path: str) -> bool:
     names = _names(path)
     return (names[-1] in OBEYED_NAMES or OBEYED_PATTERN.fullmatch(names[-1]) is not None
             or any(name in OBEYED_FOLDERS for name in names))
+
+
+def never_pulled(path: str) -> bool:
+    """Whether a pull never writes this name, also when the user names it."""
+    return _is_never(path)
+
+
+def _in_a_repository(root: Path, path: Path) -> bool:
+    """Whether `path` is a part of git's own files in a folder that holds a HEAD on the disk (a bare repository)."""
+    names = path.relative_to(root).parts
+    return any(_plain(name) in IN_A_REPOSITORY and root.joinpath(*names[:n], "HEAD").is_file() for n, name in enumerate(names))
+
+
+def _hooks_folders(root: Path) -> list[Path]:
+    """The folder that `core.hooksPath` of the repository around `root` names, if any: git runs what lies there. A relative
+    answer of git counts from `root` (seen with git 2.50); the top of the repository is taken as well."""
+    try:
+        said = subprocess.run(["git", "rev-parse", "--show-toplevel", "--git-path", "hooks"], cwd=root, capture_output=True,
+                              text=True, encoding="utf-8", timeout=10, check=True).stdout.splitlines()
+        return [Path(start, said[1]).resolve() for start in (root, said[0])]
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError, IndexError):
+        return []  # no git or no repository: nothing runs hooks here
 
 
 def is_tool_file(path: str) -> bool:
@@ -83,6 +110,7 @@ class ToolFiles:
 
     def __init__(self, allowed: Collection[str] = ()) -> None:
         self.left_out: list[str] = []
+        self._hooks: dict[Path, list[Path]] = {}  # per target folder, asked once
         self._allowed = [name_key(name.replace("\\", "/").removeprefix("./").strip("/")) for name in allowed]
         if any(name in ("", ".") for name in self._allowed):
             raise NotOneName
@@ -90,14 +118,21 @@ class ToolFiles:
     def leaves_out(self, root: Path, path: str, single: bool = False) -> bool:
         """Whether `path` stays off the disk; it is then in `left_out`. The disk is asked as well: on Windows a folder that
         is here already has a second, short name."""
-        on_disk = safe_target(root, path, single).resolve().relative_to(root.resolve()).as_posix()
-        spellings = {path, on_disk}
+        base = root.resolve()
+        target = safe_target(root, path, single).resolve()
+        spellings = {path, target.relative_to(base).as_posix()}
         key = name_key(path)
         named = any(key == name or key.startswith(name + "/") for name in self._allowed)
-        if any(map(_is_never, spellings)) or (any(map(_is_obeyed, spellings)) and not named):
+        never = any(map(_is_never, spellings)) or _in_a_repository(base, target)
+        if never or (not named and (any(map(_is_obeyed, spellings)) or self._is_hook(base, target))):
             self.left_out.append(path)
             return True
         return False
+
+    def _is_hook(self, base: Path, target: Path) -> bool:
+        if base not in self._hooks:
+            self._hooks[base] = _hooks_folders(base)
+        return any(target.is_relative_to(folder) for folder in self._hooks[base])
 
     def lines(self) -> list[str]:
         """The lines of the text answer."""
