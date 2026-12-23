@@ -102,6 +102,19 @@ line, then one line per problem. Reasons used more than once are `ProblemSpec`s 
 `COMMON`, `modules/<m>/problems.py`), with unique codes; `test_problem_catalogs.py` checks them. The top-level codes
 (`invalid_input`, `push_refused`, `conflict`, …) are a contract; problem codes are additive.
 
+## Lists and pages (plan 009)
+
+A list never reads a file's text (`file_versions.text_content` and `search` are deferred and raise when read unasked) and needs the same number
+of statements for 3 rows as for 30 (`test_statement_counts.py`); counts are counted by the database.
+
+| List | How the next page is asked for | In the web |
+|---|---|---|
+| Runs, activity, files (tree) | `cursor` from the answer's `next_cursor` | Runs and activity: "Load older"; the tree loads up to 20,000 files and says when there are more |
+| Builds, revisions (plain lists, so no cursor field) | `before` = the last version or number of the page | Builds: "Load older"; revisions up to 1,000 |
+
+Over MCP an agent asks for less: `list_runs` with `detail: "brief"` (no files or details, `file_count` instead) and `run` for one run;
+`list_builds` with `version` for one build and `before` for older ones. The defaults answer as they did before.
+
 ## Mail (ADR 0023, plan 008)
 
 Any module sends mail through the process-wide `ctx.mail` (`modules/mail/service.py`, `MailService`): `await ctx.mail.send(MailMessage)` answers

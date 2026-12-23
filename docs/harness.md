@@ -20,6 +20,14 @@ only (ADR 0001); other agents (Codex, Cursor) are a later extension.
 | State | `docs/STATE.md`, `docs/journal/`, git | SessionStart hook, `/resume` | State |
 | Git flow | ADR 0016 (all work on `develop`; `main` by `--ff-only`, run by the agent once `develop` is tested, ADR 0021; `.githooks/pre-push` refuses any agent push), `docs/workflow.md` §6, `CLAUDE.md` rule 12 | SessionStart warns when the branch is not `develop` | Instruction + sensor |
 
+How the slower checks work (plan 009):
+
+- `check.py` runs three lanes side by side (server, web, the rest; `scripts/checks/lanes.py`) and prints in the usual order; `--jobs 1` runs one
+  step after another, for a small machine or to rule out that two steps disturb each other.
+- The UI check (`npm run e2e:ui`, part of `e2e.py`) must find nothing. The pictures (`DEVHUB_UI_BASELINE=1`) are on one PC only and not in git:
+  look at each difference before accepting it. When they are lost, build the web of the last accepted commit in a temporary folder and write them again.
+- `upgrade_rehearsal.py --from <commit production runs>` before every release: `/api/v1/meta` names the commit.
+
 ## 2. Where new content goes
 
 | Content | Goes to | Not to |

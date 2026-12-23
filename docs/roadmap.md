@@ -25,7 +25,7 @@ Items not yet in a plan, by phase. A plan takes items from here.
 
 ### Phase 1: MVP, shared project files, builds and runs
 - [x] Plan 001: MVP (mockup round 4d, requirements, tech design, tasks).
-- [ ] Retention job and blob garbage collection.
+- [ ] Retention job and blob garbage collection: the owner sets what is kept and how long, a dry run first; a size limit per workspace.
 - [ ] OAuth connector (ADR 0006).
 - [ ] Resumable uploads; rename of folders and files; realtime web updates.
 - [x] Sub-folders from agents (found on production 2026-12-18): plan 005 (ADR 0013).
@@ -39,8 +39,13 @@ Items not yet in a plan, by phase. A plan takes items from here.
 - [ ] Mockup parts without server data yet: bound folders and storage on Projects, build "pulled by", lineage range
   switch, "N not pulled" counter, translated readiness labels (contract additions, owner decides).
 - [ ] CLI checks `min_plugin_version`; code-split the web bundle.
-- [ ] MCP `list_builds` takes a `version` (one build, also older than the newest 50); the plugin's instructions
+- [x] (plan 009) MCP `list_builds` takes a `version` (one build, also older than the newest 50); the plugin's instructions
   name the CLI's argument forms (plan 005 T14, `agent-user` read).
+
+- [ ] Left by plan 009 (`tasks.md` §4): search beyond the first 1,000,000 characters of a file and reading project text over 2 MB; counting the
+  errors and reading the kind of older records again; a limit for the length of one log line; a scan of file contents for secrets; the search
+  vector read back after a push; numbers over 2,147,483,647 in older arguments answer 500; an automatic runner for the scenario evals.
+- [ ] A login limit that survives a restart; scopes of device tokens (plan 009 §4).
 
 ### Phase 2: Team
 - [ ] Teams of users given to projects together, audit log, admin screens (users, deactivation), password reset (a later plan).

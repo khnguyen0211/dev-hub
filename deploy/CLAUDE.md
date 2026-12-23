@@ -151,7 +151,7 @@ server (a value is never printed); the e2e stack never uses them (it talks to it
 
 ## Continuous deploy (ADR 0017, 0018, plan 006)
 
-A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S18 with the browser walks,
+A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S24 with the browser walks and the UI layout check,
 shellcheck, actionlint, the deploy sandbox test, the image build) → `.github/workflows/deploy.yml` (environment
 `production`) asks `scripts/deploy_changes.py` whether anything production runs changed since the commit the server
 answers (docs, plans, mockups, evals, plugin, CI and harness files do not count; a manual run skips this check) → runs
@@ -202,6 +202,7 @@ update, from the PC: `python scripts/smoke_prod.py https://dev-hub.cloud --commi
 | "<new> did not start; <old> runs again (schema … unchanged)" | Production is back on the old version. Read the full log (`~/deploy-logs/`) and the server's logs, fix on `develop`, deploy again |
 | "the new version did not start and the database schema changed" | Not undone automatically (old code is never started on a newer schema). From 0005 to 0006 (release 0.3.1): "Back from schema 0006" below, which loses nothing. Any other schema: restore the backup this run wrote (below), or fix forward on `develop` |
 | "<x> did not start, and <y> did not start again either" | Restore from `backups/` (below) |
+| nothing: it runs, but behaves wrongly | `git revert` on `develop`, then a release. The revert keeps `server/migrations/versions/0006_run_counter_and_search_vector.py`: without that file older code cannot start on schema 0006 |
 | "the server answers commit <x>, expected <y>" | The new container did not replace the old one: `docker compose -f compose.yaml -f deploy/compose.prod.yaml ps`, then the server's logs |
 Going back to an older commit is a restore (below), never an older commit on the newer database; the one exception is the
 next paragraph. Then run the smoke test from the PC.
