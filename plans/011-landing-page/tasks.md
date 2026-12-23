@@ -66,6 +66,13 @@ break well on every screen, fit for search engines. Decided by: agent; the owner
 | 3 | The text told a story but did not say what DevHub is ("It failed at night …"), with colloquial lines | Rewritten: the h1 names the product ("Shared project memory for your team and its agents"), plain headings, the product's own words |
 | 4 | 40 bad line breaks at 26 sizes: lone last words, the h1 on four lines at 1920, cut words in the records from 861 to 1024 px | `text-wrap: balance`, widths, a layout for 861 to 1100 px, shorter texts; `landing-text.spec.ts` keeps it |
 
+After the owner looked at the live page (2026-12-24, `requirements.md` §9.6 and §9.7):
+
+| # | Finding | Done |
+|---|---|---|
+| 1 | The thank-you spelled the address of the sign-in, as text | One link, "Login"; Tab goes around Login and Close |
+| 2 | A reload stayed where the reader was (5719 px in the test) | `landing-live.js`: `history.scrollRestoration` is "manual" before the reload. Said during it, the first reload still went back. Only Back gets "auto", so a return from the sign-in keeps the place. Decided by: agent. Chrome 159 and Edge 159: 0 px |
+
 ## 4. For a later plan
 
 - Vietnamese (`/vi`), if the owner wants it.

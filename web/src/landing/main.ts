@@ -10,8 +10,14 @@ import { startDay } from "./day";
 import { startNight } from "./night";
 
 const root = document.documentElement;
-// Close is the only control of the thank-you: Tab stays on it, instead of going to a button behind the backdrop.
-document.getElementById("thanks")?.addEventListener("keydown", (e) => { if (e.key === "Tab") e.preventDefault(); });
+// Tab goes around the controls of the thank-you (Login, Close), instead of to a button behind the backdrop.
+const thanks = document.getElementById("thanks");
+thanks?.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  e.preventDefault();
+  const controls = [...thanks.querySelectorAll<HTMLElement>("a, button")], at = controls.indexOf(document.activeElement as HTMLElement);
+  controls.at((at + (e.shiftKey ? -1 : 1)) % controls.length)?.focus();
+});
 try {
   startDay();
   startNight();

@@ -126,7 +126,6 @@ html:not(.live) .day { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 860px) { .live .wire i { transform: scaleY(0); } }
 .live .in .wire i { transform: none; }
 
-.whole { white-space: nowrap; }
 
 /* On paper everything is there at once, also what the reader has not scrolled to; the ground stays dark, so the light text can be read. */
 @media print {

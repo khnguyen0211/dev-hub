@@ -143,4 +143,5 @@ The rule for `deploy/Caddyfile`, before the handler of the web app:
 | The page runs none of the app's code | An import across | `web/src/landing/landing.test.tsx::takes only styles from the app, never its scripts` |
 | At most 40 KB gzipped without fonts | New code | `web/e2e/ui/landing.spec.ts::stays light` |
 | The page can be read when its script does not load or WebGL fails | Text hidden until a script shows it | `web/e2e/ui/landing.spec.ts::reads when its scripts do not load` |
-| Contact leads nowhere outside the page | A link or an address comes back | `web/src/landing/landing.test.tsx::opens the thank-you from every Contact, and links to nothing outside the page` |
+| Contact leads nowhere but the thank-you, whose one link is the sign-in | Another link or an address comes back | `web/src/landing/landing.test.tsx::opens the thank-you from every Contact, and links only to the page itself and the sign-in` |
+| A reload starts at the opening; Back from the sign-in returns to the place | The browser follows what the page said before the reload, not during it | `web/e2e/ui/landing.spec.ts::a reload starts again at the opening, Back returns to the place` |

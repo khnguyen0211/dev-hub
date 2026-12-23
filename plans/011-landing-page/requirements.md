@@ -44,7 +44,7 @@ Owner, 2026-12-23:
 | FR-2 | With `DEVHUB_LANDING=on`, a GET or HEAD of `/` without the cookie `devhub_session` answers the landing page; with the cookie it answers the app | S1, S2, S3 |
 | FR-3 | With the variable missing, empty or any other value, `/` answers the app | S4 |
 | FR-4 | Every other address answers as today: `/login`, `/join/…`, `/connect`, `/p/…`, `/api`, `/mcp`, the OAuth paths | S2 |
-| FR-5 | Contact, in the header, the opening and the end, opens a thank-you over the page and leads nowhere else. It does not say that a message was received, because none was sent | S1 |
+| FR-5 | Contact, in the header, the opening and the end, opens a thank-you over the page and leads nowhere else; the thank-you has one link, "Login", to `/login` (§9.6). It does not say that a message was received, because none was sent | S1 |
 | FR-6 | Without JavaScript, without WebGL and with reduced motion all text and Contact are there, and nothing moves | S5 |
 | FR-7 | A shared link shows a title, a text and a picture (Open Graph); `robots.txt` lets search engines read `/` and nothing of the app | S1 |
 
@@ -112,3 +112,5 @@ The full text of every round is in `mockups/011-landing-page/README.md` ("The ru
 | 3 | What do the app and the page share? | "dùng chung của app & landing pages đi cho mọi thứ đồng bộ. layout, structure, animation,.. giống như mockup là đc. đừng so sánh quá tiểu tiết đến từng font size, font chữ" |
 | 4 | Order of work | "sau khi dev xong rồi test sau" |
 | 5 | Everything else (off by default, English only) | "cứ theo best practice, những gì theo bạn là tốt nhất, mà triển khai": the recommendations stand |
+| 6 | The address `dev-hub.cloud/login` in the thank-you (2026-12-24; replaces row 2 there) | "đừng để enpoint rõ ràng như vậy. để một chữ Login thôi, khi click vào rồi nhảy qua page login" |
+| 7 | Where a reload lands (2026-12-24) | "expect phải quay lại từ đầu": the opening, not the place the reader had scrolled to |

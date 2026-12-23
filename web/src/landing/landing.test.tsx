@@ -17,16 +17,17 @@ describe("landing.html", () => {
     expect(page.querySelector(".lockup b")!.outerHTML).toBe(render(<Wordmark />).container.innerHTML);
   });
 
-  it("opens the thank-you from every Contact, and links to nothing outside the page", () => {
+  it("opens the thank-you from every Contact, and links only to the page itself and the sign-in", () => {
     const contacts = [...page.querySelectorAll("button")].filter((b) => b.textContent === "Contact");
     expect(contacts.map((b) => b.getAttribute("popovertarget"))).toEqual(["thanks", "thanks", "thanks"]);
     expect(page.querySelector("#thanks")!.hasAttribute("popover")).toBe(true);
-    expect([...page.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#main", "#main"]);
+    expect([...page.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#main", "#main", "/login"]);
     expect(html).not.toMatch(/mailto:|sign in/i);
   });
 
-  it("tells a member whose session ended where to go, as text", () => {
-    expect(page.querySelector("#thanks")!.textContent).toContain("Already have access? Go to dev-hub.cloud/login");
+  it("offers a member whose session ended a Login, without spelling the address", () => {
+    expect(page.querySelector("#thanks a[href='/login']")!.textContent).toBe("Login");
+    expect(page.body.textContent).not.toMatch(/dev-hub\.cloud|\/login/);
   });
 
   it("says nothing that a release makes wrong", () => {

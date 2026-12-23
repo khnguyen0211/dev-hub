@@ -50,8 +50,10 @@ test("Contact says thank you, by mouse and by keyboard", async ({ page }) => {
   await page.locator(".hero .contact").click();
   await expect(thanks).toBeVisible();
   await expect(thanks.getByRole("button", { name: "Close" })).toBeFocused();
-  for (const key of ["Tab", "Shift+Tab"]) {
-    await page.keyboard.press(key); // never to a button behind the backdrop
+  for (const key of ["Tab", "Shift+Tab"]) { // around its two controls, never to a button behind the backdrop
+    await page.keyboard.press(key);
+    await expect(thanks.getByRole("link", { name: "Login" })).toBeFocused();
+    await page.keyboard.press(key);
     await expect(thanks.getByRole("button", { name: "Close" })).toBeFocused();
   }
   await page.keyboard.press("Escape");
@@ -65,6 +67,37 @@ test("Contact says thank you, by mouse and by keyboard", async ({ page }) => {
   await page.mouse.click(5, 300); // beside it
   await expect(thanks).toBeHidden();
 });
+
+test("Login in the thank-you opens the sign-in page", async ({ page }) => {
+  await open(page);
+  await page.locator(".hero .contact").click();
+  await page.locator("#thanks").getByRole("link", { name: "Login" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`a reload starts again at the opening, Back returns to the place (motion: ${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await open(page);
+    const top = () => page.evaluate(() => scrollY);
+    const reloadFrom = async (id: string) => {
+      await page.evaluate((s) => document.getElementById(s)!.scrollIntoView(), id);
+      await expect.poll(top).toBeGreaterThan(1000);
+      await page.waitForTimeout(300); // the browser notes the place a moment after the scroll
+      await page.reload();
+      await page.waitForTimeout(500); // and would go back to it after the load
+      expect(await top()).toBe(0);
+    };
+    await reloadFrom("who");
+    await reloadFrom("contact"); // a second one: the browser keeps the choice with the page's entry in the history
+    await page.evaluate(() => document.getElementById("who")!.scrollIntoView());
+    await page.waitForTimeout(300);
+    await page.goto("/login");
+    await page.goBack();
+    await expect.poll(top).toBeGreaterThan(1000);
+    await reloadFrom("contact");
+  });
+}
 
 test("reads without motion", async ({ browser }) => {
   for (const options of [{ reducedMotion: "reduce" }, { javaScriptEnabled: false }] as const) {
