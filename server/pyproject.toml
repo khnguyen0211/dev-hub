@@ -1,6 +1,6 @@
 [project]
 name = "devhub-server"
-version = "0.3.2"
+version = "0.4.0"
 description = "dev-hub server: REST API, MCP server and storage for shared project files, builds and runs"
 requires-python = ">=3.13,<3.14"
 dependencies = [

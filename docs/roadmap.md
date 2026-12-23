@@ -17,7 +17,7 @@ The status word is copied from the first line of each plan's `requirements.md` (
 | 006 | [Continuous deploy of main to production](../plans/006-continuous-deploy/requirements.md) | 1 | Waiting for owner check |
 | 007 | [Daily backups with an encrypted off-site copy](../plans/007-off-site-backups/requirements.md) | 1 | Waiting for owner check |
 | 008 | [The mail service (Resend) and the invitation e-mail](../plans/008-invitation-email/requirements.md) | 2 | Waiting for owner check |
-| 009 | [Fix the known issues and technical debt, with a safety net](../plans/009-fix-issues-and-technical-debt/requirements.md) | 1 | In progress |
+| 009 | [Fix the known issues and technical debt, with a safety net](../plans/009-fix-issues-and-technical-debt/requirements.md) | 1 | Waiting for owner check |
 
 ## Backlog
 
@@ -44,7 +44,7 @@ Items not yet in a plan, by phase. A plan takes items from here.
 
 - [ ] Left by plan 009 (`tasks.md` §4): search beyond the first 1,000,000 characters of a file and reading project text over 2 MB; counting the
   errors and reading the kind of older records again; a limit for the length of one log line; a scan of file contents for secrets; the search
-  vector read back after a push; numbers over 2,147,483,647 in older arguments answer 500; an automatic runner for the scenario evals.
+  vector read back after a push; drawing only the rows in sight of a very large tree; numbers over 2,147,483,647 in older arguments answer 500; an automatic runner for the scenario evals.
 - [ ] A login limit that survives a restart; scopes of device tokens (plan 009 §4).
 
 ### Phase 2: Team

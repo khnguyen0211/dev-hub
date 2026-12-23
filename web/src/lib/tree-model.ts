@@ -102,14 +102,16 @@ export const deviceOf = (who: string) => {
   return at < 0 ? who : who.slice(at + 3);
 };
 
-/** Runs: groups `build <version>` in the order of the builds (newest first), then `no build`; inside a group the
+/** Runs: groups `build <version>` in the order of the builds (newest first), then builds that are not loaded (older ones) by
+ * their newest run, then `no build`; inside a group the
  * runs newest first as folders `#N name` with their files. Errors show `–` when no file was text. */
 export function treeFromRuns(runs: RunLike[], buildOrder: string[], formatSize: (bytes: number) => string,
   noBuild: string): TreeNode[] {
   const groups = new Map<string | null, RunLike[]>();
   for (const run of runs) groups.set(run.build, [...(groups.get(run.build) ?? []), run]);
   const rank = (b: string | null) => (b === null ? Infinity : buildOrder.indexOf(b) < 0 ? buildOrder.length : buildOrder.indexOf(b));
-  const order = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b)));
+  const newest = (b: string | null) => Math.max(...(groups.get(b) ?? []).map((run) => run.number));
+  const order = [...groups.keys()].sort((a, b) => (rank(a) === rank(b) ? newest(b) - newest(a) : rank(a) - rank(b)));
   return order.map((build) => ({
     id: `g:${build ?? ""}`, label: build === null ? noBuild : `build ${build}`, kind: "group",
     icon: build === null ? undefined : "box",

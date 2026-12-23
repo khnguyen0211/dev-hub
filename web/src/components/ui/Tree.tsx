@@ -78,6 +78,7 @@ export function Tree({ nodes, selected, onSelect, selectFolders = false, startCl
       }
       const folder = node.kind === "folder";
       const open = folder && isOpen(node);
+      const whole = node.title ? `${node.label}\n${node.title}` : node.label; // on hover: a long name is cut in the row
       return (
         <li key={node.id} role="treeitem" aria-expanded={folder ? open : undefined}
           aria-selected={node.id === selected}>
@@ -112,10 +113,10 @@ export function Tree({ nodes, selected, onSelect, selectFolders = false, startCl
           >
             {node.dot && <span className="nw" />}
             {(folder || node.icon) && <Icon name={folder ? "folder" : node.icon ?? "file"} small />}
-            {node.strong ? <b className="ellip">{node.label}</b> : <span className="ellip">{node.label}</span>}
+            {node.strong ? <b className="ellip" title={whole}>{node.label}</b> : <span className="ellip" title={whole}>{node.label}</span>}
             {node.pinned && <span className="pin" aria-label="pinned">●</span>}
             {node.badge && <span className="tag">{node.badge}</span>}
-            {node.who && <span className="m test" style={{ fontSize: 11 }}><span className="ellip">{node.who}</span></span>}
+            {node.who && <span className="m test" style={{ fontSize: 11 }}><span className="ellip" title={node.who}>{node.who}</span></span>}
             {node.marker === "lock" && <span className="lk"><Icon name="lock" small /></span>}
             {node.marker === "new" && <span className="vb">{node.markerText}</span>}
             <span className="sz" style={node.tone ? { color: `var(--${node.tone})` } : undefined}>{node.size}</span>

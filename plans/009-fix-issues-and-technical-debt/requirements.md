@@ -1,4 +1,4 @@
-**Status:** In progress — 2026-12-23 — approved by the owner the same day with every recommendation of §9
+**Status:** Waiting for owner check — 2026-12-23 — approved by the owner the same day with every recommendation of §9; open: the three pushes, AC-9 on production, AC-10
 
 # Plan 009: Fix the known issues and technical debt, with a safety net — Requirements
 

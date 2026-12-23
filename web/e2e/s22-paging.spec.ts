@@ -26,7 +26,7 @@ test("S22 every run, build, activity and file is reached", async ({ page }) => {
     const more = page.getByRole("button", { name: "Load older runs" });
     await more.scrollIntoViewIfNeeded();
     await shot(page, "runs-more");
-    await more.click();
+    await more.press("Enter"); // reached and pressed with the keyboard
     await expect(header).toContainText(/Runs · 130$/);
     await expect(more).toHaveCount(0);
     await page.getByRole("treeitem", { name: /^#1 paging-1/ }).click();
@@ -46,6 +46,7 @@ test("S22 every run, build, activity and file is reached", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Load older builds" })).toHaveCount(0);
     await page.getByRole("tree", { name: "Builds" }).getByText("1.0.0/", { exact: true }).click();
     await expect(page.locator(".chain")).toContainText("1.0.0");
+    await expect(page.getByRole("button", { name: /paging-\d+ ?· ?0 errors$/ })).toHaveCount(65);
     await shot(page, "builds-oldest");
   });
 

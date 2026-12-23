@@ -2,7 +2,7 @@
 // own in ui/layout-checks.spec.ts that breaks exactly that rule, so a rule that finds nothing is noticed.
 import type { Page } from "@playwright/test";
 
-export type Rule = "page-overflow" | "outside" | "cut-text" | "clipped" | "overlap" | "covered" | "no-size" | "raw-value";
+export type Rule = "page-overflow" | "outside" | "cut-text" | "cut-name" | "clipped" | "overlap" | "covered" | "no-size" | "raw-value";
 export type LayoutProblem = { rule: Rule; selector: string; detail: string };
 
 /** Everything the rules find on the page as it is now. Runs inside the page, so it must not use anything from outside. */
@@ -43,6 +43,15 @@ export function layoutProblems(page: Page): Promise<LayoutProblem[]> {
       if (text && el.scrollWidth > el.clientWidth + 1 && /hidden|clip/.test(style.overflowX) && style.textOverflow !== "ellipsis"
         && !el.closest("[title]")) {
         say("cut-text", el, `"${text.slice(0, 40)}" needs ${el.scrollWidth} px and has ${el.clientWidth} px`);
+      }
+      // "…" says that more follows: a title on the text, in it or around it must hold the text itself (a fixed word before it may be missing), not another text.
+      const cut = (el.textContent ?? "").trim();
+      if (cut && el.scrollWidth > el.clientWidth + 1 && /hidden|clip/.test(style.overflowX) && style.textOverflow === "ellipsis"
+        && ![el, ...ancestors(el), ...el.querySelectorAll("[title]")].some((t) => {
+          const title = t.getAttribute("title")?.trim();
+          return title && (title.includes(cut.slice(0, 12)) || cut.endsWith(title));
+        })) {
+        say("cut-name", el, `"${cut.slice(0, 40)}" is cut and no title holds it`);
       }
     }
 
@@ -105,6 +114,6 @@ export function layoutProblems(page: Page): Promise<LayoutProblem[]> {
     for (const [el, left, top] of rest) el.scrollTo({ left, top, behavior: "instant" });
     return found;
     // The type is repeated for the code that runs in the page.
-    type Rule = "page-overflow" | "outside" | "cut-text" | "clipped" | "overlap" | "covered" | "no-size" | "raw-value";
+    type Rule = "page-overflow" | "outside" | "cut-text" | "cut-name" | "clipped" | "overlap" | "covered" | "no-size" | "raw-value";
   });
 }

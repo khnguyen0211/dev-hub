@@ -61,6 +61,11 @@ describe("treeFromRuns", () => {
     expect([tree[0]!.icon, tree[3]!.icon, tree[0]!.kind]).toEqual(["box", undefined, "group"]);
   });
 
+  it("puts builds that are not loaded after the others, by their newest run and not by the letters of the version", () => {
+    const tree = treeFromRuns([run(9, "3.0.0"), run(8, "1.0.29"), run(7, "1.0.10"), run(6, "1.0.2"), run(5, null)], ["3.0.0"], size, "no build");
+    expect(labels(tree)).toEqual(["build 3.0.0", "build 1.0.29", "build 1.0.10", "build 1.0.2", "no build"]);
+  });
+
   it("shows – when no file was counted, error lines otherwise, the device and not-pulled files", () => {
     const tree = treeFromRuns([
       run(13, null, { error_count: 3 }),

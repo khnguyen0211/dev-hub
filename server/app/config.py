@@ -8,7 +8,7 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # One number for the server, the web and the image tags (scripts/checks/version_checks.py, plan 005 D10.23).
-SERVER_VERSION = "0.3.2"
+SERVER_VERSION = "0.4.0"
 COMMIT = re.compile(r"[0-9a-f]{7,40}")
 # The oldest plugin (CLI and skill) this server still serves correctly.
 MIN_PLUGIN_VERSION = "0.2.0"

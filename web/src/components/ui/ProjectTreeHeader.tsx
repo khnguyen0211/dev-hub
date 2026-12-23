@@ -8,7 +8,7 @@ export function ProjectTreeHeader({ project, side, what, meta, children }: {
 }) {
   return (
     <div className={side === "test" ? "shelf-h test" : "shelf-h build"} style={{ cursor: "default", whiteSpace: "nowrap" }}>
-      <Icon name="folder" small /><span className="lbl ellip">{project}/</span>
+      <Icon name="folder" small /><span className="lbl ellip" title={`${project}/`}>{project}/</span>
       {what !== undefined && <span className="sel">{what}</span>}
       {meta !== undefined && <span className="meta">{meta}</span>}
       {children}

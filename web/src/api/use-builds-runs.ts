@@ -3,6 +3,7 @@
 import {
   keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData,
 } from "@tanstack/react-query";
+import { useState } from "react";
 import { api, ApiError, unwrap } from "../lib/api";
 import { keys } from "./keys";
 import type { ActivityPage, Build, BuildFileLines, RunPage } from "./types";
@@ -12,28 +13,42 @@ const RUNS_PAGE = 100;
 const ACTIVITY_PAGE = 200;
 
 // Outside the hooks: a new function on each render would flatten the pages again each time.
-const allBuilds = (data: InfiniteData<Build[]>) => data.pages.flat();
+// A deleted build's version may be published again: then a page can start from the new one and repeat what is loaded.
+const allBuilds = (data: InfiniteData<Build[]>) => [...new Map(data.pages.flat().reverse().map((b) => [b.version, b])).values()].reverse();
 const allRuns = (data: InfiniteData<RunPage>) => data.pages.flatMap((page) => page.runs);
 const allEntries = (data: InfiniteData<ActivityPage>) => data.pages.flatMap((page) => page.entries);
 
 type Pages = {
   hasNextPage: boolean; isFetchingNextPage: boolean; isPlaceholderData: boolean; isFetchNextPageError: boolean;
-  isError: boolean; error: Error | null; fetchNextPage: () => unknown; refetch: () => Promise<unknown>;
+  isLoadingError: boolean; isRefetchError: boolean; isRefetching: boolean; error: Error | null;
+  fetchNextPage: () => Promise<unknown>; refetch: (options: { cancelRefetch: boolean }) => Promise<{ isError: boolean }>;
 };
 
-/** `failed`: the list itself could not be read. A later page that fails is not that: the loaded rows stay on screen. */
-const paged = (query: Pages) => ({
-  failed: query.isError && !query.isFetchNextPageError,
-  more: {
-    hasMore: query.hasNextPage,
-    // While another filter's rows are still shown, the next page would be the next one of the old filter.
-    pending: query.isFetchingNextPage || query.isPlaceholderData,
-    error: query.isFetchNextPageError ? query.error : null,
-    // The row the next page starts from may have been deleted since (404): read the loaded pages again first.
-    onLoad: () => void (query.isFetchNextPageError && query.error instanceof ApiError && query.error.status === 404
-      ? query.refetch().then(() => query.fetchNextPage()) : query.fetchNextPage()),
-  },
-});
+/** `failed`: there is nothing to show. A refresh or a later page that fails is not that: the loaded rows stay on screen. */
+function usePaged(query: Pages) {
+  const [refreshing, setRefreshing] = useState(false);
+  const anchorGone = query.isFetchNextPageError && query.error instanceof ApiError && query.error.status === 404;
+  const load = async () => {
+    // The loaded pages come first when they are being read again (asking for the next page would cancel that and keep the old
+    // rows), when that failed, or when the row the next page starts from was deleted since (404).
+    if (query.isRefetching || query.isRefetchError || anchorGone) {
+      setRefreshing(true);
+      const { isError } = await query.refetch({ cancelRefetch: false }).finally(() => setRefreshing(false));
+      if (isError) return;
+    }
+    await query.fetchNextPage();
+  };
+  return {
+    failed: query.isLoadingError,
+    more: {
+      hasMore: query.hasNextPage,
+      // While another filter's rows are still shown, the next page would be the next one of the old filter.
+      pending: refreshing || query.isFetchingNextPage || query.isPlaceholderData,
+      error: query.isLoadingError ? null : query.error,
+      onLoad: () => void load(),
+    },
+  };
+}
 
 export function useBuilds(project: string) {
   const query = useInfiniteQuery({
@@ -48,7 +63,7 @@ export function useBuilds(project: string) {
     getNextPageParam: (last) => (last.length === BUILDS_PAGE ? last.at(-1)?.version : undefined),
     select: allBuilds,
   });
-  return { ...query, ...paged(query) };
+  return { ...query, ...usePaged(query) };
 }
 
 export function useBuild(project: string, version: string | undefined) {
@@ -131,7 +146,7 @@ export function useRuns(project: string, filters: RunFilters) {
     select: allRuns,
     placeholderData: keepPreviousData,
   });
-  return { ...query, ...paged(query) };
+  return { ...query, ...usePaged(query) };
 }
 
 export function useRun(project: string, number: number | undefined) {
@@ -174,5 +189,5 @@ export function useActivity(project: string, filters: ActivityFilters) {
     refetchInterval: (q) => ((q.state.data?.pages.length ?? 1) > 1 ? false : 30_000),
     placeholderData: keepPreviousData,
   });
-  return { ...query, ...paged(query) };
+  return { ...query, ...usePaged(query) };
 }

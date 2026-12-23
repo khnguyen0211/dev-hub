@@ -46,7 +46,7 @@ export function ProjectsPage() {
                   <a key={p.name} href={`?project=${p.name}`} className={p.name === selected ? "prow on" : "prow"}
                     onClick={(e) => { e.preventDefault(); setParams({ project: p.name }); }}>
                     <span className="mark">{initials(p.name)}</span>
-                    <span style={{ minWidth: 0 }}><b className="ellip" style={{ display: "block" }}>{p.name}</b>
+                    <span style={{ minWidth: 0 }}><b className="ellip" style={{ display: "block" }} title={p.name}>{p.name}</b>
                       <span className="xs muted">{p.role} · r{p.revision} · {countOf(p.file_count, t("file", "tệp"), t("files", "tệp"))} · {countOf(p.build_count, "build", "builds")}</span></span>
                     <span className="mono xs muted">{p.run_count}</span>
                   </a>

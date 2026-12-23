@@ -105,7 +105,8 @@ line, then one line per problem. Reasons used more than once are `ProblemSpec`s 
 ## Lists and pages (plan 009)
 
 A list never reads a file's text (`file_versions.text_content` and `search` are deferred and raise when read unasked) and needs the same number
-of statements for 3 rows as for 30 (`test_statement_counts.py`); counts are counted by the database.
+of statements for 3 rows as for 30 (`test_statement_counts.py`); counts are counted by the database. The one exception is the list of projects,
+which runs a few statements per project: people have a handful of them.
 
 | List | How the next page is asked for | In the web |
 |---|---|---|

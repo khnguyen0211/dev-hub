@@ -22,7 +22,7 @@ export function RunOverview({ run, onOpen }: { run: Run; onOpen: (name: string) 
             <button key={f.name} type="button" className="vrow filerow open-file" onClick={() => onOpen(f.name)}
               style={{ gridTemplateColumns: "18px 1fr auto auto", padding: "9px 14px" }}>
               <Icon name={f.kind === "text" ? "file" : "box"} small />
-              <span className="mono small ellip">{f.name}</span>
+              <span className="mono small ellip" title={f.name}>{f.name}</span>
               <span className="d muted">{formatSize(f.size)}{f.line_count !== null ? ` · ${countOf(f.line_count, t("line", "dòng"), t("lines", "dòng"))}` : ` · ${kindLabel(f.kind, t)}`}</span>
               {f.error_count > 0 ? <span className="chip fail sq mono">{f.error_count} err</span> : <span />}
             </button>
