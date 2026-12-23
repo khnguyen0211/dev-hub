@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 12:26 (harness: tested further, the second review and the generic pass are open).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 12:27 (harness: second review is in, its fixes are open).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -33,7 +33,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-0. **Agent, first: finish the harness work** (ADR 0028): the list is "Next" in `docs/journal/2026-12-23-1226-harness-tested-further.md`. Do not push `develop` before the owner answers on OP-9 to OP-11.
+0. **Agent, first: finish the harness work** (ADR 0028): the list is "Next" in `docs/journal/2026-12-23-1227-harness-second-review.md`. Do not push `develop` before the owner answers on OP-9 to OP-11.
 1. Agent: plan 009 Owner: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new
    invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
