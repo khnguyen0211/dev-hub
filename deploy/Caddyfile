@@ -51,14 +51,27 @@
 		file_server
 	}
 
+	# Built files have hashed names, so they never change. A missing one (a page of another release) is a 404: the app's HTML in its
+	# place would be kept for a year under a script's name.
+	handle /assets/* {
+		root * /srv
+		@built file
+		handle @built {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		handle {
+			header Cache-Control "no-store"
+			respond 404
+		}
+	}
+
 	# The web app: static files, every other path falls back to index.html (client-side routes).
 	handle {
 		root * /srv
 		# The landing page has one address, "/", and none where it is off.
 		@landing_file path /landing.html
 		rewrite @landing_file /index.html
-		@assets path /assets/*
-		header @assets Cache-Control "public, max-age=31536000, immutable"
 		try_files {path} /index.html
 		file_server
 	}

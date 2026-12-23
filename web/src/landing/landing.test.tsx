@@ -22,7 +22,11 @@ describe("landing.html", () => {
     expect(contacts.map((b) => b.getAttribute("popovertarget"))).toEqual(["thanks", "thanks", "thanks"]);
     expect(page.querySelector("#thanks")!.hasAttribute("popover")).toBe(true);
     expect([...page.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#main", "#main"]);
-    expect(html).not.toMatch(/mailto:|\/login|sign in/i);
+    expect(html).not.toMatch(/mailto:|sign in/i);
+  });
+
+  it("tells a member whose session ended where to go, as text", () => {
+    expect(page.querySelector("#thanks")!.textContent).toContain("Already a member? Open dev-hub.cloud/login");
   });
 
   it("says nothing that a release makes wrong", () => {

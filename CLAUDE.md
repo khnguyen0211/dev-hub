@@ -103,7 +103,7 @@ you will do next (or what blocks you). `/resume` reads deeper when the owner con
 | `python scripts/harness_export.py <folder> --name <project>` | Takes the harness to another repository, or updates it there (`docs/harness.md` section 7) |
 | `python scripts/upgrade_rehearsal.py --from <commit>` | The upgrade from that commit's data to this code and back, on throwaway volumes (:8091); before every release |
 | `python scripts/extract_transcript.py --list` | Lists recent sessions of this project (used by `/recover`) |
-| `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S25 with CLI, MCP and Playwright, then the UI layout check (S16 stops the database; `DEVHUB_HTTP_PORT` if 8080 is taken) |
+| `python scripts/e2e.py [--down]` | Docker stack + scenarios S1–S26 with CLI, MCP and Playwright, then the UI layout check (S16 stops the database; `DEVHUB_HTTP_PORT` if 8080 is taken) |
 | `docker compose up -d --build --wait` | Local stack on :8080 (`.env` from `.env.example`); runbook `deploy/CLAUDE.md` |
 
 Per-folder commands: `server/CLAUDE.md`, `web/CLAUDE.md`, `clients/CLAUDE.md`.

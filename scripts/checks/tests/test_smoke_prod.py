@@ -52,6 +52,9 @@ class FakeHub(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/":
             self._answer(200, b"<!doctype html>", "text/plain" if "home" in self.breaks else "text/html; charset=utf-8")
+        elif self.path == "/login":
+            page = b"<!doctype html><title>landing</title>" if "app" in self.breaks else b'<!doctype html><div id="root"></div>'
+            self._answer(200, page, "text/html; charset=utf-8")
         elif self.path in ("/api/health", "/api/ready"):
             self._answer(503 if "ready" in self.breaks else 200, b'{"status":"ok"}', "application/json")
         elif self.path == "/api/v1/meta":
@@ -99,6 +102,7 @@ class FakeHubTest(unittest.TestCase):
 
     def test_each_break_fails_its_check(self) -> None:
         for broken, check in [("home", "1 home page"), ("nosniff", "2 security headers"),
+                              ("app", "2 web app at /login"),
                               ("server_header", "2 security headers"), ("ready", "3 /api/ready"),
                               ("meta", "4 /api/v1/meta"), ("issuer", "5 OAuth issuer"),
                               ("mcp", "6 /mcp without a token")]:

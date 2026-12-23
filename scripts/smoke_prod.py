@@ -106,6 +106,13 @@ def check_home(answer: Answer) -> str | None:
     return None if kind.startswith("text/html") else f"Content-Type {kind!r}, expected text/html"
 
 
+def check_app(answer: Answer) -> str | None:
+    """`/` may be the landing page (DEVHUB_LANDING), so the app is asked for where it always is."""
+    if reason := check_home(answer):
+        return reason
+    return None if b'<div id="root">' in answer.body else "not the page of the web app"
+
+
 def check_headers(answer: Answer, https: bool) -> str | None:
     problems = []
     for name, expected in REQUIRED_HEADERS.items():
@@ -220,6 +227,9 @@ def run(target: Target, out=print, commit: str | None = None) -> int:  # type: i
     if home:
         report("1 home page", check_home(home))
         report("2 security headers", check_headers(home, target.https))
+    app = get("2 web app at /login", "/login")
+    if app:
+        report("2 web app at /login", check_app(app))
     for path in ("/api/health", "/api/ready"):
         answer = get(f"3 {path}", path)
         if answer:

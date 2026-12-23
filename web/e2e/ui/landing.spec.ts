@@ -50,6 +50,10 @@ test("Contact says thank you, by mouse and by keyboard", async ({ page }) => {
   await page.locator(".hero .contact").click();
   await expect(thanks).toBeVisible();
   await expect(thanks.getByRole("button", { name: "Close" })).toBeFocused();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    await page.keyboard.press(key); // never to a button behind the backdrop
+    await expect(thanks.getByRole("button", { name: "Close" })).toBeFocused();
+  }
   await page.keyboard.press("Escape");
   await expect(thanks).toBeHidden();
   await expect(page.locator(".hero .contact")).toBeFocused();
@@ -75,6 +79,15 @@ test("reads without motion", async ({ browser }) => {
     expect(said).toEqual([]);
     await context.close();
   }
+});
+
+test("prints what the reader has not scrolled to", async ({ page }) => {
+  await open(page);
+  expect((await unseen(page)).length).toBeGreaterThan(20);
+  await page.emulateMedia({ media: "print" });
+  expect(await unseen(page)).toEqual(["Contact"]); // the button of the bar, which shows only below the first screen
+  await expect(page.locator(".was")).toHaveCSS("clip-path", "none");
+  await expect(page.locator(".skip")).toBeHidden(); // fixed: it would stand on every sheet, over the text
 });
 
 test("reads when its scripts do not load", async ({ page }) => {

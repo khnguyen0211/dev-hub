@@ -9,6 +9,7 @@ import re
 import subprocess
 import tempfile
 import time
+import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -33,6 +34,12 @@ def ask(base: str, path: str = "/", method: str = "GET", **headers: str) -> tupl
         return answer.status, page, answer.headers
     finally:
         connection.close()
+
+
+def page_text(base: str, cookie: str) -> str:
+    request = urllib.request.Request(base + "/", headers={"Cookie": cookie})
+    with urllib.request.urlopen(request, timeout=10) as answer:
+        return str(answer.read().decode("utf-8"))
 
 
 @contextmanager
@@ -73,6 +80,10 @@ def s25_landing_page(w: World) -> None:
     expect(ask(w.base, method="HEAD")[0] == 200, "HEAD /")
     status, _, api = ask(w.base, "/api/v1/meta")
     expect(status == 200 and api["Content-Type"].startswith("application/json"), "the API answers as before")
+    built = re.search(r'src="(/assets/[^"]+\.js)"', page_text(w.base, SESSION))
+    for path, wanted, kept in ((built.group(1) if built else "none", 200, "immutable"), ("/assets/gone-abc123.js", 404, "no-store")):
+        status, got, answer = ask(w.base, path)
+        expect((status, got) == (wanted, "neither") and kept in answer["Cache-Control"], f"{path}: {status} {got} {answer['Cache-Control']}")
     robots = http.client.HTTPConnection(urlsplit(w.base).netloc, timeout=10)
     robots.request("GET", "/robots.txt")
     expect("Disallow: /" in robots.getresponse().read().decode(), "robots.txt keeps the app out of search engines")

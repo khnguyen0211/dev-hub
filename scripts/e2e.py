@@ -1,5 +1,5 @@
 """End-to-end run: plan 001 S1–S10 and S12 as two users with one device each (devhub CLI and MCP, both signed in
-through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 009 S20 to S24 (`scenarios_plan009.py`), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
+through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 009 S20 to S24 (`scenarios_plan009.py`), S26 (`scenarios_trust.py`), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
 and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), plan 011 S25 (which page "/" answers), then the browser walks
 (Playwright: S11 review, S13 users and S22 many pages, light and dark) and the UI layout check; `--no-browser` skips both.
 
@@ -94,13 +94,15 @@ def browser_walk(base: str, password: str, mail: bool) -> int:
     return 0 if ok else 1
 
 
-def ui_check(base: str) -> int:
-    """The layout of every page on fixed data (plan 009 D9.3): four widths, two languages, on the built web behind Caddy."""
+def ui_check(base: str, landing: bool) -> int:
+    """The layout of every page on fixed data (plan 009 D9.3): four widths, two languages, on the built web behind Caddy.
+    `landing`: whether "/" is the landing page there (a server started elsewhere has it off by default)."""
     npm = shutil.which("npm")
     if npm is None:  # browser_walk has said so
         return 1
     started = time.monotonic()
-    done = subprocess.run([npm, "run", "-s", "e2e:ui", "--", "--reporter=dot"], cwd=ROOT / "web",
+    done = subprocess.run([npm, "run", "-s", "e2e:ui", "--", "--reporter=dot",
+                           *([] if landing else ["--grep-invert", "landing.spec"])], cwd=ROOT / "web",
                           env={**os.environ, "DEVHUB_E2E_URL": base, "DEVHUB_UI_BASELINE": ""})
     ok = done.returncode == 0
     print(f"{'PASS' if ok else 'FAIL'}  UI layout, every page at four widths  ({time.monotonic() - started:.1f}s)"
@@ -148,7 +150,7 @@ def main() -> int:
         # After S13, which looks at every project An and Binh have.
         steps.append(("S22 a project with many pages", s22_a_project_with_many_pages))
         if args.url:
-            print("SKIP  S16 database down, S19 invitation e-mail and S25 landing page (need the stack this script starts)")
+            print("SKIP  S16 database down, S19 invitation e-mail, S25 landing page and its UI checks (need the stack this script starts)")
         else:  # stop and start the e2e stack's own database container
             def database(up: bool) -> None:
                 compose("start" if up else "stop", "db", env=stack_env)
@@ -171,7 +173,7 @@ def main() -> int:
                 break
     if not failed and not args.no_browser:
         failed += browser_walk(base, password, stub is not None)
-        failed += ui_check(base)
+        failed += ui_check(base, landing=not args.url)
     if args.down and not args.url:
         compose("down", "-v", env={**env, "POSTGRES_PASSWORD": "unused"})
     print("GREEN" if not failed else "RED")

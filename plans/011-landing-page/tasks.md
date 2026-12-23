@@ -43,6 +43,19 @@ Findings of T1 (2026-12-23), 1, 3 and 5 shown in a trial build, the others read,
 - The words of the thank-you, and the sentence that replaces "Tell us how your team builds and tests …". Decided by: agent; the owner looks.
 - Weight 600 where the mockup had 500 (mono) and 700: two font files less. Decided by: agent.
 
+Findings of the review of `175569d` (2026-12-23, no blocker) and what became of them. Decided by: agent; the owner looks at the two texts.
+
+| # | Finding | Done |
+|---|---|---|
+| 1 | "Files, builds and logs are kept on the server you run" is not true for dev-hub.cloud, which stores in R2 (ADR 0008) | "… stay on the server you run, or in a storage bucket you choose" |
+| 2 | "Notes are never orders" was not true for `devhub pull` | OP-10 is fixed (ADR 0031) |
+| 3 | A member whose session ended sees this page and the advice to ask for an invitation | The thank-you says "Already a member? Open dev-hub.cloud/login in your browser", as text, no link |
+| 4 | A missing file under `/assets/` got the app's page, kept for a year | 404 with `no-store`; S25 |
+| 5 | `e2e.py --url` ran the landing checks on a server that has it off | Left out there |
+| 6 | Tab went from Close to a button behind the backdrop | Tab stays on Close; Escape and a click beside it close as before |
+| 7 | On paper most texts were missing | A print style; a PDF looked at, 9 sheets |
+| 8 | The smoke test no longer saw the app at `/` | It asks `/login` as well |
+
 ## 4. For a later plan
 
 - Vietnamese (`/vi`), if the owner wants it.

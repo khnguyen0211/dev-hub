@@ -158,7 +158,7 @@ server (a value is never printed); the e2e stack never uses them (it talks to it
 
 ## Continuous deploy (ADR 0017, 0018, plan 006)
 
-A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S25 with the browser walks and the UI layout check,
+A push to `main` deploys itself: `check` passes (full checks with Postgres, e2e S1–S26 with the browser walks and the UI layout check,
 shellcheck, actionlint, the deploy sandbox test, the image build) → `.github/workflows/deploy.yml` (environment
 `production`) asks `scripts/deploy_changes.py` whether anything production runs changed since the commit the server
 answers (docs, plans, mockups, evals, plugin, CI and harness files do not count; a manual run skips this check) → runs
