@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 23:29 (release 0.5.0 with the landing page is tested and waits for the owner's push).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-24 00:05 (the first push of 0.5.0 stopped at a red `check`; fixed, with a new text on the landing page; waits for the second push).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -15,8 +15,8 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 
 ## Now
 - **Release 0.5.0, not in production yet** (server, web and plugin; schema stays 0006): the landing page (`175569d`, `3b27999`) and the fixes of OP-9 to OP-11 (ADR 0030, 0031, 0032:
-  a used `client_key` repeats only the same call; a pull leaves out files that tools obey; builds and runs are deleted on the web only). `check.py --full`, `e2e.py` (S1 to S26) and the
-  upgrade rehearsal from `c0409a7` are green on `c9ac9e4`.
+  a used `client_key` repeats only the same call; a pull leaves out files that tools obey; builds and runs are deleted on the web only). Pushed as `af1245e` on 2026-12-23: `check` red
+  (contrast of one text on GitHub's machine), nothing deployed. Since then only the landing page changed (`tasks.md` §3); the upgrade rehearsal of `c9ac9e4` still holds.
 - **DevHub brand** (ADR 0024): web and invitation e-mail; **no real mail client yet** (plan 008 T12). Not changed: server error prose, plugin `displayName`, the CLI sign-in page.
 - **Web (owner, 2026-12-21):** the menu and the web fixes are live and checked from 360×640 to 3840×2160, not on a real phone or tablet.
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox test, image build) green on a push
@@ -35,7 +35,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 ## Next
 0. Owner: `git push origin main develop`. CI tests and deploys it. Then the agent, with the owner's approval of 2026-12-23 (after this push only):
    on the VPS `DEVHUB_LANDING=on` in `.env` (never print the file), `sh scripts/prod/start.sh`, `python scripts/smoke_prod.py https://dev-hub.cloud --commit <commit>`, `/` with and
-   without a session cookie, then plan 011 T9. Owner: look at the page on a real phone (OP-19); update the plugin to 0.5.0 on every device (older ones still write tools' files).
+   without a session cookie, then plan 011 T9. Owner: look at the page on a real phone (OP-20); update the plugin to 0.5.0 on every device (older ones still write tools' files).
    Agent: the export into the real `video-optimization`, once its open changes are committed.
 1. Owner, plan 009: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
@@ -43,7 +43,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 4. Owner: plan 005 T17 steps 6–7 (plugin 0.3.2, a push into `Logs/<ticket>/`, AC-10); plan 004 AC-5, AC-6, AC-8; then 004, 001, 002 `Done`.
 
 ## Waiting for the owner
-- Two texts of the landing page, decided by the agent (`plans/011-landing-page/tasks.md` §3): where files are stored, and "Already a member? Open dev-hub.cloud/login" (text, no link).
+- The new text of the landing page, written by the agent on the owner's request (`plans/011-landing-page/tasks.md` §3): above all its headline.
 - Brand, optional: a crisp image of the Baton in the e-mail instead of cells (needs plan 008's no-image rule lifted); plugin `displayName` and the CLI sign-in page title (both need plugin 0.3.3); server error prose; a version bump to 0.3.1.
 - **Later (owner, 2026-12-19): copy `~/.config/devhub/backup-password` off the VPS** from a terminal outside Claude; without it a lost VPS means
   unreadable R2 backups (plan 007 AC-6).
