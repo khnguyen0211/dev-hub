@@ -164,6 +164,9 @@ Issue to test, so no fix is without one:
 | (T22) | **D5.5 changed**: `0 ERROR` counted as none also in `Axis 0 ERROR: stalled`, so real errors were lost. Now only when nothing or another counter follows; 20 examples added to the shared list; two lines of 2 MB more in the time test, limit 0.1 s |
 | (T22) | **D5.3 changed**: one key file per upload in `pending/` instead of `pending.json` (two commands at once lost keys). A refusal before the end of an upload is asked for again without the body: on Windows the broken connection swallows it. **D5.7**: the search picks lines in a thread, tests a plain word first and looks at 16 terms at most (73 terms on 2 MB took 10.9 s and stopped every other request) |
 | (T22) | The plugin suite ran on Python 3.10 and 3.13 on Windows and 3.10 on Linux; CI has a step for 3.10 now |
+| (T22) | Second review (`dd7a23f..d44bdba`): 9 of 13 fixes right, 4 in part, 6 new findings; all fixed, each with a test. `Axis 0 ERROR` alone and `Axis 0 ERROR, 3 retries` were still lost: what stands before the 0 decides now. **D5.2 changed**: `pull` replaces a synced file only when the server's history holds its content (one more request per replaced file); a name in use keeps its spelling and the pull goes on; `push` uses the server's spelling; that a file left the server is remembered in the state (`gone`), so 300 removed files are not 300 requests each time, but `--prune` always asks |
+| (T22) | A small request that is reset is no longer asked again without its body: a token renewal then said "sign in again" |
+| (T22) | New files that D2 does not name: `devhub_cli/command_pull.py`, `remote_tree.py`, `multipart.py`, `names.py`, split off because `commands_files.py` and `http.py` had a second responsibility |
 
 ## 4. For a later plan
 

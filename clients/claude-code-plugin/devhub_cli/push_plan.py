@@ -3,8 +3,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 from collections.abc import Collection, Iterable
+from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 from devhub_cli.config import Binding
@@ -15,26 +18,65 @@ from devhub_cli.names import name_key
 Remote = dict[str, dict[str, Any]]
 
 
-def left_server(client: Client, binding: Binding, paths: Iterable[str], remote: Remote) -> set[str]:
+def left_server(client: Client, binding: Binding, paths: Iterable[str], remote: Remote, ask_each: bool = False) -> set[str]:
     """Of `paths`, those this folder had in sync and that were deleted or moved on the server since.
 
     The state file alone is no proof: it may tell of another server, of a project that was deleted and made again, or of
     a server restored from an older backup. So the server's own history decides: the newest version of the path is a
     deletion, and an earlier one is the content this folder had. What `pull --prune` deletes is therefore always
-    still on the server."""
+    still on the server.
+
+    That is one request per path, so an answer is remembered in the state, and of the remembered ones only the first is
+    asked again: when it still holds, this is the same server. `ask_each` asks for every path, before files are deleted."""
     spelling = {name_key(path): path for path in remote}
-    left = set()
-    for path in sorted(paths):
-        _, sha = binding.synced(path)
-        if sha is None or path in remote or _one_file(binding, path, spelling.get(name_key(path))):
+    open_paths = [path for path in sorted(paths) if binding.synced(path)[1] is not None and path not in remote
+                  and not _one_file(binding.root, path, spelling.get(name_key(path)))]
+    known = [] if ask_each else [path for path in open_paths if binding.files[path].get("gone")]
+    left: set[str] = set()
+    for path in [*known[:1], *(p for p in open_paths if p not in set(known[:1]))]:
+        if path in left:
             continue
         history = _history(client, binding.project, path)
         if history is None:  # a path this folder synced and this server never had: the state is about another project
             binding.files.clear()
             return set()
-        if history[0]["deleted"] and any(v["sha256"] == sha for v in history):
-            left.add(path)
+        if history[0]["deleted"] and _holds(history, binding.synced(path)[1]):
+            left.update(known if path in known[:1] else [path])
+    if new := [path for path in left if not binding.files[path].get("gone")]:
+        for path in new:
+            binding.files[path]["gone"] = True
+        with contextlib.suppress(OSError):  # only a memory: a folder that cannot be written asks again
+            binding.save_state()
     return left
+
+
+def server_had(client: Client, project: str, path: str, sha256: str) -> bool:
+    """Whether some version of `path` on the server is this content, so that nothing is lost when it is replaced here."""
+    return _holds(_history(client, project, path) or [], sha256)
+
+
+def _holds(history: list[dict[str, Any]], sha256: str | None) -> bool:
+    return any(version["sha256"] == sha256 for version in history)
+
+
+def server_spelling(root: Path, local: list[LocalFile], remote: Remote) -> list[LocalFile]:
+    """The local files under the server's spelling where both name one file (Windows): git goes on listing the spelling it
+    was told first, and the server refuses a second one."""
+    spelling: dict[str, str] = {}
+    for path in remote:
+        parts = path.split("/")
+        spelling.update({name_key("/".join(parts[:n])): "/".join(parts[:n]) for n in range(1, len(parts) + 1)})
+    found: dict[str, LocalFile] = {}
+    for file in local:
+        parts = file.path.split("/")
+        for n in range(1, len(parts) + 1):
+            here = "/".join(parts[:n])
+            there = spelling.get(name_key(here))
+            if there and there != here and _one_file(root, here, there):
+                parts[:n] = there.split("/")
+        path = "/".join(parts)
+        found.setdefault(path, replace(file, path=path))
+    return list(found.values())
 
 
 def _history(client: Client, project: str, path: str) -> list[dict[str, Any]] | None:
@@ -48,12 +90,12 @@ def _history(client: Client, project: str, path: str) -> list[dict[str, Any]] | 
     return versions or None
 
 
-def _one_file(binding: Binding, path: str, other: str | None) -> bool:
+def _one_file(root: Path, path: str, other: str | None) -> bool:
     """Whether the server only changed the letter case of the name and both spellings are one file here (Windows)."""
     if other is None:
         return False
     try:
-        return os.path.samefile(binding.root / path, binding.root / other)
+        return os.path.samefile(root / path, root / other)
     except OSError:
         return False
 

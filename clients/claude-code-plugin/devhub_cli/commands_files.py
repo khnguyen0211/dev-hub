@@ -10,7 +10,7 @@ from devhub_cli.config import Binding, CliError, find_binding, require_binding, 
 from devhub_cli.http import ApiError, Client, Upload, segment
 from devhub_cli.listing import LocalFile, folders_of, list_files
 from devhub_cli.output import Out
-from devhub_cli.push_plan import left_server, plan_local, removed_note
+from devhub_cli.push_plan import left_server, plan_local, removed_note, server_spelling
 from devhub_cli.remote_tree import relative_to_root, remote_tree
 
 
@@ -35,7 +35,7 @@ def cmd_status(client: Client, out: Out, cwd: Path) -> int:
         lines.append("This folder is not bound to a project (`devhub bind <project>`).")
     else:
         revision, remote = remote_tree(client, binding.project)
-        local = list_files(binding.root).files
+        local = server_spelling(binding.root, list_files(binding.root).files, remote)
         changes = plan_local(binding, local, remote, left_server(client, binding, [f.path for f in local], remote))
         data.update(project=binding.project, root=str(binding.root), revision=revision, changes=changes["summary"])
         lines.append(f"Folder {binding.root} → project {binding.project}, newest revision r{revision}.")
@@ -50,6 +50,7 @@ def cmd_status(client: Client, out: Out, cwd: Path) -> int:
 def push_files(client: Client, out: Out, binding: Binding, local: list[LocalFile], message: str, dry_run: bool,
                client_key: str | None = None, restore: bool = False) -> dict[str, Any] | None:
     _, remote = remote_tree(client, binding.project)
+    local = server_spelling(binding.root, local, remote)
     gone = set() if restore else left_server(client, binding, [f.path for f in local], remote)
     plan = plan_local(binding, local, remote, gone)
     removed = [i["path"] for i in plan["items"] if i["action"] == "removed"]

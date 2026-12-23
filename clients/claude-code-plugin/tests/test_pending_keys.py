@@ -5,8 +5,10 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -110,6 +112,19 @@ class PushRunTest(unittest.TestCase):
                 n, key = line.split()
                 kept = pending_keys.pending_folder() / f"{number}-{n}"
                 self.assertEqual(kept.read_text() if kept.exists() else None, key if int(n) % 2 else None)
+
+    def test_the_same_command_started_twice_at_once_gets_one_key(self) -> None:
+        for n in range(20):
+            start = threading.Barrier(4)
+
+            def take(upload: str = f"same-{n}", start: threading.Barrier = start) -> str:
+                start.wait()
+                return pending_keys.take(upload)
+
+            with ThreadPoolExecutor(4) as pool:
+                keys = {done.result() for done in [pool.submit(take) for _ in range(4)]}
+            self.assertEqual(len(keys), 1)
+        self.assertEqual(len(list(pending_keys.pending_folder().iterdir())), 20)  # no temporary file is left
 
 
 if __name__ == "__main__":

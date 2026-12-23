@@ -77,6 +77,12 @@ class CollectTest(unittest.TestCase):
             self.assertEqual([p.code for p in problems], ["secret_name"], given)
             files, _ = collect_record_files([given], "run", here, allowed=["plain.txt"])
             self.assertEqual(len(files), 1)
+        (self.root / "secrets/sub").mkdir()
+        (self.root / "secrets/sub/plain.txt").write_bytes(b"x")
+        for given, cwd in (("plain.txt", self.root / "secrets"), ("sub/plain.txt", self.root / "secrets"),
+                           ("../secrets/sub/plain.txt", here)):
+            _, problems = collect_record_files([given], "run", cwd)
+            self.assertEqual([p.code for p in problems], ["secret_name"], given)
         _, problems = collect_record_files(["../secrets-far-above/app/plain.txt"], "run", here)
         self.assertEqual(problems, [])
 

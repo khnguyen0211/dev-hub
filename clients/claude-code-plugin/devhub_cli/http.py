@@ -32,6 +32,7 @@ EARLY_ANSWER_SECONDS = 10
 MAX_PROBLEM_LINES = 20
 PAUSES = (2.0, 10.0)  # seconds before the second and the third try
 MAX_PAUSE = 60.0
+CLOSED_EARLY = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, ssl.SSLEOFError, ssl.SSLZeroReturnError)
 TRY_AGAIN = (502, 503, 504)  # the proxy or the database is away; nothing says the request is wrong
 
 
@@ -110,8 +111,8 @@ def request(url: str, method: str, path: str, body: Any, headers: dict[str, str]
         return connection.getresponse()
     except (OSError, http.client.HTTPException) as exc:
         connection.close()
-        broke_off = not sent and isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError))
-        if broke_off and body is not None and (refusal := _early_refusal(parts, method, whole_path, headers)):
+        upload = "Content-Length" in headers  # a small body is sent at once: there the answer is only lost
+        if upload and not sent and isinstance(exc, CLOSED_EARLY) and (refusal := _early_refusal(parts, method, whole_path, headers)):
             return refusal
         raise Unreachable(f"Cannot reach {url}: {exc}") from exc
     except CliError:  # a file of the body cannot be read

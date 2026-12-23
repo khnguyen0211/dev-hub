@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from typing import Any
@@ -21,9 +22,49 @@ DELETED = {"version": 2, "sha256": None, "deleted": True}
 
 class PruneTest(Folder):
     def pull(self, folder: str | None = None, prune: bool = False) -> dict[str, Any]:
-        with redirect_stdout(io.StringIO()) as stdout:
+        with redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()) as stderr:
             self.assertEqual(cmd_pull(self.client, Out(True), self.root, folder, None, None, False, prune), 0)
+        self.said = stderr.getvalue()
         return dict(json.loads(stdout.getvalue()))
+
+    def serve(self, content: str, path: str, version: int) -> None:
+        """The server's newest file at `path`; a download writes it."""
+        target = self.root / "served.tmp"
+        target.write_text(content, encoding="utf-8")
+        self.remote[path] = {"version": version, "sha256": sha256_of(target)}
+        target.unlink()
+        self.client.download.side_effect = lambda _r, target, _s, **_: target.write_text(content, encoding="utf-8")
+
+    def test_a_newer_file_replaces_the_one_this_folder_had(self) -> None:
+        self.write("a.md", "v1", synced=True, on_server=True)
+        self.serve("v2", "a.md", 2)
+        self.assertEqual(self.pull()["downloaded"], ["a.md"])
+        self.assertEqual((self.root / "a.md").read_text(), "v2")
+
+    def test_the_only_copy_is_never_overwritten(self) -> None:
+        """The server was restored from a backup, or is another one with a project of this name: it lacks what is here."""
+        self.write("a.md", "v5", synced=True, on_server=True)
+        for history in ([{"version": 4, "sha256": "f" * 64, "deleted": False}], None):
+            self.history = {"a.md": history} if history else {}
+            self.serve("v4", "a.md", 4)
+            data = self.pull()
+            self.assertEqual((data["kept"], data["downloaded"]), (["a.md"], []))
+            self.assertEqual((self.root / "a.md").read_text(), "v5")
+
+    def test_a_folder_in_use_keeps_its_spelling_and_the_pull_goes_on(self) -> None:
+        self.write("Notes/a.md", "x", synced=True, on_server=True)
+        stored = self.history["Notes/a.md"][0]
+        self.remote = {"notes/a.md": self.remote["Notes/a.md"]}
+        self.history = {"Notes/a.md": [DELETED, stored], "notes/a.md": [stored]}
+        if not (self.root / "notes/a.md").exists():
+            self.skipTest("two spellings are two files on this disk")
+        self.serve("new", "b.md", 1)
+        with mock.patch.object(os, "rename", side_effect=PermissionError(13, "Access is denied")):
+            data = self.pull(prune=True)
+        self.assertEqual((data["downloaded"], data["unchanged"], data["pruned"]), (["b.md"], 1, []))
+        self.assertIn("Notes/a.md keeps its spelling here", self.said)
+        self.assertEqual(self.pull("notes")["unchanged"], 1)  # and the next pull takes it over
+        self.assertEqual([p.name for p in self.root.iterdir() if p.name.lower() == "notes"], ["notes"])
 
     def test_a_gone_file_is_listed_and_kept_without_prune(self) -> None:
         self.write("a.md", "x", synced=True)

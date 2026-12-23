@@ -65,9 +65,9 @@ class Folder(unittest.TestCase):
         if on_server:
             self.remote[path] = {"version": 1, "sha256": sha256_of(target)}
 
-    def push(self, **options: Any) -> tuple[int, dict[str, Any], str]:
+    def push(self, paths: list[str] | None = None, **options: Any) -> tuple[int, dict[str, Any], str]:
         with redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()) as stderr:
-            code = cmd_push(self.client, Out(True), self.root, [], "m", False, **options)
+            code = cmd_push(self.client, Out(True), self.root, paths or [], "m", False, **options)
         return code, json.loads(stdout.getvalue()), stderr.getvalue()
 
     def paths_sent(self) -> list[str]:
@@ -143,6 +143,34 @@ class PushTest(Folder):
         one_file = (self.root / "notes/a.md").exists()  # Windows and macOS; on Linux the old spelling did leave
         left = left_server(self.client, load_binding(self.root), ["Notes/a.md"], self.remote)
         self.assertEqual(left, set() if one_file else {"Notes/a.md"})
+
+    def test_a_renamed_folder_is_pushed_under_the_spelling_of_the_server(self) -> None:
+        """git goes on listing `Notes/a.md` after the folder became `notes` on the server and here."""
+        self.write("notes/a.md", "changed here")
+        if not (self.root / "Notes/a.md").exists():
+            self.skipTest("two spellings are two files on this disk")
+        self.write("notes/new.md", "new")
+        self.remote["notes/a.md"] = {"version": 1, "sha256": "f" * 64}
+        binding = load_binding(self.root)
+        binding.remember("notes/a.md", 1, "f" * 64)
+        binding.save_state()
+        with mock.patch("devhub_cli.listing._git_list", return_value=["Notes/a.md", "Notes/new.md"]):
+            self.push()
+            self.assertEqual([(f["path"], f["base_version"]) for f in self.sent[-1]["files"]],
+                             [("notes/a.md", 1), ("notes/new.md", None)])
+            self.push(paths=["notes"])
+        self.assertEqual(self.paths_sent(), ["notes/a.md", "notes/new.md"])
+
+    def test_removed_files_are_asked_for_once(self) -> None:
+        for n in range(30):
+            self.write(f"n{n}.md", "x", synced=True)
+        asked = lambda: sum("/versions" in c.args[0] for c in self.client.get.call_args_list)  # noqa: E731
+        self.assertEqual(len(self.push()[1]["removed_on_server"]), 30)
+        first = asked()
+        self.assertEqual(len(self.push()[1]["removed_on_server"]), 30)
+        self.assertEqual((first, asked()), (30, 31))
+        self.history.clear()  # another server: what is remembered is about the old one
+        self.assertEqual((self.push()[1]["removed_on_server"], len(self.paths_sent())), ([], 30))
 
 
 class OtherCommandsTest(Folder):

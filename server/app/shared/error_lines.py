@@ -10,16 +10,23 @@ import re
 LOOKED_AT = 4000  # characters of a line; a log may hold a line of many megabytes
 HINTS = ("error", "fatal", "critical", "exception", "failed", "traceback")  # a cheap test before the expressions
 # "0 ERROR found", "ERROR: 0": counted and none. The 0 may also be a channel, a core or a part of a time before the
-# level ("Axis 0 ERROR stalled"), so it counts as none only when nothing else follows, or another counter does.
-COUNTER = r"(?:warn(?:ing)?s?|pass(?:ed)?|fail(?:ed|ures?)?|errors?|exceptions?|fatals?|criticals?|skipped|info|total)"
-NOTHING_MORE = (
-    r"\s{0,3}(?:$|[)\]}]|\.\s{0,3}$|[,;|/]\s{0,3}(?:\d|no\b)"
-    rf"|[,;|/]?\s{{0,3}}{COUNTER}\s{{0,3}}[:=]\s{{0,3}}\d)"
+# level ("Axis 0 ERROR", "Axis 0 ERROR, 3 retries"). So it is none only at the start of the line or of a part of it,
+# with nothing or another counter behind; after a word only when a counter follows ("done 0 ERROR, 3 WARNING").
+COUNTER = (
+    r"(?:warn(?:ing)?s?|pass(?:ed)?|fail(?:ed|ures?)?|errors?|exceptions?|fatals?|criticals?"
+    r"|skipped|info|total|tests?|cases?)\b"
 )
+COUNTER_NEXT = rf"\s{{0,3}}[,;|/]\s{{0,3}}(?:\d{{1,9}}|no)\s{{1,3}}{COUNTER}"
+NOTHING_MORE = (
+    rf"(?:{COUNTER_NEXT}|\s{{0,3}}(?:$|[)\]}}]|\.\s{{0,3}}$|[,;|/]?\s{{0,3}}{COUNTER}\s{{0,3}}[:=]\s{{0,3}}\d))"
+)
+PART_START = r"(^\s*|[,;(\[|/>\]]\s{0,3}|(?::|\s-)\s{1,3}|\b(?:with|found)\s{1,3})"
+LEVEL = r"(?:error|fatal|critical|exception|failed)"
 ZERO = re.compile(
     r"\b(?:no|zero|without)\s+(?:errors?|fatals?|exceptions?|failed|failures?)\b"
-    rf"|(?<![\w.])0\s+(?:error|fatal|critical|exception|failed)(?:\(s\)|\b)(?=\s{{0,3}}found\b|{NOTHING_MORE})"
-    rf"|\b(?:error|fatal|critical|exception|failed)\s*[:=]\s*0\b(?={NOTHING_MORE})",
+    rf"|{PART_START}0\s+(?:{LEVEL}(?:\(s\)|\b)(?={NOTHING_MORE})|failed(?=\s{{1,3}}(?:in\s+\d|tests?\b|cases?\b)|\.\s))"
+    rf"|(?<![\w.])0\s+{LEVEL}(?:\(s\)|\b)(?=\s{{0,3}}found\b|{COUNTER_NEXT})"
+    rf"|\b{LEVEL}\s*[:=]\s*0\b(?={NOTHING_MORE})",
     re.IGNORECASE,
 )
 MARK = re.compile(
@@ -32,4 +39,4 @@ MARK = re.compile(
 def is_error_line(line: str) -> bool:
     head = line[:LOOKED_AT]
     lowered = head.lower()
-    return any(hint in lowered for hint in HINTS) and MARK.search(ZERO.sub(" ", head)) is not None
+    return any(hint in lowered for hint in HINTS) and MARK.search(ZERO.sub(r"\1 ", head)) is not None

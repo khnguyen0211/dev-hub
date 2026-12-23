@@ -36,6 +36,7 @@ marketplace file is `.claude-plugin/marketplace.json` at the repository root.
 - A file on the user's disk is deleted only by `pull --prune`, only when the server's history of that path ends in
   a deletion and holds exactly this content (`push_plan.left_server`). The sync state alone is no proof: it may tell of
   another server, a project made again or a server restored from a backup. On Windows two spellings are one file.
+  For the same reason `pull` replaces a file only when that history holds its content (`server_had`).
 - Python 3.10 is the oldest version promised; CI runs the plugin tests on it (`check.yml`).
 - The CLI prints UTF-8 on stdout and stderr whatever the code page (`main._utf8_streams`, plugin 0.3.2): an agent on
   Windows reads it through a pipe, whose default is the ANSI code page. e2e never sets `PYTHONIOENCODING`.

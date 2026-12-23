@@ -10,10 +10,13 @@ Released with server 0.3.2 (plan 009). Works with server 0.2.0 and newer. `--jso
   (`removed_on_server`). Before, the next push of the folder brought it back. `--restore` sends it again.
 - `devhub pull` names the files that left the server (`gone`); `--prune` removes those not changed here (`pruned`). It
   asks the server for each: only a file whose content the server still has in its history is removed.
+- `devhub pull` replaces a file only when the server has its content in some version; before, a server restored from a
+  backup, or another one with a project of this name, could overwrite the only copy. Such a file is `kept`.
 - `devhub pull` takes over a name whose letter case changed on the server (Windows: the next push was refused).
+  While a program uses the folder the old spelling stays and is named; `push` uses the server's spelling either way.
 - All pages of a file list are of one revision, also when somebody moves files meanwhile.
 - A lost connection, and the answers 502, 503 and 504, are tried again twice for reads, downloads and uploads.
-  Repeating `push-run` after a lost answer stores one run, not two. A refusal sent before the end of an upload is
+  Repeating `push-run` after a lost answer stores one run, not two, also when it runs twice at once. A refusal sent before the end of an upload is
   shown, and a local file that cannot be read is named instead of "Cannot reach".
 - `devhub publish-build` asks first whether the version exists: the same files are a success (`already_published`),
   other files are refused before anything is sent.

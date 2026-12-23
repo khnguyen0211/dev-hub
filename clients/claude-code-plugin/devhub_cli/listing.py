@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import fnmatch
 import hashlib
+import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+
+from devhub_cli.names import name_key
 
 # Matched against the file name and against the whole relative path (lowercased).
 SECRET_PATTERNS = (
@@ -21,6 +24,7 @@ SECRET_PATTERNS = (
     "credentials*", "*credentials.json", "*secret*", "*.tfstate", "*.tfstate.*", "*.kdbx",
     "secrets/*", "*/secrets/*", ".ssh/*", "*/.ssh/*", ".aws/*", "*/.aws/*",
 )
+SECRET_FOLDERS = {"secrets", ".ssh", ".aws"}  # as in the patterns, for a path whose upper folders are not looked at
 ALLOWED_EXAMPLES = (".env.example", ".env.sample", ".env.template")
 SKIPPED_DIRS = {".git", ".dev-hub", "node_modules", "__pycache__", ".venv", "venv", ".idea", ".vs", ".mypy_cache",
                 ".pytest_cache", ".ruff_cache", "dist", "build", "bin", "obj", "out", ".next", "target"}
@@ -101,7 +105,7 @@ def list_files(root: Path, within: list[str] | None = None) -> Listing:
         parts = PurePosixPath(rel).parts
         if rel in OWN_FILES or any(p in (".git", ".dev-hub") for p in parts):
             continue
-        if prefixes and not any(rel == p or rel.startswith(p + "/") for p in prefixes):
+        if prefixes and not any(_within(root, parts, p) for p in prefixes):
             continue
         absolute = root / rel
         if not absolute.is_file() or absolute.is_symlink():
@@ -111,6 +115,17 @@ def list_files(root: Path, within: list[str] | None = None) -> Listing:
             continue
         files.append(LocalFile(rel, absolute, absolute.stat().st_size, sha256_of(absolute)))
     return Listing(files=files, secrets=secrets)
+
+
+def _within(root: Path, parts: tuple[str, ...], prefix: str) -> bool:
+    """Whether a file is `prefix` or below it; where git and the disk spell one folder in two ways (Windows) both count."""
+    head = "/".join(parts[:prefix.count("/") + 1])
+    if head == prefix or name_key(head) != name_key(prefix):
+        return head == prefix
+    try:
+        return os.path.samefile(root / head, root / prefix)
+    except OSError:
+        return False
 
 
 def folders_of(paths: list[str]) -> list[str]:

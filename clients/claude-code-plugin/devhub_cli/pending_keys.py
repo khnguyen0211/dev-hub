@@ -9,6 +9,7 @@ goes on with a new key.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -44,13 +45,14 @@ def take(upload: str) -> str:
         if KEY.fullmatch(known):
             return known
         _warn(f"{path} is damaged and starts anew")
+        path.unlink(missing_ok=True)
     except FileNotFoundError:
         pass
     except (OSError, ValueError) as exc:
         _warn(f"{path} cannot be read ({exc})")
-    key = "cli-" + uuid.uuid4().hex
-    _write(path, key)
-    return key
+        with contextlib.suppress(OSError):
+            path.unlink(missing_ok=True)
+    return _create(path, "cli-" + uuid.uuid4().hex)
 
 
 def done(upload: str) -> None:
@@ -62,16 +64,27 @@ def done(upload: str) -> None:
               f"record again. Delete {pending_folder() / upload}.", file=sys.stderr)
 
 
-def _write(path: Path, key: str) -> None:
-    temp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+def _create(path: Path, key: str) -> str:
+    """Remembers `key` and returns it; when the same command, started at the same time, was first, returns its key."""
+    temp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         descriptor = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             handle.write(key)
-        os.replace(temp, path)
-    except OSError as exc:
+        try:
+            os.link(temp, path)  # whole or not at all, and never over an existing file
+        except FileExistsError:
+            first = path.read_text(encoding="utf-8")
+            return first if KEY.fullmatch(first) else key
+        except OSError:  # a disk without hard links
+            os.replace(temp, path)
+    except (OSError, ValueError) as exc:
         _warn(f"{path} cannot be written ({exc})")
+    finally:
+        with contextlib.suppress(OSError):
+            temp.unlink(missing_ok=True)
+    return key
 
 
 def _drop_old() -> None:

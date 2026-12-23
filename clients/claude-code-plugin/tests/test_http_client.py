@@ -1,8 +1,10 @@
 """HTTP client tests against a local stdlib server: multipart body and length, error mapping, verified downloads."""
 
 import hashlib
+import http.client
 import io
 import json
+import ssl
 import tempfile
 import threading
 import unittest
@@ -179,6 +181,29 @@ class LostConnectionTest(unittest.TestCase):
         self.assertLessEqual(len(self.hub.paths), 2)
         self.assertEqual(self.pauses, [])
         self.file.unlink()  # Windows refuses this while the upload still holds the file open
+
+    def test_a_tls_connection_closed_early_is_asked_again_too(self) -> None:
+        """Python 3.12 and older report it as an SSL error, not as a broken pipe."""
+        self.hub.script = [(413, {"error": {"code": "too_large", "message": "The file is too large."}})]
+        whole = http.client.HTTPConnection.request
+
+        def send(connection: Any, method: str, url: str, body: Any = None, headers: Any = None) -> None:
+            if body is not None:
+                raise ssl.SSLEOFError(8, "EOF occurred in violation of protocol")
+            headers = {k: v for k, v in headers.items() if k != "Content-Length"}  # the scripted hub waits for no body
+            whole(connection, method, url, headers=headers)
+
+        with mock.patch.object(http.client.HTTPConnection, "request", send), self.assertRaises(ApiError) as caught:
+            self.upload()
+        self.assertEqual((caught.exception.status, self.pauses), (413, []))
+
+    def test_a_small_request_that_is_reset_is_unreachable_not_refused(self) -> None:
+        """Asked again without its body, a token renewal got a 400, which was shown as an expired sign-in."""
+        self.hub.script = [(400, {"error": "invalid_request"})]
+        with mock.patch.object(http.client.HTTPConnection, "request", side_effect=ConnectionResetError(10054, "reset")):
+            with self.assertRaises(Unreachable):
+                self.client.post("/token", {"grant_type": "refresh_token"})
+        self.assertEqual(self.hub.paths, [])
 
     def test_a_file_that_cannot_be_read_is_not_a_lost_connection(self) -> None:
         self.hub.script = ["lost"] * 3

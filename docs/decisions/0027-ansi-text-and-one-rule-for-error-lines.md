@@ -15,8 +15,8 @@ not searchable, no errors counted (plan 009 I7). And the rule for an error line 
   few bad bytes). The stored blob never changes.
 - **Error line**: `server/app/shared/error_lines.py` is the rule; the web has the same in `web/src/lib/error-line.ts`. Both test suites
   read one file of examples, `server/tests/fixtures/error_lines.json`. A new example goes there first.
-  "0 ERROR" is none only when nothing else or another counter follows: in `Axis 0 ERROR stalled` the 0 is the axis. When in doubt a
-  line counts: an error too many is seen, a missing one is not.
+  "0 ERROR" is none only at the start of a line or of a part of it with nothing or another counter behind, or after a word when a
+  counter follows: in `Axis 0 ERROR` the 0 is the axis. When in doubt a line counts: an error too many is seen, a missing one is not.
 - Runs stored before keep their count and their kind.
 
 ## Consequences

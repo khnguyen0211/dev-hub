@@ -27,7 +27,19 @@
     "core 0 ERROR, motor failed",
     "CPU 0 CRITICAL temperature",
     "ERROR: 0, motor stalled",
-    "12:00:00.0 ERROR"
+    "12:00:00.0 ERROR",
+    "Axis 0 ERROR",
+    "core 0 FATAL",
+    "channel 0 Exception",
+    "motor (axis 0 ERROR)",
+    "Motor 0 ERROR | 12.4 V",
+    "Axis 0 ERROR, 3 retries",
+    "Axis 0 ERROR, no signal",
+    "axis: 0 FAILED to start",
+    "0 ERROR motor stalled",
+    "Axis 0 FAILED in 3.2s",
+    "ERROR: 0 ERROR lines, then ERROR 7",
+    "[error, 0 ERROR]: ERROR 7"
   ],
   "not_error": [
     "0 ERROR found",
@@ -50,6 +62,16 @@
     "0 ERROR(S), 3 WARNING(S)",
     "FATAL: 0 | ERROR: 0",
     "0 ERROR / 3 WARNING",
-    "CRITICAL: 0."
+    "CRITICAL: 0.",
+    "12 PASSED, 0 FAILED in 3.21s",
+    "0 FAILED tests",
+    "Tests: 0 FAILED. Time 3s",
+    "[INFO] 0 FAILED, 12 PASSED",
+    "12:00:01 - 0 ERROR, 3 WARNING",
+    "Build finished with 0 ERROR",
+    "done 0 ERROR, 3 WARNING",
+    "Summary: 0 ERROR",
+    "  0 FAILED",
+    "0 ERROR, 0 FAILED, 0 FATAL"
   ]
 }

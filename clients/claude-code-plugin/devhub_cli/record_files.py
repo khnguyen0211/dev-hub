@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from devhub_cli.config import CliError
-from devhub_cli.listing import is_secret
+from devhub_cli.listing import SECRET_FOLDERS, is_secret
 from devhub_cli.names import name_key
 
 MAX_PROBLEM_LINES = 20
@@ -69,13 +69,14 @@ def _folder_example(folder: Path, given: str) -> str:
 
 def _looks_secret(path: Path, cwd: Path) -> bool:
     """By its name and its folder, as `push` decides (`secrets/prod.txt`). Of a path outside `cwd` only the last folder
-    counts: how somebody named a folder far above says nothing about the file."""
+    counts: how somebody named a folder far above says nothing about the file. `secrets/` counts two folders up as well,
+    also when the command runs inside it."""
     whole = Path(os.path.abspath(path))
     try:
         shown = whole.relative_to(os.path.abspath(cwd)).as_posix()
     except ValueError:
         shown = "/".join(whole.parts[-2:])
-    return is_secret(shown)
+    return is_secret(shown) or any(folder.lower() in SECRET_FOLDERS for folder in whole.parts[-3:-1])
 
 
 def collect_record_files(
