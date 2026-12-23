@@ -53,7 +53,7 @@ def cmd_pull(client: Client, out: Out, cwd: Path, folder: str | None, revision: 
     binding.save_state()
     lines = [f"Revision r{rev}: {len(pulled)} downloaded, {same} already equal, {len(kept)} kept (changed here)."]
     lines += [f"  downloaded {p}" for p in pulled[:50]]
-    lines += [f"  kept       {p} (the server does not have this content; push it, or pull with --force to overwrite)" for p in kept]
+    lines += [f"  kept       {p} (changed here, or not in the server's history of this name; push it, or pull with --force to overwrite)" for p in kept]
     lines += [f"  removed    {p} (deleted or moved on the server)" for p in pruned]
     why = "changed here, so kept" if prune else "pull with --prune to remove it here"
     lines += [f"  gone       {p} (deleted or moved on the server; {why})" for p in left]
@@ -110,8 +110,8 @@ def _take_over_spelling(out: Out, binding: Binding, paths: list[str]) -> None:
         except OSError as exc:
             out.note(f"{old} keeps its spelling here, the server has {new}: {exc.strerror or exc}")
             continue
-        entry = binding.files.pop(old)
-        binding.files.setdefault(new, entry)
+        # Only the content is known: the new name counts its versions from 1, so the old number says nothing about it.
+        binding.files.setdefault(new, {"sha256": binding.files.pop(old).get("sha256")})
 
 
 def _rename(folder: Path, old: list[str], new: list[str]) -> None:

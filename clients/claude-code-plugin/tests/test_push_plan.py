@@ -161,6 +161,13 @@ class PushTest(Folder):
             self.push(paths=["notes"])
         self.assertEqual(self.paths_sent(), ["notes/a.md", "notes/new.md"])
 
+    def test_a_file_that_left_under_the_new_spelling_does_not_come_back_under_the_old_one(self) -> None:
+        self.write("plan.md", "x", synced=True)  # taken over by a pull, deleted on the server since
+        if not (self.root / "Plan.md").exists():
+            self.skipTest("two spellings are two files on this disk")
+        with mock.patch("devhub_cli.listing._git_list", return_value=["Plan.md"]):
+            self.assertEqual((self.push()[1]["removed_on_server"], self.sent), (["plan.md"], []))
+
     def test_removed_files_are_asked_for_once(self) -> None:
         for n in range(30):
             self.write(f"n{n}.md", "x", synced=True)

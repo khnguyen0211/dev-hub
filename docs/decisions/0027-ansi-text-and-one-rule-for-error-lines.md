@@ -22,6 +22,7 @@ not searchable, no errors counted (plan 009 I7). And the rule for an error line 
 ## Consequences
 - In another ANSI page (1250, 1251, 1258) some letters look wrong; ASCII, which holds the error words, is right in all of them.
 - A rare binary is taken for text (1 of 5,794 Windows files tried); its download is still byte for byte the same.
+- `Slot: 0 FAILED in 3 s` is taken for a summary: nothing tells it from `Tests: 0 FAILED in 3 s`.
 - The web may mark more error lines in an old run than that run counts.
 
 ## Alternatives considered

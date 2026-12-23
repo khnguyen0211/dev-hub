@@ -20,7 +20,7 @@ COUNTER_NEXT = rf"\s{{0,3}}[,;|/]\s{{0,3}}(?:\d{{1,9}}|no)\s{{1,3}}{COUNTER}"
 NOTHING_MORE = (
     rf"(?:{COUNTER_NEXT}|\s{{0,3}}(?:$|[)\]}}]|\.\s{{0,3}}$|[,;|/]?\s{{0,3}}{COUNTER}\s{{0,3}}[:=]\s{{0,3}}\d))"
 )
-PART_START = r"(^\s*|[,;(\[|/>\]]\s{0,3}|(?::|\s-)\s{1,3}|\b(?:with|found)\s{1,3})"
+PART_START = r"(^\s*|[;(\[|]\s{0,3}|(?:[,:/>\]]|\s-)\s{1,3}|\b(?:with|found)\s{1,3})"
 LEVEL = r"(?:error|fatal|critical|exception|failed)"
 ZERO = re.compile(
     r"\b(?:no|zero|without)\s+(?:errors?|fatals?|exceptions?|failed|failures?)\b"

@@ -8,7 +8,7 @@ const HINT = /error|fatal|critical|exception|failed|traceback/i;
 const COUNTER = String.raw`(?:warn(?:ing)?s?|pass(?:ed)?|fail(?:ed|ures?)?|errors?|exceptions?|fatals?|criticals?|skipped|info|total|tests?|cases?)\b`;
 const COUNTER_NEXT = String.raw`\s{0,3}[,;|/]\s{0,3}(?:\d{1,9}|no)\s{1,3}${COUNTER}`;
 const NOTHING_MORE = String.raw`(?:${COUNTER_NEXT}|\s{0,3}(?:$|[)\]}]|\.\s{0,3}$|[,;|/]?\s{0,3}${COUNTER}\s{0,3}[:=]\s{0,3}\d))`;
-const PART_START = String.raw`(^\s*|[,;(\[|/>\]]\s{0,3}|(?::|\s-)\s{1,3}|\b(?:with|found)\s{1,3})`;
+const PART_START = String.raw`(^\s*|[;(\[|]\s{0,3}|(?:[,:/>\]]|\s-)\s{1,3}|\b(?:with|found)\s{1,3})`;
 const LEVEL = "(?:error|fatal|critical|exception|failed)";
 const ZERO = new RegExp(
   String.raw`\b(?:no|zero|without)\s+(?:errors?|fatals?|exceptions?|failed|failures?)\b` +

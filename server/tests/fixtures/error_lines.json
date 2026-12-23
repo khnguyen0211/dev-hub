@@ -39,7 +39,11 @@
     "0 ERROR motor stalled",
     "Axis 0 FAILED in 3.2s",
     "ERROR: 0 ERROR lines, then ERROR 7",
-    "[error, 0 ERROR]: ERROR 7"
+    "[error, 0 ERROR]: ERROR 7",
+    "GET /api/axis/0 FAILED",
+    "port 1/0 ERROR",
+    "axis 1,0 ERROR",
+    "[axis]0 ERROR"
   ],
   "not_error": [
     "0 ERROR found",
@@ -72,6 +76,8 @@
     "done 0 ERROR, 3 WARNING",
     "Summary: 0 ERROR",
     "  0 FAILED",
-    "0 ERROR, 0 FAILED, 0 FATAL"
+    "0 ERROR, 0 FAILED, 0 FATAL",
+    "3 WARNING / 0 ERROR",
+    "12 passed, 0 FAILED"
   ]
 }

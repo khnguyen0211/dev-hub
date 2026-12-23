@@ -59,11 +59,12 @@ def _holds(history: list[dict[str, Any]], sha256: str | None) -> bool:
     return any(version["sha256"] == sha256 for version in history)
 
 
-def server_spelling(root: Path, local: list[LocalFile], remote: Remote) -> list[LocalFile]:
+def server_spelling(binding: Binding, local: list[LocalFile], remote: Remote) -> list[LocalFile]:
     """The local files under the server's spelling where both name one file (Windows): git goes on listing the spelling it
-    was told first, and the server refuses a second one."""
+    was told first, and the server refuses a second one. The names of the state count too: of a file that left the server
+    since, only the state still knows how the server spelled it."""
     spelling: dict[str, str] = {}
-    for path in remote:
+    for path in [*binding.files, *remote]:
         parts = path.split("/")
         spelling.update({name_key("/".join(parts[:n])): "/".join(parts[:n]) for n in range(1, len(parts) + 1)})
     found: dict[str, LocalFile] = {}
@@ -72,7 +73,7 @@ def server_spelling(root: Path, local: list[LocalFile], remote: Remote) -> list[
         for n in range(1, len(parts) + 1):
             here = "/".join(parts[:n])
             there = spelling.get(name_key(here))
-            if there and there != here and _one_file(root, here, there):
+            if there and there != here and _one_file(binding.root, here, there):
                 parts[:n] = there.split("/")
         path = "/".join(parts)
         found.setdefault(path, replace(file, path=path))

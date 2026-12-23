@@ -166,6 +166,7 @@ Issue to test, so no fix is without one:
 | (T22) | The plugin suite ran on Python 3.10 and 3.13 on Windows and 3.10 on Linux; CI has a step for 3.10 now |
 | (T22) | Second review (`dd7a23f..d44bdba`): 9 of 13 fixes right, 4 in part, 6 new findings; all fixed, each with a test. `Axis 0 ERROR` alone and `Axis 0 ERROR, 3 retries` were still lost: what stands before the 0 decides now. **D5.2 changed**: `pull` replaces a synced file only when the server's history holds its content (one more request per replaced file); a name in use keeps its spelling and the pull goes on; `push` uses the server's spelling; that a file left the server is remembered in the state (`gone`), so 300 removed files are not 300 requests each time, but `--prune` always asks |
 | (T22) | A small request that is reset is no longer asked again without its body: a token renewal then said "sign in again" |
+| (T22) | Third review (`d44bdba..69ee1f3`): no blocker, nothing that loses a local file. Fixed: a name taken over kept the version number of the old one, so a push could replace a newer text without `stale`; a file deleted under the new spelling came back under the old one; `port 1/0 ERROR` was lost. Left: two keys when the key file is damaged and the same command starts twice at that moment |
 | (T22) | New files that D2 does not name: `devhub_cli/command_pull.py`, `remote_tree.py`, `multipart.py`, `names.py`, split off because `commands_files.py` and `http.py` had a second responsibility |
 
 ## 4. For a later plan

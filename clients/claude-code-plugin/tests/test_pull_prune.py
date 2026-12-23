@@ -51,6 +51,19 @@ class PruneTest(Folder):
             self.assertEqual((data["kept"], data["downloaded"]), (["a.md"], []))
             self.assertEqual((self.root / "a.md").read_text(), "v5")
 
+    def test_a_name_taken_over_brings_no_version_number_with_it(self) -> None:
+        """`Plan.md` v1 became `plan.md`, whose v1 is somebody else's newer text: a push from here must be stale."""
+        self.write("Plan.md", "A", synced=True, on_server=True)
+        if not (self.root / "plan.md").exists():
+            self.skipTest("two spellings are two files on this disk")
+        self.history = {"Plan.md": [DELETED, self.history["Plan.md"][0]], "plan.md": []}
+        self.remote = {}
+        self.serve("B", "plan.md", 1)
+        self.history["plan.md"] = [{**self.remote["plan.md"], "deleted": False}]
+        self.assertEqual(self.pull()["kept"], ["plan.md"])
+        self.assertEqual(self.push()[1]["files"][0]["path"], "plan.md")
+        self.assertIsNone(self.sent[-1]["files"][0]["base_version"])  # the server refuses it: stale_base
+
     def test_a_folder_in_use_keeps_its_spelling_and_the_pull_goes_on(self) -> None:
         self.write("Notes/a.md", "x", synced=True, on_server=True)
         stored = self.history["Notes/a.md"][0]
