@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: files, builds and test logs for Claude Code teams</title>
+<meta name="description" content="Follow one failed test from the log line to its cause. DevHub links every run to its build, and every build to the notes it was made from.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/b-field-log.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="lockup" href="#main" aria-label="DevHub home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg>
+      <span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span>
+    </a>
+    <nav class="trail" aria-label="The story on this page">
+      <a href="#files">files r9</a><a href="#build">build 1.4.2-rc4</a><a href="#run">run #13</a><a href="#cause">cause</a>
+    </nav>
+    <div class="nav-act"><a class="txt" href="../../010-brand-presentation/round-5/auth/login.html">Sign in</a><a class="btn" href="#setup">Set up a server</a></div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <h1>Files, builds and test logs for Claude&nbsp;Code teams</h1>
+    <div class="hero-r">
+      <p>A test failed last night on another machine. This page follows it to the cause in four steps, the way an agent does it with DevHub.</p>
+      <div class="acts"><a class="btn big" href="#setup">Set up a server</a><a class="txt" href="#files">Read the four steps</a></div>
+    </div>
+  </div>
+  <div class="strip" role="group" aria-label="service.log of run 13, lines 41206 to 41212">
+    <ol class="wrap">
+      <li><i>41206</i><time>21:40:12.300</time><b>INFO</b><code>Updater: writing 412 KB to controller</code></li>
+      <li><i>41207</i><time>21:40:33.812</time><b>INFO</b><code>Updater: flash 100 %, verifying</code></li>
+      <li><i>41208</i><time>21:40:35.050</time><b>INFO</b><code>Updater: verify ok, rebooting controller</code></li>
+      <li class="hit"><i>41209</i><time>21:40:37.061</time><b>WARN</b><code>Updater: no answer after 2000 ms, restore skipped</code></li>
+      <li><i>41210</i><time>21:40:38.190</time><b>INFO</b><code>Controller: online after 3140 ms</code></li>
+      <li class="err"><i>41211</i><time>21:40:38.402</time><b>ERROR</b><code>Lock: state not restored, door 2 unlocked</code></li>
+      <li class="err"><i>41212</i><time>21:40:38.410</time><b>ERROR</b><code>Updater: finished with errors</code></li>
+    </ol>
+  </div>
+</section>
+
+<section class="entry wrap" id="files">
+  <div class="when"><time>09:10</time><span class="dev">dev-pc</span></div>
+  <div class="what">
+    <h2>The notes go in and become revision 9</h2>
+    <p class="say">Owners describe what each folder is for. An agent reads the descriptions before it chooses where a file goes. A push adds and updates; it never deletes.</p>
+    <table class="tree">
+      <thead><tr><th scope="col">Folder or file</th><th scope="col">What belongs here</th><th scope="col">Version</th></tr></thead>
+      <tbody>
+        <tr class="f"><th scope="row">notes/</th><td>How the product behaves, one topic a file</td><td></td></tr>
+        <tr class="on"><th scope="row">update-flow.md</th><td><mark>“the updater waits 2 s for the controller”</mark></td><td>v3</td></tr>
+        <tr><th scope="row">lock-states.md</th><td></td><td>v1</td></tr>
+        <tr class="f"><th scope="row">specs/</th><td>Approved requirements only</td><td></td></tr>
+        <tr class="f"><th scope="row">test-plans/</th><td>What to test on a rig, step by step</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="entry wrap" id="build">
+  <div class="when"><time>14:05</time><span class="dev">dev-pc</span></div>
+  <div class="what">
+    <h2>The build remembers the notes it came from</h2>
+    <p class="ver">1.4.2-rc4</p>
+    <dl class="spec">
+      <div><dt>Made from</dt><dd><mark>files r9</mark></dd></div>
+      <div><dt>File</dt><dd>DoorController-Setup.msi</dd></div>
+      <div><dt>SHA-256</dt><dd>9c41b7…52e07b</dd></div>
+      <div><dt>Published by</dt><dd>An @ dev-pc</dd></div>
+    </dl>
+    <p class="say">A build holds up to 20 files of any type, 2&nbsp;GB each. DevHub stores them as they are and never opens an archive.</p>
+  </div>
+</section>
+
+<section class="entry wrap" id="run">
+  <div class="when"><time>21:48</time><span class="test">test-rig-1</span></div>
+  <div class="what">
+    <h2>The test machine sends back run 13</h2>
+    <p class="say">It pulled the build, checked the SHA-256 and ran the test. One command pushes the result with its logs, linked to the build.</p>
+    <div class="shell">
+      <pre><code><b>$ devhub pull-build 1.4.2-rc4</b>
+Build 1.4.2-rc4 (revision r9), SHA-256 verified:
+  DoorController-Setup.msi</code></pre>
+      <pre><code><b>$ devhub push-run smoke-update --build 1.4.2-rc4 --status fail \
+    --env device=controller-C2 logs/service.log logs/setup.log</b>
+Run #13 smoke-update (fail) on build 1.4.2-rc4: <mark>2 error line(s).</mark></code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="entry wrap" id="cause">
+  <div class="when"><time>08:20</time><span class="dev">dev-pc</span></div>
+  <div class="what">
+    <h2>The agent reads the log next to the notes of that build</h2>
+    <div class="talk">
+      <p class="ask">Why did run 13 fail?</p>
+      <ul class="calls">
+        <li><code>read_run_log</code><span>run 13, lines with “ERROR”</span></li>
+        <li><code>read_file</code><span>notes/update-flow.md, as it was for 1.4.2-rc4</span></li>
+      </ul>
+      <p class="ans">The updater waited 2 seconds. <mark>The controller needed 3.1.</mark> So the lock state was never restored, and door 2 stayed unlocked.</p>
+    </div>
+    <div class="two">
+      <div><h3>The notes for 1.4.2-rc4</h3><p>“waits <mark>2 s</mark> for the controller, then restores the lock state”</p></div>
+      <div><h3>The notes today</h3><p>“waits 5 s for the controller, then restores the lock state”</p></div>
+    </div>
+    <p class="say">Read against today’s notes, the failure makes no sense. That is why every build keeps its own.</p>
+  </div>
+</section>
+
+<section class="place" id="place">
+  <div class="wrap">
+    <h2>Tickets stay in Jira, code stays in git</h2>
+    <dl>
+      <div><dt>Jira</dt><dd>Who does what, and when</dd></div>
+      <div><dt>Git</dt><dd>Source code and its history</dd></div>
+      <div><dt>CI</dt><dd>Automatic builds and checks</dd></div>
+      <div class="us"><dt>DevHub</dt><dd>Notes, builds and test runs, for every person and agent on the project</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="access wrap" id="access">
+  <div>
+    <h2>Two roles, set for each project</h2>
+    <p class="say">An agent has the role of the user it works for. It signs in through the browser, so there is no token to copy, and you can revoke a device at any time.</p>
+  </div>
+  <table>
+    <thead><tr><th scope="col">Who can</th><th scope="col">Owner</th><th scope="col">Member</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Read, search and pull</th><td>yes</td><td>yes</td></tr>
+      <tr><th scope="row">Push files, builds and runs</th><td>yes</td><td>yes</td></tr>
+      <tr><th scope="row">Describe folders</th><td>yes</td><td class="n">no</td></tr>
+      <tr><th scope="row">Delete files and pin builds</th><td>yes</td><td class="n">no</td></tr>
+      <tr><th scope="row">Invite users and change roles</th><td>yes</td><td class="n">no</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="setup" id="setup">
+  <div class="wrap">
+    <h2>Set up your own server</h2>
+    <p class="say">DevHub runs in Docker with PostgreSQL. Your files and logs stay on your machine, or in a storage bucket you choose.</p>
+    <ol>
+      <li><h3>Start the server</h3><div class="cmd"><pre id="b1"><code>git clone https://github.com/khnguyen0211/dev-hub.git
+cd dev-hub
+cp .env.example .env    # set POSTGRES_PASSWORD
+docker compose up -d --build --wait</code></pre><button class="copy" type="button" data-copy="b1"><span aria-live="polite">Copy</span></button></div></li>
+      <li><h3>Create the first user</h3><div class="cmd"><pre id="b2"><code>docker compose exec server python -m app.cli \
+  create-owner --email you@example.com --name "You"</code></pre><button class="copy" type="button" data-copy="b2"><span aria-live="polite">Copy</span></button></div></li>
+      <li><h3>Connect each computer</h3><div class="cmd"><pre id="b3"><code>claude mcp add --transport http --scope user \
+  dev-hub https://hub.example.com/mcp
+claude mcp login dev-hub</code></pre><button class="copy" type="button" data-copy="b3"><span aria-live="polite">Copy</span></button></div></li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer class="foot wrap">
+  <span class="word" role="img" aria-label="DevHub"><i>Dev</i><i>Hub</i></span>
+  <a href="https://github.com/khnguyen0211/dev-hub">Source on GitHub</a>
+  <a href="../../010-brand-presentation/round-5/auth/login.html">Sign in</a>
+  <p>dev-hub.cloud is by invitation. Claude Code is a product of Anthropic; DevHub is an independent project.</p>
+</footer>
+<script src="assets/base.js"></script>
+<script src="assets/b-field-log.js"></script>
+</body>
+</html>

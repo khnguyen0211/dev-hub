@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: shared project memory for Claude Code agents</title>
+<meta name="description" content="DevHub keeps the files, builds and test runs of a project on your own server, so the agent on the dev machine and the agent on the test machine read the same thing.">
+<meta name="theme-color" content="#F5F6F4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/a-handoff.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav wrap">
+  <a class="lockup" href="#main" aria-label="DevHub home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg>
+    <span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#handoff">How it works</a>
+    <a href="#build-notes">Notes per build</a>
+    <a href="#control">Access</a>
+  </nav>
+  <div class="nav-act">
+    <a class="btn quiet" href="../../010-brand-presentation/round-5/auth/login.html">Sign in</a>
+    <a class="btn solid" href="#setup">Set up a server</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero wrap">
+  <div class="hero-copy">
+    <h1>Shared project memory for Claude&nbsp;Code agents</h1>
+    <p class="lead">Your dev machine has the source. Your test machine has the devices and the logs. DevHub keeps the files, builds and runs of a project where the agents on both can read them.</p>
+    <div class="acts">
+      <a class="btn solid big" href="#setup">Set up a server</a>
+      <a class="btn quiet big" href="#handoff">See how it works</a>
+    </div>
+  </div>
+  <div class="mark" role="img" aria-label="The DevHub mark drawn large: dev-pc publishes build 1.4.2-rc4, test-rig-1 answers with run 13 and two error lines.">
+    <div class="leg dev"><b>dev-pc</b><span>An, owner</span><span class="m">files r9</span></div>
+    <div class="leg test"><span class="m">run #13</span><span class="m">2 error lines</span><b>test-rig-1</b><span>Binh, member</span></div>
+    <div class="baton"><span>build 1.4.2-rc4</span></div>
+  </div>
+</section>
+
+<section class="gap" id="gap">
+  <div class="wrap">
+    <h2>Each machine holds half of the project</h2>
+    <table class="halves">
+      <thead><tr><th scope="col">Dev machine</th><th scope="col">Test machine</th></tr></thead>
+      <tbody>
+        <tr><td class="has">Source code</td><td class="no"><span>no source code</span></td></tr>
+        <tr><td class="has">Notes, specs and rules</td><td class="no"><span>no notes</span></td></tr>
+        <tr><td class="has">Why a build changed</td><td class="no"><span>no reasons</span></td></tr>
+        <tr><td class="no"><span>no devices</span></td><td class="has">Devices under test</td></tr>
+        <tr><td class="no"><span>no logs</span></td><td class="has">Logs and screenshots</td></tr>
+      </tbody>
+    </table>
+    <p class="after">Someone carries the rest across by hand: a log pasted into a chat, a summary of the change, the same explanation for the third time.</p>
+  </div>
+</section>
+
+<section class="legs-sec wrap" id="handoff">
+  <h2>Files, builds and runs stay linked</h2>
+  <ol class="lane">
+    <li class="l-dev">
+      <h3>Files</h3>
+      <p>The dev machine pushes notes and specs. Every push makes one revision, and no push ever deletes a file.</p>
+      <pre class="term"><code>$ devhub push notes -m "restore after reboot"
+Pushed revision r9:
+  updated   notes/update-flow.md (v3)
+  added     notes/lock-states.md (v1)</code></pre>
+    </li>
+    <li class="l-build">
+      <h3>Builds</h3>
+      <p>A build remembers the revision it came from. The test machine checks its SHA-256 on download.</p>
+      <pre class="term"><code>$ devhub pull-build 1.4.2-rc4
+Build 1.4.2-rc4 (revision r9), SHA-256 verified:
+  DoorController-Setup.msi</code></pre>
+    </li>
+    <li class="l-test">
+      <h3>Runs</h3>
+      <p>A run holds the logs, the device and the result of one test, and names the build it tested.</p>
+      <pre class="term"><code>$ devhub push-run smoke-update --build 1.4.2-rc4 \
+    --status fail logs/service.log
+Run #13 smoke-update (fail) on build 1.4.2-rc4:
+2 error line(s).</code></pre>
+    </li>
+  </ol>
+</section>
+
+<section class="case" id="build-notes">
+  <div class="wrap">
+    <div class="case-h">
+      <h2>Read the notes as they were for a build</h2>
+      <p>A failed run makes sense only next to the notes of its own build. Today’s notes may already say something else.</p>
+    </div>
+    <div class="case-g">
+      <div class="log" role="group" aria-label="service.log of run 13">
+        <div class="bar"><b>service.log</b><span>run #13, test-rig-1</span></div>
+        <ol>
+          <li><i>41207</i><span>INFO</span><code>Updater: flash 100 %, verifying</code></li>
+          <li><i>41208</i><span>INFO</span><code>Updater: verify ok, rebooting controller</code></li>
+          <li class="warn"><i>41209</i><span>WARN</span><code>Updater: no answer after 2000 ms, restore skipped</code></li>
+          <li><i>41210</i><span>INFO</span><code>Controller: online after 3140 ms</code></li>
+          <li class="err"><i>41211</i><span>ERROR</span><code>Lock: state not restored, door 2 unlocked</code></li>
+          <li class="err"><i>41212</i><span>ERROR</span><code>Updater: finished with errors</code></li>
+        </ol>
+      </div>
+      <div class="note">
+        <div class="bar"><b>notes/update-flow.md</b>
+          <div class="sw" data-switch="notes" role="group" aria-label="Which notes to read">
+            <button type="button" data-value="build" aria-pressed="true">For 1.4.2-rc4</button>
+            <button type="button" data-value="today" aria-pressed="false">Today</button>
+          </div>
+        </div>
+        <div class="page" data-when-notes="build">
+          <p>After a reboot the updater waits <mark>2 seconds</mark> for the controller, then restores the lock state.</p>
+          <p class="meta">line 14, version 3, revision r9</p>
+        </div>
+        <div class="page" data-when-notes="today" hidden>
+          <p>After a reboot the updater waits <mark class="new">5 seconds</mark> for the controller, then restores the lock state.</p>
+          <p class="meta">line 14, version 5, revision r14</p>
+        </div>
+        <div class="verdict" data-when-notes="build" ><b>dev-pc’s agent</b><p>This build gave up after 2 s. The controller needed 3.1 s, so the restore was skipped at line 41209.</p></div>
+        <div class="verdict off" data-when-notes="today" hidden><b>With today’s notes</b><p>5 s would have been enough. The failure at line 41209 looks impossible.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="control wrap" id="control">
+  <h2>You decide who reads the project, and from where</h2>
+  <div class="ctl-g">
+    <div class="devices" role="group" aria-label="My devices">
+      <div class="bar"><b>My devices</b><span>An Tran</span></div>
+      <ul>
+        <li><b>dev-pc</b><span>used 2 minutes ago</span><em>Revoke</em></li>
+        <li><b>laptop-home</b><span>used yesterday</span><em>Revoke</em></li>
+        <li class="gone"><b>old-desktop</b><span>revoked on 3 December</span></li>
+      </ul>
+    </div>
+    <dl class="facts">
+      <div><dt>Two roles in each project</dt><dd>Owners set the folders and invite people by e-mail. Members read, push and test.</dd></div>
+      <div><dt>Sign-in through the browser</dt><dd>An agent acts with its user’s role. No token to copy, one click to cut a device off.</dd></div>
+      <div><dt>Your own server</dt><dd>Docker and PostgreSQL on a machine you rent or own. Add an S3-compatible bucket if you want one.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="setup" id="setup">
+  <div class="wrap">
+    <h2>Set up a server and two machines</h2>
+    <div class="set-g">
+      <div class="cmd">
+        <h3>On the server</h3>
+        <pre id="cmd-server"><code>git clone https://github.com/khnguyen0211/dev-hub.git
+cd dev-hub
+cp .env.example .env    # set POSTGRES_PASSWORD
+docker compose up -d --build --wait
+docker compose exec server python -m app.cli \
+  create-owner --email you@example.com --name "You"</code></pre>
+        <button class="copy" type="button" data-copy="cmd-server"><span aria-live="polite">Copy server commands</span></button>
+      </div>
+      <div class="cmd">
+        <h3>On each computer</h3>
+        <pre id="cmd-device"><code>claude mcp add --transport http --scope user \
+  dev-hub https://hub.example.com/mcp
+claude mcp login dev-hub</code></pre>
+        <p>Your browser opens. Name the device, press Allow, and the agent can read your projects.</p>
+        <button class="copy" type="button" data-copy="cmd-device"><span aria-live="polite">Copy device commands</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-r">
+      <a href="https://github.com/khnguyen0211/dev-hub">Source on GitHub</a>
+      <a href="../../010-brand-presentation/round-5/auth/login.html">Sign in</a>
+      <p>dev-hub.cloud is by invitation. Claude Code is a product of Anthropic; DevHub is an independent project.</p>
+    </div>
+    <div class="big-word" aria-hidden="true"><i>Dev</i><i>Hub</i></div>
+  </div>
+</footer>
+<script src="assets/base.js"></script>
+</body>
+</html>

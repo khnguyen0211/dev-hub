@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: shared memory for your team and its agents</title>
+<meta name="description" content="DevHub keeps the notes, builds and test runs of a project in one place, for people and their Claude Code agents, on every machine.">
+<meta name="theme-color" content="#0B0D0F">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/d-signal.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/d-signal.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas class="bgc" aria-hidden="true"></canvas>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com">Contact</a>
+</header>
+
+<main id="main">
+<div class="story">
+  <div class="view">
+    <section class="ch c0">
+      <h1>Shared memory for your team and its agents</h1>
+      <p class="lead">DevHub keeps the notes, builds and test runs of a project in one place. People and their Claude Code agents read the same thing, on every machine.</p>
+    </section>
+    <section class="ch c1">
+      <h2>Every machine knows only half</h2>
+      <div class="sides"><p><b class="dev">The dev machine</b> has the code and the reasons behind it.</p><p><b class="test">The test machine</b> has the devices, and the log of what went wrong.</p></div>
+    </section>
+    <section class="ch c2">
+      <h2>DevHub joins the halves</h2>
+      <p class="lead">A test run knows the build it tested. The build knows the notes it was made from. Follow the line in either direction.</p>
+      <span class="tag" data-at="notes">notes</span><span class="tag" data-at="build">build</span><span class="tag hot" data-at="run">failed run</span>
+    </section>
+    <section class="ch c3">
+      <p class="line mono"><span>WARN</span> no answer after 2000 ms, restore skipped</p>
+      <h2>One line explains the failure</h2>
+      <p class="lead">An agent finds it among thousands, and reads it next to the notes that were true for that build.</p>
+    </section>
+    <section class="ch c4">
+      <h2>It lives on your own server</h2>
+      <p class="lead">You choose who reads a project, and from which device. An agent never sees more than the person it works for.</p>
+    </section>
+  </div>
+</div>
+<section class="end" id="contact">
+  <h2>Bring your machines together</h2>
+  <a class="contact big" href="mailto:contact@example.com">Contact</a>
+</section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p><button class="calm-btn" type="button">Pause background motion</button></footer>
+</body>
+</html>

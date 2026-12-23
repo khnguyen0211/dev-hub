@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: a test fails at night, by morning you know why</title>
+<meta name="description" content="One day of a project with DevHub: notes and a build leave the dev machine, a test fails on another one at night, and the cause is known by morning.">
+<meta name="theme-color" content="#0B0D0F">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/e-night-shift.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/e-night-shift.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas class="bgc" aria-hidden="true"></canvas>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com">Contact</a>
+</header>
+
+<main id="main">
+<div class="day">
+  <div class="view">
+    <div class="clock" aria-hidden="true"><span class="dg"></span><span class="dg"></span><span class="co">:</span><span class="dg"></span><span class="dg"></span></div>
+    <div class="relay" aria-hidden="true"><b class="dev">dev machine</b><i></i><svg viewBox="0 0 32 32"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><i></i><b class="test">test machine</b><span class="parcel mono"></span></div>
+    <section class="beat first"><h1>A test fails at night. By morning you know&nbsp;why.</h1><p class="lead">DevHub is the shared memory of a project, for people and their Claude Code agents. This is one day with it.</p></section>
+    <section class="beat"><p class="at mono">09:10</p><h2>The notes are shared</h2><p class="lead">A developer’s agent writes down how the update works and puts it in DevHub.</p><p class="scrap mono"><span>update-flow.md</span>The updater waits <b>2 s</b> for the controller.</p></section>
+    <section class="beat"><p class="at mono">14:05</p><h2>A build goes out</h2><p class="lead">It remembers the notes it was made from. The tester’s agent pulls it onto the test machine.</p><p class="scrap mono"><span>build</span>Made from this morning’s notes.</p></section>
+    <section class="beat"><p class="at mono">21:40</p><h2>The test fails</h2><p class="lead">Nobody from the dev team is there. The devices are, and so is the log.</p><p class="scrap mono bad"><span>service.log</span>No answer after <b>2 s</b>. Restore skipped.</p></section>
+    <section class="beat"><p class="at mono">21:48</p><h2>The log comes back</h2><p class="lead">The tester’s agent sends the run to DevHub, tied to the build it tested.</p><p class="scrap mono"><span>test run</span>Failed. The controller came online after 3.1 s.</p></section>
+    <section class="beat"><p class="at mono">08:20</p><h2>You know why</h2><p class="lead">The developer’s agent has read the log next to the notes of that build.</p><p class="scrap mono good"><span>cause</span>We waited <b>2 s</b>. The controller needed <b>3.1</b>.</p></section>
+    <div class="ruler" aria-hidden="true"><canvas></canvas></div>
+  </div>
+</div>
+
+<section class="keeps" id="keeps">
+  <h2 class="vh2">What DevHub keeps together</h2>
+  <ul>
+    <li><h3 data-word="Notes">Notes</h3><p>How the product works and why it changed, with every earlier version.</p></li>
+    <li><h3 data-word="Builds">Builds</h3><p>What was handed to test, and the notes it was made from.</p></li>
+    <li><h3 data-word="Runs">Runs</h3><p>What happened on the device: the result, the logs, the machine.</p></li>
+  </ul>
+</section>
+
+<section class="own" id="own">
+  <h2>On your server, under your rules</h2>
+  <div><p><b>People and agents share one role.</b> An agent sees what its person may see, and no more.</p><p><b>Every device is known by name.</b> You can cut one off at any moment.</p><p><b>It runs on a server you own.</b> Files, builds and logs are stored there.</p></div>
+</section>
+
+<section class="end" id="contact">
+  <p class="now mono" hidden>It is <b></b> where you are.</p>
+  <h2>What failed last night?</h2>
+  <a class="contact big" href="mailto:contact@example.com">Contact</a>
+</section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p><button class="calm-btn" type="button">Pause background motion</button></footer>
+</body>
+</html>

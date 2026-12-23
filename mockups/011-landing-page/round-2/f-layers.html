@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: every test run, traced to its source</title>
+<meta name="description" content="DevHub is shared memory for a team and its Claude Code agents: notes, builds and test runs of a project, tied to each other.">
+<meta name="theme-color" content="#0B0D0F">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/f-layers.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/f-layers.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas class="bgc" aria-hidden="true"></canvas>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com">Contact</a>
+</header>
+
+<main id="main">
+<div class="stack">
+  <div class="view">
+    <section class="beat"><h1>Every test run, traced to its source</h1><p class="lead">DevHub is shared memory for a team and its Claude Code agents. It keeps notes, builds and test runs tied together.</p></section>
+    <section class="beat"><h2>One project, three layers</h2><p class="lead">What you know, what you shipped to test, and what happened there.</p></section>
+    <section class="beat"><h2 class="dev">Notes</h2><p class="lead">How the product works and why it changed. A new version never erases the old one.</p></section>
+    <section class="beat"><h2>Builds</h2><p class="lead">What was handed to test. Each build remembers the notes it was made from.</p></section>
+    <section class="beat"><h2 class="test">Runs</h2><p class="lead">What happened on the device: the result and the full log, tied to the build.</p></section>
+    <section class="beat"><h2>Pull the thread</h2><p class="lead">Start at a failed run and arrive at the sentence that explains it, even if the notes have changed since.</p></section>
+    <div class="space" aria-hidden="true">
+      <div class="plate runs"><header><b>Runs</b><span>test machine</span></header><ol class="log"><li>update started</li><li>controller restarting</li><li class="hot"><em>WARN</em> no answer after 2 s</li><li>online after 3.1 s</li><li>lock state not restored</li></ol><i class="pin"></i></div>
+      <div class="plate builds"><header><b>Builds</b><span>door-controller</span></header><ol class="rows"><li><b>rc5</b><s></s></li><li class="hot"><b>rc4</b><s></s><i class="pin"></i></li><li><b>rc3</b><s></s></li><li><b>rc2</b><s></s></li></ol></div>
+      <div class="plate notes"><header><b>Notes</b><span>dev machine</span></header><div class="doc"><p>update-flow.md</p><s></s><s></s><p class="hot">The updater waits 2 s for the controller.<i class="pin"></i></p><s></s><s></s></div></div>
+    </div>
+    <canvas class="threads" aria-hidden="true"></canvas>
+  </div>
+</div>
+
+<section class="ask" id="ask">
+  <h2>Ask what happened</h2>
+  <div class="talk mono">
+    <p class="q"><span data-type>Why did last night’s test fail?</span></p>
+    <p class="a">The update waits 2 s for the controller. Last night it needed 3.1 s, so the lock state was never restored.</p>
+    <ul class="from"><li class="dev">notes</li><li>build</li><li class="test">run log</li></ul>
+  </div>
+</section>
+
+<section class="rules" id="rules">
+  <article class="r1"><h3>Your agent gets your role</h3><p>It sees what you may see in a project, and no more.</p><div class="pair" aria-hidden="true"><i></i><i></i></div></article>
+  <article class="r2"><h3>Every device has a name</h3><p>Cut one off the moment it is lost.</p><ul aria-hidden="true"><li>dev-pc</li><li>test-rig-1</li><li class="off">old-laptop</li></ul></article>
+  <article class="r3"><h3>Your server holds it all</h3><p>DevHub runs on a machine you own. Files, builds and logs are stored there.</p><div class="rings" aria-hidden="true"><i></i><i></i><i></i></div></article>
+</section>
+
+<section class="end" id="contact">
+  <h2>See your project in layers</h2>
+  <a class="contact big" href="mailto:contact@example.com">Contact</a>
+</section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p><button class="calm-btn" type="button">Pause background motion</button></footer>
+</body>
+</html>
