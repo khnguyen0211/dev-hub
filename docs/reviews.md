@@ -19,3 +19,5 @@ What a row covers, by its kind:
 | 2026-12-23 | `69ee1f3..f43e1ab` | waived | the agent that wrote it | Fixes of the third pass, each with a test, and the version numbers |
 | 2026-12-23 | `f43e1ab..2fd329e` | change | `reviewer`: G4 and G5 (T27), then release 3 (T35) | No broken path; 9 findings on release 3, 8 fixed, 1 measured |
 | 2026-12-23 | `2fd329e..c0409a7` | waived | the agent that wrote it | Documents, and the fixes of the 9 findings: three tests that failed before; not read again by anybody |
+| 2026-12-23 | `1974d58..a3e007e` | change | `reviewer`, three passes, the last one over the whole range | ADR 0028: 17, then 14, all fixed; ADR 0029: no blocker, 16 |
+| 2026-12-23 | `a3e007e..5be8193` | waived | the agent that wrote it | The fixes of those 16, none a blocker; each with a test, and 87 deliberate errors in the gate are all seen. Not read again by anybody |
