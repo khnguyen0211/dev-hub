@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-24 01:07 (two fixes of the landing page wait for the push).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-24 02:01 (`check.py --changed`, ADR 0033, waits for the push).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -14,10 +14,11 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 **Plan 011** `plans/011-landing-page/` (the landing page at `/`, off by default): Waiting for owner check: live since 2026-12-24 00:35; left are AC-4 (signed in) and AC-5 (one push).
 
 ## Now
-- **Release 0.5.0 is in production** as `7ebbf82` since 2026-12-24 (CI deploy; schema stays 0006): the landing page (`DEVHUB_LANDING=on` on the VPS) and the fixes of OP-9 to OP-11
+- **Release 0.5.0 is in production** (now `947f357`) since 2026-12-24 (CI deploy; schema stays 0006): the landing page (`DEVHUB_LANDING=on` on the VPS) and the fixes of OP-9 to OP-11
   (ADR 0030, 0031, 0032: a used `client_key` repeats only the same call; a pull leaves out files that tools obey; builds and runs are deleted on the web only).
   Smoke test GREEN after the switch.
-- **Waits for the owner's push** (tested, `main` = `develop`): the thank-you has a "Login" link instead of the written address, and a reload of the landing page starts at the opening (plan 011 §9.6, §9.7).
+- **Waits for the owner's push**: `check.py --changed` (ADR 0033): here run the tests that a change can break, GitHub runs all. The push still deploys once (a new test under `server/`), with the same product.
+- Landing page: a "Login" link in the thank-you, and a reload starts at the opening (plan 011 §9.6, §9.7); live and checked in Chrome 2026-12-24.
 - **DevHub brand** (ADR 0024): web and invitation e-mail; **no real mail client yet** (plan 008 T12). Not changed: server error prose, plugin `displayName`, the CLI sign-in page.
 - **Web (owner, 2026-12-21):** the menu and the web fixes are live and checked from 360×640 to 3840×2160, not on a real phone or tablet.
 - Continuous deploy (ADR 0017, 0018): `check` (`check.py --full`, `e2e.py`, shellcheck, actionlint, deploy sandbox test, image build) green on a push
@@ -26,7 +27,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - Backups (ADR 0019): cron 19:30 UTC `scripts/prod/offsite_backup.sh run` → restic 0.19.1 to R2 `devhub-backups/prod` (encrypted, 7/4/6), status via forced
   command `backup-status` → `backup-check.yml` 02:00 UTC. Set up on prod 2026-12-19 (restore drilled).
 - Production: Akamai Linode 4 GB (`sg-sin-2`, Ubuntu 24.04.5, user `devhub`, SSH key only; the agent reaches it with the owner's key), `devhub-fw` + ufw,
-  DNS at PA Việt Nam, Let's Encrypt via Caddy, R2 `devhub/prod/`. Runs **`7ebbf82`, server 0.5.0**.
+  DNS at PA Việt Nam, Let's Encrypt via Caddy, R2 `devhub/prod/`. Runs **`947f357`, server 0.5.0**.
 - Repository: **public** `khnguyen0211/dev-hub`; ruleset on `main` (no force push, no deletion), Actions pinned by SHA. Git flow: `docs/workflow.md` §6 (`python scripts/to_main.py`,
   the owner pushes). `docs/developer-guide/` is not the agent's.
 - **Harness** (ADR 0028, 0029): risky changes are attacked before `main`; `.claude/harness.json` holds what is special here; `scripts/harness_export.py` takes the rest to another project, an existing one too (tried in copies of `video-optimization`, OP-18). Its hooks are off on this PC (`.claude/settings.local.json`). 
@@ -34,7 +35,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-0. Owner: push `develop` and `main`; the deploy runs by itself. Then plan 011: open https://dev-hub.cloud signed in and on a real phone (OP-20), one push from a device; then plan 011 `Done`. Update the plugin to 0.5.0 on every device
+0. Owner: push `develop` and `main`. Plan 011: open https://dev-hub.cloud signed in and on a real phone (OP-20), one push from a device; then plan 011 `Done`. Update the plugin to 0.5.0 on every device
    (older ones still write tools' files). Agent: the export into the real `video-optimization`, once its open changes are committed.
 1. Owner, plan 009: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
@@ -55,5 +56,5 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 - Trim `~/.claude/CLAUDE.md` (`docs/harness.md` §6); change the web password if the one posted in the chat was used.
 - Akamai trial: teardown before about 2027-02-25 (runbook "Teardown"; also remove the CI key and environment).
 ## Recent decisions
-- ADR 0030, 0031, 0032 (2026-12-23): see "Now". Design by the agent, the fixes ordered by the owner.
+- ADR 0033 (2026-12-24): idea and table by the owner, mechanism by the agent. ADR 0030, 0031, 0032 (2026-12-23): see "Now". Design by the agent, the fixes ordered by the owner.
 - ADR 0028, 0029: risky changes are attacked before `main`; the harness is exported by a script. ADR 0024: DevHub with the Baton mark.
