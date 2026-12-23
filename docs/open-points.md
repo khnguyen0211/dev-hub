@@ -8,7 +8,7 @@ Ideas and features do not belong here; they are in the backlog of `docs/roadmap.
 `to_main.py` shows it, and from that day it blocks until it is asked again), `accepted` (the owner knows and lives with it; the reason
 is in the row). A point that is done is deleted; git keeps it, and its number never comes back:
 
-Next number: OP-14
+Next number: OP-17
 
 | # | Since | What | What happens if it stays | Due |
 |---|---|---|---|---|
@@ -25,3 +25,6 @@ Next number: OP-14
 | OP-11 | 2026-12-23 | An owner's device token, so an agent, can delete builds and runs over REST; deleting a project needs the web session. Read. Proposed: the web session for all three | An agent misled by stored text can erase evidence; only a backup brings it back | owner 2027-01-15 |
 | OP-12 | 2026-12-18 | The VPS address stood in earlier versions of `docs/STATE.md` and is in the history of a public repository | Sign-in is by key only, so the risk is limited; make the repository private again, or accept | owner 2027-01-15 |
 | OP-13 | 2026-12-18 | `compose.yaml` puts the database password into `DEVHUB_DATABASE_URL` without encoding it | A password with `@` or `/` stops the server from starting; today only the local `.env` has one | 2027-01-31 |
+| OP-14 | 2026-12-23 | A deploy that changes only `deploy/Caddyfile` leaves the proxy running with the old rules: the file is mounted, `admin off` means no reload, and the proxy image does not change. Read, not run | A security header or route is reported as deployed and is not live | 2027-01-31 |
+| OP-15 | 2026-12-23 | `deploy.yml` has its `concurrency` on the workflow: a run that will be skipped (red `check`) can push a waiting good one out of the queue. Inferred | A checked commit is not deployed until the next green push | 2027-01-31 |
+| OP-16 | 2026-12-23 | The manual restore in `deploy/CLAUDE.md` takes no deploy lock and does not say to stop deploys and backups first. Read | A push during a restore starts the server on half the data | 2027-01-31 |
