@@ -40,6 +40,7 @@ Dark theme: the same names under `[data-theme="dark"]`; the theme follows the sy
 | `Tree` | Files and runs explorers: folders first, keyboard reachable, filter by name |
 | `LineageChip` | files rN → build → run links in a viewer bar |
 | `CodeView` | Numbered text lines; marks ERROR/WARN, gap markers, highlight of a filter term; text only |
+| `LoadMore` | The button under a list that has more rows than are loaded (Runs, Builds, Activity); its count shows `100+` until all are here; an error stands above the button and the rows stay |
 | `Note`, `EmptyState`, `ErrorState`, `Skeleton` | Messages and the loading, empty and error states every list has |
 | `Tooltip`, `HelpPopover`, `Dialog` | Radix primitives with the mockup look |
 | `InspectorPane`, `useInspector` | Details pane of Files, Builds and Runs; its X closes it for the selected item, another item or "View details" opens it again |
@@ -51,6 +52,9 @@ Layout (`components/layout/`): `AppShell` (rail + main; IDE pages fill the viewp
 `Rail` (project picker, pages with counts, roadmap, theme and language, the signed-in owner; one width on every
 page; the brand and picker at the top and the foot are fixed and only the menu scrolls; collapsible to icons (`dh-rail-collapsed`); signing out asks first, `SignOutDialog`), `TopBar` (breadcrumbs
 and page actions; the menu button on narrow screens).
+
+Long names (`styles/long-names.css`): a name gives way, a control never does. A name in a bar, a tree or a tag ends in "…" with the whole
+name on hover; a name in a heading, a table of files or the details pane wraps. The bar over a viewer takes a second line when it must.
 
 Responsive (`styles/shell.css`): under 760 px the rail is a drawer (button in the top bar, scrim, Escape and a page
 change close it); under 900 px the three IDE panes stack and the dashboard is one column. Scroll bars are thin

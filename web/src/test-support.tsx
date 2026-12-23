@@ -24,8 +24,8 @@ globalThis.Request = class extends Request {
   }
 };
 
-/** `answers` maps "METHOD /path" to an answer, or to a function of the call for one that changes. */
-export function fakeApi(answers: Record<string, Answer | (() => Answer)>): Call[] {
+/** `answers` maps "METHOD /path" to an answer, or to a function of the asked URL for one that changes or has pages. */
+export function fakeApi(answers: Record<string, Answer | ((url: URL) => Answer)>): Call[] {
   const calls: Call[] = [];
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
   respond = async (request) => {
@@ -33,7 +33,7 @@ export function fakeApi(answers: Record<string, Answer | (() => Answer)>): Call[
     const text = await request.text();
     calls.push({ request: key, body: text ? JSON.parse(text) : undefined });
     const found = answers[key] ?? refusal(404, "not_found", `No answer for ${key}`);
-    const { status = 200, body } = typeof found === "function" ? found() : found;
+    const { status = 200, body } = typeof found === "function" ? found(new URL(request.url)) : found;
     return new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   };
   return calls;

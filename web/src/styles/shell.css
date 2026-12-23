@@ -108,15 +108,9 @@
 @media (max-width: 760px) {
   .crumbs > span:not(:last-child), .crumbs .sep { display: none; } /* the page name only; the project is in the drawer */
   .gsearch { flex: 1 1 0; min-width: 0; max-width: none; }
-  .vbar { flex-wrap: wrap; height: auto; min-height: 38px; padding-top: 4px; padding-bottom: 4px; }
 }
 
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
-@media (max-width: 760px) {
-  .chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chain > div { border-bottom: 1px solid var(--line); }
-  .chain > div:not(:last-child)::after { display: none; }
-}
 
 /* ---- One header and one content inset on every page (Activity, Projects, Invitations, Devices, Roadmap used 52 px and
    28 px while the IDE pages and Overview used 44 px and 16 px; owner review 2026-12-20) ---- */

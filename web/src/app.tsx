@@ -11,7 +11,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 15_000,
-      refetchOnWindowFocus: true, // the web refreshes on focus and every 30 s (requirements §6)
+      refetchOnWindowFocus: true, // the 30 s refresh is Activity's own, while one page of it is loaded (use-builds-runs.ts)
       retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
     },
   },

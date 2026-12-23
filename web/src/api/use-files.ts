@@ -2,16 +2,33 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../lib/api";
 import { keys } from "./keys";
-import type { Lines } from "./types";
+import type { FileEntry, Lines, Revision, Tree } from "./types";
+
+/** The whole tree and every revision are loaded, up to these limits; `truncated` says that one was reached (plan 009 D5.9). */
+const TREE_PAGE = 1000;
+export const MAX_TREE_PAGES = 20;
+const REVISIONS_PAGE = 200;
+export const MAX_REVISION_PAGES = 5;
 
 export function useTree(project: string, revision?: number) {
   return useQuery({
     queryKey: keys.tree(project, revision),
     enabled: Boolean(project), // no request before the project name is known
-    queryFn: async () =>
-      unwrap(await api.GET("/api/v1/projects/{project}/tree", {
-        params: { path: { project }, query: { revision, limit: 1000 } },
-      })),
+    queryFn: async ({ signal }) => {
+      const files: FileEntry[] = [];
+      let at = revision;
+      let cursor: string | undefined;
+      for (let page = 0; page < MAX_TREE_PAGES; page += 1) {
+        const part: Tree = unwrap(await api.GET("/api/v1/projects/{project}/tree", {
+          params: { path: { project }, query: { revision: at, limit: TREE_PAGE, cursor } }, signal,
+        }));
+        files.push(...part.files);
+        at = part.revision; // a push between two pages must not mix two revisions
+        cursor = part.next_cursor ?? undefined;
+        if (!cursor) break;
+      }
+      return { revision: at ?? 0, files, truncated: cursor !== undefined };
+    },
     placeholderData: keepPreviousData,
   });
 }
@@ -20,8 +37,18 @@ export function useRevisions(project: string) {
   return useQuery({
     queryKey: keys.revisions(project),
     enabled: Boolean(project), // no request before the project name is known
-    queryFn: async () =>
-      unwrap(await api.GET("/api/v1/projects/{project}/revisions", { params: { path: { project }, query: { limit: 50 } } })),
+    queryFn: async ({ signal }) => {
+      const revisions: Revision[] = [];
+      let full = true;
+      for (let page = 0; full && page < MAX_REVISION_PAGES; page += 1) {
+        const part: Revision[] = unwrap(await api.GET("/api/v1/projects/{project}/revisions", {
+          params: { path: { project }, query: { limit: REVISIONS_PAGE, before: revisions.at(-1)?.number } }, signal,
+        }));
+        revisions.push(...part);
+        full = part.length === REVISIONS_PAGE && part.at(-1)!.number > 1;
+      }
+      return { revisions, truncated: full };
+    },
   });
 }
 

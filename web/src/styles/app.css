@@ -21,6 +21,9 @@
 .empty .copy code { align-content: center; color: var(--ink-2); overflow-wrap: anywhere; white-space: normal; }
 .empty .copy .btn { height: auto; width: 40px; }
 .tree .tree { padding: 0; }
+/* The button under a list with more rows than are loaded (components/ui/LoadMore.tsx) */
+.load-more { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 12px; }
+.load-more > .note { align-self: stretch; }
 .flt > .with-icon, .flt > .input { flex: 1; }
 .shelf-h .sel { margin-left: auto; height: 22px; font: 500 11.5px var(--mono); }
 .vrow.cur b { justify-self: start; }

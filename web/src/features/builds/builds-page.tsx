@@ -17,6 +17,7 @@ import { CopyField } from "../../components/ui/CopyField";
 import type { MenuEntry } from "../../components/ui/ContextMenu";
 import { InspectorPane, useInspector } from "../../components/ui/InspectorPane";
 import { KeyValue } from "../../components/ui/KeyValue";
+import { LoadMore } from "../../components/ui/LoadMore";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { Tree } from "../../components/ui/Tree";
@@ -78,21 +79,22 @@ export function BuildsPage() {
           </div>
           <div className="scroll">
             <div className="shelf">
-              <ProjectTreeHeader project={project} side="dev" what={`${t("Builds", "Build")} · ${builds.data?.length ?? 0}`}
-                meta={builds.data?.length ? formatSize(total) : undefined}>
+              <ProjectTreeHeader project={project} side="dev" what={`${t("Builds", "Build")} · ${builds.data?.length ?? 0}${builds.more.hasMore ? "+" : ""}`}
+                meta={builds.data?.length ? `${formatSize(total)}${builds.more.hasMore ? "+" : ""}` : undefined}>
                 <HelpPopover title={t("What a build is", "Build là gì")}>{t(
                   "The files one publish sends: one file, several files or a zip, of any type. Never folders. They never change; archives are never unpacked.",
                   "Các file của một lần publish: một file, nhiều file hoặc một zip, mọi loại. Không nhận folder. Không bao giờ bị sửa; file nén không bao giờ được giải nén.")}</HelpPopover>
               </ProjectTreeHeader>
               {builds.isPending ? <Skeleton lines={6} />
-                : builds.isError ? <ErrorState error={builds.error} onRetry={() => builds.refetch()} />
-                : builds.data.length === 0 ? (
+                : builds.failed ? <ErrorState error={builds.error} onRetry={() => builds.refetch()} />
+                : builds.data?.length === 0 ? (
                   <p className="small muted" style={{ padding: "18px 14px" }}>{t("No builds yet", "Chưa có build")}</p>
                 ) : (
                   <Tree label={t("Builds", "Build")} nodes={nodes} filter={filter} selectFolders onSelect={onSelect} menu={menu}
                     selected={selected ? `b:${selected}${file ? `/${file.name}` : ""}` : undefined} />
                 )}
             </div>
+            <LoadMore {...builds.more} label={t("Load older builds", "Tải build cũ hơn")} />
             {builds.data && builds.data.length > 0 && (
               <p className="xs muted" style={{ padding: "10px 12px" }}>{t("Each publish is one build (one folder). A build takes files, never folders.",
                 "Mỗi lần publish là một build (một folder). Build nhận file, không nhận folder.")}</p>
@@ -146,13 +148,16 @@ export function BuildsPage() {
                 {(detail.data?.runs ?? []).length === 0 ? <p className="small muted">{t("No run yet.", "Chưa có run.")}</p>
                   : detail.data?.runs.map((r) => (
                     <button key={r.number} type="button" className="mono small row"
-                      style={{ background: "none", border: 0, padding: "3px 0", cursor: "pointer", color: "inherit", width: "100%", whiteSpace: "nowrap", justifyContent: "flex-start" }}
+                      style={{ background: "none", border: 0, padding: "3px 0", cursor: "pointer", color: "inherit", width: "100%", whiteSpace: "nowrap", flexWrap: "nowrap", justifyContent: "flex-start" }}
                       onClick={() => navigate(`/p/${project}/runs?run=${r.number}`)}>
-                      <span className="muted">{shortDate(r.created_at, lang)}</span><span>{r.name}</span>·
+                      <span className="muted">{shortDate(r.created_at, lang)}</span><span className="ellip" title={r.name}>{r.name}</span>·
                       <span style={{ color: r.error_count > 0 ? "var(--fail)" : undefined }}>
                         {r.errors_counted ? countOf(r.error_count, t("error", "lỗi"), t("errors", "lỗi")) : "–"}</span>
                     </button>
                   ))}
+                {detail.data && build.run_count > detail.data.runs.length && (
+                  <p className="xs muted">{t(`${detail.data.runs.length} newest of ${build.run_count}`, `${detail.data.runs.length} run mới nhất trong ${build.run_count}`)}</p>
+                )}
               </div>
               <div className="isec">
                 <div className="lbl">{t("For an agent", "Cho agent")}</div>

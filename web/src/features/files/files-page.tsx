@@ -10,6 +10,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { HelpPopover } from "../../components/ui/HelpPopover";
 import { InspectorPane, useInspector } from "../../components/ui/InspectorPane";
 import { Input } from "../../components/ui/Input";
+import { Note } from "../../components/ui/Note";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { ProjectTreeHeader } from "../../components/ui/ProjectTreeHeader";
 import { Tree } from "../../components/ui/Tree";
@@ -50,7 +51,7 @@ export function FilesPage() {
   const folder = file ? folders.data?.find((f) => f.path === folderOf(file.path)) : undefined;
   // A lock on every folder when pushes may not create folders; "new · rN" on folders the newest push created.
   const locked = settings.data?.push_creates_folders === false;
-  const newest = revisions.data?.reduce((n, r) => Math.max(n, r.number), 0);
+  const newest = revisions.data?.revisions.reduce((n, r) => Math.max(n, r.number), 0);
   const nodes = useMemo(() => treeFromPaths(folders.data ?? [],
     files.map((f) => ({ path: f.path, size: formatSize(f.size), kind: f.kind })),
     { locked, newestRevision: newest, newText: (r) => t(`new · r${r}`, `mới · r${r}`) }), [folders.data, files, locked, newest, t]);
@@ -91,7 +92,8 @@ export function FilesPage() {
             <select className="sel" aria-label={t("Revision", "Revision")} value={revision ?? ""}
               onChange={(e) => update({ revision: e.target.value || undefined, version: undefined })}>
               <option value="">{tree.data && !revision ? `r${tree.data.revision}` : t("newest", "mới nhất")}</option>
-              {(revisions.data ?? []).map((r) => <option key={r.number} value={r.number}>r{r.number} · {r.author}</option>)}
+              {(revisions.data?.revisions ?? []).map((r) => <option key={r.number} value={r.number}>r{r.number} · {r.author}</option>)}
+              {revisions.data?.truncated && <option disabled>{t("older revisions: open them from a build", "revision cũ hơn: mở từ một build")}</option>}
             </select>
             <HelpPopover title={t("Revisions", "Revision")}>{t(
               "Every accepted push makes one revision. Pick an older one to see the files as they were then.",
@@ -105,6 +107,9 @@ export function FilesPage() {
                 : <Tree label={t("Project files", "Tệp dự án")} nodes={nodes} selected={path} filter={filter}
                     onSelect={(p, node) => { if (node.kind === "file") update({ path: p, version: undefined }); }}
                     menu={actions.menu} onMove={actions.onMove} />}
+            {tree.data?.truncated && <Note>{t(
+              "Only the first 20,000 files are shown. Use the search to find others.",
+              "Chỉ hiện 20.000 tệp đầu tiên. Dùng ô tìm kiếm để tìm tệp khác.")}</Note>}
           </div>
         </section>
         <section className="viewer" aria-label={t("Viewer", "Xem tệp")}>

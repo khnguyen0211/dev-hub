@@ -1,0 +1,78 @@
+/* What a long name or a narrow window does to each shared piece (plan 009 I20). One idea: a name gives way (it wraps, or ends in
+   "…" with the whole name on hover), a control never does. Checked at four widths by e2e/ui/ui-layout.spec.ts. */
+
+/* The bar over a viewer takes a second line when its items do not fit, at any width: the pane is narrow on a wide screen too. */
+.vbar { flex-wrap: wrap; height: auto; min-height: 38px; padding-top: 4px; padding-bottom: 4px; row-gap: 4px; }
+.vbar > * { max-width: 100%; }
+/* The path asks for 100 px and grows to its text, so it is cut before a button has to move to the second line. */
+.vbar > .path { flex: 100 1 100px; min-width: 0; max-width: max-content; }
+.vbar > b.mono { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* User @ device: the initials and the "@" stay, both names are cut. */
+.who, .m { max-width: 100%; min-width: 0; }
+.who > b { overflow: hidden; text-overflow: ellipsis; min-width: 3ch; }
+.who > .m { flex: 0 1 auto; min-width: 5ch; }
+.who > .at { flex: none; }
+.vbar > .who { flex: 0 1 auto; }
+
+/* files → build → run: only a long value is cut. */
+.lineage { max-width: 100%; min-width: 0; }
+.lineage > * { flex: none; }
+.lineage > .cut { flex: 0 1 auto; min-width: 0; }
+.lineage .k { flex: none; }
+
+.tree .grp > .icon { flex: none; }
+/* A row of a tree: the name and the device share the space, the size keeps its own. */
+.tree li > .f > .ellip { flex: 0 1 auto; }
+.tree li > .f > .m { flex: 0 1 auto; min-width: 5ch; max-width: 50%; }
+.tree li > .f > .icon, .tree li > .f > .sz, .tree li > .f > .tag, .tree li > .f > .vb { flex: none; }
+
+/* Deep folders: from the seventh level on a step is small, so a narrow pane still shows names. */
+.tree li > .f { padding-left: calc(14px + min(var(--d, 0), 6) * 14px + max(var(--d, 0) - 6, 0) * 4px); }
+
+/* The page name in the header stays; the search field gives way first, then a long project name. */
+.top > .crumbs { flex: none; max-width: 60%; }
+.top > .gsearch { min-width: 120px; }
+.crumbs > span:last-child, .crumbs .sep { flex: none; }
+.crumbs > span > span:not(.sep) { overflow: hidden; text-overflow: ellipsis; }
+
+/* A filter with more choices than the width holds goes on in a second line. */
+.seg { flex-wrap: wrap; max-width: 100%; }
+
+.sbar > span { flex: none; }
+/* The status bar: the project keeps 40 characters, the build gives way; on a narrow screen the bar scrolls (shell.css). */
+.sbar > .cut { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 901px) { .sbar > .cut ~ .cut { flex: 0 1 auto; min-width: 0; max-width: none; } }
+
+/* Details pane: labels take at most half, chips wrap. */
+.inspector .kv { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+.inspector .chip { height: auto; min-height: 22px; max-width: 100%; white-space: normal; }
+
+.inspector .link { text-align: left; }
+
+/* Text pages: a word longer than the line breaks. */
+.doc, .bview, .page-in, .page-head, .chk, .arch, .inv { overflow-wrap: break-word; }
+.bview > *, .page-head > *, .arch-h > * { min-width: 0; }
+.arch-h b, .bview h1, .page-head h1, .page-head .sub, .inv h2, .chk > span { overflow-wrap: anywhere; }
+.arch-h .btn { flex: none; }
+.chk { grid-template-columns: 18px minmax(0, 1fr) auto; }
+
+/* The files of a build: the name wraps, the other columns keep one line. A narrow pane leaves the SHA-256 to the
+   details of the file, so that the download stays in sight. */
+.tbl td.name { min-width: 130px; white-space: normal; padding-top: 6px; padding-bottom: 6px; }
+.tbl td.name .link { text-align: left; overflow-wrap: anywhere; }
+
+/* Four cells side by side need about 560 px; the pane has less than that on a laptop with the details open. */
+.bview { container-type: inline-size; }
+@container (max-width: 560px) {
+  .tbl .sha { display: none; }
+  .chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chain > div:nth-child(2) { border-right: 0; }
+  .chain > div:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
+  .chain > div:not(:last-child)::after { display: none; }
+}
+
+@media (max-width: 760px) {
+  .inv { grid-template-columns: 44px minmax(0, 1fr); }
+  .inv > .acts, .inv > .btn { grid-column: 1 / -1; justify-self: end; }
+}

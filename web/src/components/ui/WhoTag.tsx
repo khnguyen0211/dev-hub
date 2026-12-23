@@ -5,7 +5,7 @@ import { initials } from "../../lib/format";
 export type DeviceTone = "dev" | "test";
 
 export function DeviceTag({ name, tone, off }: { name: string; tone?: DeviceTone; off?: boolean }) {
-  return <span className={["m", tone, off && "off"].filter(Boolean).join(" ")}>{name}</span>;
+  return <span className={["m", tone, off && "off"].filter(Boolean).join(" ")} title={name}><span className="ellip">{name}</span></span>;
 }
 
 export function splitWho(label: string): { user: string; device?: string } {
@@ -16,7 +16,7 @@ export function splitWho(label: string): { user: string; device?: string } {
 export function WhoTag({ who, tone }: { who: string; tone?: DeviceTone }) {
   const { user, device } = splitWho(who);
   return (
-    <span className="who">
+    <span className="who" title={who}>
       <span className="av" aria-hidden="true">{initials(user)}</span><b>{user}</b>
       {device && <><span className="at">@</span><DeviceTag name={device} tone={tone} /></>}
     </span>

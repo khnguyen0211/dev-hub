@@ -71,7 +71,7 @@ export function Tree({ nodes, selected, onSelect, selectFolders = false, startCl
       if (node.kind === "group") {
         return (
           <li key={node.id} role="none">
-            <div className="grp b">{node.icon && <Icon name={node.icon} small />}{node.label}</div>
+            <div className="grp b">{node.icon && <Icon name={node.icon} small />}<span className="ellip" title={node.label}>{node.label}</span></div>
             <ul className="tree" role="group" aria-label={node.label}>{render(node.children, depth)}</ul>
           </li>
         );
@@ -115,7 +115,7 @@ export function Tree({ nodes, selected, onSelect, selectFolders = false, startCl
             {node.strong ? <b className="ellip">{node.label}</b> : <span className="ellip">{node.label}</span>}
             {node.pinned && <span className="pin" aria-label="pinned">●</span>}
             {node.badge && <span className="tag">{node.badge}</span>}
-            {node.who && <span className="m test" style={{ fontSize: 11 }}>{node.who}</span>}
+            {node.who && <span className="m test" style={{ fontSize: 11 }}><span className="ellip">{node.who}</span></span>}
             {node.marker === "lock" && <span className="lk"><Icon name="lock" small /></span>}
             {node.marker === "new" && <span className="vb">{node.markerText}</span>}
             <span className="sz" style={node.tone ? { color: `var(--${node.tone})` } : undefined}>{node.size}</span>

@@ -1,16 +1,54 @@
 // Builds (list, detail, pin) and runs (list with filters, detail, log slices), plus the activity feed.
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap } from "../lib/api";
+// The three lists are loaded page by page (plan 009 D5.9): `data` is every loaded row, `more` is what `LoadMore` needs.
+import {
+  keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData,
+} from "@tanstack/react-query";
+import { api, ApiError, unwrap } from "../lib/api";
 import { keys } from "./keys";
-import type { BuildFileLines } from "./types";
+import type { ActivityPage, Build, BuildFileLines, RunPage } from "./types";
+
+const BUILDS_PAGE = 100;
+const RUNS_PAGE = 100;
+const ACTIVITY_PAGE = 200;
+
+// Outside the hooks: a new function on each render would flatten the pages again each time.
+const allBuilds = (data: InfiniteData<Build[]>) => data.pages.flat();
+const allRuns = (data: InfiniteData<RunPage>) => data.pages.flatMap((page) => page.runs);
+const allEntries = (data: InfiniteData<ActivityPage>) => data.pages.flatMap((page) => page.entries);
+
+type Pages = {
+  hasNextPage: boolean; isFetchingNextPage: boolean; isPlaceholderData: boolean; isFetchNextPageError: boolean;
+  isError: boolean; error: Error | null; fetchNextPage: () => unknown; refetch: () => Promise<unknown>;
+};
+
+/** `failed`: the list itself could not be read. A later page that fails is not that: the loaded rows stay on screen. */
+const paged = (query: Pages) => ({
+  failed: query.isError && !query.isFetchNextPageError,
+  more: {
+    hasMore: query.hasNextPage,
+    // While another filter's rows are still shown, the next page would be the next one of the old filter.
+    pending: query.isFetchingNextPage || query.isPlaceholderData,
+    error: query.isFetchNextPageError ? query.error : null,
+    // The row the next page starts from may have been deleted since (404): read the loaded pages again first.
+    onLoad: () => void (query.isFetchNextPageError && query.error instanceof ApiError && query.error.status === 404
+      ? query.refetch().then(() => query.fetchNextPage()) : query.fetchNextPage()),
+  },
+});
 
 export function useBuilds(project: string) {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: keys.builds(project),
     enabled: Boolean(project), // no request before the project name is known
-    queryFn: async () =>
-      unwrap(await api.GET("/api/v1/projects/{project}/builds", { params: { path: { project }, query: { limit: 100 } } })),
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(await api.GET("/api/v1/projects/{project}/builds", {
+        params: { path: { project }, query: { limit: BUILDS_PAGE, before: pageParam } },
+      })),
+    // The answer is a plain list: a full page may have a next one, which may be empty.
+    getNextPageParam: (last) => (last.length === BUILDS_PAGE ? last.at(-1)?.version : undefined),
+    select: allBuilds,
   });
+  return { ...query, ...paged(query) };
 }
 
 export function useBuild(project: string, version: string | undefined) {
@@ -81,15 +119,19 @@ export function useBuildFileLines(project: string, version: string | undefined, 
 export type RunFilters = { build?: string; has_errors?: boolean; not_pulled?: boolean };
 
 export function useRuns(project: string, filters: RunFilters) {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: keys.runs(project, filters),
     enabled: Boolean(project), // no request before the project name is known
-    queryFn: async () =>
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
       unwrap(await api.GET("/api/v1/projects/{project}/runs", {
-        params: { path: { project }, query: { ...filters, limit: 100 } },
+        params: { path: { project }, query: { ...filters, limit: RUNS_PAGE, cursor: pageParam } },
       })),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    select: allRuns,
     placeholderData: keepPreviousData,
   });
+  return { ...query, ...paged(query) };
 }
 
 export function useRun(project: string, number: number | undefined) {
@@ -118,14 +160,19 @@ export function useLogSlice(project: string, number: number | undefined, file: s
 export type ActivityFilters = { who?: string; kind?: string; refused?: boolean };
 
 export function useActivity(project: string, filters: ActivityFilters) {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: keys.activity(project, filters),
     enabled: Boolean(project), // no request before the project name is known
-    queryFn: async () =>
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
       unwrap(await api.GET("/api/v1/projects/{project}/activity", {
-        params: { path: { project }, query: { ...filters, limit: 200 } },
+        params: { path: { project }, query: { ...filters, limit: ACTIVITY_PAGE, cursor: pageParam } },
       })),
-    refetchInterval: 30_000,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    select: allEntries,
+    // A refresh loads every loaded page again: only the newest page alone is worth that every 30 s.
+    refetchInterval: (q) => ((q.state.data?.pages.length ?? 1) > 1 ? false : 30_000),
     placeholderData: keepPreviousData,
   });
+  return { ...query, ...paged(query) };
 }

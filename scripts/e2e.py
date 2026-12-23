@@ -1,7 +1,7 @@
 """End-to-end run: plan 001 S1–S10 and S12 as two users with one device each (devhub CLI and MCP, both signed in
-through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 009 S20, S21, S23 and S24 (`scenarios_plan009.py`), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
+through the browser flow, plan 003 AC-5), plan 005 S17–S18 (folders from a push, files of builds and runs), plan 009 S20 to S24 (`scenarios_plan009.py`), plan 003 S13–S15 (invitations, join, revoke), S16 (the database stopped
 and started again: 503 with Retry-After, then the same refresh token works; not with `--url`), then the browser walks
-(Playwright: S11 review and S13 users, light and dark) and the UI layout check; `--no-browser` skips both.
+(Playwright: S11 review, S13 users and S22 many pages, light and dark) and the UI layout check; `--no-browser` skips both.
 
   python scripts/e2e.py                 bring up the Docker stack (compose.yaml), run, leave it running
   python scripts/e2e.py --down          same, then remove the stack and its volumes
@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from e2e_support.clients import ROOT, StepFailed  # noqa: E402
 from e2e_support.mail_stub import MailStub, mail_env  # noqa: E402
+from e2e_support.paging_data import s22_a_project_with_many_pages  # noqa: E402
 from e2e_support.scenarios_mail import s19_invitation_mail  # noqa: E402
 from checks.console import use_utf8_console  # noqa: E402
 from e2e_support.scenarios import SCENARIOS, World  # noqa: E402
@@ -76,7 +77,7 @@ def wait_ready(base: str, seconds: int = 120) -> None:
 
 
 def browser_walk(base: str, password: str, mail: bool) -> int:
-    """S11 and S13: Playwright signs in as An and walks every page on the data the scenarios left."""
+    """S11, S13 and S22: Playwright signs in as An and walks every page on the data the scenarios left."""
     web = ROOT / "web"
     npm = shutil.which("npm")
     if npm is None or not (web / "node_modules").is_dir():
@@ -87,8 +88,8 @@ def browser_walk(base: str, password: str, mail: bool) -> int:
     started = time.monotonic()
     done = subprocess.run([npm, "run", "-s", "e2e"], cwd=web, env=env)
     ok = done.returncode == 0
-    print(f"{'PASS' if ok else 'FAIL'}  S11 review and S13 users in the web, light and dark  ({time.monotonic() - started:.1f}s)"
-          + ("  screenshots: test-output/s11/, test-output/s13/" if ok else ""))
+    print(f"{'PASS' if ok else 'FAIL'}  S11 review, S13 users and S22 many pages in the web, light and dark  ({time.monotonic() - started:.1f}s)"
+          + ("  screenshots: test-output/s11/, s13/, s22/" if ok else ""))
     return 0 if ok else 1
 
 
@@ -143,6 +144,8 @@ def main() -> int:
         world = World(base, Path(work), ADMIN_EMAIL, password)
         world.commit = None if args.url else commit  # a server started elsewhere answers its own commit
         steps = list(SCENARIOS + RECORD_SCENARIOS + PLAN009_SCENARIOS + USER_SCENARIOS)
+        # After S13, which looks at every project An and Binh have.
+        steps.append(("S22 a project with many pages", s22_a_project_with_many_pages))
         if args.url:
             print("SKIP  S16 database down and S19 invitation e-mail (need the stack this script starts)")
         else:  # stop and start the e2e stack's own database container

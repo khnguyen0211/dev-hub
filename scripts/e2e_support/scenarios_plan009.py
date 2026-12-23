@@ -1,8 +1,8 @@
 """Plan 009 scenarios: S21 the CLI is safe to repeat, S23 an agent finds a run over MCP, S20 records keep their identity,
-S24 folder descriptions.
+S24 folder descriptions. S22 is in `paging_data.py`.
 
-They run after S18 on the same world: An (owner) on `dev-pc`, Binh (member) on `test-rig-1`, `sample-project`. S20 comes
-last: S11 looks for the folder that the newest revision created.
+They run after S18 on the same world: An (owner) on `dev-pc`, Binh (member) on `test-rig-1`, `sample-project`. S20 is
+the last one that pushes files there: S11 looks for the folder that the newest revision created.
 """
 
 from __future__ import annotations
@@ -65,8 +65,7 @@ def s21_the_cli_is_safe_to_repeat(w: World) -> None:
 
 
 def s23_find_a_run_over_mcp(w: World) -> None:
-    for name in ("search-one", "search-two"):
-        _push_run(w, name)
+    pushed = [_push_run(w, name) for name in ("search-one", "search-two")]
     mcp = w.mcp(DEV)
     brief = mcp.call("list_runs", project=PROJECT, detail="brief", limit=50)["runs"]
     expect(all(r["files"] == [] and r["details"] is None for r in brief), f"brief holds no files {brief[0]}")
@@ -88,6 +87,8 @@ def s23_find_a_run_over_mcp(w: World) -> None:
     expect(again == before, f"the same build by its version {again}")
     both = mcp.call("list_builds", project=PROJECT, version="1.4.9", before="1.4.9")
     has_fix(both.get("error", ""), "version and before together")
+    for number in pushed:  # S11 looks for an older run among the five newest
+        w.an.ok("DELETE", f"{P}/runs/{number}")
 
 
 def s20_records_keep_their_identity(w: World) -> None:

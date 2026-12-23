@@ -11,6 +11,9 @@ const LEFT = 110;
 
 type Placed<T> = { item: T; x: number };
 
+/** A name under a run may have 200 characters; the whole one is in the run's own tooltip. */
+const shortName = (name: string) => (name.length > 28 ? `${name.slice(0, 27)}…` : name);
+
 /** Items keep their time order but never overlap: x is the larger of the time position and previous x + gap. */
 function place<T extends { created_at: string }>(items: T[], gap: number, min: number, span: number): Placed<T>[] {
   let last = -Infinity;
@@ -42,6 +45,9 @@ export function LineageChart({ project, lineage }: { project: string; lineage: O
   });
   const lastRun = runs[runs.length - 1];
   const failedRun = [...runs].reverse().find((r) => r.item.status === "fail");
+  // Two names side by side need about 7 px per character; with less room only the failed run is named.
+  const namesFit = !failedRun || !lastRun
+    || Math.abs(lastRun.x - failedRun.x) > 3.5 * (shortName(lastRun.item.name).length + shortName(failedRun.item.name).length) + 8;
   const newestRev = revs[revs.length - 1]?.item.number;
   const newestBuild = builds[builds.length - 1]?.item.version;
   // Day ticks: one per local midnight in range (at most 14, else every other day and so on).
@@ -114,10 +120,10 @@ export function LineageChart({ project, lineage }: { project: string; lineage: O
           );
         })}
         {failedRun && (
-          <text x={failedRun.x} y={LANES.runs + 28} textAnchor="middle" style={{ fill: "var(--fail)" }}>{failedRun.item.name}</text>
+          <text x={failedRun.x} y={LANES.runs + 28} textAnchor="middle" style={{ fill: "var(--fail)" }}>{shortName(failedRun.item.name)}</text>
         )}
-        {lastRun && lastRun !== failedRun && (
-          <text x={lastRun.x} y={LANES.runs + 28} textAnchor="middle" fill="var(--muted)">{lastRun.item.name}</text>
+        {lastRun && lastRun !== failedRun && namesFit && (
+          <text x={lastRun.x} y={LANES.runs + 28} textAnchor="middle" fill="var(--muted)">{shortName(lastRun.item.name)}</text>
         )}
       </svg>
     </div>

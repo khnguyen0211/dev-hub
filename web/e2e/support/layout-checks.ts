@@ -82,6 +82,7 @@ export function layoutProblems(page: Page): Promise<LayoutProblem[]> {
     const raw = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date/.exec(document.body.innerText);
     if (raw) say("raw-value", document.body, `the page shows "${raw[0]}"`);
 
+    const rest = [root, ...elements].map((el) => [el, el.scrollLeft, el.scrollTop] as const);
     for (const el of document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea")) {
       const style = styleOf(el);
       if (el.closest("[aria-hidden=true], .sr-only, [inert]") || style.visibility === "hidden" || el.getClientRects().length === 0) continue;
@@ -100,6 +101,8 @@ export function layoutProblems(page: Page): Promise<LayoutProblem[]> {
         say("covered", el, `"${(el.getAttribute("aria-label") ?? el.innerText).slice(0, 40)}" is under ${top ? name(top) : "nothing: it lies outside the window"}`);
       }
     }
+    // The next width is checked on a page at rest too: what was scrolled to reach a control goes back.
+    for (const [el, left, top] of rest) el.scrollTo({ left, top, behavior: "instant" });
     return found;
     // The type is repeated for the code that runs in the page.
     type Rule = "page-overflow" | "outside" | "cut-text" | "clipped" | "overlap" | "covered" | "no-size" | "raw-value";

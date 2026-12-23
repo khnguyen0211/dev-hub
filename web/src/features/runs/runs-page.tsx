@@ -36,7 +36,7 @@ export function RunsPage() {
   const runs = useRuns(project, filters);
   const builds = useBuilds(project).data ?? [];
   const canDelete = (useProject(project).data?.permissions ?? []).includes("delete_records");
-  const number = params.get("run") ? Number(params.get("run")) : runs.data?.runs[0]?.number;
+  const number = params.get("run") ? Number(params.get("run")) : runs.data?.[0]?.number;
   const detail = useRun(project, number);
   const run = detail.data;
   const activeName = params.get("file") ?? undefined;
@@ -63,16 +63,16 @@ export function RunsPage() {
       <TopBar crumbs={[project, "Runs"]} />
       <div className={inspector.open ? "ide" : "ide no-inspector"}>
         <section className="explorer" aria-label="Runs">
-          <RunsExplorer project={project} runs={runs.data?.runs ?? []} builds={builds} show={show} onShow={setShow} menu={menu}
+          <RunsExplorer project={project} runs={runs.data ?? []} more={runs.more} builds={builds} show={show} onShow={setShow} menu={menu}
             selected={number === undefined ? undefined : activeName && file ? `r:${number}/${file.name}` : `r:${number}`}
             onSelect={(n, name) => { if (name) openFile(n, name); else select(n); }}
             placeholder={runs.isPending ? <Skeleton lines={6} />
-              : runs.isError ? <ErrorState error={runs.error} onRetry={() => runs.refetch()} />
-              : runs.data.runs.length === 0 ? <p className="small muted" style={{ padding: "18px 14px" }}>{t("No runs", "Không có run")}</p>
+              : runs.failed ? <ErrorState error={runs.error} onRetry={() => runs.refetch()} />
+              : runs.data?.length === 0 ? <p className="small muted" style={{ padding: "18px 14px" }}>{t("No runs", "Không có run")}</p>
               : undefined} />
         </section>
         <section className="viewer" aria-label={t("Run", "Run")}>
-          {number === undefined ? (runs.data?.runs.length === 0 && (show === "all" ? (
+          {number === undefined ? (runs.data?.length === 0 && (show === "all" ? (
               <EmptyState icon="terminal" title={t("No runs yet", "Chưa có run")}>
                 <p>{t("A run appears here once the test machine pushes one.", "Run sẽ hiện ở đây khi máy test push.")}</p>
                 <CopyField iconOnly label={t("Command", "Lệnh")} value="devhub push-run smoke --build 1.0.0 service.log env.json" />
@@ -83,7 +83,7 @@ export function RunsPage() {
             : run && (
               <>
                 <div className="vbar">
-                  <b className="mono">#{run.number} {run.name}</b>
+                  <b className="mono" title={run.name}>#{run.number} {run.name}</b>
                   <StatusChip status={run.status} label={run.status} />
                   <LineageChip links={[
                     ...(run.build_revision ? [{ kind: t("files", "tệp"), value: `r${run.build_revision}`,

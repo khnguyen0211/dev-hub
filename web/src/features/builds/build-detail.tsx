@@ -21,7 +21,7 @@ export function BuildDetail({ project, build, runs, canPin, onFile }: {
   return (
     <>
       <div className="vbar">
-        <span className="path">builds/<b>{build.version}</b></span>
+        <span className="path" title={build.version}>builds/<b>{build.version}</b></span>
         <WhoTag who={build.published_by} />
         <time className="mono xs muted" title={absoluteTime(build.created_at, lang)}>{shortTime(build.created_at, lang)}</time>
         <span className="grow" />
@@ -65,16 +65,16 @@ export function BuildDetail({ project, build, runs, canPin, onFile }: {
               ))}
             </div>
           </div>
-          <section className="panel">
+          <section className="panel"><div className="panel-flush">
             <table className="tbl" aria-label={t("Build files", "Tệp của build")}>
-              <thead><tr><th>{t("File", "Tệp")}</th><th>{t("Kind", "Loại")}</th><th>{t("Size", "Kích thước")}</th><th>SHA-256</th><th /></tr></thead>
+              <thead><tr><th>{t("File", "Tệp")}</th><th>{t("Kind", "Loại")}</th><th>{t("Size", "Kích thước")}</th><th className="sha">SHA-256</th><th /></tr></thead>
               <tbody>
                 {build.files.map((f) => (
                   <tr key={f.name}>
-                    <td className="mono"><button type="button" className="link mono" onClick={() => onFile(f.name)}>{f.name}</button></td>
+                    <td className="mono name"><button type="button" className="link mono" onClick={() => onFile(f.name)}>{f.name}</button></td>
                     <td className="xs muted">{kindLabel(f.kind, t)}</td>
                     <td className="mono small">{formatSize(f.size)}</td>
-                    <td className="mono xs" title={f.sha256}>{f.sha256.slice(0, 4)}…{f.sha256.slice(-4)}</td>
+                    <td className="mono xs sha" title={f.sha256}>{f.sha256.slice(0, 4)}…{f.sha256.slice(-4)}</td>
                     <td style={{ textAlign: "right" }}>
                       <a className="btn sm ghost icon-only" href={fileUrl(f.name)} download aria-label={`${t("Download", "Tải về")} ${f.name}`}>
                         <Icon name="download" small />
@@ -84,7 +84,7 @@ export function BuildDetail({ project, build, runs, canPin, onFile }: {
                 ))}
               </tbody>
             </table>
-          </section>
+          </div></section>
           <section className="panel">
             <div className="panel-h"><span className="lbl">{t("Notes", "Ghi chú")}</span></div>
             <div className="panel-b small" style={{ whiteSpace: "pre-wrap" }}>

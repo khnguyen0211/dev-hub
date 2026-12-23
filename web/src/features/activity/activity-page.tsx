@@ -6,6 +6,7 @@ import { useProjectUsers } from "../../api/use-project-users";
 import { TopBar } from "../../components/layout/TopBar";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
+import { LoadMore } from "../../components/ui/LoadMore";
 import { Panel } from "../../components/ui/Panel";
 import { Seg } from "../../components/ui/Seg";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -42,10 +43,11 @@ export function ActivityPage() {
         </div>
         <Panel flush>
           {activity.isPending ? <Skeleton lines={6} />
-            : activity.isError ? <ErrorState error={activity.error} onRetry={() => activity.refetch()} />
-            : activity.data.entries.length === 0 ? <EmptyState icon="history" title={t("Nothing matches", "Không có mục nào")} />
-            : <ActivityTable entries={activity.data.entries} />}
+            : activity.failed ? <ErrorState error={activity.error} onRetry={() => activity.refetch()} />
+            : activity.data?.length === 0 ? <EmptyState icon="history" title={t("Nothing matches", "Không có mục nào")} />
+            : <ActivityTable entries={activity.data ?? []} />}
         </Panel>
+        <LoadMore {...activity.more} label={t("Load older activity", "Tải hoạt động cũ hơn")} />
       </div>
     </>
   );

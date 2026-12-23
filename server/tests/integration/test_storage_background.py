@@ -13,6 +13,9 @@ from tests.integration.helpers import publish, standard_project
 from tests.integration.storage_support import SwitchableStore, all_keys
 from tests.integration.test_storage_remote import MSI, rows
 
+# Due by the clock the job compares with: the database's own now() may be a little ahead of it (Docker).
+DUE = text("update blobs set next_sync_at = :now")
+
 
 async def test_fallback_files_reach_the_remote_when_it_is_back(
     switch_hub, switch: SwitchableStore, s3_endpoint: str
@@ -27,7 +30,7 @@ async def test_fallback_files_reach_the_remote_when_it_is_back(
     switch.offline = False
     storage.guard.next_probe_at = 0.0
     async with storage.sessions() as session:  # make the backoff due now
-        await session.execute(text("update blobs set next_sync_at = now()"))
+        await session.execute(DUE, {"now": storage.now()})
         await session.commit()
     assert await sync_once(storage) == 3
     assert {r[1] for r in await rows(switch_hub)} == {"remote"} and all(r[3] is None for r in await rows(switch_hub))
@@ -44,7 +47,7 @@ async def test_a_failed_sync_backs_off_and_records_the_error(switch_hub, switch:
     storage = switch_hub.app.state.ctx.storage
     storage.guard.down = False  # one failure does not mark it down; keep it up for the job
     async with storage.sessions() as session:
-        await session.execute(text("update blobs set next_sync_at = now()"))
+        await session.execute(DUE, {"now": storage.now()})
         await session.commit()
     assert await sync_once(storage) == 0
     async with storage.sessions() as session:

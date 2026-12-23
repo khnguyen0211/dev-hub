@@ -39,7 +39,7 @@ export function ProjectUsersPanel({ project, canManage, onLeft }: { project: str
       actions={!canManage && <span className="xs muted">{t("Only owners invite or change roles.", "Chỉ owner mời hoặc đổi vai trò.")}</span>}>
       {error && <div style={{ padding: "12px 14px 0" }}><Note tone="fail"><ErrorText error={error} /></Note></div>}
       {users.isPending ? <Skeleton lines={3} /> : users.isError ? <ErrorState error={users.error} onRetry={() => users.refetch()} /> : (
-        <table className="tbl" aria-label={t("Users", "Người dùng")}>
+        <div className="panel-flush"><table className="tbl" aria-label={t("Users", "Người dùng")}>
           <thead><tr><th>{t("User", "Người dùng")}</th><th>{t("Role here", "Vai trò ở đây")}</th><th>{t("Devices used here", "Thiết bị dùng ở đây")}</th>
             <th>{t("Last active", "Hoạt động gần nhất")}</th><th aria-label={t("Actions", "Thao tác")} /></tr></thead>
           <tbody>
@@ -62,7 +62,7 @@ export function ProjectUsersPanel({ project, canManage, onLeft }: { project: str
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {canManage && <InviteForm key={project} project={project} />}
       <Dialog open={asking !== null} onOpenChange={(o) => !o && setAsking(null)}

@@ -9,9 +9,9 @@ export function StatusBar({ project }: { project?: ProjectSummary }) {
       <span className="live-tag">live</span>
       {project && (
         <>
-          <span>project <b>{project.name}</b></span>
+          <span className="cut" title={project.name}>project <b>{project.name}</b></span>
           <span>rev <b>r{project.revision}</b></span>
-          <span>build <b>{project.newest_build ?? "–"}</b></span>
+          <span className="cut" title={project.newest_build ?? undefined}>build <b>{project.newest_build ?? "–"}</b></span>
           <span><b>{project.run_count}</b> {project.run_count === 1 ? "run" : "runs"}</span>
         </>
       )}

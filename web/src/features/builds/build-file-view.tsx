@@ -27,7 +27,7 @@ export function BuildFileView({ project, build, file }: { project: string; build
   return (
     <>
       <div className="vbar">
-        <span className="path">{build.version}/<b>{file.name}</b></span>
+        <span className="path" title={`${build.version}/${file.name}`}>{build.version}/<b>{file.name}</b></span>
         <span className="grow" />
         {text && markdown && (
           <Seg mini label={t("View", "Chế độ xem")} value={mode} onChange={setMode}

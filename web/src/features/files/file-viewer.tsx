@@ -29,7 +29,7 @@ export function FileViewer({ project, file, version }: { project: string; file?:
   return (
     <>
       <div className="vbar">
-        <span className="path">{file.path.slice(0, cut + 1)}<b>{file.path.slice(cut + 1)}</b></span>
+        <span className="path" title={file.path}>{file.path.slice(0, cut + 1)}<b>{file.path.slice(cut + 1)}</b></span>
         <span className="chip mono">v{version ?? file.version}</span>
         <WhoTag who={file.pushed_by} />
         <span className="grow" />
