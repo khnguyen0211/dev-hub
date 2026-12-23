@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 15:54 (the exported harness fits an existing project; landing page mockups go on in another session).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-23 (landing page: mockup G-8 chosen, plan 011 waits for approval; before that the exported harness, 15:54).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -34,14 +34,14 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 
 ## Next
 0. Owner: answer on OP-9, OP-10, OP-11 (data lost with a repeated key; a hook that arrives by `pull`; deletes by a device token). Then the agent writes plan 010. Do not push `develop` before: the repository is public and the register names them.
-   Agent: the export into the real `video-optimization`, once its open changes are committed; `python scripts/to_main.py` when the landing page session has committed (it needs a clean tree and switches the branch).
+   Agent: the export into the real `video-optimization`, once its open changes are committed; `python scripts/to_main.py` (the landing page session has committed, the tree is clean).
 1. Owner, plan 009: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.
 4. Owner: plan 005 T17 steps 6–7 (plugin 0.3.2, a push into `Logs/<ticket>/`, AC-10); plan 004 AC-5, AC-6, AC-8; then 004, 001, 002 `Done`.
 
 ## Waiting for the owner
-- **Landing page of dev-hub.cloud:** approve or correct G-3, `mockups/011-landing-page/round-6/g-3.html` (opens from disk); all further versions are new files in `round-6/`; which address does Contact open? Rules and feedback in its `README.md`.
+- **Plan 011** `plans/011-landing-page/` (the landing page at `/`, mockup `mockups/011-landing-page/round-6/g-8.html`): approve it and answer `requirements.md` §9 (address behind Contact, sign-in link, off by default, Vietnamese). Then a new session starts with T1. No nginx: Caddy serves it, one line in `.env` on the VPS.
 - Brand, optional: a crisp image of the Baton in the e-mail instead of cells (needs plan 008's no-image rule lifted); plugin `displayName` and the CLI sign-in page title (both need plugin 0.3.3); server error prose; a version bump to 0.3.1.
 - **Later (owner, 2026-12-19): copy `~/.config/devhub/backup-password` off the VPS** from a terminal outside Claude; without it a lost VPS means
   unreadable R2 backups (plan 007 AC-6).
