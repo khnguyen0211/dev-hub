@@ -15,16 +15,16 @@ approves each command.
 | T2 | Second Vite entry, the markup of G-8 with canonical and Open Graph tags and the thank-you | `web/landing.html`, `web/vite.config.ts`, `web/public/landing-live.js` | D2 | `npm run build` gives `dist/landing.html`; the app's pages do not change | [x] | 108 pictures of the app's pages equal to the accepted ones, 0 pixels differ |
 | T3 | Styles of G-8 on the app's tokens, typefaces and wordmark | `web/src/landing/{landing.css,sections.css,night.css}`, `web/src/styles/{fonts.css,wordmark.css}` | D2 | Pictures beside the mockup | [x] | Looked at 1522x698 and 390x844, eight places of the page each |
 | T4 | Scripts of G-8 as typed modules | `web/src/landing/{main.ts,motion.ts,stage.ts,night.ts,night-shader.ts,points.ts,sky.ts,clock.ts,day.ts}` | D2, D7 | `npm run typecheck`, `npm run lint` | [x] | Both clean; the scenes play, rest and play again (`landing.spec.ts`) |
-| T5 | Unit and UI tests, picture for shared links, robots | `web/src/landing/landing.test.tsx`, `web/e2e/ui/landing.spec.ts`, `web/public/og.png`, `web/public/robots.txt` | D9, D6 | `python scripts/check.py`; `npm run e2e:ui` | [x] | 8 unit tests, 16 UI tests |
+| T5 | Unit and UI tests, picture for shared links, robots | `web/src/landing/landing.test.tsx`, `web/e2e/ui/landing.spec.ts`, `web/public/og.png`, `web/public/robots.txt` | D9, D6 | `python scripts/check.py`; `npm run e2e:ui` | [x] | 9 unit tests, 17 UI tests |
 | T6 | The rule for `/` and its variable | `deploy/Caddyfile`, `compose.yaml`, `.env.example` | D8 | `caddy validate` in the proxy image | [x] | "Valid configuration" |
 | T7 | Scenario S25, the stack of e2e runs with `on`, one run over HTTP/2 with TLS | `scripts/e2e_support/scenarios_landing.py`, `scripts/e2e.py` | D9 | `python scripts/e2e.py` green, S25 in the list | [x] | GREEN, S1 to S25 and the UI check; HTTP/2 with TLS by hand: none → landing, one cookie, cookies in pieces → app, look-alike → landing |
-| T8 | Documents and the review of the change | `web/CLAUDE.md`, `deploy/CLAUDE.md`, `docs/architecture.md`, `docs/security.md`, `CLAUDE.md`, `docs/reviews.md` | D6, D8 | `check.py --full` and `e2e.py` green, `reviewer` without a blocker | [ ] | `check.py --full` GREEN, `e2e.py` GREEN (2026-12-23); the review follows the commit |
+| T8 | Documents and the review of the change | `web/CLAUDE.md`, `deploy/CLAUDE.md`, `docs/architecture.md`, `docs/security.md`, `CLAUDE.md`, `docs/reviews.md` | D6, D8 | `check.py --full` and `e2e.py` green, `reviewer` without a blocker | [x] | `reviewer`: no blocker, 9 findings settled (§3); `check.py --full` and `e2e.py` GREEN on `c9ac9e4` |
 | T9 | Production: push (owner), `DEVHUB_LANDING=on` in `.env`, `sh scripts/prod/start.sh`, smoke test | `plans/011-landing-page/tasks.md` | D8 | `python scripts/smoke_prod.py https://dev-hub.cloud`, AC-4, AC-5 | [ ] | |
 
 ## 2. Verification
 
 - AC-1: T7. AC-2: T5. AC-3: T4, then the owner on their own screen. AC-4 and AC-5: T9, by the owner, also on a phone.
-- Before the push: `develop` holds the open points OP-9 to OP-11, which name defects, and the repository is public (`docs/STATE.md`, Next 0). The landing page goes out after that is settled.
+- Before the push: OP-9 to OP-11 are fixed in the same release (ADR 0030 to 0032).
 
 ## 3. Decided during implementation
 
