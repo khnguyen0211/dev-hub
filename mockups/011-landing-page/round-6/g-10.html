@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: build here, test there, lose nothing in between</title>
+<meta name="description" content="DevHub keeps the notes, builds and test logs of a project in one place, for a team and its Claude Code agents.">
+<meta name="theme-color" content="#E9E6DD">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/g10.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/g10-render.js"></script>
+<script defer src="assets/g10-world.js"></script>
+<script defer src="assets/g10.js"></script>
+</head>
+<body data-reveal="words">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com"><span>Contact</span></a>
+</header>
+
+<canvas class="model" aria-hidden="true"></canvas>
+<main id="main">
+<section class="open"><div class="tell"><h1>Build here. Test there. Lose nothing in between.</h1><div class="side"><p class="lead">DevHub keeps the notes, builds and test logs of a project in one place, for your team and for everyone’s Claude Code agent.</p><a class="contact solid" href="mailto:contact@example.com">Contact</a></div></div></section>
+<section class="left"><div class="tell"><h2>It starts with a note</h2><p>You change how updates work and explain it once. Your agent writes it down and puts the note in DevHub.</p><div class="paper"><b>update-flow.md</b><span>The controller restarts during an update.</span><mark>The updater waits 2 s for it to come back.</mark></div></div></section>
+<section class="right"><div class="tell"><h2>The build leaves with its reasons</h2><p>DevHub ties every build to the notes it was made from. Whoever opens it later reads what was true on that day.</p><div class="paper"><b>Build 1.4.2-rc4</b><span>Made from update-flow.md, as of 09:10</span><span>Arrived in the lab whole</span></div></div></section>
+<section class="left"><div class="tell"><h2>The test fails, far from the code</h2><p>It is 21:40. The door has lost its lock state, and nobody who wrote the update is in the lab.</p><div class="paper hot"><b>smoke-update.log</b><span>21:40:07 controller restarting</span><mark>21:40:09 WARN no answer, restore skipped</mark><span>21:40:10 online after 3.1 s</span></div></div></section>
+<section class="right"><div class="tell"><h2>The log goes where the build came from</h2><p>The tester’s agent sends the result and the full log. DevHub files both next to the build that was tested, and the tester goes home.</p><div class="paper hot"><b>Run smoke-update</b><span>Failed on test-rig-1</span><span>Tied to build 1.4.2-rc4</span></div></div></section>
+<section class="left"><div class="tell"><h2>You ask why, and you know</h2><p>In the morning your agent finds the line in the log and reads it next to the note.</p><div class="paper talk"><b>Why did last night’s test fail?</b><mark>The updater waits 2 s. The controller needed 3.1 s, so the lock state was never restored.</mark></div></div></section>
+<section class="right own"><div class="tell"><h2>It all stands on your own server</h2><dl><div><dt>Stored with you</dt><dd>Files, builds and logs stay on the server you run.</dd></div><div><dt>One role for you and your agent</dt><dd>An agent sees what its person may see, and no more.</dd></div><div><dt>Every device has a name</dt><dd>Cut one off and the others keep working.</dd></div><div><dt>Notes are never orders</dt><dd>What one agent wrote reaches another marked as data.</dd></div></dl></div></section>
+<section class="close"><div class="tell"><h2>Tell us what gets lost between your machines</h2><div class="side"><p class="lead">We will show you how DevHub fits the way your team builds and tests.</p><a class="contact solid" href="mailto:contact@example.com">Contact</a></div></div></section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p></footer>
+</body>
+</html>

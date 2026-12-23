@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: two machines, one answer</title>
+<meta name="description" content="DevHub keeps the notes, builds and test logs of a project in one place, for a team and its Claude Code agents.">
+<meta name="theme-color" content="#08090B">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/g11.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/g-play.js"></script>
+<script defer src="assets/g11-sheets.js"></script>
+<script defer src="assets/g11.js"></script>
+</head>
+<body data-reveal="words">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com"><span>Contact</span></a>
+</header>
+
+<main id="main">
+<section class="open"><canvas aria-hidden="true"></canvas>
+  <div class="say"><h1>Two machines. One answer.</h1><p class="tx">The machine that builds knows the reason. The machine that tests saw the failure. DevHub lays both on top of each other, for your team and everyone’s Claude Code agent.</p><a class="contact solid" href="mailto:contact@example.com">Contact</a></div><div class="spot" role="img" aria-label="Two sheets of noise lie on each other and read: waited 2 s, needed 3.1 s"></div></section>
+<section class="apart"><canvas aria-hidden="true"></canvas>
+  <h2>Alone, each half is noise</h2>
+  <div class="half dev"><div class="spot left"></div><h3>On the dev machine</h3><p class="tx">The code, the notes and the reason for every change. It never sees the product fail on a real device.</p></div>
+  <div class="half test"><div class="spot right"></div><h3>On the test machine</h3><p class="tx">The devices and a long log. It has no idea what the code was meant to do.</p></div></section>
+<section class="together">
+  <div class="head"><h2>Side by side, the reason shows</h2><p class="tx">A failed run opens next to the note its build was made from. Nobody has to remember which version that was.</p></div>
+  <div class="app"><div class="bar"><b>sample-project</b><span>Run smoke-update</span><span class="state">Failed</span></div>
+    <ul class="tree"><li>notes</li><li class="in1">update-flow.md</li><li>builds</li><li class="in1">1.4.2-rc4</li><li>runs</li><li class="in1 here">smoke-update</li></ul>
+    <div class="panes"><div class="pane"><h3>update-flow.md</h3><p class="sub">As it was for build 1.4.2-rc4</p><div class="code"><span>The controller restarts during an update.</span><mark>The updater waits 2 s for it to come back.</mark><span>Then it restores the lock state.</span></div></div>
+    <div class="pane"><h3>smoke-update.log</h3><p class="sub">Sent from test-rig-1</p><div class="code"><span>21:40:07 controller restarting</span><span>21:40:09 WARN no answer, restore skipped</span><mark>21:40:10 controller online after 3.1 s</mark></div></div>
+    <div class="answer"><p class="q">Why did last night’s test fail?</p><p>The updater waits 2 s. The controller needed 3.1 s, so the lock state was never restored.</p></div></div></div></section>
+<section class="speak">
+  <h2>You talk, your agent files it</h2>
+  <ul class="turns"><li><q>Push this build for testing</q><p>The build goes to DevHub, tied to the notes it was made from.</p></li><li><q>Send the result of this test</q><p>The full log goes next to the build that was tested.</p></li><li><q>Why did last night’s test fail?</q><p>Your agent reads the log and the note together, and answers.</p></li></ul></section>
+<section class="then"><canvas aria-hidden="true"></canvas>
+  <div class="spot" role="img" aria-label="With the notes of today the sheets read 5 s, with the notes of the failed build they read 2 s"></div>
+  <div class="say"><h2>An old build keeps its own notes</h2><p class="tx">Someone changed the wait to 5 s this morning. Ask about last night’s build and you still read what was true for it.</p><ul class="tags"><li class="now"><b>The notes today</b><span>waits 5 s</span></li><li class="old on"><b>The notes of build 1.4.2-rc4</b><span>waits 2 s</span></li></ul></div></section>
+<section class="own">
+  <h2>No role, nothing to read</h2><dl><div><dt>Your own server</dt><dd>Files, builds and logs stay on the server you run.</dd></div><div><dt>One role for you and your agent</dt><dd>An agent sees what its person may see, and no more.</dd></div><div><dt>Every device has a name</dt><dd>Cut one off and the others keep working.</dd></div><div><dt>Notes are never orders</dt><dd>What one agent wrote reaches another marked as data.</dd></div></dl></section>
+<section class="close"><canvas aria-hidden="true"></canvas>
+  <div class="spot"></div><h2>Bring us your two halves</h2><a class="contact solid" href="mailto:contact@example.com">Contact</a></section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p></footer>
+</body>
+</html>

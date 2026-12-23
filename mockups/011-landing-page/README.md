@@ -1,6 +1,9 @@
 # Mockups: the landing page of dev-hub.cloud
 
-Status: **Waiting for review** (round 6, version G-3, 2026-12-23; G-1 and G-2 reviewed). No plan yet; the number 011 follows mockup 010.
+Status: **Approved** (2026-12-23): round 6, version **G-8**, `round-6/g-8.html`. Owner: "tôi chốt lại sẽ dùng version này. nó khá hay và phù hợp, sẽ chốt phần này để cho landing
+page của project". Plan: `plans/011-landing-page/`. The other versions stay for comparison.
+
+The pictures taken while checking (`screenshots/`) are not kept in git (owner, 2026-12-23); where a round below names them, they were local.
 
 ## Request
 
@@ -160,7 +163,9 @@ Also: keyboard skip link, reduced motion, no JavaScript. Safari, Firefox and a r
 5. The only action is Contact.
 6. Text arrives softly, in about a second. From round 5: an effect plays again when the reader scrolls back to it.
 7. The mockup opens from disk by double click.
-8. From 2026-12-23 all work stays in `round-6/`. To change or remove something, add a new file there and leave the versions that exist as they are (owner:
+8. The opening does two things at once: it is a built scene that impresses, and the scene itself tells what the visitor gets (owner on G-3: "ko có ý nghĩa
+   hay value gì cả"; on G-4 to G-6: "quá basic, đơn giản, ko có gì ấn tượng").
+9. From 2026-12-23 all work stays in `round-6/`. To change or remove something, add a new file there and leave the versions that exist as they are (owner:
    "từ bây giờ work trên folder này. khi cần sửa - xóa gì đó thì tạo thêm file trong đây").
 
 ## Round 4
@@ -239,11 +244,67 @@ no console error, also under the production CSP. The mouse changes nothing but C
 scrolling away and back. No black area in 130 frames of slow scrolling. Also: keyboard skip link, reduced motion, no JavaScript. The contrast check names one
 label at 390 x 844 ("For the build that failed"): it was measured before its card had appeared. Safari, Firefox, Brave and a real phone come with the build.
 
+### G-4, G-5, G-6, and the feedback that asked for them
+
+On G-3 (owner, 2026-12-23): "nhìn nó ko có ý nghĩa hay value gì cả, đừng bias vào những gì tôi nói nữa, thử phát triển thêm 3 version khác đi (fix mỗi page đầu
+tiên này thôi)". Each says one thing the visitor gets, with the content of the product:
+
+| Version | Opening |
+|---|---|
+| G-4 | "Why did last night's test fail?" A note plus a log is the reason, on daylight ground |
+| G-5 | "Stop pasting logs to your agent." The same question without and with DevHub, side by side |
+| G-6 | "What one machine knows, every machine knows." Each machine lacks two of four things; they come over from the other |
+
+### G-7, G-8, G-9, and the feedback that asked for them
+
+On G-4 to G-6 (owner, 2026-12-23): "cả 3 version mới đều ko ổn, quá basic, đơn giản, ko có gì ấn tượng, thêm 3 version nữa đi".
+
+| Version | Opening |
+|---|---|
+| G-7 | "One line explains the failure. Your agent finds it." The reader stands in a drum of log lines; it spins past, stops, and the log line and the note that explain the failure open in the middle |
+| G-8 | "It failed at night. By morning your agent knows why." One night over the water: the lab at 21:40, the log crossing on the wire at 21:48, sunrise and the reason at 08:20 |
+| G-9 | "Everything your team knows, in one place." Pages adrift file themselves into one ring; the note and the log that matter come out |
+
+Each scene plays once in 5 to 7 seconds and rests. Contact is in the opening; the one in the header arrives when the opening is left.
+
+### Checked, G-4 to G-9
+
+- Eight sizes from 360x640 to 1920x1080 for G-7 to G-9: no overflow, no console message, tap targets of 44 px, contrast measured on pixels. Left:
+  "For the build that failed" at 390x844 is measured before its card has arrived; Contact in G-9 at 1024x768 is 4.4 of 4.5 for a moment of the scene.
+- Without JavaScript, reduced motion, skip link, mouse, replay: clean, but the opening of G-5 was still moving when it was measured.
+- No black area while scrolling (G-7 to G-9), clean under the production CSP, 139 to 144 frames a second at 1920x950.
+
+### G-10, G-11, G-12, and the feedback that asked for them
+
+On G-7 to G-9 (owner, 2026-12-23): "Quá đẹp mắt, cả 3 version ko có gì để chê. Tôi muốn thấy nhiều hơn về năng lực của bạn cũng như các skills
+ui ux bạn có thể sử dụng, thiết kế thêm 3 version khác nữa đi, lần này thiết kế full pages chứ ko chỉ phần đầu tiên."
+
+Each is a whole page with its own idea, layout, words and scene; none uses the shared lower page of G-4 to G-9.
+
+| | G-10 | G-11 | G-12 |
+|---|---|---|---|
+| Opening line | "Build here. Test there. Lose nothing in between." | "Two machines. One answer." | "Never lose the thread" |
+| Idea | A model world: the dev desk, the archive (DevHub), the test lab, a railway between them | Two perforated sheets; each alone is noise, laid on each other the answer lights up | One thread twisted from a teal and an orange strand; it frays where the test fails |
+| What moves | The camera and the train follow the chapter; the last chapter is night | Four scenes that play once and rest; the build that failed brings its own sheet back | The thread grows with the reader and ends as a loop around Contact |
+| Sections | Seven chapters, one model behind all of them | Apart, the product as live HTML, what you say, old build, own server on solid teal | Two strands, a day of four stops, a ring around "2 s", own server |
+| Ground | Light paper, night at the end | Near-black, one teal chapter | Near-black |
+| Made with | A small 3D renderer with sun, soft shadows and lamps, by hand | Real visual cryptography in a shader: neither sheet holds the message by itself | 420 fibres that follow points placed in the layout |
+
+Decisions (agent): G-10 leaves the dark ground on purpose, to show a second mood next to two dark ones. In G-10 and G-12 the scene follows the scroll and
+moves a little at rest; the page itself scrolls like any page. All three keep the rest of the rules above.
+
+### Checked, G-10 to G-12
+
+- Full run over eight sizes from 360x640 to 1920x1080, plus no JavaScript, reduced motion, skip link, mouse and replay: no overflow, no console
+  message, 138 to 143 frames a second at 1920x950. Found: in G-10 the closing text is weak while day turns to night; in G-11 the heading breaks into four lines at 1440, one
+  sheet crosses the text while the builds change, and the wrong build is marked under reduced motion; in G-12 the thread touches a heading at 1024.
+- These were changed in the files, but not measured again: the owner chose G-8 first. The production CSP was not run on G-10 to G-12.
+
 ### Open for the owner
 
-1. Is the opening of G-3 the one, and does the new Contact button fit?
-2. Which address does Contact open? (`contact@example.com` is a placeholder.)
-3. Vietnamese too?
+1. Which page: **G-8** (answered).
+2. Which address does Contact open? (`contact@example.com` is a placeholder.) Carried to the plan.
+3. Vietnamese too? Carried to the plan.
 
 ## When one is chosen
 

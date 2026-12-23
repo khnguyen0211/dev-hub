@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHub: never lose the thread between your machines</title>
+<meta name="description" content="DevHub keeps the notes, builds and test logs of a project in one place, for a team and its Claude Code agents.">
+<meta name="theme-color" content="#07090B">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/live.js"></script>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/g12.css">
+<script defer src="assets/motion.js"></script>
+<script defer src="assets/g12-thread.js"></script>
+<script defer src="assets/g12.js"></script>
+</head>
+<body data-reveal="words">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="lockup" href="#main" aria-label="DevHub, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="8" height="21" rx="4" fill="var(--dev)"/><rect x="20" y="8" width="8" height="21" rx="4" fill="var(--test)"/><path d="M8.5 19.5L23.5 12.5" stroke="var(--baton)" stroke-width="5.4" stroke-linecap="round"/></svg><span class="word" aria-hidden="true"><i>Dev</i><i>Hub</i></span></a>
+  <a class="contact" href="mailto:contact@example.com"><span>Contact</span></a>
+</header>
+
+<canvas class="thread" aria-hidden="true"></canvas>
+<main id="main">
+<section class="open"><i class="knot" aria-hidden="true" data-r="150" data-split="22" data-fray="0.9" style="left:74%;top:-14%"></i><i class="knot" aria-hidden="true" data-r="120" data-split="15" data-fray="0.6" style="left:75%;top:12%"></i><i class="knot" aria-hidden="true" data-r="74" data-split="2" data-fray="0.15" style="left:77%;top:40%"></i><i class="knot" aria-hidden="true" data-r="58" style="left:76%;top:66%"></i><i class="knot" aria-hidden="true" data-r="50" style="left:70%;top:97%"></i>
+  <h1>Never lose the thread</h1><p class="tx">The reason is on one machine, the failure on another. DevHub twists them into one thread that your team and every Claude Code agent can follow.</p><a class="contact solid" href="mailto:contact@example.com">Contact</a></section>
+<section class="halves"><i class="knot" aria-hidden="true" data-r="44" style="left:72%;top:14%"></i><i class="knot" aria-hidden="true" data-r="60" data-split="1" data-fray="0.1" style="left:70%;top:30%"></i><i class="knot" aria-hidden="true" data-r="90" data-split="7" data-fray="0.45" style="left:50%;top:50%"></i><i class="knot" aria-hidden="true" data-r="80" data-split="8" data-fray="0.55" style="left:50%;top:74%"></i><i class="knot" aria-hidden="true" data-r="48" style="left:50%;top:94%"></i>
+  <h2>Every machine holds one strand</h2><div class="half"><h3 class="dev">The dev machine knows why</h3><p class="tx">It has the code, the notes and the reason behind every change. It never sees the product fail on a real device.</p></div>
+  <div class="half"><h3 class="test">The test machine knows what happened</h3><p class="tx">It has the devices and the log. It has no idea what the code was meant to do.</p></div></section>
+<section class="day"><i class="knot" aria-hidden="true" data-r="36" style="left:30%;top:6%"></i>
+  <h2>Follow one thread for a day</h2><ol>
+    <li><i class="knot" aria-hidden="true" data-r="34" style="left:47%;top:4%"></i><i class="knot" aria-hidden="true" data-r="34" style="left:76%;top:46%"></i><i class="knot" aria-hidden="true" data-r="34" style="left:54.0%;top:97%"></i><div class="step"><time class="tx">09:10</time><h3>A note is written</h3><p class="tx">Your agent writes down how the update works.</p><div class="slip"><b>update-flow.md</b><span>The controller restarts during an update.</span><span class="dv">The updater waits 2 s for it to come back.</span></div></div></li>
+    <li><i class="knot" aria-hidden="true" data-r="34" style="left:44%;top:4%"></i><i class="knot" aria-hidden="true" data-r="34" style="left:24%;top:46%"></i><i class="knot" aria-hidden="true" data-r="34" style="left:47.0%;top:97%"></i><div class="step"><time class="tx">14:05</time><h3>A build is made from it</h3><p class="tx">DevHub ties the build to the note, as it was at that moment.</p><div class="slip"><b>Build 1.4.2-rc4</b><span class="dv">made from update-flow.md, as of 09:10</span></div></div></li>
+    <li><i class="knot" aria-hidden="true" data-r="34" style="left:58%;top:4%"></i><i class="knot" aria-hidden="true" data-r="70" data-fray="0.85" data-hot="0.9" style="left:74%;top:46%"></i><i class="knot" aria-hidden="true" data-r="34" style="left:54.0%;top:97%"></i><div class="step"><time class="tx">21:40</time><h3>The test fails</h3><p class="tx">The door loses its lock state in the lab. The log goes to DevHub, next to the build.</p><div class="slip"><b>smoke-update.log</b><span class="ts">WARN no answer, restore skipped</span><span>online after 3.1 s</span></div></div></li>
+    <li><i class="knot" aria-hidden="true" data-r="34" style="left:44%;top:4%"></i><i class="knot" aria-hidden="true" data-r="36" style="left:25%;top:46%"></i><i class="knot" aria-hidden="true" data-r="34" style="left:47.0%;top:97%"></i><div class="step"><time class="tx">08:20</time><h3>You ask, and you know</h3><p class="tx">Your agent follows the thread from the failure back to the note.</p><div class="slip say">“The updater waits 2 s. The controller needed 3.1 s, so the lock state was never restored.”</div></div></li>
+  </ol></section>
+<section class="pull"><i class="knot narrow" aria-hidden="true" data-r="34" style="top:3%"></i><i class="knot narrow" aria-hidden="true" data-r="30" style="top:40%"></i><div><h2>Pull back what was true then</h2><p class="tx">Notes change, and builds do not change with them. Ask about an old build and DevHub opens the version it was made from.</p><p class="tx today">In the notes today: <b>5 s</b></p></div>
+  <div class="ring"><i class="knot loop" aria-hidden="true" data-loop="1.5" data-at="-90" data-r="26"></i><strong>2 s</strong><p>in the notes of the build that failed</p></div></section>
+<section class="own"><i class="knot" aria-hidden="true" data-r="26" style="left:40%;top:3%"></i><i class="knot" aria-hidden="true" data-r="24" style="left:11%;top:22%"></i><i class="knot" aria-hidden="true" data-r="24" style="left:11%;top:60%"></i><i class="knot" aria-hidden="true" data-r="24" style="left:12%;top:90%"></i>
+  <h2>Tied to your own server</h2><dl><div class="tx"><dt class="dev">Stored with you</dt><dd>Files, builds and logs stay on the server you run.</dd></div><div class="tx"><dt class="dev">One role for you and your agent</dt><dd>An agent sees what its person may see, and no more.</dd></div><div class="tx"><dt class="test">Every device has a name</dt><dd>Cut one off and the others keep working.</dd></div><div class="tx"><dt class="test">Notes are never orders</dt><dd>What one agent wrote reaches another marked as data.</dd></div></dl></section>
+<section class="close"><i class="knot" aria-hidden="true" data-r="30" style="left:6%;top:14%"></i><i class="knot" aria-hidden="true" data-r="26" style="left:9%;top:62%"></i>
+  <h2>Pick up where the other machine left off</h2><div class="tie"><i class="knot loop" aria-hidden="true" data-loop="-2.5" data-at="180" data-r="13" data-grow="0.16"></i><a class="contact solid" href="mailto:contact@example.com">Contact</a></div></section>
+</main>
+<footer class="foot"><p>Claude Code is a product of Anthropic. DevHub is an independent project.</p></footer>
+</body>
+</html>
