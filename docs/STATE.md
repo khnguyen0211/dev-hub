@@ -1,6 +1,6 @@
 # State
 
-Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-25 00:21 (two environments and smaller builds, ADR 0034, wait for a review).
+Overwritten by `/checkpoint`. At most 60 lines. Last update: 2026-12-25 00:44 (two environments and smaller builds, ADR 0034, reviewed, wait for the push).
 
 ## Phase
 Phase 1, MVP (ADR 0004, 0005, 0006 superseded by 0011). **dev-hub runs in production at https://dev-hub.cloud**
@@ -16,7 +16,7 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
 ## Now
 - **Release 0.5.0 is in production** (now `947f357`) since 2026-12-24 (CI deploy; schema stays 0006): the landing page (`DEVHUB_LANDING=on` on the VPS) and the fixes of OP-9 to OP-11
   (ADR 0030, 0031, 0032: a used `client_key` repeats only the same call; a pull leaves out files that tools obey; builds and runs are deleted on the web only). Smoke test GREEN after the switch.
-- **On `develop`, not on `main`**: ADR 0034: `scripts/stg` is gone, the libraries are an image layer of their own (a changed line stores 1 MB of build cache, was 228), test runs remove old images. `check.py --full`, `e2e.py --down` and the upgrade rehearsal from `947f357` are green; the review is missing.
+- **On `develop`, not on `main`**: ADR 0034: `scripts/stg` is gone, the libraries are an image layer of their own (a changed line stores 1 MB of build cache, was 228), test runs remove old images. `check.py --full`, `e2e.py --down` and the upgrade rehearsal from `947f357` are green, reviewed without a blocker (OP-21, OP-22).
 - **Waits for the owner's push**: `check.py --changed` (ADR 0033): here run the tests that a change can break, GitHub runs all. The push still deploys once (a new test under `server/`), with the same product.
 - Landing page: a "Login" link in the thank-you, and a reload starts at the opening (plan 011 §9.6, §9.7); live and checked in Chrome 2026-12-24.
 - **DevHub brand** (ADR 0024): web and invitation e-mail; **no real mail client yet** (plan 008 T12). Not changed: server error prose, plugin `displayName`, the CLI sign-in page.
@@ -35,8 +35,8 @@ open on AC-5, AC-6, AC-8. Plans 001 (AC-7) and 002 (AC-9) close with it. Plan 00
   http://localhost:5173 (hot reload); port 8080 is taken here: local stack and e2e use 8090.
 
 ## Next
-0. Owner: push `develop` and `main`. Plan 011: open https://dev-hub.cloud signed in and on a real phone (OP-20), one push from a device; then plan 011 `Done`. Update the plugin to 0.5.0 on every device
-   (older ones still write tools' files). Agent: the export into the real `video-optimization`, once its open changes are committed. Agent: `reviewer` on the commit of ADR 0034 (risky: both Dockerfiles, `scripts/prod/start.sh`), a row in `docs/reviews.md`, then `python scripts/to_main.py --tested`. The push deploys: the VPS builds all libraries once more.
+0. Owner: push `develop`, wait for a green `check`, `python scripts/to_main.py --tested`, push `main`. Plan 011: open https://dev-hub.cloud signed in and on a real phone (OP-20), one push from a device; then plan 011 `Done`. Update the plugin to 0.5.0 on every device
+   (older ones still write tools' files). Agent: the export into the real `video-optimization`, once its open changes are committed. This push deploys (ADR 0034): the VPS builds all libraries once more.
 1. Owner, plan 009: use production for one working day (AC-10): push a run, a push from a device, the web on a phone; then plan 009 `Done`. New feature ideas are parked (owner, 2026-12-23).
 2. Owner: finish plan 008 T12: on the VPS `DEVHUB_MAIL_FROM` says `DevHub` and the server was restarted (2026-12-21, owner ran it); a new invitation must show that sender and the mark (AC-9). The same line in the local `.env`, then restart the dev server.
 3. Owner: check plans 006 and 007 (then `Done`). Agent: read `~/.devhub-backup-status` and the `backup-check` run.

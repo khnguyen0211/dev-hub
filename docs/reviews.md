@@ -28,3 +28,4 @@ What a row covers, by its kind:
 | 2026-12-23 | `faabcaf..c9ac9e4` | waived | the agent that wrote it | The fixes of the 7 points of the second pass, none a blocker, each with a test; not read again by anybody |
 | 2026-12-24 | `947f357..f02ad1d` | change | `reviewer`, two passes: ADR 0033, `check.py --changed` | 1 blocker (the plugin reaches users without a deploy) and 9, then no blocker and 5 on the fixes |
 | 2026-12-24 | `f02ad1d..3c9025f` | waived | the agent that wrote it | The fixes of the 5 points of the second pass, none a blocker, each with a test or a changed path; not read again by anybody |
+| 2026-12-25 | `0f5a382..ed2c6c1` | change | an independent agent with the `reviewer` instructions, one pass: ADR 0034 | No blocker; the developer guide and an unused function (fixed), two small points (OP-21, OP-22) |

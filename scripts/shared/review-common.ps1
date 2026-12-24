@@ -15,19 +15,6 @@ function Invoke-Native([scriptblock]$Command, [string]$Failure) {
     if ($LASTEXITCODE -ne 0) { throw $Failure }
 }
 
-function Get-NativeOutput([scriptblock]$Command, [string]$Failure) {
-    # Like Invoke-Native, but returns stdout (stderr lines go to the host).
-    $previous = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    try {
-        $out = & $Command 2>&1 | ForEach-Object {
-            if ($_ -is [System.Management.Automation.ErrorRecord]) { Out-Host -InputObject "$_" } else { $_ }
-        }
-    } finally { $ErrorActionPreference = $previous }
-    if ($LASTEXITCODE -ne 0) { throw $Failure }
-    return $out
-}
-
 function Write-Step([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
 
 function Assert-Tool([string]$Name, [string]$Hint) {

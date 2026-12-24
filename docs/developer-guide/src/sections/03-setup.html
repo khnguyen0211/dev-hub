@@ -1,7 +1,7 @@
 <section id="setup" data-title="«Project setup‖Setup dự án»" data-group="«Foundation‖Nền tảng»">
   <p class="eyebrow"><span class="num">03</span> «From clone to a running stack‖Từ clone đến stack chạy được»</p>
   <h2>«Project setup‖Setup dự án»</h2>
-  <p class="lead">«Four ways to run dev-hub on your PC, from fastest feedback to closest to production. Pick by what you are changing.‖Có bốn cách chạy dev-hub trên máy, từ feedback nhanh nhất đến gần production nhất. Chọn theo thứ bạn đang thay đổi.»</p>
+  <p class="lead">«There are two environments: development on your PC and production on the VPS, no staging (ADR 0034). Three ways to run dev-hub on your PC, from fastest feedback to closest to production.‖Có hai môi trường: development trên máy bạn và production trên VPS, không có staging (ADR 0034). Có ba cách chạy dev-hub trên máy, từ feedback nhanh nhất đến gần production nhất. Chọn theo thứ bạn đang thay đổi.»</p>
 
   <h3 id="setup-prereq"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Prerequisites‖Yêu cầu cài đặt»</h3>
   <div class="tbl-wrap"><table>
@@ -14,7 +14,7 @@
       <tr><td>Claude Code</td><td>«current‖bản mới nhất»</td><td>«the harness; <code>claude plugin validate</code> for plugin changes‖harness; <code>claude plugin validate</code> khi sửa plugin»</td></tr>
     </tbody></table></div>
 
-  <h3 id="setup-modes"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Four ways to run it‖Bốn cách chạy»</h3>
+  <h3 id="setup-modes"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«Three ways to run it‖Ba cách chạy»</h3>
   <dgm kind="flow" title="«Run modes by port; all bound to 127.0.0.1 except the stack's HTTP port‖Các chế độ chạy theo port; tất cả bind 127.0.0.1 trừ HTTP port của stack»">
 size 980 330
 zone a 10 20 470 140 dev "«dev · scripts/dev/start.cmd · hot reload‖dev · scripts/dev/start.cmd · hot reload»"
@@ -23,28 +23,27 @@ box a2 176 60 130 80 dev "uvicorn :8765" "--reload"
 box a3 328 60 140 80 soft "Postgres :55433" "compose.dev.yaml"
 edge a1 -> a2 : {dev}
 edge a2 -> a3 : {muted}
-zone b 500 20 470 140 "«stg · scripts/stg/start.cmd · production images‖stg · scripts/stg/start.cmd · production images»"
-box b1 514 60 140 80 plain "Caddy :8088" "«built web‖web đã build»"
+zone b 500 20 470 140 "«stack · docker compose up · production images‖stack · docker compose up · production images»"
+box b1 514 60 140 80 plain "Caddy :8080" "«built web‖web đã build»"
 box b2 674 60 130 80 hub "server" "«image‖image»"
 box b3 824 60 130 80 soft "Postgres" "«volume‖volume»"
 edge b1 -> b2 : {muted}
 edge b2 -> b3 : {muted}
-zone c 10 180 470 130 "«stack · docker compose up · compose.yaml‖stack · docker compose up · compose.yaml»"
-box c1 24 215 210 76 plain "«:8080 (DEVHUB_HTTP_PORT)‖:8080 (DEVHUB_HTTP_PORT)»" "«.env from .env.example‖.env từ .env.example»"
-box c2 254 215 210 76 plain "e2e.py" "«project devhub-e2e‖project devhub-e2e»" "«own volumes‖volume riêng»"
-zone d 500 180 470 130 "«tests · deploy/compose.test.yaml‖tests · deploy/compose.test.yaml»"
-box d1 514 215 210 76 soft "Postgres :55432" "«tmpfs: clean every start‖tmpfs: sạch mỗi lần start»"
-box d2 744 215 210 76 plain "check.py --full" "«integration tests‖integration tests»"
-edge d2 -> d1 : {muted}
+zone d 10 180 960 130 "«tests · a script starts what it needs‖tests · script tự khởi động những gì cần»"
+box d1 24 215 210 76 plain "check.py --full" "«integration tests‖integration tests»"
+box d2 268 215 210 76 soft "Postgres :55432" "«in memory‖trong memory»"
+box d3 514 215 210 76 plain "e2e.py --down" "«project devhub-e2e‖project devhub-e2e»" "«production images‖production images»"
+box d4 744 215 212 76 plain "upgrade_rehearsal.py" "«project devhub-rehearsal‖project devhub-rehearsal»" "«old and new images‖image cũ và mới»"
+edge d1 -> d2 : {muted}
   </dgm>
   <div class="tbl-wrap"><table>
     <thead><tr><th>«Mode‖Chế độ»</th><th>«Use it for‖Dùng khi»</th><th>«Start / stop‖Start / stop»</th></tr></thead>
     <tbody>
       <tr><td><span class="chip dev">dev</span></td><td>«Daily work on server and web: hot reload, logs in <code>.local/dev/logs/</code>. First start seeds sample data and an admin (login in <code>.local/dev/login.txt</code>); <code>start-empty.cmd</code> creates only the admin.‖Làm việc hằng ngày trên server và web: hot reload, log ở <code>.local/dev/logs/</code>. Lần start đầu seed sample data và một admin (thông tin login ở <code>.local/dev/login.txt</code>); <code>start-empty.cmd</code> chỉ tạo admin.»</td><td><code>scripts/dev/start.cmd</code> · <code>stop.cmd</code> · <code>reset.cmd</code></td></tr>
-      <tr><td><span class="chip">stg</span></td><td>«Try the exact production images (Caddy + built web) with sample data, compose project <code>devhub-stg</code>.‖Thử đúng production images (Caddy + web đã build) với sample data, compose project <code>devhub-stg</code>.»</td><td><code>scripts/stg/start.cmd [-Port]</code></td></tr>
-      <tr><td><span class="chip">stack</span></td><td>«What the VPS runs, locally; create the admin with <code>python -m app.cli create-owner</code>.‖Thứ VPS chạy, nhưng ở local; tạo admin bằng <code>python -m app.cli create-owner</code>.»</td><td><code>docker compose up -d --build --wait</code></td></tr>
+      <tr><td><span class="chip">stack</span></td><td>«The exact production images (Caddy + built web), locally, on <code>:8080</code>; create the admin with <code>python -m app.cli create-owner</code>.‖Đúng production images (Caddy + web đã build), nhưng ở local, port <code>:8080</code>; tạo admin bằng <code>python -m app.cli create-owner</code>.»</td><td><code>docker compose up -d --build --wait</code></td></tr>
       <tr><td><span class="chip">tests</span></td><td>«Integration tests against a real Postgres (never a mock DB).‖Integration test với Postgres thật (không bao giờ mock DB).»</td><td><code>docker compose -f deploy/compose.test.yaml up -d --wait</code></td></tr>
     </tbody></table></div>
+  <p>«<strong>Disk.</strong> dev builds no image. The stack, <code>e2e.py</code> and <code>upgrade_rehearsal.py</code> do: both Dockerfiles keep the libraries in a layer of their own, so one changed line stores about 1 MB of build cache. Limit Docker's build cache to 5 GB and clear it with <code>docker builder prune</code>; how, and why not <code>docker system prune</code>: <code>deploy/CLAUDE.md</code>, "What runs in Docker on the PC".‖<strong>Dung lượng ổ đĩa.</strong> dev không build image. Stack, <code>e2e.py</code> và <code>upgrade_rehearsal.py</code> thì có: cả hai Dockerfile để thư viện ở một layer riêng, nên sửa một dòng code chỉ lưu thêm khoảng 1 MB build cache. Giới hạn build cache của Docker ở 5 GB và dọn bằng <code>docker builder prune</code>; cách làm, và vì sao không dùng <code>docker system prune</code>: <code>deploy/CLAUDE.md</code>, mục "What runs in Docker on the PC".»</p>
 
   <h3 id="setup-first"><span class="tier here">«In dev-hub‖Trong dev-hub»</span>«First day, step by step‖Ngày đầu, từng bước»</h3>
   <div class="code"><div class="cap">«first day‖ngày đầu»</div><pre><span class="c-com"># 1 · dependencies</span>
@@ -78,10 +77,10 @@ clients/claude-code-plugin/bin/devhub login http://localhost:5173</pre></div>
       <tr><td><code>DEVHUB_MAX_FILE_BYTES</code> · <code>_BUILD_FILE_</code> · <code>_RUN_FILE_</code></td><td>100 MB · 2 GB · 500 MB</td><td>«per-file limits‖giới hạn mỗi file»</td></tr>
       <tr><td><code>DEVHUB_TEXT_MAX_BYTES</code></td><td>2 MB</td><td>«largest file treated as text (searchable, readable by line)‖file lớn nhất được xem là text (search được, đọc theo dòng)»</td></tr>
       <tr><td><code>DEVHUB_STORAGE_REMOTE</code> «+‖+» <code>DEVHUB_S3_*</code></td><td>«empty = disk only‖trống = chỉ dùng disk»</td><td>«remote object storage (R2, S3, MinIO…)‖remote object storage (R2, S3, MinIO…)»</td></tr>
-      <tr><td><code>DEVHUB_ENVIRONMENT</code></td><td><code>prod</code></td><td>«<code>dev</code>/<code>stg</code>/<code>prod</code>: object key prefix, one bucket for all‖<code>dev</code>/<code>stg</code>/<code>prod</code>: prefix của object key, một bucket dùng chung»</td></tr>
+      <tr><td><code>DEVHUB_ENVIRONMENT</code></td><td><code>prod</code></td><td>«<code>dev</code>/<code>prod</code>: object key prefix, one bucket for all‖<code>dev</code>/<code>prod</code>: prefix của object key, một bucket dùng chung»</td></tr>
       <tr><td><code>DEVHUB_SESSION_DAYS</code> · <code>DEVHUB_LOG_LEVEL</code></td><td>14 · INFO</td><td>«web sign-in length; log level‖thời hạn đăng nhập web; log level»</td></tr>
     </tbody></table></div>
-  <div class="src"><span>«Source‖Source»</span><code>scripts/dev/start.ps1</code><code>scripts/stg/</code><code>compose.yaml</code><code>deploy/compose.*.yaml</code><code>.env.example</code><code>server/app/config.py</code></div>
+  <div class="src"><span>«Source‖Source»</span><code>scripts/dev/start.ps1</code><code>deploy/CLAUDE.md</code><code>compose.yaml</code><code>deploy/compose.*.yaml</code><code>.env.example</code><code>server/app/config.py</code></div>
 </section>
 
 <section id="stack" data-title="«Tech stack‖Tech stack»" data-group="«Foundation‖Nền tảng»">

@@ -8,7 +8,7 @@ Ideas and features do not belong here; they are in the backlog of `docs/roadmap.
 `to_main.py` shows it, and from that day it blocks until it is asked again), `accepted` (the owner knows and lives with it; the reason
 is in the row). A point that is done is deleted; git keeps it, and its number never comes back:
 
-Next number: OP-21
+Next number: OP-23
 
 | # | Since | What | What happens if it stays | Due |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@ Next number: OP-21
 | OP-3 | 2026-12-23 | `files:move` with one source and two targets answers "another move with the same client_key", and a new key never helps. Shown | A wrong reason sends the caller round in circles; nothing is stored | 2027-01-31 |
 | OP-4 | 2026-12-23 | Deletes against work in progress, read and not run: a build deleted while a run uploads for it gives 500 after the whole upload; a pin between the check and the delete is ignored; a move reads "pushes create folders" before it waits for the lock | Rare; a lost upload, or a pinned build is gone | 2027-01-31 |
 | OP-5 | 2026-12-23 | After a move the new version names the person who moved it as `pushed_by`, and the answers for an occupied target or a missing source give the advice of a push or a delete. Read | A text looks as if the owner wrote it; the fix cannot be followed | owner 2027-01-15 |
-| OP-6 | 2026-12-19 | The automatic rollback of a deploy ran only in a sandbox with a stubbed Docker, never on the VPS | The first bad deploy finds out | owner 2027-01-15 |
+| OP-6 | 2026-12-19 | The automatic rollback of a deploy ran in a sandbox with a stubbed Docker, and once with a real one on a throwaway host on the PC (2026-12-25: a server that did not start, the old version was back after 9 s), never on the VPS | The first bad deploy finds out | owner 2027-01-15 |
 | OP-7 | 2026-12-17 | A full disk on the server was never tried | Unknown: refused uploads or a stopped database | 2027-01-31 |
 | OP-8 | 2026-12-23 | A refusal sent early through the TLS proxy, and plugin 0.4.1 on a second PC, were not tried | The message of a refused upload can be lost behind the proxy | owner 2027-01-15 |
 | OP-12 | 2026-12-18 | The VPS address stood in earlier versions of `docs/STATE.md` and is in the history of a public repository | Sign-in is by key only, so the risk is limited; make the repository private again, or accept | owner 2027-01-15 |
@@ -28,3 +28,5 @@ Next number: OP-21
 | OP-17 | 2026-12-23 | "Run workflow" on `deploy` after only the `.env` on the VPS changed answers "nothing to deploy" and is green: `ci_deploy.sh` compares commits only. Read | The owner believes a new setting is live; `start.sh` by hand is needed | 2027-01-31 |
 | OP-18 | 2026-12-23 | The exported harness was tried in a copy of one real project (Rust and TypeScript, Windows), its hooks also in live Claude Code sessions there. Not in daily work on a real project; not on macOS or Linux, where `python` may be missing and the guard then blocks every call | The first real project finds out | 2027-01-31 |
 | OP-20 | 2026-12-24 | The landing page was never opened on a real phone, in Safari or in Firefox; only Chromium, Chrome and Brave on a PC, phones emulated | A scene or a line break looks wrong there and nobody of us sees it | 2027-01-31 |
+| OP-21 | 2026-12-25 | `scripts/stg` is gone (ADR 0034); whether the bucket still holds objects under `devhub/stg/` was not looked at | A few sample files stay in the bucket for good | owner 2027-01-15 |
+| OP-22 | 2026-12-25 | No check holds that both Dockerfiles really take our version number out of the manifests (ADR 0034): when the `name` and `version` lines of `pyproject.toml` move apart, `sed` matches nothing and does not fail. Read | Every release stores all libraries again; disk and time, not a wrong image | 2027-01-31 |
