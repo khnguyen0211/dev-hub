@@ -153,6 +153,9 @@ service (plan 005 D1.1).
 `scripts/checks/single_place_checks.py` holds each decision to its one file (for example only `Tree.tsx` renders
 `role="tree"`, only `content_kind.py` sniffs).
 
+Environments: development on the PC (Postgres in Docker, server and web on the host) and production on the VPS, no staging. Images are built only for
+production and by the test stacks; their layers are ordered by how often they change, libraries before code (ADR 0034, `deploy/CLAUDE.md`).
+
 Which code runs: the server image carries the git commit it was built from (`DEVHUB_COMMIT`); `GET /api/v1/meta`
 answers it next to `server_version`, the web rail shows `0.3.0 · <commit>`, `devhub status` prints it, and
 `start.sh` stops when the started server answers another commit (plan 005 FR-16). The server, the web and the image

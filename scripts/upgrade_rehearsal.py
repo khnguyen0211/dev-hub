@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from checks.console import use_utf8_console  # noqa: E402
 from e2e_support.clients import ROOT, expect  # noqa: E402
+from e2e_support.old_images import remove_old_images  # noqa: E402
 from e2e_support.scenarios import P, World, s1_set_up  # noqa: E402
 from rehearsal_support import answers as data  # noqa: E402
 from rehearsal_support.old_stack import Stack, export, git  # noqa: E402
@@ -131,6 +132,7 @@ def main() -> int:
                 traceback.print_exc()
         finally:
             rehearsal.stack.remove()
+            remove_old_images(ROOT)  # the old code built its own version
     print("RED" if failed else "GREEN")
     return 1 if failed else 0
 

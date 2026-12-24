@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Production: run ON THE VPS, from the repository folder, by the owner (runbook deploy/CLAUDE.md).
 # Needs .env with POSTGRES_PASSWORD, DEVHUB_PUBLIC_URL=https://<domain>, DEVHUB_SITE_ADDRESS=<domain>.
-# Builds the same images as dev/stg, applies migrations on start, then waits until /api/ready answers over https.
+# Builds the same images as the local stack and e2e.py, applies migrations on start, then waits until /api/ready answers over https.
 # Exits 1 when it never does, so update.sh stops (plan 004 D12 F1, F2).
 set -eu
 cd "$(dirname "$0")/../.."

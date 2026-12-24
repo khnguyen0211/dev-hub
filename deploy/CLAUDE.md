@@ -31,6 +31,24 @@ docker compose exec server python -m app.cli create-owner --email you@example.co
 End-to-end check against a fresh stack (project `devhub-e2e`, its own volumes):
 `python scripts/e2e.py` (set `DEVHUB_HTTP_PORT` when 8080 is taken; `--down` removes it afterwards).
 
+## What runs in Docker on the PC (ADR 0034)
+
+There are two environments: development on the PC and production on the VPS. Test stacks are not environments: a script makes them and takes them away.
+
+| Compose project | Made by | Holds | Stays |
+|---|---|---|---|
+| `devhub-dev` | `scripts/dev/start.ps1` | Postgres only (:55433); server and web run on the host with hot reload, so a code change builds no image | Yes, `scripts/dev/reset.ps1` removes it |
+| `devhub-test` | `check.py --full` | Postgres in memory (:55432) for the integration tests | Until Docker stops; no data on the disk |
+| `devhub-e2e` | `scripts/e2e.py` | The whole product from the production images | Removed with `--down` |
+| `devhub-rehearsal` | `scripts/upgrade_rehearsal.py` | The same, old code and new code in turn (:8091) | Always removed |
+| `devhub` | `docker compose up` by hand; on the VPS this is production | The whole product (:8080) | Until `docker compose down -v`, on the PC only |
+
+**Disk.** Only the last three build images. Both Dockerfiles keep the libraries in a layer of their own that our code and our version number do
+not touch: one changed line stores about 1 MB of build cache, not 228. `e2e.py` and `upgrade_rehearsal.py` remove the images of older
+versions at their end. The build cache is Docker's, for all projects of the PC: Docker Desktop → Settings → Docker Engine →
+`"builder": {"gc": {"enabled": true, "defaultKeepStorage": "5GB"}}` (it comes with 20GB). Look with `docker system df`, clear with
+`docker builder prune`. Not `docker system prune`: it also removes the stopped containers of other projects, and what is stored only in them.
+
 ## Deploy on Akamai (owner)
 
 Production is one Linode behind the owner's domain (ADR 0012, plan 004). **Every step is the owner's**: the agent
@@ -109,8 +127,8 @@ Files go to the bucket first and stay on the disk when it fails (ADR 0008). With
    endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
 3. In `.env`: `DEVHUB_STORAGE_REMOTE=s3`, `DEVHUB_S3_ENDPOINT_URL`, `DEVHUB_S3_BUCKET`,
    `DEVHUB_S3_ACCESS_KEY_ID`, `DEVHUB_S3_SECRET_ACCESS_KEY` (`.env.example` lists the optional ones). One bucket
-   serves every environment: keys are `<prefix>/<DEVHUB_ENVIRONMENT>/…` (`prod`, `stg` from
-   `scripts/stg/start.ps1`, `dev`; the e2e stack never uses these keys).
+   serves every environment: keys are `<prefix>/<DEVHUB_ENVIRONMENT>/…` (`prod`, or `dev`
+   from `scripts/dev/start.ps1`; the e2e stack never uses these keys).
 4. Check the connection without opening `.env` (Docker reads it):
    `docker compose run --rm --no-deps server python -m app.cli storage check` lists the bucket, writes one small
    object `<prefix>/<environment>/_probe/check`, reads it back and compares it.
@@ -243,14 +261,13 @@ docker run --rm -v devhub_blobs:/data -v "$PWD":/backup alpine:3.23 tar czf /bac
 
 Scripts for each environment: `scripts/dev/` (hot reload on the host; the first start after `reset` seeds
 sample data as users An and Binh, `start-empty.cmd` creates only the admin An; `DEVHUB_PUBLIC_URL` is the Vite
-origin `http://localhost:5173`, so connect Claude Code to `http://localhost:5173/mcp`), `scripts/stg/` (the
-production images on this machine, port 8088), `scripts/prod/` (`bootstrap.sh` once, `start.sh`, `update.sh`, `stop.sh`, `backup.sh`, `ci_deploy.sh` the forced command,
+origin `http://localhost:5173`, so connect Claude Code to `http://localhost:5173/mcp`), `scripts/prod/` (`bootstrap.sh` once, `start.sh`, `update.sh`, `stop.sh`, `backup.sh`, `ci_deploy.sh` the forced command,
 run on the VPS; `tests/deploy_sandbox_test.sh` tests them with stub docker, in CI).
 The sign-in of the seeded users is in `.local/<env>/login.txt` (gitignored).
 
 Migration 0004 (plan 003) drops the plan 001 machines and their tokens: after it runs on a server that held data,
 every user is an owner of every existing project, and each computer connects again (`claude mcp login dev-hub`,
-`devhub login`). Run it on staging or production only with the owner (backup first). Going back from plan 003 is
+`devhub login`). Run it on production only with the owner (backup first). Going back from plan 003 is
 restoring that backup (below), not `alembic downgrade`: the downgrade of 0004 refuses while any device,
 invitation or role exists, since machines cannot hold them (plan 003 I32); only an empty test database passes
 `DEVHUB_DOWNGRADE_DROPS_DATA=1`.

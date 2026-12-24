@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from e2e_support.clients import ROOT, StepFailed  # noqa: E402
 from e2e_support.mail_stub import MailStub, mail_env  # noqa: E402
+from e2e_support.old_images import remove_old_images  # noqa: E402
 from e2e_support.paging_data import s22_a_project_with_many_pages  # noqa: E402
 from e2e_support.scenarios_landing import s25_landing_page  # noqa: E402
 from e2e_support.scenarios_mail import s19_invitation_mail  # noqa: E402
@@ -119,7 +120,7 @@ def main() -> int:
     parser.add_argument("--no-browser", action="store_true", help="skip the browser walks and the UI check (Playwright)")
     parser.add_argument("--unreachable-remote", action="store_true", help="remote storage at a closed port")
     args = parser.parse_args()
-    # scripts/dev and scripts/stg pass the password they show the owner; otherwise a fresh random one.
+    # scripts/dev passes the password it shows the owner; otherwise a fresh random one.
     password = os.environ.get("DEVHUB_E2E_OWNER_PASSWORD") or "e2e-" + secrets.token_urlsafe(18)
     env = {**os.environ, "DEVHUB_OWNER_EMAIL": ADMIN_EMAIL, "DEVHUB_OWNER_PASSWORD": password}
     stub: MailStub | None = None  # only a stack this script starts has the Resend stand-in
@@ -176,6 +177,8 @@ def main() -> int:
         failed += ui_check(base, landing=not args.url)
     if args.down and not args.url:
         compose("down", "-v", env={**env, "POSTGRES_PASSWORD": "unused"})
+    if not args.url:
+        remove_old_images(ROOT)
     print("GREEN" if not failed else "RED")
     return 1 if failed else 0
 

@@ -1,4 +1,4 @@
-# Helpers shared by scripts/dev and scripts/stg (dot-sourced). Windows PowerShell 5.1 compatible.
+# Helpers of scripts/dev (dot-sourced). Windows PowerShell 5.1 compatible.
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $OwnerEmail = "an@example.com"  # the admin An Tran, as in scripts/e2e.py
